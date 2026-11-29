@@ -82,7 +82,18 @@ async function readImage(store: unknown, toolCallId?: string) {
   return (readTool() as any).execute({ materialId: "mat-schema.png" }, options);
 }
 
-function expectRefused(result: any, store: FolderImageStore, text: string) {
+function expectRefused(
+  result: any,
+  store: FolderImageStore,
+  text: string,
+  data?: number[],
+) {
+  if (data && data.length > 0) {
+    // Ni le début du fichier en base64, ni son texte brut.
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain(bytesToBase64(data.slice(0, 48)));
+    expect(serialized).not.toContain(String.fromCharCode(...data.slice(0, 16)));
+  }
   expect(result).toMatchObject({
     status: "ok",
     readable: false,
@@ -132,7 +143,12 @@ describe("read_folder_material, contrôles d'une image du dossier (issue 806)", 
       const store = new FolderImageStore();
       const result = await readImage(store);
 
-      expectRefused(result, store, "not a valid PNG, JPEG, GIF or WebP image");
+      expectRefused(
+        result,
+        store,
+        "not a valid PNG, JPEG, GIF or WebP image",
+        data,
+      );
       expect(result.message).not.toContain("could not be reduced");
       expect(prepareImageForBudget).not.toHaveBeenCalled();
     },
@@ -245,6 +261,56 @@ describe("read_folder_material, contrôles d'une image du dossier (issue 806)", 
     expectRefused(await readImage(store), store, "too large");
     expect(mocks.folderAttachmentRead).not.toHaveBeenCalled();
     expect(mocks.getStoredSettingValues).not.toHaveBeenCalled();
+  });
+
+  it("refuse un fichier non image de plus de 8 Mo réels annoncé petit", async () => {
+    const data = textBytes(MAX_SOURCE_IMAGE_BYTES + 1);
+    mocks.folderAttachmentRead.mockResolvedValue({ status: "ok", data });
+    const store = new FolderImageStore();
+
+    expectRefused(await readImage(store), store, "too large", data);
+    expect(prepareImageForBudget).not.toHaveBeenCalled();
+  });
+
+  it("recompresse un JPEG nommé .png de plus de 128 Ko sous le type lu", async () => {
+    const size = MAX_IMAGE_BYTES + 10_000;
+    mocks.loadFolderMaterial.mockResolvedValue(
+      imageMaterial("schema.png", "image/png", size),
+    );
+    mocks.folderAttachmentRead.mockResolvedValue({
+      status: "ok",
+      data: bytesOf(size, JPEG_HEADER),
+    });
+    const compressed = bytesToBase64(bytesOf(40_000, JPEG_HEADER));
+    vi.mocked(prepareImageForBudget).mockImplementationOnce(async (image) => ({
+      base64: compressed,
+      mimeType: "image/jpeg",
+      filename: image.filename,
+    }));
+    const store = new FolderImageStore();
+
+    expect(await readImage(store)).toMatchObject({ readable: true });
+    expect(prepareImageForBudget).toHaveBeenCalledWith(
+      expect.objectContaining({ mimeType: "image/jpeg" }),
+      MAX_TOTAL_IMAGE_BYTES - MAX_IMAGE_BYTES,
+    );
+    expect(store.get("appel-1")?.mimeType).toBe("image/jpeg");
+  });
+
+  it.each([
+    ["absente", undefined],
+    ["négative", -5],
+    ["NaN", Number.NaN],
+  ])("lit une image dont la taille cataloguée est %s", async (_label, size) => {
+    mocks.loadFolderMaterial.mockResolvedValue({
+      ...imageMaterial(),
+      sizeBytes: size,
+    });
+    const store = new FolderImageStore();
+
+    expect(await readImage(store)).toMatchObject({ readable: true });
+    expect(store.usedBytes).toBe(2_000);
+    expect(store.get("appel-1")?.base64).toBe(bytesToBase64(bytesOf(2_000)));
   });
 
   it("lit une image annoncée à 8 Mo tout juste", async () => {
