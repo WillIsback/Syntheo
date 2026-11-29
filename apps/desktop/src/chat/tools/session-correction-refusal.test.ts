@@ -29,7 +29,32 @@ const SUMMARY = note([
 ]);
 
 const PARTIAL_MESSAGE =
-  "Applied correction where matched, but a summary containing this text was not corrected: the correction would have damaged its images.";
+  "Applied correction where matched, but a summary containing this text was not corrected: the correction would have damaged its images or links.";
+
+const UNSUPPORTED_MESSAGE =
+  "The summary contains this text, but it cannot be corrected automatically: its own content (an app or note link, an unclosed HTML comment before an image, or a reserved private use character) would be lost. Nothing was changed. Do not retry; ask the user to edit the summary by hand.";
+
+// Synthèse à pastille d'application (issue 839) : non corrigeable par son
+// propre contenu.
+const LINKED_SUMMARY = note([
+  {
+    type: "paragraph",
+    content: [
+      { type: "text", text: "Voir chat " },
+      {
+        type: "appLink",
+        attrs: {
+          provider: "github",
+          kind: "issue",
+          url: "https://github.com/lumen-labs/atelier/issues/12",
+          owner: "lumen-labs",
+          repo: "atelier",
+          number: 12,
+        },
+      },
+    ],
+  },
+]);
 
 function snapshot(memo = "") {
   return {
@@ -237,10 +262,48 @@ describe("session correction refused for the summary images", () => {
     expect(result).toEqual({
       status: "error",
       code: "summary_correction_refused",
-      message:
-        "The summary contains this text, but it cannot be corrected automatically: its own content (an unclosed HTML comment before an image, or a reserved private use character) would lose its images. Nothing was changed. Do not retry; ask the user to edit the summary by hand.",
+      message: UNSUPPORTED_MESSAGE,
       sessionId: "session-1",
     });
     expect(mocks.applySessionContentCorrections).not.toHaveBeenCalled();
+  });
+
+  // Pastille d'application ou lien de note (issue 839) : le texte est trouvé,
+  // la réponse ne doit pas inviter à relire la note et réessayer à
+  // l'identique.
+  it("does not ask to retry when the summary carries an app link", async () => {
+    mocks.loadSessionContentSnapshot.mockResolvedValue({
+      ...snapshot(),
+      enhancedNotes: [LINKED_SUMMARY],
+    });
+
+    const result = await execute({
+      target: "summary",
+      oldText: "chat",
+      newText: "chien",
+    });
+
+    expect(result).toEqual({
+      status: "error",
+      code: "summary_correction_refused",
+      message: UNSUPPORTED_MESSAGE,
+      sessionId: "session-1",
+    });
+    expect(mocks.applySessionContentCorrections).not.toHaveBeenCalled();
+  });
+
+  it("says a summary with an app link was not corrected when the transcript is", async () => {
+    mocks.loadSessionContentSnapshot.mockResolvedValue({
+      ...snapshot("On a vu chat ensemble."),
+      enhancedNotes: [LINKED_SUMMARY],
+    });
+
+    const result = await execute({ oldText: "chat", newText: "chien" });
+
+    expect(result).toMatchObject({
+      status: "partial",
+      message: PARTIAL_MESSAGE,
+      summaryChanges: [],
+    });
   });
 });

@@ -207,9 +207,10 @@ function buildMissingTargets({
 const SUMMARY_REFUSED_MESSAGE =
   "The summary contains this text, but the correction was refused: it would lose, move or copy an image of the summary, or write an image address into its text. Nothing was changed. Retry with plain words only, without Markdown syntax, indentation or code fences.";
 
-// Refus dû à la synthèse elle-même (issue 800) : réessayer ne servirait à rien.
+// Refus dû à la synthèse elle-même (issues 800, 839) : réessayer ne servirait
+// à rien.
 const SUMMARY_UNSUPPORTED_MESSAGE =
-  "The summary contains this text, but it cannot be corrected automatically: its own content (an unclosed HTML comment before an image, or a reserved private use character) would lose its images. Nothing was changed. Do not retry; ask the user to edit the summary by hand.";
+  "The summary contains this text, but it cannot be corrected automatically: its own content (an app or note link, an unclosed HTML comment before an image, or a reserved private use character) would be lost. Nothing was changed. Do not retry; ask the user to edit the summary by hand.";
 
 function buildOutcomeMessage({
   missingTargets,
@@ -229,7 +230,7 @@ function buildOutcomeMessage({
       ? `Applied correction where matched, but no matching ${notFound.join(" or ")} text was found.`
       : null,
     summaryRefused
-      ? "Applied correction where matched, but a summary containing this text was not corrected: the correction would have damaged its images."
+      ? "Applied correction where matched, but a summary containing this text was not corrected: the correction would have damaged its images or links."
       : null,
     dictionarySaveFailed
       ? "The correction was applied, but dictionary terms could not be saved."

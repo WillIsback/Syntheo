@@ -13,6 +13,7 @@ export {
   attachmentImageSrc,
 } from "./attachment-image";
 export { DEFAULT_EDITOR_WIDTH } from "./image-markdown";
+export { hasNoteOnlyNode } from "./markdown/note-only-nodes";
 
 // ---------------------------------------------------------------------------
 

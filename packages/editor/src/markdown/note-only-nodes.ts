@@ -15,7 +15,10 @@ export function withoutNoteOnlyNodes(doc: JSONContent): JSONContent {
   return { ...doc, content };
 }
 
-function hasNoteOnlyNode(node: JSONContent): boolean {
+// Vrai si le nœud, ou l'un de ses descendants, est une pastille d'application
+// ou un lien de note : seule définition, partagée par les appelants qui
+// doivent éviter un aller-retour par le Markdown (issue 839).
+export function hasNoteOnlyNode(node: JSONContent): boolean {
   return (
     node.type === "appLink" ||
     node.type === "session" ||

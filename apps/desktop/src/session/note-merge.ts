@@ -1,4 +1,8 @@
-import { type JSONContent, md2json } from "@syntheo/editor/markdown";
+import {
+  hasNoteOnlyNode,
+  type JSONContent,
+  md2json,
+} from "@syntheo/editor/markdown";
 
 type NoteSnapshot = {
   rawContent: string;
@@ -14,7 +18,10 @@ type NoteSnapshot = {
 export function mergeNotes(target: NoteSnapshot, source: NoteSnapshot): string {
   const targetDoc = editorDocument(target);
   const sourceDoc = editorDocument(source);
-  if (!hasNoteOnlyNode(targetDoc) && !hasNoteOnlyNode(sourceDoc)) {
+  if (
+    !(targetDoc && hasNoteOnlyNode(targetDoc)) &&
+    !(sourceDoc && hasNoteOnlyNode(sourceDoc))
+  ) {
     return JSON.stringify(
       md2json(
         [target.rawMarkdown.trim(), source.rawMarkdown.trim()].join("\n\n"),
@@ -46,15 +53,6 @@ function editorDocument(note: NoteSnapshot): JSONContent | null {
   } catch {
     return null;
   }
-}
-
-function hasNoteOnlyNode(node: JSONContent | null | undefined): boolean {
-  if (!node) return false;
-  return (
-    node.type === "appLink" ||
-    node.type === "session" ||
-    (node.content ?? []).some(hasNoteOnlyNode)
-  );
 }
 
 function isEmptyParagraph(node: JSONContent): boolean {
