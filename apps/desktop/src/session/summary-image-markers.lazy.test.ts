@@ -172,8 +172,9 @@ describe("isolateImageMarkers, code indenté après un bloc d'élément", () => 
       ["  1. a\n     ```\n     x\n     ```\n    [Image 1]", ["x", "[Image 1]"]],
       ["100. # titre\n    [Image 1]", ["[Image 1]"]],
       ["- Point\n# Titre\n\t[Image 1]\n    code", ["[Image 1]\ncode"]],
-      // Un élément vide suivi d'une ligne vide est fermé.
-      ["-\n\n\t[Image 1]", ["[Image 1]"]],
+      // Un élément vide suivi d'une ligne vide est fermé : le repère est du
+      // code à la racine, la ligne suivante n'en est pas séparée.
+      ["-\n\n\t[Image 1]\nSuite", ["[Image 1]"]],
     ] as const) {
       expect(isolateImageMarkers(text)).toBe(text);
       expect(codeTexts(summarize(text))).toEqual(code);

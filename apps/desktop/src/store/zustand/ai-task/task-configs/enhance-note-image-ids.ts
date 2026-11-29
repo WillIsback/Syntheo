@@ -42,11 +42,14 @@ export async function noteImageAttachmentIds(
     ),
   ];
   const sentSet = new Set(sent);
-  const unsentNoteImage = noteReferences.some(
-    (ref) =>
-      (ref.dataUrl ? ref.attachmentId : ref.attachmentId || ref.filename) &&
-      !(ref.attachmentId && sentSet.has(ref.attachmentId)),
-  );
+  // Une référence par nom de fichier compte comme envoyée quand ce nom est
+  // l'identifiant d'une image envoyée.
+  const unsentNoteImage = noteReferences.some((ref) => {
+    const id = ref.dataUrl
+      ? ref.attachmentId
+      : ref.attachmentId || ref.filename;
+    return id && !sentSet.has(id);
+  });
   if (!unsentNoteImage) return sent;
 
   const attachments = await listAttachments(sessionId);
