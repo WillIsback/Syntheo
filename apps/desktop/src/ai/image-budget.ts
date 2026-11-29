@@ -8,6 +8,13 @@ export type EnhanceImageContext = {
   base64: string;
   mimeType: string;
   filename?: string;
+  /**
+   * Identifiant de la pièce jointe (nom du fichier dans `attachments/`)
+   * quand l'image en est une (issue 804) : il désigne l'image dans la
+   * synthèse. Il reste côté application, seuls `base64` et `mimeType`
+   * partent au fournisseur.
+   */
+  attachmentId?: string;
 };
 
 export const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -175,7 +182,10 @@ export async function compressImageContext(
           compressed &&
           getBase64ByteLength(compressed.base64) <= targetBytes
         ) {
-          return compressed;
+          // L'image recompressée reste la même pièce jointe (issue 804).
+          return image.attachmentId
+            ? { ...compressed, attachmentId: image.attachmentId }
+            : compressed;
         }
       }
 

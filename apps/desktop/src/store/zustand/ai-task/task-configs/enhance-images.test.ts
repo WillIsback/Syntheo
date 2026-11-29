@@ -67,6 +67,7 @@ describe("enhance image context", () => {
         base64: "aGVsbG8=",
         mimeType: "image/png",
         filename: "diagram.png",
+        attachmentId: "diagram.png",
       },
     ]);
     expect(fsSyncMocks.attachmentRead).toHaveBeenCalledWith(
@@ -149,6 +150,54 @@ describe("enhance image context", () => {
     ]);
   });
 
+  // Issue 804 : une capture d'écran dépasse presque toujours 128 Ko ; son
+  // identifiant de pièce jointe doit survivre à la recompression.
+  it("keeps the attachment identifier of a compressed attachment image", async () => {
+    const originalCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(
+      (tagName: string, options?: ElementCreationOptions) => {
+        if (tagName !== "canvas") {
+          return originalCreateElement(tagName, options);
+        }
+
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            clearRect: vi.fn(),
+            drawImage: vi.fn(),
+          }),
+          toDataURL: () => "data:image/jpeg;base64,aGVsbG8=",
+        } as unknown as HTMLCanvasElement;
+      },
+    );
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ width: 2400, height: 1600, close: vi.fn() })),
+    );
+    fsSyncMocks.attachmentRead.mockResolvedValue({
+      status: "ok",
+      data: Array.from({ length: 200 * 1024 }, () => 7),
+    });
+
+    const images = await collectEnhanceImageContext(
+      "session-1",
+      JSON.stringify({
+        type: "doc",
+        content: [{ type: "image", attrs: { attachmentId: "diagram.png" } }],
+      }),
+    );
+
+    expect(images).toEqual([
+      {
+        base64: "aGVsbG8=",
+        mimeType: "image/jpeg",
+        filename: "diagram.png",
+        attachmentId: "diagram.png",
+      },
+    ]);
+  });
+
   it("keeps image context within the aggregate byte budget", async () => {
     const image = "a".repeat(170 * 1024);
 
@@ -187,7 +236,61 @@ describe("enhance image context", () => {
     expect(fsSyncMocks.attachmentList).not.toHaveBeenCalled();
   });
 
-  it("does not load an attachment again for a node that already has a data URL", async () => {
+  it("does not read an attachment again for a node that already has a data URL", async () => {
+    const rawContent = JSON.stringify({
+      type: "doc",
+      content: [
+        {
+          type: "image",
+          attrs: {
+            src: "data:image/png;base64,abc123",
+            attachmentId: "diagram.png",
+          },
+        },
+      ],
+    });
+
+    const images = await collectEnhanceImageContext("session-1", rawContent);
+
+    // Issue 804 : l'identifiant vient alors de la référence, pour que le
+    // repère « [Image N] » de la synthèse désigne cette pièce jointe ; il
+    // n'est gardé que si la session connaît cette pièce jointe.
+    expect(images).toEqual([
+      { base64: "abc123", mimeType: "image/png", attachmentId: "diagram.png" },
+    ]);
+    expect(fsSyncMocks.attachmentList).toHaveBeenCalledWith("session-1");
+    expect(fsSyncMocks.attachmentRead).not.toHaveBeenCalled();
+  });
+
+  // Issue 804 : un identifiant que la session ne liste pas n'est jamais
+  // repris ; l'image part au modèle comme avant, sans identifiant, et son
+  // repère sera retiré de la synthèse.
+  it("drops the identifier of a data URL image the session does not list", async () => {
+    const rawContent = JSON.stringify({
+      type: "doc",
+      content: [
+        {
+          type: "image",
+          attrs: {
+            src: "data:image/png;base64,abc123",
+            attachmentId: "inconnu.png",
+          },
+        },
+      ],
+    });
+
+    const images = await collectEnhanceImageContext("session-1", rawContent);
+
+    expect(images).toEqual([{ base64: "abc123", mimeType: "image/png" }]);
+    expect(fsSyncMocks.attachmentRead).not.toHaveBeenCalled();
+  });
+
+  it("drops the identifier of a data URL image when the attachments cannot be listed", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    fsSyncMocks.attachmentList.mockResolvedValue({
+      status: "error",
+      error: "liste indisponible",
+    });
     const rawContent = JSON.stringify({
       type: "doc",
       content: [
@@ -204,7 +307,6 @@ describe("enhance image context", () => {
     const images = await collectEnhanceImageContext("session-1", rawContent);
 
     expect(images).toEqual([{ base64: "abc123", mimeType: "image/png" }]);
-    expect(fsSyncMocks.attachmentList).not.toHaveBeenCalled();
   });
 
   it("computes decoded base64 byte length before applying the data URL cap", () => {

@@ -21,6 +21,10 @@ import {
 import { persistGeneratedEnhancedNote } from "~/session/content-mutations";
 import { loadSessionContentSnapshot } from "~/session/content-queries";
 import { extractNoteMarks } from "~/session/note-marks";
+import {
+  isolateImageMarkers,
+  replaceImageMarkers,
+} from "~/session/summary-image-markers";
 import { requestAppAttention } from "~/shared/app-attention";
 import { playCompletionSound } from "~/shared/completion-sound";
 import type { TaskState } from "~/store/zustand/ai-task/tasks";
@@ -162,6 +166,17 @@ export const runEnhanceSuccess = async ({
     }
 
     const persistableText = composedResult.data;
+    // Issue 804 : filtre des images générées d'abord (toute image écrite par
+    // le modèle disparaît), puis chaque repère « [Image N] » redevient
+    // l'image jointe de rang N, désignée par sa pièce jointe.
+    const nextContent = JSON.stringify(
+      replaceImageMarkers(
+        md2json(isolateImageMarkers(persistableText), {
+          stripRemoteImages: true,
+        }),
+        transformedArgs.imageContext.map((image) => image.attachmentId),
+      ),
+    );
     await retryDatabaseLock(() => {
       if (signal.aborted) {
         return Promise.resolve();
@@ -176,9 +191,7 @@ export const runEnhanceSuccess = async ({
           currentContentFormat:
             args.pendingAutoEnhance?.expectedContentFormat ??
             note.contentFormat,
-          nextContent: JSON.stringify(
-            md2json(persistableText, { stripRemoteImages: true }),
-          ),
+          nextContent,
         },
         tagNames,
         notePassages,
