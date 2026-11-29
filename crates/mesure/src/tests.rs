@@ -1332,9 +1332,9 @@ fn function_word_list_is_lowercase_and_unique() {
 }
 
 #[test]
-fn rule_version_is_four() {
-    assert_eq!(RULE_VERSION, 4);
-    assert_eq!(run(GENERATED, GENERATED).rule_version, 4);
+fn rule_version_is_five() {
+    assert_eq!(RULE_VERSION, 5);
+    assert_eq!(run(GENERATED, GENERATED).rule_version, 5);
 }
 
 // Texte brut collé (issue 730, suite) : un titre corrigé d'un mot ouvre

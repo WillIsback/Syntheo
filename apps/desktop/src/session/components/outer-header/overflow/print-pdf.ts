@@ -30,8 +30,13 @@ function schedulePrintCleanup() {
   }, PRINT_CLEANUP_DELAY_MS);
 }
 
-export async function printPdf(input: ExportInput): Promise<void> {
-  const created = await exportCommands.printPdf(input);
+// `sessionId` : session dont les images jointes entrent dans le PDF
+// (issue 807) ; `null`, chaque image reste son texte alternatif.
+export async function printPdf(
+  input: ExportInput,
+  sessionId: string | null,
+): Promise<void> {
+  const created = await exportCommands.printPdf(input, sessionId);
   if (created.status === "error") {
     throw new PrintPdfError(created.error);
   }

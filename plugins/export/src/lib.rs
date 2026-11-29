@@ -1,6 +1,7 @@
 mod commands;
 mod destination;
 mod ext;
+mod images;
 mod manifest;
 mod print;
 pub use destination::ChosenExportPaths;
