@@ -77,16 +77,91 @@ function openMarkdownLine(line: string): string {
     );
 }
 
+// Ligne de tableau telle que json2md l'écrit (« | a | b | »), après
+// d'éventuelles marques de liste ou de citation.
+const TABLE_ROW_OPENING = /^[ \t]*(?:(?:[-+*]|\d{1,9}[.)])[ \t]+|>[ \t]*)*\|/;
+
+// Ligne de séparation d'un tableau (« | --- | :-: | »), même préfixe.
+const TABLE_DELIMITER_ROW =
+  /^[ \t]*(?:(?:[-+*]|\d{1,9}[.)])[ \t]+|>[ \t]*)*\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*$/;
+
+type LineBlock = { start: number; end: number; isTable: boolean };
+
+function lineEnd(source: string, start: number): number {
+  const newline = source.indexOf("\n", start);
+  return newline < 0 ? source.length : newline;
+}
+
+// Bloc de lignes en « | » qui entoure la ligne commençant à `start`. Il
+// n'est un tableau que s'il porte une ligne de séparation : un paragraphe
+// qui commence par « | » n'en est pas un, et son « <br> » reste un texte.
+function tableBlockAt(source: string, start: number): LineBlock {
+  const isRow = (from: number) =>
+    TABLE_ROW_OPENING.test(source.slice(from, lineEnd(source, from)));
+  if (!isRow(start)) {
+    return { start, end: lineEnd(source, start) + 1, isTable: false };
+  }
+  let blockStart = start;
+  while (blockStart > 0) {
+    // `lastIndexOf` lirait l'indice 0 pour un indice négatif : la ligne
+    // précédant celle qui commence à 1 commence à 0.
+    const previous =
+      blockStart < 2 ? 0 : source.lastIndexOf("\n", blockStart - 2) + 1;
+    if (!isRow(previous)) break;
+    blockStart = previous;
+  }
+  let isTable = false;
+  let from = blockStart;
+  while (from <= source.length && isRow(from)) {
+    const end = lineEnd(source, from);
+    if (TABLE_DELIMITER_ROW.test(source.slice(from, end))) isTable = true;
+    from = end + 1;
+  }
+  return { start: blockStart, end: from, isTable };
+}
+
+// Saut de ligne d'une cellule, tel qu'escapeTableCell l'écrit ; un « <br> »
+// littéral y est déjà échappé (« \<br> »).
+const CELL_BREAK = "<br>";
+
+// Chevrons ouvrants échappés (issue 807) : seul un chevron précédé d'un
+// nombre pair de barres obliques inverses l'est encore, sinon la barre
+// ajoutée s'échapperait elle-même et rendrait au chevron sa valeur HTML
+// (« a\\<br>b »). Dans une cellule de tableau, le « <br> » non échappé est le
+// saut de ligne posé par escapeTableCell : il reste tel quel. Balayage à la
+// main, linéaire, sans lookbehind.
+function escapeAngles(alt: string, inTableRow: boolean): string {
+  let out = "";
+  let backslashes = 0;
+  for (let index = 0; index < alt.length; index += 1) {
+    const char = alt[index];
+    if (
+      char === "<" &&
+      backslashes % 2 === 0 &&
+      !(inTableRow && alt.startsWith(CELL_BREAK, index))
+    ) {
+      out += "\\";
+    }
+    out += char;
+    backslashes = char === "\\" ? backslashes + 1 : 0;
+  }
+  return out;
+}
+
 // Texte alternatif d'une image jointe en .md (issue 807). Hors de la syntaxe
 // d'image, json2md ne l'a échappé que pour le milieu d'une ligne : une marque
 // qui ouvre la ligne (« # Annexe », « 1. Plan ») ferait un titre ou une liste.
 // Elle est échappée, comme le fait le sérialiseur de l'éditeur en début de
 // ligne, sur la première ligne si elle ouvre la ligne et sur chaque ligne
 // suivante (json2md recopie les sauts de ligne d'un `<img alt>` collé). Un
-// chevron ouvrant ferait du HTML où qu'il soit : il est échappé partout.
-function markdownAlt(image: MarkdownImage, opensLine: boolean): string {
-  return image.rawAlt
-    .replace(/</g, "\\<")
+// chevron ouvrant ferait du HTML où qu'il soit : il est échappé partout, sauf
+// s'il l'est déjà ou s'il ouvre le saut de ligne d'une cellule de tableau.
+function markdownAlt(
+  image: MarkdownImage,
+  opensLine: boolean,
+  inTableRow: boolean,
+): string {
+  return escapeAngles(image.rawAlt, inTableRow)
     .split("\n")
     .map((line, index) =>
       index > 0 || opensLine ? openMarkdownLine(line) : line,
@@ -111,10 +186,21 @@ export function markdownToExportMarkdown(content: string): string {
     if (newline >= 0) lineStart = out.length + newline + 1;
     out += text;
   };
+  // Bloc de lignes de la dernière image, gardé d'une image à l'autre : le
+  // recalculer pour chaque image d'un grand tableau serait quadratique.
+  let block: LineBlock = { start: 0, end: 0, isTable: false };
   for (const image of scanMarkdown(source).images) {
     if (!isAttachment(image)) continue;
     append(source.slice(last, image.start));
-    append(markdownAlt(image, opensMarkdownLine(out, lineStart)));
+    const imageLine = source.lastIndexOf("\n", image.start - 1) + 1;
+    if (imageLine < block.start || imageLine >= block.end) {
+      block = tableBlockAt(source, imageLine);
+    }
+    // Une cellule ne contient pas de saut de ligne (escapeTableCell le
+    // change en « <br> ») : une image qui en porte n'est pas dans un tableau.
+    const inTableRow =
+      block.isTable && !source.slice(image.start, image.end).includes("\n");
+    append(markdownAlt(image, opensMarkdownLine(out, lineStart), inTableRow));
     last = image.end;
   }
   return out + source.slice(last);
