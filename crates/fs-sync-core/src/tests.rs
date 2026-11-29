@@ -305,6 +305,61 @@ fn attachment_read_returns_saved_bytes() {
     assert_eq!(bytes, b"hello");
 }
 
+// Lecture bornée de l'export PDF (issue 807) : une pièce plus grosse que le
+// budget restant n'est pas chargée en mémoire.
+#[test]
+fn attachment_read_at_most_skips_a_file_over_the_limit() {
+    let temp = TempDir::new().unwrap();
+    temp.child("sessions")
+        .child(UUID_1)
+        .create_dir_all()
+        .unwrap();
+
+    let core = FsSyncCore::new(temp.path().to_path_buf());
+    core.attachment_save(UUID_1, b"hello", "image.png").unwrap();
+
+    assert_eq!(
+        core.attachment_read_at_most(UUID_1, "image.png", 5)
+            .unwrap(),
+        Some(b"hello".to_vec())
+    );
+    assert_eq!(
+        core.attachment_read_at_most(UUID_1, "image.png", 4)
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        core.attachment_read_at_most(UUID_1, "image.png", 0)
+            .unwrap(),
+        None
+    );
+    assert!(
+        core.attachment_read_at_most(UUID_1, "absente.png", 5)
+            .is_err()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn attachment_read_at_most_refuses_a_symlink_leaving_the_attachments_dir() {
+    let temp = TempDir::new().unwrap();
+    let attachments = temp.child("sessions").child(UUID_1).child("attachments");
+    attachments.create_dir_all().unwrap();
+    temp.child("secret.png").write_str("secret").unwrap();
+    std::os::unix::fs::symlink(
+        temp.child("secret.png").path(),
+        attachments.child("link.png").path(),
+    )
+    .unwrap();
+
+    let core = FsSyncCore::new(temp.path().to_path_buf());
+
+    assert!(
+        core.attachment_read_at_most(UUID_1, "link.png", 100)
+            .is_err()
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn attachment_read_refuses_a_symlink_leaving_the_attachments_dir() {

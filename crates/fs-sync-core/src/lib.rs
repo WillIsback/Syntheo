@@ -218,6 +218,21 @@ impl FsSyncCore {
         read_under(&attachments_dir, &safe_attachment_id)
     }
 
+    // Lecture bornée (issue 807) : `None` quand la pièce dépasse `max_bytes`,
+    // sans la charger en mémoire au-delà de cette limite.
+    pub fn attachment_read_at_most(
+        &self,
+        session_id: &str,
+        attachment_id: &str,
+        max_bytes: u64,
+    ) -> Result<Option<Vec<u8>>> {
+        let session_dir = self.resolve_session_dir(session_id)?;
+        let attachments_dir = session_dir.join("attachments");
+        let safe_attachment_id = sanitize_filename(attachment_id)?;
+
+        read_under_at_most(&attachments_dir, &safe_attachment_id, max_bytes)
+    }
+
     pub fn attachment_remove(&self, session_id: &str, attachment_id: &str) -> Result<()> {
         let session_dir = self.resolve_session_dir(session_id)?;
         let attachments_dir = session_dir.join("attachments");
@@ -368,6 +383,33 @@ fn read_under(dir: &std::path::Path, name: &str) -> Result<Vec<u8>> {
     let mut data = Vec::new();
     file.read_to_end(&mut data)?;
     Ok(data)
+}
+
+// La taille annoncée écarte tout de suite un gros fichier ; la lecture reste
+// plafonnée à `max_bytes + 1` octets si le fichier grossit entre-temps.
+fn read_under_at_most(
+    dir: &std::path::Path,
+    name: &str,
+    max_bytes: u64,
+) -> Result<Option<Vec<u8>>> {
+    use std::io::Read;
+
+    let file = syntheo_storage::safe_path::open_under_base(
+        dir,
+        name,
+        std::fs::OpenOptions::new().read(true),
+    )
+    .map_err(|error| Error::from(std::io::Error::from(error)))?;
+    if file.metadata()?.len() > max_bytes {
+        return Ok(None);
+    }
+    let mut data = Vec::new();
+    file.take(max_bytes.saturating_add(1))
+        .read_to_end(&mut data)?;
+    if data.len() as u64 > max_bytes {
+        return Ok(None);
+    }
+    Ok(Some(data))
 }
 
 fn sanitize_filename(filename: &str) -> Result<String> {

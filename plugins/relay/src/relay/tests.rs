@@ -1,6 +1,6 @@
 use super::{
     MAX_EVENT_SUBSCRIPTIONS, PendingResults, can_register_event_subscription, event_handler_id,
-    send_reply, send_reply_with_timeout, try_send_event,
+    invoke_script, send_reply, send_reply_with_timeout, try_send_event,
 };
 
 #[test]
@@ -133,6 +133,27 @@ fn only_listed_commands_pass_the_relay() {
     ] {
         assert!(!super::is_denied_command(cmd, &none), "{cmd}");
     }
+}
+
+// Issue 807 : « Imprimer… » passe par le relay avec l'identifiant de session,
+// qui doit arriver à la commande tel quel.
+#[test]
+fn print_pdf_keeps_its_session_id_through_the_relay() {
+    let cmd = "plugin:export|print_pdf";
+    let args = serde_json::json!({
+        "input": { "enhancedMd": "![a](attachment://a.png)", "memoMd": null },
+        "sessionId": "session-1",
+    });
+    assert!(!super::is_denied_command(cmd, &args));
+    let script = invoke_script(cmd, &args, 7);
+    assert!(
+        script.contains(&format!(
+            "invoke(\"plugin:export|print_pdf\", {})",
+            serde_json::to_string(&args).unwrap()
+        )),
+        "{script}"
+    );
+    assert!(script.contains("\"sessionId\":\"session-1\""), "{script}");
 }
 
 // Contre-visite de l'issue 645 : `open_url` avec `openWith` lançait le

@@ -134,7 +134,7 @@ Don't describe product behavior from the raw SQL schema. Start from the operatio
 
 - **Path**: `crates/export-core`
 - **Role**: produces a meeting's PDF with Typst (`typst`, `typst-pdf`, fonts from `typst-assets`).
-- **API**: `export_pdf(path, input)`, `render_pdf(input)`, types `ExportInput`, `ExportMetadata`, `Transcript`, `TranscriptItem`, `ExportLabels` (section labels in the interface language).
+- **API**: `export_pdf(path, input)`, `render_pdf(input)`, `export_pdf_with_images` and `render_pdf_with_images` (`attachment://` attached images, `ExportImages`, `collect_export_images`), types `ExportInput`, `ExportMetadata`, `Transcript`, `TranscriptItem`, `ExportLabels` (section labels in the interface language).
 - **Internal dependencies**: none.
 - **Note**: only PDF goes through this crate. The app's other export formats (TXT, Markdown, Org) and the CLI's Markdown or JSON export don't depend on it.
 - **Affected doc pages**: [Notes](/en/notes) ("Export a meeting" section).

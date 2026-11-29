@@ -135,11 +135,19 @@ describe("ExportModal destination", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.onOpenChange).toHaveBeenCalledWith(false));
     const writer = extension === "pdf" ? mocks.exportPdf : mocks.exportText;
+    // Le PDF reçoit la session, pour ses images jointes (issue 807) ;
+    // l'export texte ne change pas.
     expect(writer).toHaveBeenCalledWith(
-      expect.stringMatching(
-        new RegExp(`^/Volumes/Work/Exports/Project review_.*\\.${extension}$`),
-      ),
-      extension === "pdf" ? expect.any(Object) : expect.any(String),
+      ...[
+        expect.stringMatching(
+          new RegExp(
+            `^/Volumes/Work/Exports/Project review_.*\\.${extension}$`,
+          ),
+        ),
+        ...(extension === "pdf"
+          ? [expect.any(Object), "session-1"]
+          : [expect.any(String)]),
+      ],
     );
     expect(mocks.revealItemInDir).toHaveBeenCalledWith(writer.mock.calls[0][0]);
     expect(mocks.downloadDir).not.toHaveBeenCalled();
@@ -157,6 +165,7 @@ describe("ExportModal destination", () => {
         expect(mocks.exportPdf).toHaveBeenCalledWith(
           expect.stringMatching(/^\/Users\/test\/Downloads\//),
           expect.any(Object),
+          "session-1",
         ),
       );
     },
@@ -253,6 +262,7 @@ describe("ExportModal : exporter ou imprimer (issue 374)", () => {
       expect.objectContaining({
         metadata: expect.objectContaining({ title: "Project review" }),
       }),
+      "session-1",
     );
     expect(mocks.exportPdf).not.toHaveBeenCalled();
     expect(mocks.exportText).not.toHaveBeenCalled();
@@ -270,6 +280,52 @@ describe("ExportModal : exporter ou imprimer (issue 374)", () => {
     expect(mocks.cleanupPrintFiles).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(mocks.cleanupPrintFiles).toHaveBeenCalledOnce();
+  });
+
+  // Issue 807 : le PDF et l'impression reçoivent l'image jointe sous
+  // attachment://, avec la session où le plugin la lit.
+  it.each([
+    ["Save", "export"],
+    ["Print…", "print"],
+  ])("passe l'image jointe et la session au PDF (%s)", async (button, kind) => {
+    mocks.summaries = [
+      {
+        content: JSON.stringify({
+          type: "doc",
+          content: [
+            {
+              type: "image",
+              attrs: { alt: "Graphique", attachmentId: "graphique 1.png" },
+            },
+          ],
+        }),
+      },
+    ];
+    mocks.session = {
+      title: "Project review",
+      raw_md: JSON.stringify({
+        type: "doc",
+        content: [
+          {
+            type: "image",
+            attrs: { alt: "Croquis", attachmentId: "croquis.jpg" },
+          },
+        ],
+      }),
+    };
+    renderModal();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Memo" }));
+    fireEvent.click(screen.getByRole("button", { name: button }));
+
+    const call = kind === "export" ? mocks.exportPdf : mocks.printPdf;
+    await waitFor(() => expect(call).toHaveBeenCalled());
+    const [input, sessionId] =
+      kind === "export" ? call.mock.calls[0].slice(1) : call.mock.calls[0];
+    expect(sessionId).toBe("session-1");
+    expect(input.enhancedMd).toContain(
+      "![Graphique](attachment://graphique%201.png",
+    );
+    expect(input.memoMd).toContain("![Croquis](attachment://croquis.jpg");
   });
 
   it("n'utilise jamais l'impression de la page web", async () => {
