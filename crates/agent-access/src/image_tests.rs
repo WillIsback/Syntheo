@@ -341,3 +341,34 @@ fn block_images_match_the_shared_case_table() {
         );
     }
 }
+
+/// Note avec texte barré et image jointe (issue 830) : le sérialiseur
+/// échouait sur la marque `strike` et toute la note sortait en JSON brut, sans
+/// la ligne `attachment://`.
+#[test]
+fn struck_text_keeps_markdown_and_attachment_line() {
+    let body = serde_json::json!({
+        "type": "doc",
+        "content": [
+            {"type": "paragraph", "content": [
+                {"type": "text", "text": "Point "},
+                {"type": "text", "marks": [{"type": "strike"}], "text": "abandonné"},
+                {"type": "text", "text": " maintenu"},
+            ]},
+            {"type": "image", "attrs": {
+                "src": "asset://localhost/tmp/capture.png",
+                "alt": "Tableau",
+                "title": null,
+                "attachmentId": "capture 1.png",
+            }},
+        ]
+    })
+    .to_string();
+    let markdown = body_to_markdown(&body, "prosemirror_json");
+    assert_eq!(
+        markdown,
+        "Point ~~abandonné~~ maintenu\n\n![Tableau](attachment://capture%201.png)"
+    );
+    assert!(!markdown.contains("\"type\""), "{markdown}");
+    assert!(!markdown.contains("asset://"), "{markdown}");
+}
