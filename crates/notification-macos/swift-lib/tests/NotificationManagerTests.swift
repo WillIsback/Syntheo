@@ -104,6 +104,34 @@ final class NotificationManagerTests: XCTestCase {
       0)
   }
 
+  // Issue 809 : « Non » à côté de « Oui », facultatif dans le JSON envoyé par
+  // Rust, jamais à côté d'une liste d'options.
+  func testSecondaryActionLabelIsOptionalAndHiddenNextToOptions() throws {
+    func decode(_ extra: String) throws -> NotificationPayload {
+      let json = """
+        {"key":"k","title":"Êtes-vous en réunion ?","message":"","timeoutSeconds":15,\
+        "actionLabel":"Oui"\(extra)}
+        """
+      return try JSONDecoder().decode(NotificationPayload.self, from: Data(json.utf8))
+    }
+    XCTAssertNil(try decode("").visibleSecondaryActionLabel)
+    XCTAssertEqual(
+      try decode(#","secondaryActionLabel":"Non""#).visibleSecondaryActionLabel, "Non")
+    XCTAssertNil(try decode(#","secondaryActionLabel":"  ""#).visibleSecondaryActionLabel)
+    XCTAssertNil(
+      try decode(#","secondaryActionLabel":"Non","options":["Note A"]"#)
+        .visibleSecondaryActionLabel)
+  }
+
+  // Issue 809 : « Oui » vert à côté de « Non » garde une jauge verte pendant
+  // le délai, pour que son texte blanc reste lisible.
+  func testPrimaryCountdownStyleKeepsTheGaugeGreen() {
+    let button = CompactActionButton()
+    XCTAssertEqual(button.progressLayer.backgroundColor, Colors.compactActionButtonRemainingBg)
+    button.configurePrimaryCountdownStyle()
+    XCTAssertEqual(button.progressLayer.backgroundColor, Colors.actionButtonPrimaryBg)
+  }
+
   private func makeNotification(index: Int, key: String? = nil) -> NotificationInstance {
     let payload = NotificationPayload(
       key: key ?? "notification-\(index)",

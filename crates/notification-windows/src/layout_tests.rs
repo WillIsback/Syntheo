@@ -377,3 +377,122 @@ fn expanded_layout_exposes_collapse_and_accept_targets() {
         HitTarget::Action
     );
 }
+
+// Issue 809 : « Non » à gauche de « Oui » dans la question « Êtes-vous en
+// réunion ? ».
+fn meeting_question() -> Notification {
+    Notification::builder()
+        .title("Êtes-vous en réunion ?")
+        .message("")
+        .timeout(Duration::from_secs(15))
+        .action_label("Oui")
+        .secondary_action_label("Non")
+        .build()
+}
+
+#[test]
+fn meeting_question_shows_no_left_of_yes_without_overlap() {
+    let notification = meeting_question();
+    let layout = NotificationLayout::compact(&notification);
+    let yes = layout.action.unwrap();
+    let no = layout.secondary_action.unwrap();
+
+    assert_eq!(yes.width, PAIRED_BUTTON_WIDTH);
+    assert_eq!(no.width, PAIRED_BUTTON_WIDTH);
+    assert_eq!(yes.right(), NOTIFICATION_WIDTH - COMPACT_PADDING);
+    assert_eq!(no.right() + PAIRED_BUTTON_GAP, yes.x);
+    assert_eq!((no.y, no.height), (yes.y, yes.height));
+    assert!(!intersects(yes, no));
+    assert!(!intersects(layout.title, no));
+    assert_eq!(layout.title.right() + CONTENT_GAP, no.x);
+    assert_inside(no, card(&layout));
+}
+
+#[test]
+fn meeting_question_keeps_room_for_the_french_title() {
+    let layout = NotificationLayout::compact(&meeting_question());
+    // Environ 22 caractères à 14 px semi-gras : au moins 140 px logiques.
+    assert!(layout.title.width >= 140, "{:?}", layout.title);
+}
+
+#[test]
+fn no_button_dismisses_and_yes_still_accepts() {
+    let notification = meeting_question();
+    let layout = NotificationLayout::compact(&notification);
+    let yes = layout.action.unwrap();
+    let no = layout.secondary_action.unwrap();
+    assert_eq!(
+        layout.action_hit(&notification, no.x + 2, no.y + 2),
+        HitTarget::SecondaryAction
+    );
+    assert_eq!(
+        layout.action_hit(&notification, no.right() - 1, no.bottom() - 1),
+        HitTarget::SecondaryAction
+    );
+    // L'écart entre les deux boutons ne fait rien : un clic manqué sur « Non »
+    // ne doit pas démarrer l'écoute comme le corps de la carte.
+    for x in no.right()..yes.x {
+        for y in [yes.y, yes.y + yes.height / 2, yes.bottom() - 1] {
+            assert_eq!(layout.action_hit(&notification, x, y), HitTarget::ButtonGap);
+        }
+    }
+    // Au-dessus et au-dessous de l'écart, le reste du corps est inchangé.
+    assert_eq!(
+        layout.action_hit(&notification, no.right() + 1, yes.y - 1),
+        HitTarget::Body
+    );
+    assert_eq!(
+        layout.action_hit(&notification, no.right() + 1, yes.bottom()),
+        HitTarget::Body
+    );
+    assert_eq!(
+        layout.action_hit(&notification, yes.x + 2, yes.y + 2),
+        HitTarget::Action
+    );
+}
+
+#[test]
+fn meeting_question_buttons_scale_with_dpi() {
+    let notification = meeting_question();
+    for dpi in [120, 144, 168, 192] {
+        let layout = NotificationLayout::compact(&notification).at_dpi(dpi);
+        let yes = layout.action.unwrap();
+        let no = layout.secondary_action.unwrap();
+        assert!(!intersects(yes, no), "{dpi} ppp");
+        assert!(no.right() < yes.x, "{dpi} ppp");
+        assert!(layout.title.right() <= no.x, "{dpi} ppp");
+        assert_inside(yes, card(&layout));
+        assert_inside(no, card(&layout));
+        let (card_x, card_y) = layout.card_origin();
+        assert_eq!(
+            layout.window_hit(&notification, card_x + no.x + 1, card_y + no.y + 1),
+            HitTarget::SecondaryAction,
+            "{dpi} ppp"
+        );
+        let gap_x = (no.right() + yes.x) / 2;
+        assert_eq!(
+            layout.window_hit(&notification, card_x + gap_x, card_y + yes.y + 1),
+            HitTarget::ButtonGap,
+            "{dpi} ppp"
+        );
+    }
+}
+
+#[test]
+fn without_secondary_label_the_layout_is_unchanged() {
+    let notification = compact_notification();
+    let layout = NotificationLayout::compact(&notification);
+    assert_eq!(layout.secondary_action, None);
+    assert_eq!(layout.action.unwrap().width, ACTION_BUTTON_WIDTH);
+
+    let mut with_options = meeting_question();
+    with_options.options = Some(vec!["Note A".to_string()]);
+    let layout = NotificationLayout::compact(&with_options);
+    assert_eq!(layout.secondary_action, None);
+    assert_eq!(layout.action.unwrap().width, ACTION_BUTTON_WIDTH);
+
+    assert_eq!(
+        NotificationLayout::expanded(&meeting_question()).secondary_action,
+        None
+    );
+}

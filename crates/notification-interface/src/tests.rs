@@ -275,3 +275,54 @@ fn expanded_action_label_falls_back_to_the_translated_accept() {
         .build();
     assert_eq!(explicit.expanded_action_label(), "Rejoindre");
 }
+
+// Issue 809 : « Non » à côté de « Oui » dans la question « Êtes-vous en
+// réunion ? ».
+#[test]
+fn secondary_action_label_is_shown_next_to_a_simple_action() {
+    let notification = Notification::builder()
+        .title("Êtes-vous en réunion ?")
+        .message("")
+        .action_label("Oui")
+        .secondary_action_label("Non")
+        .build();
+    assert_eq!(notification.secondary_action_label(), Some("Non"));
+}
+
+#[test]
+fn secondary_action_label_is_hidden_when_empty_or_absent() {
+    let blank = Notification::builder()
+        .title("Réunion")
+        .message("")
+        .secondary_action_label("  ")
+        .build();
+    assert_eq!(blank.secondary_action_label(), None);
+
+    let absent = Notification::builder().title("Réunion").message("").build();
+    assert_eq!(absent.secondary_action_label(), None);
+}
+
+#[test]
+fn secondary_action_label_is_hidden_next_to_an_options_list() {
+    let notification = Notification::builder()
+        .title("Réunion")
+        .message("")
+        .options(vec!["Note A".to_string()])
+        .secondary_action_label("Non")
+        .build();
+    assert_eq!(notification.secondary_action_label(), None);
+}
+
+#[test]
+fn secondary_action_label_is_optional_in_the_payload() {
+    let json = r#"{"key":null,"title":"Réunion","message":"","timeout":null,"source":null,"start_time":null,"action_label":"Oui","action_variant":null,"options":null,"footer":null,"icon":null}"#;
+    let without: Notification = serde_json::from_str(json).unwrap();
+    assert_eq!(without.secondary_action_label(), None);
+
+    let with: Notification = serde_json::from_str(&json.replace(
+        r#""options":null"#,
+        r#""options":null,"secondary_action_label":"Non""#,
+    ))
+    .unwrap();
+    assert_eq!(with.secondary_action_label(), Some("Non"));
+}

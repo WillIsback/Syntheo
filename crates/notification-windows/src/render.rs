@@ -45,6 +45,7 @@ pub(crate) struct Frame<'a> {
     pub body: String,
     pub expanded: bool,
     pub action: Option<(&'a str, ActionStyle)>,
+    pub secondary_action: Option<&'a str>,
     pub collapse_label: Option<&'a str>,
     pub footer: Option<(&'a str, &'a str)>,
     pub hovered: bool,
@@ -88,6 +89,7 @@ pub(crate) fn render(hwnd: HWND, frame: &Frame) {
         &palette,
         &SurfaceState {
             action: frame.action.map(|(_, style)| style),
+            secondary_action: frame.secondary_action.is_some(),
             collapse: frame.collapse_label.is_some(),
             footer: frame.footer.is_some(),
             hovered: frame.hovered,
@@ -226,6 +228,20 @@ fn draw_content(dc: HDC, frame: &Frame, palette: &Palette) {
             };
             let ink = style.ink(palette);
             centered(dc, place(label_rect), label, ink);
+        }
+        if let (Some(label), Some(secondary)) = (frame.secondary_action, layout.secondary_action) {
+            let padding = layout.scale(6);
+            let label_rect = Rect {
+                x: secondary.x + padding,
+                width: secondary.right() - padding - secondary.x - padding,
+                ..secondary
+            };
+            centered(
+                dc,
+                place(label_rect),
+                label,
+                ActionStyle::Secondary.ink(palette),
+            );
         }
         if let (Some(label), Some(collapse)) = (frame.collapse_label, layout.collapse) {
             centered(dc, place(collapse), label, palette.ink);

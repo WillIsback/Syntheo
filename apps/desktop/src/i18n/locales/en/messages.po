@@ -3569,6 +3569,7 @@ msgid "Next view of the note"
 msgstr "Next view of the note"
 
 #: src/settings/ai/llm/image-input-setting.tsx
+#: src/stt/detect-events.ts
 msgid "No"
 msgstr "No"
 

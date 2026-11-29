@@ -95,4 +95,26 @@ describe("invite « Êtes-vous en réunion ? »", () => {
       footer: null,
     });
   });
+
+  // Issue 809 : un vrai « Non » à côté de « Oui ».
+  test("propose « Non » à côté de « Oui »", async () => {
+    renderHook(() => useHandleDetectEvents(idleListenerStore()));
+    await waitFor(() => expect(mocks.detectListener).not.toBeNull());
+
+    mocks.detectListener!({
+      payload: {
+        type: "micDetected",
+        key: "mic-started:com.example.meet",
+        apps: [{ id: "com.example.meet", name: "Visio Exemple" }],
+        duration_secs: 5,
+      },
+    });
+
+    await waitFor(() => expect(mocks.showNotification).toHaveBeenCalled());
+    expect(mocks.showNotification.mock.calls[0]![0]).toMatchObject({
+      action_label: "Yes",
+      secondary_action_label: "No",
+      options: null,
+    });
+  });
 });

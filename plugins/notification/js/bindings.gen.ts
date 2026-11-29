@@ -30,6 +30,13 @@ export type Notification = {
 	start_time: number | null,
 	action_label: string | null,
 	action_variant: NotificationActionVariant | null,
+	/**
+	 *  Bouton secondaire à côté de l'action (« Non » de la question « Êtes-vous
+	 *  en réunion ? », issue 809) : il ferme la notification et émet le même
+	 *  rappel que la croix (`dismiss`). Ignoré quand la notification propose
+	 *  une liste d'options.
+	 */
+	secondary_action_label?: string | null,
 	options: string[] | null,
 	footer: NotificationFooter | null,
 	icon: NotificationIcon | null,

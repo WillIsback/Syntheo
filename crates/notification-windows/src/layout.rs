@@ -48,6 +48,12 @@ pub const CLOSE_BUTTON_INSET: i32 = 4;
 pub const ICON_SIZE: i32 = 28;
 pub const ACTION_BUTTON_WIDTH: i32 = 112;
 pub const ACTION_BUTTON_HEIGHT: i32 = 32;
+/// Largeur de chacun des deux boutons « Non » et « Oui » (issue 809) : plus
+/// étroits que l'action seule, pour laisser au titre « Êtes-vous en réunion ? »
+/// la place de s'afficher en entier.
+pub const PAIRED_BUTTON_WIDTH: i32 = 60;
+/// Écart entre les deux boutons.
+pub const PAIRED_BUTTON_GAP: i32 = 6;
 pub const EXPANDED_ACTION_HEIGHT: i32 = 36;
 pub const COLLAPSE_BUTTON_WIDTH: i32 = 96;
 pub const COLLAPSE_BUTTON_HEIGHT: i32 = 26;
@@ -108,6 +114,11 @@ impl Rect {
 pub enum HitTarget {
     Close,
     Action,
+    /// Bouton secondaire (« Non ») : ferme comme la croix.
+    SecondaryAction,
+    /// Écart entre « Non » et « Oui » : le clic est ignoré, pour qu'un clic
+    /// manqué sur « Non » ne démarre pas l'écoute comme le corps de la carte.
+    ButtonGap,
     Options,
     Footer,
     Collapse,
@@ -126,6 +137,7 @@ pub struct NotificationLayout {
     pub title: Rect,
     pub message: Rect,
     pub action: Option<Rect>,
+    pub secondary_action: Option<Rect>,
     pub footer_action: Option<Rect>,
     pub footer_text: Option<Rect>,
     pub collapse: Option<Rect>,
@@ -153,15 +165,28 @@ impl NotificationLayout {
         let text_x = icon
             .map(|rect| rect.right() + CONTENT_GAP)
             .unwrap_or(COMPACT_PADDING);
+        let paired = notification.secondary_action_label().is_some();
+        let action_width = if paired {
+            PAIRED_BUTTON_WIDTH
+        } else {
+            ACTION_BUTTON_WIDTH
+        };
         let action = match notification.primary_action() {
             PrimaryAction::Accept { .. } | PrimaryAction::Options(_) => Some(Rect {
-                x: NOTIFICATION_WIDTH - ACTION_BUTTON_WIDTH - COMPACT_PADDING,
+                x: NOTIFICATION_WIDTH - action_width - COMPACT_PADDING,
                 y: (COMPACT_HEIGHT - ACTION_BUTTON_HEIGHT) / 2,
-                width: ACTION_BUTTON_WIDTH,
+                width: action_width,
                 height: ACTION_BUTTON_HEIGHT,
             }),
         };
-        let text_right = action
+        // « Non » à gauche de « Oui » (issue 809).
+        let secondary_action = action.filter(|_| paired).map(|rect| Rect {
+            x: rect.x - PAIRED_BUTTON_GAP - PAIRED_BUTTON_WIDTH,
+            width: PAIRED_BUTTON_WIDTH,
+            ..rect
+        });
+        let text_right = secondary_action
+            .or(action)
             .map(|rect| rect.x - CONTENT_GAP)
             .unwrap_or(NOTIFICATION_WIDTH - COMPACT_PADDING);
         let text_width = (text_right - text_x).max(48);
@@ -197,6 +222,7 @@ impl NotificationLayout {
                 height: 18,
             },
             action,
+            secondary_action,
             footer_action,
             footer_text,
             collapse: None,
@@ -243,6 +269,7 @@ impl NotificationLayout {
                 width: NOTIFICATION_WIDTH - 2 * EXPANDED_PADDING,
                 height: EXPANDED_ACTION_HEIGHT,
             }),
+            secondary_action: None,
             footer_action: None,
             footer_text: None,
             collapse: Some(collapse),
@@ -267,6 +294,7 @@ impl NotificationLayout {
         self.title = self.scale_rect(self.title);
         self.message = self.scale_rect(self.message);
         self.action = self.action.map(|rect| self.scale_rect(rect));
+        self.secondary_action = self.secondary_action.map(|rect| self.scale_rect(rect));
         self.footer_action = self.footer_action.map(|rect| self.scale_rect(rect));
         self.footer_text = self.footer_text.map(|rect| self.scale_rect(rect));
         self.collapse = self.collapse.map(|rect| self.scale_rect(rect));
@@ -360,6 +388,22 @@ impl NotificationLayout {
         }
         if self.action.is_some_and(|rect| rect.contains(x, y)) {
             return HitTarget::Action;
+        }
+        if self
+            .secondary_action
+            .is_some_and(|rect| rect.contains(x, y))
+        {
+            return HitTarget::SecondaryAction;
+        }
+        if let (Some(secondary), Some(action)) = (self.secondary_action, self.action) {
+            let gap = Rect {
+                x: secondary.right(),
+                width: action.x - secondary.right(),
+                ..action
+            };
+            if gap.contains(x, y) {
+                return HitTarget::ButtonGap;
+            }
         }
         if self.footer_action.is_some_and(|rect| rect.contains(x, y)) {
             return HitTarget::Footer;
