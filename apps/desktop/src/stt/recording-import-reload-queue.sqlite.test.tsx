@@ -38,6 +38,9 @@ const mocks = vi.hoisted(() => ({
   // Lecture ou écriture à faire échouer (vrai : l'appel lève une erreur).
   failQuery: null as null | ((sql: string) => boolean),
   failWrite: null as null | ((sql: string, params: unknown[]) => boolean),
+  // Message de l'erreur levée : « disk I/O error » n'est pas un verrou et
+  // n'est pas retenté par retryDatabaseLock ; « database is locked » l'est.
+  failMessage: "disk I/O error",
   runBatch: vi.fn(),
   enhanceAndWait: vi.fn(),
   queueAutoEnhance: vi.fn(),
@@ -59,7 +62,7 @@ vi.mock("~/db", () => ({
     }>,
   ) => {
     if (statements.some(({ sql, params }) => mocks.failWrite?.(sql, params))) {
-      throw new Error("disk I/O error");
+      throw new Error(mocks.failMessage);
     }
     const database = mocks.database!;
     database.exec("BEGIN");
@@ -87,7 +90,7 @@ vi.mock("~/db", () => ({
   },
   liveQueryClient: {
     execute: async (sql: string, params: unknown[] = []) => {
-      if (mocks.failQuery?.(sql)) throw new Error("disk I/O error");
+      if (mocks.failQuery?.(sql)) throw new Error(mocks.failMessage);
       return query(sql, params);
     },
   },
@@ -287,6 +290,7 @@ describe("agent import queue after the interface reloads", () => {
     mocks.listingError = null;
     mocks.failQuery = null;
     mocks.failWrite = null;
+    mocks.failMessage = "disk I/O error";
     mocks.runBatch.mockResolvedValue(undefined);
     mocks.enhanceAndWait.mockResolvedValue("done");
     mocks.queueAutoEnhance.mockResolvedValue({ type: "queued" });
@@ -356,8 +360,9 @@ describe("agent import queue after the interface reloads", () => {
     expect(summariesOf("meeting-2")).toBe(1);
   });
 
-  // Point 2a : la première prise de la tâche échoue (base occupée) ; elle est
-  // quand même adoptée ensuite, et sa synthèse lancée par le worker.
+  // Point 2a : la première prise de la tâche échoue (erreur d'écriture qui
+  // n'est pas un verrou, donc sans nouvel essai immédiat) ; elle est quand
+  // même adoptée ensuite, et sa synthèse lancée par le worker.
   it("adopts the job after a failed first take", async () => {
     const workerId = await previousWorker();
     insertJob("job-1", "meeting-1", "transcribing", workerId, 5);
@@ -375,6 +380,36 @@ describe("agent import queue after the interface reloads", () => {
     expect(status("job-1")).toBe("done");
     expect(mocks.enhanceAndWait).toHaveBeenCalledTimes(1);
     expect(summariesOf("meeting-1")).toBe(1);
+  });
+
+  // Point 2b : base verrouillée une fois sur chacun des deux UPDATE de prise
+  // (prise en file, puis adoption). retryDatabaseLock les retente aussitôt :
+  // la tâche est adoptée avant le nouvel essai de prise (TAKE_RETRY_MS), sans
+  // passer par l'échec de prise.
+  it("adopts the job within the lock retries when each take is locked once", async () => {
+    const workerId = await previousWorker();
+    insertJob("job-1", "meeting-1", "transcribing", workerId, 5);
+    mocks.sessions = [nativeSession("meeting-1")];
+    mocks.failMessage = "database is locked";
+    let claims = 0;
+    let holds = 0;
+    mocks.failQuery = (sql) =>
+      (sql.includes("RETURNING id") && ++claims === 1) ||
+      (sql.includes("RETURNING processing_status") && ++holds === 1);
+
+    await reload();
+    // Moins que TAKE_RETRY_MS (2000 ms) : seuls les nouveaux essais sur
+    // verrou (100 ms chacun) peuvent mener la prise à son terme.
+    await wait(1500);
+
+    expect(claims).toBe(2);
+    expect(holds).toBe(2);
+    expect(status("job-1")).toBe("done");
+    expect(summariesOf("meeting-1")).toBe(1);
+    expect(console.error).not.toHaveBeenCalledWith(
+      "[recording-import] failed to take job",
+      expect.anything(),
+    );
   });
 
   it("fails at once when the native listing fails", async () => {
