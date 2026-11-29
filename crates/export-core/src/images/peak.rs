@@ -2,7 +2,8 @@
 // demande, une mesure par processus :
 //
 //   cargo test -p export-core --lib peak_png -- --ignored --nocapture
-//   cargo test -p export-core --lib peak_jpeg -- --ignored --nocapture
+//   cargo test -p export-core --lib images::peak::peak_jpeg -- --exact --ignored --nocapture
+//   cargo test -p export-core --lib peak_jpeg_progressive -- --ignored --nocapture
 //
 // Quatre images de 40 Mpx passent la collecte (sonde de chaque image seule)
 // puis le rendu du PDF, comme dans l'application. Le pic est VmHWM, le RSS
@@ -15,7 +16,7 @@
 // (fenêtre de 32 Kio) : le PDF s'ajoute en entier aux images décodées. Des
 // pixels uniformes donnaient un pic bien plus bas (1 590 Mio).
 
-use crate::image_size::forge::{jpeg_grey, png_rgba16_repeated_noise};
+use crate::image_size::forge::{jpeg_grey, jpeg_grey_progressive, png_rgba16_repeated_noise};
 use crate::{ExportInput, collect_export_images, render_pdf_with_images};
 
 fn rss_kib(field: &str) -> u64 {
@@ -26,8 +27,10 @@ fn rss_kib(field: &str) -> u64 {
 
 /// Pic mesuré en PNG RGBA 16 bits au pire cas, arrondi au-dessus (Mio).
 const PEAK_PNG_RGBA16_MIB: u64 = 3_200;
-/// Pic mesuré en JPEG (Mio).
+/// Pic mesuré en JPEG séquentiel (SOF0) (Mio).
 const PEAK_JPEG_MIB: u64 = 500;
+/// Pic mesuré en JPEG progressif (SOF2) (Mio).
+const PEAK_JPEG_PROGRESSIVE_MIB: u64 = 600;
 
 // Quatre fichiers distincts : Typst mémoïse le décodage d'octets identiques.
 // Un commentaire (COM) porte le numéro.
@@ -82,4 +85,15 @@ fn peak_png_rgba16() {
 fn peak_jpeg() {
     let image = jpeg_grey(8_000, 5_000);
     measure("JPEG 4:2:0", PEAK_JPEG_MIB, |n| jpeg_variant(&image, n));
+}
+
+// Même image en JPEG progressif : zune-jpeg alloue en plus les coefficients
+// de toute l'image (mcu_prog.rs l. 99-106).
+#[test]
+#[ignore = "mesure du pic mémoire"]
+fn peak_jpeg_progressive() {
+    let image = jpeg_grey_progressive(8_000, 5_000);
+    measure("JPEG progressif 4:2:0", PEAK_JPEG_PROGRESSIVE_MIB, |n| {
+        jpeg_variant(&image, n)
+    });
 }

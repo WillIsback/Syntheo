@@ -161,11 +161,41 @@ fn typst_dimensions(format: ExchangeFormat, bytes: &[u8]) -> Option<(u32, u32)> 
     Some((image.width(), image.height()))
 }
 
+// Cas que nous seuls refusons, à dessein : APP0 de longueur 6 suivi d'une
+// autre trame, marqueurs sans longueur pour zune-jpeg (TEM, RST0 à RST7,
+// SOI), trames qu'il saute (SOF3, SOF5 à SOF15) et octets hors segment.
+// Liste figée : un JPEG ordinaire refusé à tort la fait changer.
+fn jpeg_refused_by_us_only() -> Vec<String> {
+    let mut names = vec!["APP0 6 couvrant".to_string(), "APP0 6 puis B".to_string()];
+    let markers = [
+        0x01, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF,
+    ]
+    .into_iter()
+    .chain(0xD0..=0xD8u8);
+    for marker in markers {
+        names.push(format!("FF {marker:02X} vide"));
+        names.push(format!("FF {marker:02X} couvrant B"));
+        names.push(format!("FF {marker:02X} trame B puis A"));
+        names.push(format!("A puis FF {marker:02X} trame B"));
+    }
+    for fill in [
+        &[0xFF, 0x00][..],
+        &[0x00],
+        &[0x00, 0xFF],
+        &[0xFF, 0x00, 0xFF],
+        &[0x12, 0x34],
+    ] {
+        names.push(format!("bourrage {fill:02X?}"));
+        names.push(format!("A, bourrage {fill:02X?}"));
+    }
+    names
+}
+
 #[test]
 fn jpeg_reading_never_differs_from_typst() {
     let mut agree = 0;
     let mut ours_only = 0;
-    let mut typst_only = 0;
+    let mut typst_only = Vec::new();
     for (name, bytes) in jpeg_cases() {
         assert_small_frames(&bytes);
         let ours = image_dimensions(ImageFormat::Jpeg, &bytes);
@@ -175,19 +205,70 @@ fn jpeg_reading_never_differs_from_typst() {
                 assert_eq!(ours, theirs, "{name}");
                 agree += 1;
             }
-            // Typst refuse l'en-tête : rien n'est décodé.
+            // Typst refuse le fichier : `RasterImage::plain` décode tout,
+            // en-tête et pixels. La sonde de la collecte l'écarte de même ;
+            // la taille lue n'a servi qu'aux plafonds.
             (Some(_), None) => ours_only += 1,
-            (None, Some(_)) => typst_only += 1,
+            (None, Some(_)) => typst_only.push(name),
             (None, None) => {}
         }
     }
     typst::comemo::evict(0);
     eprintln!(
-        "JPEG : {agree} accords, {ours_only} refusés par Typst seul, {typst_only} par nous seuls"
+        "JPEG : {agree} accords, {ours_only} refusés par Typst seul, {} par nous seuls",
+        typst_only.len()
     );
     // Le contrôle n'est pas vide : la plupart des marqueurs se lisent des
     // deux côtés.
     assert!(agree >= 400, "{agree} accords seulement");
+    assert_eq!(typst_only.len(), 92);
+    assert_eq!(typst_only, jpeg_refused_by_us_only());
+}
+
+// Segments d'un JPEG ordinaire, chacun seul avant la trame, et des trames
+// SOF1 et SOF2 seules : lus des deux côtés, aux mêmes dimensions.
+fn jpeg_ordinary_cases() -> Vec<(&'static str, Vec<u8>)> {
+    let a = frame(0xC0, A);
+    let exif = segment(
+        0xE1,
+        &[b"Exif\0\0MM\0*\0\0\0\x08".as_slice(), &[0; 6]].concat(),
+    );
+    let icc = segment(
+        0xE2,
+        &[b"ICC_PROFILE\0".as_slice(), &[1, 1], &[0; 128]].concat(),
+    );
+    let photoshop = segment(
+        0xED,
+        &[b"Photoshop 3.0\08BIM".as_slice(), &[4, 4, 0, 0, 0, 0, 0, 0]].concat(),
+    );
+    let adobe = segment(
+        0xEE,
+        &[b"Adobe".as_slice(), &[0, 100, 0x80, 0, 0, 0, 1]].concat(),
+    );
+    let dri = segment(0xDD, &[0, 0]);
+    let com = segment(0xFE, b"Syntheo 0.8.4");
+    vec![
+        ("APP1 Exif", jpeg(&[&exif, &a])),
+        ("APP2 ICC", jpeg(&[&icc, &a])),
+        ("APP13", jpeg(&[&photoshop, &a])),
+        ("APP14", jpeg(&[&adobe, &a])),
+        ("DRI", jpeg(&[&dri, &a])),
+        ("COM", jpeg(&[&com, &a])),
+        ("SOF1 seule", jpeg(&[&frame(0xC1, B)])),
+        ("SOF2 seule", super::forge::jpeg_grey_progressive(B.0, B.1)),
+    ]
+}
+
+#[test]
+fn jpeg_ordinary_segments_are_read_on_both_sides() {
+    for (name, bytes) in jpeg_ordinary_cases() {
+        assert_small_frames(&bytes);
+        let ours = image_dimensions(ImageFormat::Jpeg, &bytes);
+        let theirs = typst_dimensions(ExchangeFormat::Jpg, &bytes);
+        assert!(ours.is_some(), "{name} : refusé par nous");
+        assert_eq!(ours, theirs, "{name}");
+    }
+    typst::comemo::evict(0);
 }
 
 fn png_after_ihdr(png: &[u8], chunks: &[Vec<u8>]) -> Vec<u8> {

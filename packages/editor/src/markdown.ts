@@ -11,6 +11,7 @@ export {
   attachmentIdFromImageSrc,
   attachmentImageSrc,
 } from "./attachment-image";
+export { DEFAULT_EDITOR_WIDTH } from "./image-markdown";
 
 // ---------------------------------------------------------------------------
 

@@ -6,6 +6,7 @@ import { useMountEffect } from "@syntheo/ui/hooks/use-mount-effect";
 import { getEnhancerService } from "~/services/enhancer";
 import { useSession } from "~/session/queries";
 import {
+  AGENT_IMPORT_INTERRUPTED_MESSAGE,
   clearImportPending,
   listPendingImports,
   recordTranscriptionFailure,
@@ -18,6 +19,12 @@ import { listenerStore } from "~/store/zustand/listener/instance";
 import { notifyResumedImportAbandoned } from "~/stt/audio-import-feedback";
 import { parseBatchResumeContext } from "~/stt/batch-resume-context";
 import { recoverInterruptedImports } from "~/stt/interrupted-imports";
+import {
+  agentImportOwnsSummary,
+  markResumeStarted,
+  publishResumableSessions,
+  settleResumedTranscription,
+} from "~/stt/resumed-transcriptions";
 import { isStoppedTranscriptionError, useRunBatch } from "~/stt/useRunBatch";
 import { useSTTConnection } from "~/stt/useSTTConnection";
 
@@ -27,11 +34,18 @@ export function BatchTranscriptionRecovery() {
   useMountEffect(() => {
     let active = true;
     let stop: (() => void) | undefined;
+    let listed: string[] = [];
 
     void recoverRunningBatchSessions(listenerStore.getState, (sessions) => {
+      listed = sessions.map((session) => session.session_id);
       if (active) setResumable(sessions);
     })
       .then((dispose) => {
+        // Issue 817 : le worker d'import attend cette liste pour savoir si la
+        // transcription de sa tâche est reprise. Seul un montage encore actif
+        // la publie : démonté, il ne montera pas les reprises listées, et le
+        // montage suivant ne les liste plus (déjà prises).
+        if (active) publishResumableSessions(listed);
         if (!active) {
           dispose();
           return;
@@ -49,6 +63,7 @@ export function BatchTranscriptionRecovery() {
         });
       })
       .catch((error) => {
+        if (active) publishResumableSessions([]);
         console.error("[listener] failed to recover batch sessions", error);
       });
 
@@ -89,24 +104,42 @@ function ResumeBatchTranscription({
   useEffect(() => {
     if (started.current || !record || connectionLoading) return;
     const context = parseBatchResumeContext(session.resume_context);
-    if (!context || !session.provider || !session.model) return;
+    if (!context || !session.provider || !session.model) {
+      // Issue 817 : rien à reprendre ; le worker d'un import d'agent ne doit
+      // pas attendre une issue qui ne viendra pas.
+      settleResumedTranscription(
+        sessionId,
+        new Error(AGENT_IMPORT_INTERRUPTED_MESSAGE),
+      );
+      return;
+    }
     started.current = true;
+    markResumeStarted(sessionId);
 
     void runBatchRef
       .current(session.file_path, {
         promotion: { scope: context.promotion },
         resume: { provider: session.provider, model: session.model },
       })
-      .then(() =>
+      .then(async () => {
+        // Issue 817 : la synthèse d'un import d'agent revient à son worker,
+        // qui attend son issue. Lu avant de le prévenir, pour qu'une seule
+        // des deux voies la lance.
+        const ownedByAgentImport = await agentImportOwnsSummary(
+          sessionId,
+        ).catch(() => false);
+        settleResumedTranscription(sessionId);
+        if (ownedByAgentImport) return;
         // Comme useUploadFile : une erreur du résumé n'est pas un échec de la
         // transcription, qui est déjà enregistrée.
-        getEnhancerService()
+        await getEnhancerService()
           ?.queueAutoEnhanceIfSummaryEmpty(sessionId)
           .catch((error: unknown) => {
             console.error("[listener] failed to queue auto summary", error);
-          }),
-      )
+          });
+      })
       .catch(async (error) => {
+        settleResumedTranscription(sessionId, error);
         if (isStoppedTranscriptionError(error)) return;
         const message = error instanceof Error ? error.message : String(error);
         console.error("[listener] failed to resume batch transcription", {

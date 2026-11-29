@@ -212,9 +212,11 @@ fn collect_tells_the_reader_the_budget_left() {
 // consomme pas le budget des images valides.
 #[test]
 fn an_undecodable_image_takes_no_budget() {
-    // En-tête PNG complet (16 × 12), données illisibles.
+    // En-tête PNG complet (16 × 12) et bloc de données, illisible : l'en-tête
+    // passe les contrôles, seule la sonde (le décodage par Typst) le refuse.
     let mut broken = WIDE_PNG[..33].to_vec();
-    broken.extend_from_slice(b"pas une image");
+    broken.extend_from_slice(b"\0\0\0\x0dIDATpas une image\0\0\0\0");
+    assert!(ExportImages::new().admit("cassee.png", &broken).is_ok());
     let input = ExportInput {
         enhanced_md: "![x](attachment://cassee.png)\n\n![a](attachment://a.png)".to_string(),
         memo_md: None,

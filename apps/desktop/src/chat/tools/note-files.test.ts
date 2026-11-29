@@ -121,6 +121,22 @@ describe("note file chat tools", () => {
     ]);
   });
 
+  // Corps JSON illisible : `loadSessionContentSnapshot` rend alors le corps
+  // brut comme Markdown (`bodyToMarkdown`) ; une image `data:` écrite en
+  // Markdown dans ce texte n'y laisse que son texte alternatif. Le test donne
+  // ce Markdown brut directement au mémo, sans passer par `bodyToMarkdown`.
+  it("strips data images from raw Markdown given as the note text", () => {
+    const sections = noteFileTestInternals.buildNoteSections({
+      rawMarkdown: "Mémo hérité ![Pixel](data:image/png;base64,iVBORw0KGgo=)",
+      enhancedNotes: [],
+      transcripts: [],
+    } as any);
+
+    expect(sections).toEqual([
+      { title: "Raw note", text: "Mémo hérité Pixel" },
+    ]);
+  });
+
   it("searches content that appears only in captured meeting chat", async () => {
     mocks.loadMeetingChatRecords.mockResolvedValue([
       { text: "Use the canary rollout phrase" },
