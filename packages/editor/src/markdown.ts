@@ -1,6 +1,7 @@
 import { Node as PMNode } from "prosemirror-model";
 
 import { attachmentIdFromImageSrc } from "./attachment-image";
+import { withoutNoteOnlyNodes } from "./markdown/note-only-nodes";
 import { getParser } from "./markdown/parser";
 import { markdownSchema } from "./markdown/schema";
 import { getSerializer } from "./markdown/serializer";
@@ -12,6 +13,7 @@ export {
   attachmentImageSrc,
 } from "./attachment-image";
 export { DEFAULT_EDITOR_WIDTH } from "./image-markdown";
+export { hasNoteOnlyNode } from "./markdown/note-only-nodes";
 
 // ---------------------------------------------------------------------------
 
@@ -456,7 +458,7 @@ export function md2json(
 
 export function json2md(jsonContent: JSONContent): string {
   try {
-    const wrapped = wrapBlockImages(jsonContent);
+    const wrapped = wrapBlockImages(withoutNoteOnlyNodes(jsonContent));
     const doc = PMNode.fromJSON(markdownSchema, wrapped);
     return getSerializer().serialize(doc);
   } catch (error) {

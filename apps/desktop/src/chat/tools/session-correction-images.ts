@@ -1,4 +1,8 @@
-import { md2json } from "@syntheo/editor/markdown";
+import {
+  hasNoteOnlyNode,
+  type JSONContent,
+  md2json,
+} from "@syntheo/editor/markdown";
 
 import { keepsNoteImages } from "~/chat/tools/session-correction-guard";
 import { bodyImages, knownAttachmentIds } from "~/session/attachment-ids";
@@ -49,7 +53,8 @@ export type CorrectedSummary = { content: string; count: number };
  * Corps corrigé, `"not_found"` si le texte n'y figure pas, `"refused"` si la
  * correction perdrait, déplacerait ou copierait une image, ou écrirait une
  * adresse d'image dans le texte, `"unsupported"` si la note elle-même empêche
- * toute correction (commentaire HTML ouvert avant une image, caractère des
+ * toute correction (pastille d'application ou lien de note, issue 839 ;
+ * commentaire HTML ouvert avant une image, caractère des
  * repères) : rien n'est écrit dans les trois derniers cas.
  */
 export type SummaryCorrection =
@@ -141,6 +146,21 @@ function correctionMarkdownToApply(
   });
 }
 
+// Corps ProseMirror qui porte un nœud absent du schéma Markdown. Un corps
+// illisible ou au format Markdown hérité n'en porte pas : chemin inchangé.
+function carriesNoteOnlyNode(content: string): boolean {
+  try {
+    const doc: unknown = JSON.parse(content);
+    return (
+      typeof doc === "object" &&
+      doc !== null &&
+      hasNoteOnlyNode(doc as JSONContent)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Corps corrigé d'une synthèse (voir `SummaryCorrection`). Une note sans
  * image dans son corps ProseMirror (y compris une synthèse au format Markdown
@@ -154,6 +174,16 @@ export function correctSummaryBody(
   newText: string,
   replace: Replace,
 ): SummaryCorrection {
+  // Pastille d'application ou lien de note (issue 839) : json2md les rend en
+  // texte, et le corps réécrit depuis ce Markdown les perdrait sans que la
+  // garde des images le voie. Rien n'est écrit ; si le texte y figure, la note
+  // elle-même empêche la correction (« unsupported »), pour que le modèle ne
+  // relise pas la note et ne réessaie pas à l'identique.
+  if (carriesNoteOnlyNode(note.content)) {
+    return replace(note.markdown, oldText, newText).count === 0
+      ? "not_found"
+      : "unsupported";
+  }
   if (bodyImages(note.content).length === 0) {
     const replaced = replace(note.markdown, oldText, newText);
     if (replaced.count === 0) return "not_found";
