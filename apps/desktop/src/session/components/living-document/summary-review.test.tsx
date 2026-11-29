@@ -56,6 +56,12 @@ import { SummaryProposalReview, useSummaryProposal } from "./summary-review";
 
 import { usePendingEditStore } from "~/chat/tools/pending-edit-store";
 
+// Contexte d'images rétabli après chaque test, même en échec : un test qui
+// le met à `undefined` ne laisse pas les suivants en chargement (issue 800).
+afterEach(() => {
+  mocks.imageContext = { body: null, knownIds: new Set() };
+});
+
 const proposal = {
   id: "request-1",
   currentMarkdown: "## Décisions\n\n- Livrer lundi\n- Garder le budget",
@@ -181,7 +187,6 @@ describe("useSummaryProposal", () => {
       proposedMarkdown: "",
       loading: true,
     });
-    mocks.imageContext = { body: null, knownIds: new Set() };
   });
 
   it("follows a chat proposal waiting for approval on the shown summary", () => {
@@ -240,10 +245,6 @@ describe("useSummaryProposal with an attached image", () => {
   beforeEach(() => {
     usePendingEditStore.setState({ edits: new Map() });
     mocks.proposals = [];
-  });
-
-  afterEach(() => {
-    mocks.imageContext = { body: null, knownIds: new Set() };
   });
 
   it("names the attachment of a stored proposal by its id (CLI, MCP)", () => {

@@ -14,6 +14,10 @@ export {
 
 // ---------------------------------------------------------------------------
 
+// Image seule dans un paragraphe de premier niveau : elle devient un bloc de
+// la racine. Ses marques (lien d'une image liée) sont retirées : `doc`
+// n'accepte aucune marque sur ses enfants, et le document serait refusé par
+// le schéma de la note (issue 800).
 function liftBlockImages(doc: JSONContent): JSONContent {
   if (!doc.content) return doc;
 
@@ -25,7 +29,7 @@ function liftBlockImages(doc: JSONContent): JSONContent {
       node.content.length === 1 &&
       node.content[0].type === "image"
     ) {
-      out.push(node.content[0]);
+      out.push(blockImage(node.content[0]));
     } else {
       out.push(node);
     }
@@ -103,25 +107,33 @@ function altTextNode(node: JSONContent): JSONContent[] {
 }
 
 // Retire les espaces et sauts de ligne du bord d'un morceau de paragraphe.
+// Les nœuds vides des deux bords sont sautés par deux index puis coupés en
+// une fois (pas de retrait en tête répété, linéaire).
 function trimInline(nodes: JSONContent[]): JSONContent[] {
-  const out = [...nodes];
+  const trimmed = (node: JSONContent, side: "start" | "end") =>
+    side === "start"
+      ? (node.text ?? "").trimStart()
+      : (node.text ?? "").trimEnd();
+  const blank = (node: JSONContent, side: "start" | "end") =>
+    node.type === "hardBreak" ||
+    (node.type === "text" &&
+      typeof node.text === "string" &&
+      !trimmed(node, side));
+  let start = 0;
+  let end = nodes.length;
+  while (start < end && blank(nodes[start], "start")) start += 1;
+  while (end > start && blank(nodes[end - 1], "end")) end -= 1;
+  const out = nodes.slice(start, end);
   const trimEdge = (index: number, side: "start" | "end") => {
     const node = out[index];
-    if (node.type === "hardBreak") {
-      out.splice(index, 1);
-      return true;
+    if (node?.type === "text" && typeof node.text === "string") {
+      out[index] = { ...node, text: trimmed(node, side) };
     }
-    if (node.type !== "text" || typeof node.text !== "string") return false;
-    const text = side === "start" ? node.text.trimStart() : node.text.trimEnd();
-    if (text) {
-      out[index] = { ...node, text };
-      return false;
-    }
-    out.splice(index, 1);
-    return true;
   };
-  while (out.length > 0 && trimEdge(0, "start"));
-  while (out.length > 0 && trimEdge(out.length - 1, "end"));
+  if (out.length > 0) {
+    trimEdge(0, "start");
+    trimEdge(out.length - 1, "end");
+  }
   return out;
 }
 
@@ -311,6 +323,7 @@ function isCode(node: JSONContent): boolean {
 function stripRemoteImageNodes(
   nodes: JSONContent[],
   attachmentIds?: ReadonlySet<string>,
+  dataImageSrcs?: ReadonlySet<string>,
 ): JSONContent[] {
   const out: JSONContent[] = [];
   for (const node of nodes) {
@@ -322,7 +335,11 @@ function stripRemoteImageNodes(
         out.push({ ...node, attrs: { ...attrs, attachmentId } });
         continue;
       }
-      if (node.type === "image" && isGeneratedImageSrc(node.attrs?.src)) {
+      if (
+        node.type === "image" &&
+        isGeneratedImageSrc(node.attrs?.src) &&
+        (!dataImageSrcs || dataImageSrcs.has(node.attrs?.src))
+      ) {
         out.push(node);
         continue;
       }
@@ -345,7 +362,11 @@ function stripRemoteImageNodes(
       out.push(node);
       continue;
     }
-    const content = stripRemoteImageNodes(node.content, attachmentIds);
+    const content = stripRemoteImageNodes(
+      node.content,
+      attachmentIds,
+      dataImageSrcs,
+    );
     if (content.length > 0) {
       out.push({ ...node, content });
     } else {
@@ -359,12 +380,16 @@ function stripRemoteImageNodes(
 export function stripRemoteImages(
   doc: JSONContent,
   attachmentIds?: ReadonlySet<string>,
+  dataImageSrcs?: ReadonlySet<string>,
 ): JSONContent {
   if (!doc.content) return doc;
   // Une image de bloc retirée laisse son texte alternatif dans un paragraphe.
-  const content = stripRemoteImageNodes(doc.content, attachmentIds).map(
-    (node) =>
-      node.type === "text" ? { type: "paragraph", content: [node] } : node,
+  const content = stripRemoteImageNodes(
+    doc.content,
+    attachmentIds,
+    dataImageSrcs,
+  ).map((node) =>
+    node.type === "text" ? { type: "paragraph", content: [node] } : node,
   );
   return {
     ...doc,
@@ -381,6 +406,15 @@ export interface Md2JsonOptions {
    * dans la liste devient un nœud sans adresse, avec `attachmentId`.
    */
   attachmentIds?: ReadonlySet<string>;
+  /**
+   * Avec `stripRemoteImages` seulement : adresses `data:image` admises. Une
+   * image `data:` dont l'adresse n'est pas dans l'ensemble laisse son texte
+   * alternatif, à sa place dans la phrase. Sert à l'application d'une
+   * proposition (issue 800) : une image `data:` n'y entre que si la note
+   * porte déjà la même adresse, quelle que soit la forme Markdown qui
+   * l'écrit. Sans l'option, toute image `data:image` reste gardée.
+   */
+  dataImageSrcs?: ReadonlySet<string>;
 }
 
 export function md2json(
@@ -398,7 +432,11 @@ export function md2json(
     // une image gardée sort du paragraphe (issue 800).
     return liftInlineImageNodes(
       options.stripRemoteImages
-        ? stripRemoteImages(lifted, options.attachmentIds)
+        ? stripRemoteImages(
+            lifted,
+            options.attachmentIds,
+            options.dataImageSrcs,
+          )
         : lifted,
     );
   } catch (error) {

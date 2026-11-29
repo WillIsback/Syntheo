@@ -111,6 +111,40 @@ describe("md2json, image au fil du texte", () => {
     expect(image(doc).marks).toBeUndefined();
   });
 
+  // Image liée seule sur sa ligne (issue 800) : elle sort du paragraphe dès
+  // la lecture, à la racine, où `doc` n'accepte aucune marque. Avec la marque
+  // de lien, le document était refusé par le schéma de la note (Entrée dans
+  // un paragraphe de premier niveau levait ensuite).
+  it.each([
+    ["a known attachment", `[![Tableau](${SRC})](https://exemple.test)`, known],
+    [
+      "a generated image without the filter",
+      "[![Tableau](data:image/png;base64,AAAA)](https://exemple.test)",
+      {},
+    ],
+    [
+      "a known attachment between paragraphs",
+      `Avant\n\n[![Tableau](${SRC})](https://exemple.test)\n\nAprès`,
+      known,
+    ],
+  ])("drops the link mark of %s alone on its line", (_label, md, options) => {
+    const doc = md2json(md, options);
+    check(doc);
+    expect(image(doc).marks).toBeUndefined();
+    expect(JSON.stringify(doc)).not.toContain("exemple.test");
+  });
+
+  it.each([
+    ["a quote", `> [![Tableau](${SRC})](https://exemple.test)`],
+    ["a list item", `- Point [![Tableau](${SRC})](https://exemple.test)`],
+    ["a sentence", `Voir [![Tableau](${SRC})](https://exemple.test) ici`],
+  ])("drops the link mark of a linked image in %s", (_label, md) => {
+    const doc = md2json(md, known);
+    check(doc);
+    expect(image(doc).marks).toBeUndefined();
+    expect(image(doc).attrs).toMatchObject({ attachmentId: ID });
+  });
+
   it("keeps unknown images as their alt text inside the sentence", () => {
     const doc = md2json(
       "Voir ![Distante](https://exemple.test/a.png) ci-dessous",
@@ -217,4 +251,30 @@ describe("json2md, image seule dans un élément de liste", () => {
       });
     }
   }
+});
+
+describe("md2json, adresses data: admises", () => {
+  // Application d'une proposition (issue 800) : une image data: n'est gardée
+  // que si son adresse est admise ; sinon son texte alternatif reste à sa
+  // place dans la phrase. Sans l'option, comportement inchangé.
+  const PIXEL = "data:image/png;base64,AAAA";
+  const OTHER = "data:image/png;base64,BBBB";
+
+  it("keeps only the admitted data images", () => {
+    const doc = md2json(`![Plan](${PIXEL})\n\nVoir ![Autre](${OTHER}) ici`, {
+      stripRemoteImages: true,
+      dataImageSrcs: new Set([PIXEL]),
+    });
+    check(doc);
+    expect(image(doc).attrs?.src).toBe(PIXEL);
+    expect(JSON.stringify(doc)).not.toContain(OTHER);
+    expect(types(doc.content)).toEqual(["image", "paragraph"]);
+  });
+
+  it("keeps every data image without the option", () => {
+    const doc = md2json(`Voir ![Autre](${OTHER}) ici`, {
+      stripRemoteImages: true,
+    });
+    expect(image(doc).attrs?.src).toBe(OTHER);
+  });
 });

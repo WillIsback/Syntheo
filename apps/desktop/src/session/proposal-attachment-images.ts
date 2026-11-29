@@ -15,10 +15,11 @@ import {
   altAsText,
   definedLabels,
   imageMatch,
-  MARKDOWN_IMAGE,
+  markdownImages,
   markdownSegments,
   reduceRawHtmlImages,
   reduceReferenceImages,
+  replaceMarkdownImages,
   unescapeMarkdown,
 } from "~/session/proposal-markdown-scan";
 import { withSummaryAttachmentImages } from "~/session/summary-markdown";
@@ -138,16 +139,26 @@ export function withProposalAttachmentImages(
     }
   }
   const explicit = new Set<string>();
+  // Images proposées restant à traiter, par texte alternatif : le repli par
+  // ordre (image du chat légendée) ne prend jamais une image de la note
+  // qu'une image suivante de la proposition peut encore désigner par son
+  // texte alternatif.
+  const pendingAlts = new Map<string, number>();
   for (const segment of segments) {
     if (segment.code) continue;
-    for (const match of segment.text.matchAll(MARKDOWN_IMAGE)) {
+    for (const match of markdownImages(segment.text)) {
       const id = destinationAttachmentId(match[2]);
       if (id && known.has(id)) explicit.add(id);
+      const alt = unescapeMarkdown(match[1] ?? "");
+      pendingAlts.set(alt, (pendingAlts.get(alt) ?? 0) + 1);
     }
   }
+  // Une image de la note sans identifiant (`data:`) n'est pas candidate : le
+  // rapprochement ne sait que poser un identifiant, elle prendrait sinon la
+  // place d'une image jointe libre (issue 800).
   const candidates = images.filter((image) => {
     const id = bodyImageId(image);
-    return !(id && explicit.has(id));
+    return id !== null && !explicit.has(id);
   });
   const widthOf = (image: BodyImage | undefined) =>
     options.restoreWidths ? (image?.editorWidth ?? null) : null;
@@ -159,9 +170,26 @@ export function withProposalAttachmentImages(
   // largeur, celle de cette largeur est prise si elle est seule à l'avoir
   // (le chat qui retire la première de deux images sans texte alternatif
   // renvoie la seconde avec sa largeur). Une image de la note n'est jamais
-  // attribuée deux fois.
+  // attribuée deux fois. Image du chat (sans adresse) dont le texte
+  // alternatif ne correspond à aucune image de la note, `data:` comprises
+  // (l'utilisateur a demandé de légender les images) : repli sur l'ordre
+  // parmi les candidates libres qu'aucune image proposée restante ne désigne
+  // par son texte alternatif. Un texte alternatif porté par une image de la
+  // note déjà prise ne se replie pas : ce serait rendre une image que la
+  // proposition retire.
+  const noteAlts = new Set(images.map((image) => image.alt));
   const used = new Set<number>();
   let next = 0;
+  const fallbackCandidate = () => {
+    const free = (image: BodyImage, position: number) =>
+      !used.has(position) && !pendingAlts.get(image.alt ?? "");
+    const inOrder = candidates.findIndex(
+      (image, position) => position >= next && free(image, position),
+    );
+    const index = inOrder >= 0 ? inOrder : candidates.findIndex(free);
+    if (index >= 0) next = Math.max(next, index + 1);
+    return index;
+  };
   const matchCandidate = (alt: string, width: number | null) => {
     const unused = (image: BodyImage, position: number) =>
       !used.has(position) && image.alt === alt;
@@ -189,16 +217,18 @@ export function withProposalAttachmentImages(
 
   const rewrite = (token: string, ...groups: Array<string | undefined>) => {
     const { rawAlt, destination, title } = imageMatch(groups);
+    const alt = unescapeMarkdown(rawAlt);
+    pendingAlts.set(alt, (pendingAlts.get(alt) ?? 1) - 1);
     // Une image `data:` n'est gardée que si la note porte déjà la même
     // adresse : la relecture n'affiche pas une image `data:` (Streamdown en
     // refuse l'adresse), l'application n'en écrit donc pas de nouvelle.
+    const src = unescapeMarkdown(
+      destination?.startsWith("<")
+        ? destination.slice(1, -1)
+        : (destination ?? ""),
+    );
     const unmatched = () => {
       if (!options.reduceUnmatched) return token;
-      const src = unescapeMarkdown(
-        destination?.startsWith("<")
-          ? destination.slice(1, -1)
-          : (destination ?? ""),
-      );
       return DATA_IMAGE.test(src) && bodySources.has(src)
         ? token
         : altAsText(rawAlt);
@@ -211,7 +241,14 @@ export function withProposalAttachmentImages(
         ? token
         : `![${rawAlt}](${destination}${titleWithWidth(title, width)})`;
     }
-    const index = matchCandidate(unescapeMarkdown(rawAlt), titleWidth(title));
+    // Une image `data:` proposée garde son adresse : jamais rapprochée d'une
+    // image jointe de la note.
+    if (DATA_IMAGE.test(src)) return unmatched();
+    const chatForm = src === "";
+    let index = matchCandidate(alt, titleWidth(title));
+    if (index < 0 && chatForm && !noteAlts.has(alt)) {
+      index = fallbackCandidate();
+    }
     if (index < 0) return unmatched();
     used.add(index);
     const image = candidates[index];
@@ -226,8 +263,8 @@ export function withProposalAttachmentImages(
     .map((segment) =>
       segment.code
         ? segment.text
-        : segment.text.replace(MARKDOWN_IMAGE, (token, ...rest: unknown[]) =>
-            rewrite(token, ...(rest.slice(0, 4) as Array<string | undefined>)),
+        : replaceMarkdownImages(segment.text, (match) =>
+            rewrite(match[0], ...match.slice(1, 5)),
           ),
     )
     .join("");
@@ -329,7 +366,19 @@ export function currentMarkdownForReview(
   );
 }
 
-/** Document ProseMirror écrit par l'application, depuis le Markdown final. */
+/**
+ * Document ProseMirror écrit par l'application, depuis le Markdown final.
+ * Une image `data:` n'y entre que si la note porte déjà la même adresse
+ * (issue 800). La règle est posée sur le document lu par md2json, pas
+ * seulement sur le Markdown : elle couvre aussi les formes que le motif
+ * d'image du rapprochement ne lit pas (crochets sur deux niveaux, titre entre
+ * parenthèses, parenthèses dans l'adresse, texte alternatif ou titre sur deux
+ * lignes, bloc délimité que le découpage croit ouvert). Le texte alternatif
+ * reste à sa place dans la phrase. Pendant d'affichage : la relecture
+ * (Streamdown, `summaryRehypePlugins`) refuse toute adresse `data:` et
+ * n'affiche que ce texte alternatif ; affiché et écrit restent donc
+ * identiques.
+ */
 export function proposalDocument(
   markdown: string,
   context: ProposalImageContext,
@@ -338,7 +387,17 @@ export function proposalDocument(
     md2json(markdown, {
       stripRemoteImages: true,
       attachmentIds: context.knownIds,
+      dataImageSrcs: bodyDataImageSources(context.body),
     }),
     context.body,
+  );
+}
+
+// Adresses `data:image` des images de la note.
+function bodyDataImageSources(body: string | null): Set<string> {
+  return new Set(
+    bodyImages(body).flatMap((image) =>
+      image.src && DATA_IMAGE.test(image.src) ? [image.src] : [],
+    ),
   );
 }
