@@ -330,7 +330,8 @@ fn block_images_match_the_shared_case_table() {
         "../../../packages/editor/src/block-image-markdown-cases.json"
     ))
     .unwrap();
-    assert!(cases.len() >= 11);
+    // 27 cas dans la table : un cas perdu (fusion, édition) fait échouer le test.
+    assert!(cases.len() >= 27, "{} cas", cases.len());
     for case in cases {
         assert_eq!(
             body_to_markdown(&case["doc"].to_string(), "prosemirror_json"),

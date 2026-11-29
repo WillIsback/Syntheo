@@ -174,34 +174,51 @@ fn convert_list_item(node: &serde_json::Value, checked: Option<bool>) -> mdast::
         .and_then(|c| c.as_array())
         .map(|content| content.iter().filter_map(convert_node).collect())
         .unwrap_or_default();
-    // Paragraphes vides (issue 800) : ils n'écrivent rien en Markdown, mais
-    // `join_defaults` met une ligne vide entre deux paragraphes. Une puce
-    // suivie d'une ligne vide se relit comme un élément vide : ce qui suit
-    // (texte, image) sort de la liste, et dans une liste numérotée l'élément
-    // suivant devient du texte. On les retire tous ; la tête vide n'est
-    // gardée que devant une sous-liste ou une citation (traitées plus bas)
-    // ou dans un élément sans autre contenu. Une image déposée dans une puce
-    // vide s'écrit ainsi sur la ligne de la puce (« - ![a](…) »), comme côté
-    // TypeScript.
-    let had_empty_head = is_empty_paragraph(nodes.first());
-    nodes.retain(|n| !is_empty_paragraph(Some(n)));
-    if had_empty_head
-        && matches!(
-            nodes.first(),
-            None | Some(mdast::Node::List(_) | mdast::Node::Blockquote(_))
-        )
-    {
-        nodes.insert(0, empty_paragraph_node());
+    // Le correctif de l'issue 800 ne touche que les éléments qui contiennent
+    // une image de bloc. Les autres gardent la sortie d'avant : retirer leurs
+    // paragraphes vides faisait d'un paragraphe placé après une sous-liste ou
+    // une citation une ligne paresseuse de celle-ci, et écrivait la tête vide
+    // d'une tâche devant un bloc de code « - [ ] ```js », qui n'ouvre pas de
+    // bloc de code.
+    if !nodes.iter().any(|n| matches!(n, mdast::Node::Image(_))) {
+        return mdast::Node::ListItem(mdast::ListItem {
+            checked,
+            spread: false,
+            children: nodes,
+            position: None,
+        });
     }
-    // Élément espacé (image après une sous-liste ou une citation) dont le
-    // premier paragraphe est vide (issue 800) : la puce serait suivie d'une
-    // ligne vide et se relirait comme un élément vide, la sous-liste et
-    // l'image sortant de la liste. Dans une puce simple ou numérotée, ce
+    // Paragraphes vides de tête (issue 800) : ils n'écrivent rien, mais
+    // `join_defaults` met une ligne vide entre deux paragraphes, et une puce
+    // suivie d'une ligne vide se relit comme un élément vide : ce qui suit
+    // sort de la liste. Ils sont retirés quand le premier nœud restant est un
+    // paragraphe ou une image : l'image déposée dans une puce vide s'écrit
+    // sur la ligne de la puce (« - ![a](…) »), comme côté TypeScript. Devant
+    // un autre bloc, une seule tête vide reste : sur la ligne de la puce,
+    // « - [ ] ```js », « - [ ] ## T » ou « - [ ] *** » ne se relisent pas
+    // comme le bloc. Les paragraphes vides intérieurs restent : ils écrivent
+    // des lignes vides, qui séparent un paragraphe suivant d'une sous-liste
+    // ou d'une citation (sans elles, il devient une ligne paresseuse).
+    let heads = nodes
+        .iter()
+        .take_while(|n| is_empty_paragraph(Some(n)))
+        .count();
+    if heads > 0 {
+        let keep = match nodes.get(heads) {
+            Some(mdast::Node::Paragraph(_) | mdast::Node::Image(_)) => 0,
+            _ => 1,
+        };
+        nodes.drain(..heads - keep);
+    }
+    // Élément espacé (image ou paragraphe après une sous-liste ou une
+    // citation) dont le premier paragraphe est vide (issue 800) : la puce
+    // serait suivie d'une ligne vide et se relirait comme un élément vide, la
+    // sous-liste et l'image sortant de la liste. Dans une puce simple ou numérotée, ce
     // paragraphe ne s'écrit pas (« - - Sous »). Une tâche garde sa case sur
     // la ligne de la puce : elle reste serrée, l'image se relit alors dans le
     // dernier sous-élément.
     let empty_head = is_empty_paragraph(nodes.first());
-    let spread = image_follows_container(&nodes) && !(empty_head && checked.is_some());
+    let spread = block_follows_container(&nodes) && !(empty_head && checked.is_some());
     if spread && empty_head {
         nodes.remove(0);
     }
@@ -213,28 +230,27 @@ fn convert_list_item(node: &serde_json::Value, checked: Option<bool>) -> mdast::
     })
 }
 
-fn empty_paragraph_node() -> mdast::Node {
-    mdast::Node::Paragraph(mdast::Paragraph {
-        children: vec![],
-        position: None,
-    })
-}
-
 fn is_empty_paragraph(node: Option<&mdast::Node>) -> bool {
     matches!(node, Some(mdast::Node::Paragraph(p)) if p.children.is_empty())
 }
 
-/// Image de niveau bloc juste après une sous-liste ou une citation du même
-/// élément (issue 800). Dans un élément serré, le sérialiseur n'écrit pas de
-/// ligne vide entre les deux, et l'image deviendrait une ligne de
-/// continuation du dernier sous-élément (« - Point\n  - Sous-point\n  ![a](…) »)
-/// ou une ligne paresseuse de la citation (« - Point\n  > q\n  ![a](…) ») :
-/// l'élément passe en espacé pour que l'image reste un paragraphe de cet
-/// élément.
-fn image_follows_container(nodes: &[mdast::Node]) -> bool {
+/// Image de niveau bloc ou paragraphe non vide juste après une sous-liste ou
+/// une citation du même élément (issue 800 ; appelé seulement pour un élément
+/// qui contient une image). Dans un élément serré, le sérialiseur n'écrit pas
+/// de ligne vide entre les deux, et le bloc deviendrait une ligne de
+/// continuation du dernier sous-élément (« - Point\n  - Sous-point\n  ![a](…) »,
+/// « - a\n  - Sous\n  t ») ou une ligne paresseuse de la citation
+/// (« - Point\n  > q\n  ![a](…) ») : l'élément passe en espacé pour que le
+/// bloc reste un paragraphe de cet élément. Un paragraphe vide après le
+/// conteneur écrit déjà des lignes vides : il ne compte pas.
+fn block_follows_container(nodes: &[mdast::Node]) -> bool {
     nodes.windows(2).any(|pair| {
         matches!(pair[0], mdast::Node::List(_) | mdast::Node::Blockquote(_))
-            && matches!(pair[1], mdast::Node::Image(_))
+            && match &pair[1] {
+                mdast::Node::Image(_) => true,
+                mdast::Node::Paragraph(p) => !p.children.is_empty(),
+                _ => false,
+            }
     })
 }
 
