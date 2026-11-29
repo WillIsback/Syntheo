@@ -208,12 +208,12 @@ it("keeps the attachment identifier on the application side only", async () => {
   expect(parts[0].text).toContain("Never write an image link");
 });
 
-// Issue 804, constat seulement : le mémo d'avant réunion part tel quel au
-// gabarit (`{{ pre_meeting_memo }}`). C'est le corps JSON de la note au
-// démarrage de la capture, identifiant de pièce jointe compris. Ce test fige
-// le comportement actuel, un défaut : la sous-branche 15 (issue 829) envoie
-// ce mémo en Markdown avec ses repères « [Image N] » et changera ce test.
-it("passes the pre-meeting memo to the prompt as stored, attachment identifier included", async () => {
+// Issue 829 : le mémo d'avant réunion (corps de la note au démarrage de la
+// capture, `{{ pre_meeting_memo }}`) part en Markdown, par le même chemin
+// que la note : l'image devient son repère « [Image N] », sans JSON de
+// l'éditeur ni identifiant de pièce jointe. Avant le correctif, ce test
+// figeait le JSON brut.
+it("passes the pre-meeting memo to the prompt as Markdown with its image marker", async () => {
   const memo = {
     type: "doc",
     content: [
@@ -249,9 +249,8 @@ it("passes the pre-meeting memo to the prompt as stored, attachment identifier i
   const userRender = mocks.render.mock.calls
     .map(([input]) => input)
     .find((input) => input.enhanceUser)?.enhanceUser;
-  expect(userRender.preMeetingMemo).toBe(
-    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Ordre du jour"}]},{"type":"paragraph","content":[{"type":"image","attrs":{"attachmentId":"schema-1"}}]}]}',
-  );
+  expect(userRender.preMeetingMemo).toBe("Ordre du jour\n\n[Image 1]");
+  expect(JSON.stringify(mocks.render.mock.calls)).not.toContain("schema-1");
   // L'image du mémo est aussi celle de la note : jointe une fois, rang 1.
   expect(userRender.postMeetingMemo).toContain("[Image 1]");
 });
