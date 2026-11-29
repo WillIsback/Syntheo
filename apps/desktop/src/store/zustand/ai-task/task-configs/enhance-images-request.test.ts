@@ -211,8 +211,8 @@ it("keeps the attachment identifier on the application side only", async () => {
 // Issue 804, constat seulement : le mémo d'avant réunion part tel quel au
 // gabarit (`{{ pre_meeting_memo }}`). C'est le corps JSON de la note au
 // démarrage de la capture, identifiant de pièce jointe compris. Ce test fige
-// ce qui part aujourd'hui ; le changer modifierait le texte envoyé au modèle
-// pour toute réunion avec mémo.
+// le comportement actuel, un défaut : la sous-branche 15 (issue 829) envoie
+// ce mémo en Markdown avec ses repères « [Image N] » et changera ce test.
 it("passes the pre-meeting memo to the prompt as stored, attachment identifier included", async () => {
   const memo = {
     type: "doc",
