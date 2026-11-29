@@ -164,68 +164,77 @@ fn convert_task_item(node: &serde_json::Value) -> mdast::Node {
 }
 
 fn convert_list_item(node: &serde_json::Value, checked: Option<bool>) -> mdast::Node {
-    let content = node
+    // Décisions prises sur les nœuds mdast convertis, pas sur le JSON
+    // (issue 800) : `convert_node` abandonne `fileAttachment`, `table`,
+    // `session`, `clip`, et `convert_inline_node` abandonne `appLink`. Un
+    // paragraphe de tête vide au rendu, ou séparé de l'image par un nœud
+    // abandonné, doit se traiter comme un paragraphe vide du JSON.
+    let mut nodes: Vec<mdast::Node> = node
         .get("content")
         .and_then(|c| c.as_array())
-        .map(Vec::as_slice)
+        .map(|content| content.iter().filter_map(convert_node).collect())
         .unwrap_or_default();
-    // Élément espacé (image après une sous-liste) dont le premier paragraphe
-    // est vide (issue 800) : la puce serait suivie d'une ligne vide et se
-    // relirait comme un élément vide, la sous-liste et l'image sortant de la
-    // liste. Dans une puce simple ou numérotée, ce paragraphe ne s'écrit pas
-    // (« - - Sous »). Une tâche garde sa case sur la ligne de la puce : elle
-    // reste serrée, l'image se relit alors dans le dernier sous-élément.
-    let empty_head = content.first().is_some_and(is_empty_paragraph)
-        && !content.get(1).is_some_and(|n| is_type(n, "image"));
-    let spread = image_follows_list(content) && !(empty_head && checked.is_some());
-    let children = match content {
-        // Image déposée dans une puce vide (issue 800) : elle s'écrit sur la
-        // ligne de la puce (« - ![a](…) »), comme côté TypeScript. Séparée
-        // par une ligne vide, elle sortirait de la liste à la relecture : un
-        // élément ne commence que par une seule ligne vide.
-        [first, image, rest @ ..] if is_empty_paragraph(first) && is_type(image, "image") => {
-            std::iter::once(wrap_block_image(convert_image(image)))
-                .chain(rest.iter().filter_map(convert_node).map(wrap_block_image))
-                .collect()
-        }
-        [_, rest @ ..] if spread && empty_head => rest
-            .iter()
-            .filter_map(convert_node)
-            .map(wrap_block_image)
-            .collect(),
-        _ => convert_content(node),
-    };
+    // Paragraphes vides (issue 800) : ils n'écrivent rien en Markdown, mais
+    // `join_defaults` met une ligne vide entre deux paragraphes. Une puce
+    // suivie d'une ligne vide se relit comme un élément vide : ce qui suit
+    // (texte, image) sort de la liste, et dans une liste numérotée l'élément
+    // suivant devient du texte. On les retire tous ; la tête vide n'est
+    // gardée que devant une sous-liste ou une citation (traitées plus bas)
+    // ou dans un élément sans autre contenu. Une image déposée dans une puce
+    // vide s'écrit ainsi sur la ligne de la puce (« - ![a](…) »), comme côté
+    // TypeScript.
+    let had_empty_head = is_empty_paragraph(nodes.first());
+    nodes.retain(|n| !is_empty_paragraph(Some(n)));
+    if had_empty_head
+        && matches!(
+            nodes.first(),
+            None | Some(mdast::Node::List(_) | mdast::Node::Blockquote(_))
+        )
+    {
+        nodes.insert(0, empty_paragraph_node());
+    }
+    // Élément espacé (image après une sous-liste ou une citation) dont le
+    // premier paragraphe est vide (issue 800) : la puce serait suivie d'une
+    // ligne vide et se relirait comme un élément vide, la sous-liste et
+    // l'image sortant de la liste. Dans une puce simple ou numérotée, ce
+    // paragraphe ne s'écrit pas (« - - Sous »). Une tâche garde sa case sur
+    // la ligne de la puce : elle reste serrée, l'image se relit alors dans le
+    // dernier sous-élément.
+    let empty_head = is_empty_paragraph(nodes.first());
+    let spread = image_follows_container(&nodes) && !(empty_head && checked.is_some());
+    if spread && empty_head {
+        nodes.remove(0);
+    }
     mdast::Node::ListItem(mdast::ListItem {
         checked,
         spread,
-        children,
+        children: nodes.into_iter().map(wrap_block_image).collect(),
         position: None,
     })
 }
 
-fn is_type(node: &serde_json::Value, node_type: &str) -> bool {
-    node.get("type").and_then(|t| t.as_str()) == Some(node_type)
+fn empty_paragraph_node() -> mdast::Node {
+    mdast::Node::Paragraph(mdast::Paragraph {
+        children: vec![],
+        position: None,
+    })
 }
 
-fn is_empty_paragraph(node: &serde_json::Value) -> bool {
-    is_type(node, "paragraph")
-        && node
-            .get("content")
-            .and_then(|c| c.as_array())
-            .is_none_or(|c| c.is_empty())
+fn is_empty_paragraph(node: Option<&mdast::Node>) -> bool {
+    matches!(node, Some(mdast::Node::Paragraph(p)) if p.children.is_empty())
 }
 
-/// Image de niveau bloc juste après une sous-liste du même élément
-/// (issue 800). Dans un élément serré, le sérialiseur n'écrit pas de ligne
-/// vide entre les deux, et l'image deviendrait une ligne de continuation du
-/// dernier sous-élément (« - Point\n  - Sous-point\n  ![a](…) ») : l'élément
-/// passe en espacé pour que l'image reste un paragraphe de cet élément.
-fn image_follows_list(content: &[serde_json::Value]) -> bool {
-    content.windows(2).any(|pair| {
-        ["bulletList", "orderedList", "taskList"]
-            .iter()
-            .any(|list| is_type(&pair[0], list))
-            && is_type(&pair[1], "image")
+/// Image de niveau bloc juste après une sous-liste ou une citation du même
+/// élément (issue 800). Dans un élément serré, le sérialiseur n'écrit pas de
+/// ligne vide entre les deux, et l'image deviendrait une ligne de
+/// continuation du dernier sous-élément (« - Point\n  - Sous-point\n  ![a](…) »)
+/// ou une ligne paresseuse de la citation (« - Point\n  > q\n  ![a](…) ») :
+/// l'élément passe en espacé pour que l'image reste un paragraphe de cet
+/// élément.
+fn image_follows_container(nodes: &[mdast::Node]) -> bool {
+    nodes.windows(2).any(|pair| {
+        matches!(pair[0], mdast::Node::List(_) | mdast::Node::Blockquote(_))
+            && matches!(pair[1], mdast::Node::Image(_))
     })
 }
 

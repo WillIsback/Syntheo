@@ -55,7 +55,7 @@ Use `get_recurring_meeting_history` with a known ID when the task depends on pre
 
 To edit a summary or the note, call `propose_summary_edit` or `propose_memo_edit`. The tool returns a pending proposal: don't claim that the meeting has changed. The user applies or declines it in the app. `list_proposals` and `get_proposal` let you inspect proposals; `decline_proposal` declines a pending proposal without touching the meeting.
 
-An attached image appears in the note and summaries as `![alt](attachment://<identifier>)`. To keep it, copy that line unchanged into the proposal. An image whose identifier the meeting doesn't know, or that points to a remote or local address, is replaced by its alt text.
+An attached image appears in the note and summaries as `![alt](attachment://<identifier>)`. To keep it, copy that line unchanged into the proposal. An image whose identifier the meeting doesn't know, or that points to a remote or local address, is never added as is.
 
 ## Import a recording
 

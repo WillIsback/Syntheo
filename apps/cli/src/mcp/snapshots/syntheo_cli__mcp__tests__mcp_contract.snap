@@ -1651,7 +1651,7 @@ expression: "canonicalize_json(serde_json::json!({\n    \"protocol_version\": in
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Propose a complete memo replacement. The proposal stays pending until a human applies it in the Syntheo desktop app. Attached images appear as ![alt](attachment://<identifier>): copy that line unchanged to keep an image. The identifier is the image's percent-encoded file name. An unknown identifier or a remote or local image address is dropped and only its alt text is kept.",
+      "description": "Propose a complete memo replacement. The proposal stays pending until a human applies it in the Syntheo desktop app. Attached images appear as ![alt](attachment://<identifier>): copy that line unchanged to keep an image. The identifier is the image's percent-encoded file name. An image with an unknown identifier or a remote or local address is never added as is.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
@@ -1735,7 +1735,7 @@ expression: "canonicalize_json(serde_json::json!({\n    \"protocol_version\": in
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Propose a complete summary replacement. The proposal stays pending until a human applies it in the Syntheo desktop app. Specify target_id when the meeting has multiple summaries. Attached images appear as ![alt](attachment://<identifier>): copy that line unchanged to keep an image. The identifier is the image's percent-encoded file name. An unknown identifier or a remote or local image address is dropped and only its alt text is kept.",
+      "description": "Propose a complete summary replacement. The proposal stays pending until a human applies it in the Syntheo desktop app. Specify target_id when the meeting has multiple summaries. Attached images appear as ![alt](attachment://<identifier>): copy that line unchanged to keep an image. The identifier is the image's percent-encoded file name. An image with an unknown identifier or a remote or local address is never added as is.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {

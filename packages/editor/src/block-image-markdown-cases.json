@@ -502,5 +502,1050 @@
       "a.png"
     ],
     "tree": "bulletList(listItem(paragraph, bulletList(listItem(paragraph)), image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après un lien d'application abandonné, puce suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "appLink",
+                      "attrs": {
+                        "provider": "github",
+                        "kind": "issue",
+                        "url": "https://exemple.test/a/1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après un lien d'application abandonné, élément numéroté suivant",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "orderedList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "appLink",
+                      "attrs": {
+                        "provider": "github",
+                        "kind": "issue",
+                        "url": "https://exemple.test/a/1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "1. ![a](attachment://a.png)\n2. Suite",
+    "blocks": [
+      "orderedList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "orderedList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après un lien d'application abandonné, tâche suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "taskList",
+          "content": [
+            {
+              "type": "taskItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "appLink",
+                      "attrs": {
+                        "provider": "github",
+                        "kind": "issue",
+                        "url": "https://exemple.test/a/1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ],
+              "attrs": {
+                "checked": false
+              }
+            },
+            {
+              "type": "taskItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ],
+              "attrs": {
+                "checked": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- [ ] ![a](attachment://a.png)\n- [ ] Suite",
+    "blocks": [
+      "taskList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "taskList(taskItem(paragraph, image:a.png), taskItem(paragraph))"
+  },
+  {
+    "name": "image séparée d'une puce vide par une pièce jointe abandonnée",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "fileAttachment",
+                  "attrs": {
+                    "name": "compte-rendu.pdf"
+                  }
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après une sous-liste, tête réduite à un lien d'application",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "appLink",
+                      "attrs": {
+                        "provider": "github",
+                        "kind": "issue",
+                        "url": "https://exemple.test/a/1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "bulletList",
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Sous"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- - Sous\n\n  ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph, bulletList(listItem(paragraph)), image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après une sous-liste numérotée, tête réduite à un lien d'application",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "orderedList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "appLink",
+                      "attrs": {
+                        "provider": "github",
+                        "kind": "issue",
+                        "url": "https://exemple.test/a/1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "orderedList",
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Sous"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "1. 1. Sous\n\n   ![a](attachment://a.png)\n2. Suite",
+    "blocks": [
+      "orderedList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "orderedList(listItem(paragraph, orderedList(listItem(paragraph)), image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après une citation du même élément",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Point"
+                    }
+                  ]
+                },
+                {
+                  "type": "blockquote",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "q"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- Point\n\n  > q\n\n  ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph, blockquote(paragraph), image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après une puce vide puis un lien d'application abandonné, puce suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "appLink",
+                      "attrs": {
+                        "provider": "github",
+                        "kind": "issue",
+                        "url": "https://exemple.test/a/1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après une puce vide puis un lien d'application abandonné, élément numéroté suivant",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "orderedList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "appLink",
+                      "attrs": {
+                        "provider": "github",
+                        "kind": "issue",
+                        "url": "https://exemple.test/a/1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "1. ![a](attachment://a.png)\n2. Suite",
+    "blocks": [
+      "orderedList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "orderedList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après une puce vide puis un lien d'application abandonné, tâche suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "taskList",
+          "content": [
+            {
+              "type": "taskItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "appLink",
+                      "attrs": {
+                        "provider": "github",
+                        "kind": "issue",
+                        "url": "https://exemple.test/a/1"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ],
+              "attrs": {
+                "checked": false
+              }
+            },
+            {
+              "type": "taskItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ],
+              "attrs": {
+                "checked": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- [ ] ![a](attachment://a.png)\n- [ ] Suite",
+    "blocks": [
+      "taskList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "taskList(taskItem(paragraph, image:a.png), taskItem(paragraph))"
+  },
+  {
+    "name": "image après deux paragraphes vides, puce suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après deux paragraphes vides, élément numéroté suivant",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "orderedList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "1. ![a](attachment://a.png)\n2. Suite",
+    "blocks": [
+      "orderedList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "orderedList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "image après deux paragraphes vides, tâche suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "taskList",
+          "content": [
+            {
+              "type": "taskItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ],
+              "attrs": {
+                "checked": false
+              }
+            },
+            {
+              "type": "taskItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ],
+              "attrs": {
+                "checked": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- [ ] ![a](attachment://a.png)\n- [ ] Suite",
+    "blocks": [
+      "taskList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "taskList(taskItem(paragraph, image:a.png), taskItem(paragraph))"
+  },
+  {
+    "name": "texte puis image après un paragraphe vide, puce suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "t"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- t\n\n  ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "texte puis image après un paragraphe vide, élément numéroté suivant",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "orderedList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "t"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "1. t\n\n   ![a](attachment://a.png)\n2. Suite",
+    "blocks": [
+      "orderedList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "orderedList(listItem(paragraph, image:a.png), listItem(paragraph))"
+  },
+  {
+    "name": "texte puis image après un paragraphe vide, tâche suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "taskList",
+          "content": [
+            {
+              "type": "taskItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "t"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ],
+              "attrs": {
+                "checked": false
+              }
+            },
+            {
+              "type": "taskItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ],
+              "attrs": {
+                "checked": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- [ ] t\n\n  ![a](attachment://a.png)\n- [ ] Suite",
+    "blocks": [
+      "taskList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "taskList(taskItem(paragraph, image:a.png), taskItem(paragraph))"
   }
 ]

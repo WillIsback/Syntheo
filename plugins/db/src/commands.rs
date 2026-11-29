@@ -19,10 +19,18 @@ pub(crate) async fn get_meeting(
     state: tauri::State<'_, ManagedState>,
     input: syntheo_agent_access::GetMeetingInput,
 ) -> Result<syntheo_agent_access::Meeting, String> {
-    // Contexte du chat intégré (issue 800) : les images gardent la source
-    // enregistrée, le plus souvent vide ; pas de réécriture `attachment://`.
-    // Le chat n'affiche que les images `data:image/`.
-    syntheo_agent_access::get_meeting_for_chat(state.pool(), input)
+    meeting_for_chat(state.pool(), input).await
+}
+
+/// Contexte du chat intégré (issue 800) : les images gardent la source
+/// enregistrée, le plus souvent vide ; pas de réécriture `attachment://`.
+/// Le chat n'affiche que les images `data:image/`. Séparé de la commande pour
+/// être testé sans `State`.
+async fn meeting_for_chat(
+    pool: &sqlx::SqlitePool,
+    input: syntheo_agent_access::GetMeetingInput,
+) -> Result<syntheo_agent_access::Meeting, String> {
+    syntheo_agent_access::get_meeting_for_chat(pool, input)
         .await
         .map_err(|error| error.to_string())
 }
@@ -132,4 +140,62 @@ pub(crate) async fn wait_until_ready(state: tauri::State<'_, ManagedState>) -> R
         .wait_until_ready()
         .await
         .map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::meeting_for_chat;
+
+    // Câblage du contexte du chat (issue 800) : la commande `get_meeting`
+    // passe par `meeting_for_chat`, qui rend le Markdown corrigé (image de
+    // bloc seule sur sa ligne) avec la source enregistrée, jamais
+    // `attachment://` comme l'export MCP.
+    #[tokio::test]
+    async fn chat_context_gets_the_block_image_alone_with_its_stored_source() {
+        let db = syntheo_db_core::Db::connect_memory_plain().await.unwrap();
+        syntheo_db_app::prepare_schema(&db).await.unwrap();
+        sqlx::query(
+            "INSERT INTO sessions (id, title, started_at, owner_user_id)
+             VALUES ('meeting-1', 'Revue', '2026-07-13', 'self-1')",
+        )
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let note = serde_json::json!({
+            "type": "doc",
+            "content": [
+                {"type": "paragraph", "content": [{"type": "text", "text": "Avant"}]},
+                {"type": "image", "attrs": {
+                    "src": "asset://localhost/tmp/capture.png",
+                    "alt": "Tableau",
+                    "title": null,
+                    "attachmentId": "capture 1.png",
+                }},
+                {"type": "paragraph", "content": [{"type": "text", "text": "Après"}]},
+            ]
+        })
+        .to_string();
+        sqlx::query(
+            "INSERT INTO session_documents (id, session_id, kind, body_format, body, title)
+             VALUES ('meeting-1', 'meeting-1', 'note', 'prosemirror_json', ?, 'Notes')",
+        )
+        .bind(&note)
+        .execute(db.pool())
+        .await
+        .unwrap();
+
+        let meeting = meeting_for_chat(
+            db.pool(),
+            syntheo_agent_access::GetMeetingInput {
+                meeting_id: "meeting-1".to_string(),
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(
+            meeting.note.unwrap().markdown,
+            "Avant\n\n![Tableau](asset://localhost/tmp/capture.png)\n\nAprès"
+        );
+    }
 }
