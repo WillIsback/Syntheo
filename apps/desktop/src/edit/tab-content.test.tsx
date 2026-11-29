@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
@@ -150,6 +154,37 @@ describe("TabContentEdit", () => {
 
     expect(await screen.findByText("Loading edit…")).toBeTruthy();
     expect(screen.queryByTestId("diff")).toBeNull();
+  });
+
+  // Issue 800 : contexte d'images en échec (requête rejetée après les
+  // réessais) : l'onglet garde son en-tête et « Decline », seul « Apply »
+  // reste désactivé, comme dans la relecture de l'étape Synthèse.
+  it("keeps Decline when the images of the note cannot be loaded", async () => {
+    mocks.useProposalImageContext.mockImplementation(
+      () =>
+        useQuery({
+          queryKey: ["images-en-echec"],
+          queryFn: () => Promise.reject(new Error("lecture impossible")),
+          retry: false,
+        }).data,
+    );
+    renderTab();
+
+    const decline = await screen.findByRole("button", { name: "Decline" });
+    expect(screen.getByText("Planning")).toBeTruthy();
+    expect(screen.getByText("Loading edit…")).toBeTruthy();
+    expect(screen.queryByTestId("diff")).toBeNull();
+    const apply = screen.getByRole("button", { name: "Apply to summary" });
+    expect((apply as HTMLButtonElement).disabled).toBe(true);
+    expect((decline as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(apply);
+    fireEvent.click(decline);
+    // Jusqu'à la fermeture de l'onglet : le refus finit après son premier
+    // `await`, il ne doit pas déborder sur le test suivant (même requête).
+    await waitFor(() => expect(mocks.close).toHaveBeenCalledWith(tab));
+    expect(mocks.declineSessionProposal).toHaveBeenCalledWith("proposal-1");
+    expect(mocks.applySessionProposal).not.toHaveBeenCalled();
   });
 
   // Issue 800 : le diff brut du mémo montre le Markdown que l'application
