@@ -24,7 +24,9 @@ import {
   useSetAiProvider,
 } from "~/settings/providers";
 import { setSettingValues } from "~/settings/queries";
+import { useConfigValue } from "~/shared/config";
 import { SettingsAlertToast } from "~/shared/ui/settings-alert";
+import { useOnDeviceStatus } from "~/stt/on-device";
 
 type Values = { base_url: string; api_key: string };
 
@@ -119,6 +121,16 @@ function ServerAddressFields({
     isCleartextRemoteUrl(initial.base_url) ? initial.base_url.trim() : null,
   );
   const [pendingHttpUrl, setPendingHttpUrl] = useState<string | null>(null);
+  // Rappel permanent : seulement pour le serveur qui sert (issue 823), soit
+  // le fournisseur sélectionné, et pour la transcription hors « Sur ce
+  // poste » (sauf si l'organisation l'interdit : l'écoute part alors au
+  // serveur). La confirmation avant d'enregistrer une nouvelle adresse HTTP
+  // reste demandée sur toutes les cartes.
+  const sttOnDevice = useConfigValue("stt_on_device");
+  const onDeviceAllowed = useOnDeviceStatus().data?.allowed;
+  const servesNow =
+    isCurrentProvider &&
+    !(kind === "stt" && sttOnDevice && onDeviceAllowed !== false);
   // L'adresse n'est figée que si la politique impose celle de ce
   // fournisseur ; un protocole ou un modèle imposé la laisse saisissable.
   const addressLocked = managed;
@@ -293,7 +305,8 @@ function ServerAddressFields({
                   void form.handleSubmit();
                 }}
               />
-            ) : confirmedHttpUrl.current === baseUrl &&
+            ) : servesNow &&
+              confirmedHttpUrl.current === baseUrl &&
               isCleartextRemoteUrl(baseUrl) ? (
               <CleartextNotice />
             ) : null
