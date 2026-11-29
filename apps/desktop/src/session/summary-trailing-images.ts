@@ -8,6 +8,10 @@
 // - une image de la note écartée par le plafond ou le budget de la requête ;
 // - les images de la note quand le modèle ne lit pas les images.
 //
+// Quand la synthèse finit par la ligne d'étiquettes posée par le code, les
+// images passent avant elle : la ligne reste la dernière, comme le suppose
+// `strip_trailing_tag_lines` (crates/summary).
+//
 // Jamais ajoutée : une image sans pièce jointe (identifiant vide ou absent),
 // une image déjà présente dans la synthèse (même identifiant, à toute
 // profondeur). Une synthèse vide ne reçoit rien. Idempotent : une seconde
@@ -42,13 +46,32 @@ function isEmptySummary(doc: JSONContent): boolean {
 }
 
 /**
+ * Vrai quand le dernier bloc est exactement la ligne d'étiquettes que
+ * `compose_generated_summary` pose en dernier avec `tagNames` (« #a #b »,
+ * dans cet ordre). Un paragraphe de hashtags différent n'est pas pris pour
+ * elle.
+ */
+function endsWithTagLine(
+  content: JSONContent[],
+  tagNames: ReadonlyArray<string>,
+): boolean {
+  const last = content[content.length - 1];
+  if (tagNames.length === 0 || last?.type !== "paragraph") return false;
+  const text = (last.content ?? []).map((node) => node.text ?? "").join("");
+  return text === tagNames.map((name) => `#${name}`).join(" ");
+}
+
+/**
  * Ajoute à la fin du corps de synthèse les images de `attachmentIds` qu'il
- * ne contient pas encore, une seule fois chacune, dans l'ordre reçu.
- * Renvoie le même objet quand il n'y a rien à ajouter.
+ * ne contient pas encore, une seule fois chacune, dans l'ordre reçu, avant
+ * la ligne d'étiquettes finale quand elle est là (`tagNames`, les noms
+ * passés à `compose_generated_summary`). Renvoie le même objet quand il n'y
+ * a rien à ajouter.
  */
 export function appendTrailingImages(
   doc: JSONContent,
   attachmentIds: ReadonlyArray<string | null | undefined>,
+  tagNames: ReadonlyArray<string> = [],
 ): JSONContent {
   if (!doc.content || isEmptySummary(doc)) return doc;
 
@@ -63,5 +86,12 @@ export function appendTrailingImages(
   }
 
   if (trailing.length === 0) return doc;
+  if (endsWithTagLine(doc.content, tagNames)) {
+    const body = doc.content.slice(0, -1);
+    return {
+      ...doc,
+      content: [...body, ...trailing, ...doc.content.slice(-1)],
+    };
+  }
   return { ...doc, content: [...doc.content, ...trailing] };
 }
