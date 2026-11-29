@@ -7,10 +7,17 @@ use crate::{
     construct_name::ConstructName,
     handle::{
         // Local patch (issue 830) : `delete::peek_delete`.
-        delete::peek_delete, emphasis::peek_emphasis, html::peek_html, image::peek_image,
-        image_reference::peek_image_reference, inline_code::peek_inline_code,
-        inline_math::peek_inline_math, link::peek_link, link_reference::peek_link_reference,
-        strong::peek_strong, Handle,
+        delete::peek_delete,
+        emphasis::peek_emphasis,
+        html::peek_html,
+        image::peek_image,
+        image_reference::peek_image_reference,
+        inline_code::peek_inline_code,
+        inline_math::peek_inline_math,
+        link::peek_link,
+        link_reference::peek_link_reference,
+        strong::peek_strong,
+        Handle,
     },
     // Local patch (issue 830) : `TILDE_AFTER_WORD` et `TILDE_IN_RUN`.
     r#unsafe::{Unsafe, TILDE_AFTER_WORD, TILDE_IN_RUN},
@@ -490,9 +497,7 @@ impl<'a> State<'a> {
                     let position = full_match.start() + if before { captured_group_len } else { 0 };
 
                     // Local patch (issue 830) : voir TILDE_AFTER_WORD.
-                    if pattern.before == Some(TILDE_AFTER_WORD)
-                        && position == config.before.len()
-                    {
+                    if pattern.before == Some(TILDE_AFTER_WORD) && position == config.before.len() {
                         continue;
                     }
 
