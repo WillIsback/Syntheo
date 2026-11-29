@@ -7,7 +7,11 @@ import type {
   TranscriptItem,
 } from "@syntheo/plugin-export";
 
-import { markdownToOrg, markdownToText } from "./export-utils";
+import {
+  markdownToExportMarkdown,
+  markdownToOrg,
+  markdownToText,
+} from "./export-utils";
 
 import { displaySpeakerLabel } from "~/session/components/speaker-naming/speakers";
 
@@ -155,7 +159,13 @@ export function buildMarkdownExport(doc: ExportDocument): string {
     lines.push(`- ${field(label, value)}`);
   }
   for (const section of contentSections(doc)) {
-    lines.push("", `## ${section.title}`, section.body);
+    lines.push(
+      "",
+      `## ${section.title}`,
+      section.kind === "markdown"
+        ? markdownToExportMarkdown(section.body)
+        : section.body,
+    );
   }
   return lines.join("\n");
 }
