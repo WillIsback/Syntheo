@@ -183,7 +183,7 @@ An administrator can enforce an HTTPS address on every computer with `managed_se
 ## What goes to your servers
 
 - The **transcription server** receives the audio of the capture, the dictation, or the imported file, as it streams. Syntheo does not write this audio to disk.
-- The **LLM server** receives the text the task needs: transcript, notes, summary template instructions, question asked in the chat. For the summary, it also receives the images pasted in the note if the model reads images; in the chat, the folder images the chat reads to answer, under the same condition. To check that, Syntheo sends it only a test image of its own, never one of yours.
+- The **LLM server** receives the text the task needs: transcript, notes, summary template instructions, question asked in the chat. For the summary, it also receives the images pasted in the note if the model reads images; in the chat, the folder images the chat reads to answer, under the same condition. To check that, Syntheo sends it only a test image of its own, never one of yours. Through the chat's tool for reading a meeting, however, it receives the images pasted without an attachment whole, even if the model does not read images: see [Data and privacy](/en/data-and-privacy).
 - No header identifies your device. Syntheo contacts no other inference service and never falls back to a third-party service if your server does not answer: it shows an error.
 
 API keys are stored in the system keychain, never in plain text in the local database. Details in [Data and privacy](/en/data-and-privacy).

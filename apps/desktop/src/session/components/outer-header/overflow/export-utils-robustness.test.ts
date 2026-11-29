@@ -133,8 +133,8 @@ describe("markdownToText et markdownToOrg : limites de la règle des images", ()
 
   it("n'applique pas les règles de gras à l'adresse d'une image en Org", () => {
     expect(
-      markdownToOrg("![Plan](attachment://plan__v2__final.png) et **gras**"),
-    ).toBe("[[attachment://plan__v2__final.png][Plan]] et *gras*");
+      markdownToOrg("![Plan](https://x.org/plan__v2__final.png) et **gras**"),
+    ).toBe("[[https://x.org/plan__v2__final.png][Plan]] et *gras*");
   });
 
   it("ne rogne pas le texte alternatif d'une image en début de ligne", () => {

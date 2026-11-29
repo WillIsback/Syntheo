@@ -279,8 +279,8 @@ fn add_refuses_images_over_the_pixel_caps() {
         images.add("illisible.png", unreadable),
         Err(ImageRejection::UnknownSize)
     );
-    // Pile au plafond par image : admise, quatre fois, puis le cumul est plein.
-    for n in 0..4 {
+    // Pile au plafond par image : admise, deux fois, puis le cumul est plein.
+    for n in 0..2 {
         assert_eq!(
             images.add(format!("{n}.png"), png_header(8_000, 5_000)),
             Ok(())
@@ -291,7 +291,34 @@ fn add_refuses_images_over_the_pixel_caps() {
         images.add("petite.png", WIDE_PNG.to_vec()),
         Err(ImageRejection::OverPixelBudget)
     );
-    assert_eq!(images.len(), 4);
+    assert_eq!(images.len(), 2);
+}
+
+// Décision 0.8.4, issue 807 : 80 Mpx par document. Un document pile à
+// 80 Mpx passe ; un pixel de plus reste le texte alternatif.
+#[test]
+fn the_document_pixel_cap_is_80_megapixels() {
+    assert_eq!(MAX_TOTAL_IMAGE_PIXELS, 80_000_000);
+    let mut images = ExportImages::new();
+    assert_eq!(images.add("a.png", png_header(8_000, 5_000)), Ok(()));
+    assert_eq!(images.add("b.png", png_header(7_999, 5_000)), Ok(()));
+    assert_eq!(images.add("c.png", png_header(5_000, 1)), Ok(()));
+    assert_eq!(images.total_pixels(), 80_000_000);
+    assert_eq!(
+        images.add("d.png", png_header(1, 1)),
+        Err(ImageRejection::OverPixelBudget)
+    );
+
+    // 80 Mpx + 1 : la dernière image, qui porterait le cumul à 80 000 001
+    // pixels, est refusée.
+    let mut over = ExportImages::new();
+    assert_eq!(over.add("a.png", png_header(8_000, 5_000)), Ok(()));
+    assert_eq!(over.add("b.png", png_header(39_999_999, 1)), Ok(()));
+    assert_eq!(
+        over.add("c.png", png_header(2, 1)),
+        Err(ImageRejection::OverPixelBudget)
+    );
+    assert_eq!(over.total_pixels(), 79_999_999);
 }
 
 // Test rouge du bloquant : une image hors plafond n'atteint jamais la sonde
@@ -355,11 +382,11 @@ fn collect_never_probes_a_header_the_decoder_reads_otherwise() {
     assert_eq!(images.len(), 0);
 }
 
-// Plafond cumulé : quatre images au plafond passent, la cinquième et toute
+// Plafond cumulé : deux images au plafond passent, la troisième et toute
 // image suivante restent leur texte alternatif, sans sonde.
 #[test]
 fn collect_keeps_the_total_pixel_budget() {
-    let input = input_with(&["1.png", "2.png", "3.png", "4.png", "5.png", "petite.png"]);
+    let input = input_with(&["1.png", "2.png", "3.png", "petite.png"]);
     let mut probes = 0;
     let images = collect_export_images_with(
         &input,
@@ -374,10 +401,10 @@ fn collect_keeps_the_total_pixel_budget() {
             true
         },
     );
-    assert_eq!(probes, 4);
+    assert_eq!(probes, 2);
     assert_eq!(
         images.attachment_ids().collect::<Vec<_>>(),
-        vec!["1.png", "2.png", "3.png", "4.png"]
+        vec!["1.png", "2.png"]
     );
     assert_eq!(images.total_pixels(), MAX_TOTAL_IMAGE_PIXELS);
 }
