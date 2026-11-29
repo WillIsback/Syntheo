@@ -135,25 +135,48 @@ fn only_listed_commands_pass_the_relay() {
     }
 }
 
-// Issue 807 : « Imprimer… » passe par le relay avec l'identifiant de session,
-// qui doit arriver à la commande tel quel.
+// Issue 807 : « Imprimer… » passe par le relay avec l'identifiant de session.
+// Depuis la trame brute du navigateur jusqu'au script évalué, les arguments
+// doivent arriver à la commande à l'identique : on relit l'objet passé à
+// `invoke` dans le script et on le compare à l'envoi, y compris avec des
+// caractères qui casseraient un script mal échappé.
 #[test]
-fn print_pdf_keeps_its_session_id_through_the_relay() {
-    let cmd = "plugin:export|print_pdf";
+fn print_pdf_args_reach_the_command_unchanged() {
+    let frame = serde_json::json!({
+        "id": 3,
+        "cmd": "plugin:export|print_pdf",
+        "args": {
+            "input": {
+                "enhancedMd": "![a](attachment://a%20b.png \"char-editor-width=40\")\n</script>\u{2028}`${x}`",
+                "memoMd": null,
+            },
+            "sessionId": "0b8c2a7e-3f4d-4e5a-9b6c-7d8e9f0a1b2c",
+        },
+    })
+    .to_string();
+    let request: super::InvokeRequest = serde_json::from_str(&frame).unwrap();
+    assert!(!super::is_denied_command(&request.cmd, &request.args));
+
+    let script = invoke_script(&request.cmd, &request.args, 7);
+    let call = "window.__TAURI_INTERNALS__.invoke(\"plugin:export|print_pdf\", ";
+    let start = script.find(call).expect("command call") + call.len();
+    let end = start + script[start..].find(");\n").expect("end of the call");
+    let sent: serde_json::Value = serde_json::from_str(&script[start..end]).unwrap();
+    assert_eq!(sent, request.args);
+    assert_eq!(sent["sessionId"], "0b8c2a7e-3f4d-4e5a-9b6c-7d8e9f0a1b2c");
+    // Le résultat revient sous l'identifiant interne, pas celui du navigateur.
+    assert!(script.contains("id: 7, ok: true"), "{script}");
+}
+
+// L'export vers un chemin choisi reste hors du relay, même avec une session.
+#[test]
+fn export_with_a_session_stays_refused() {
     let args = serde_json::json!({
-        "input": { "enhancedMd": "![a](attachment://a.png)", "memoMd": null },
-        "sessionId": "session-1",
+        "path": "/tmp/a.pdf",
+        "input": { "enhancedMd": "", "memoMd": null },
+        "sessionId": "0b8c2a7e-3f4d-4e5a-9b6c-7d8e9f0a1b2c",
     });
-    assert!(!super::is_denied_command(cmd, &args));
-    let script = invoke_script(cmd, &args, 7);
-    assert!(
-        script.contains(&format!(
-            "invoke(\"plugin:export|print_pdf\", {})",
-            serde_json::to_string(&args).unwrap()
-        )),
-        "{script}"
-    );
-    assert!(script.contains("\"sessionId\":\"session-1\""), "{script}");
+    assert!(super::is_denied_command("plugin:export|export", &args));
 }
 
 // Contre-visite de l'issue 645 : `open_url` avec `openWith` lançait le

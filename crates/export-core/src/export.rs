@@ -22,11 +22,15 @@ pub fn render_pdf(input: impl Into<ExportInput>) -> Result<Vec<u8>, Error> {
 // Images jointes (issue 807). Chaque image est d'abord compilée seule : une
 // image que Typst ne décode pas est écartée seule et laisse son texte
 // alternatif. Si le document complet échoue malgré tout avec des images, il
-// est refait sans aucune image, en dernier recours, plutôt que de perdre le PDF.
+// est refait sans aucune image, en dernier recours, plutôt que de perdre le
+// PDF : ce repli est tout ou rien (limite connue), chaque image ayant déjà
+// passé la sonde seule.
 pub fn render_pdf_with_images(
     input: impl Into<ExportInput>,
     images: &ExportImages,
 ) -> Result<Vec<u8>, Error> {
+    // Purge à la sortie, quel que soit le chemin (succès, repli, erreur).
+    let _evict = EvictTypstCaches;
     let input = input.into();
     if !images.is_empty() {
         match document_with_images(&input, images)
@@ -37,6 +41,17 @@ pub fn render_pdf_with_images(
         }
     }
     render_pdf(input)
+}
+
+// Typst mémoïse le décodage des images (comemo) dans un cache global jamais
+// purgé : sans cette purge, les pixels décodés de chaque export resteraient
+// en mémoire toute la vie du processus.
+struct EvictTypstCaches;
+
+impl Drop for EvictTypstCaches {
+    fn drop(&mut self) {
+        typst::comemo::evict(0);
+    }
 }
 
 pub fn export_pdf_with_images(
@@ -61,9 +76,10 @@ fn image_decodes(name: &str, bytes: &Bytes) -> bool {
     crate::typst::compile_document(&probe, files).is_ok()
 }
 
-// Essai de décodage à la collecte, sous un nom virtuel plat.
-pub(crate) fn image_bytes_decode(format: crate::ImageFormat, bytes: &[u8]) -> bool {
-    image_decodes(&virtual_name(0, format), &Bytes::new(bytes.to_vec()))
+// Essai de décodage à la collecte, sous un nom virtuel plat. Les dimensions
+// ont déjà été bornées par l'en-tête (`ExportImages::admit`).
+pub(crate) fn image_bytes_decode(format: crate::ImageFormat, bytes: &Bytes) -> bool {
+    image_decodes(&virtual_name(0, format), bytes)
 }
 
 pub(crate) fn document_with_images(
@@ -74,7 +90,7 @@ pub(crate) fn document_with_images(
     let mut files = HashMap::new();
     for (index, image) in images.entries().iter().enumerate() {
         let name = virtual_name(index, image.format);
-        let bytes = Bytes::new(image.bytes.clone());
+        let bytes = image.bytes.clone();
         if image.decodes || image_decodes(&name, &bytes) {
             names.insert(image.attachment_id.clone(), name.clone());
             files.insert(name, bytes);
@@ -91,7 +107,7 @@ mod tests {
     use typst::layout::{Frame, FrameItem, PagedDocument};
     use typst::visualize::Image;
 
-    use super::document_with_images;
+    use super::{document_with_images, render_pdf_with_images};
     use crate::{ExportImages, ExportInput};
 
     const WIDE_PNG: &[u8] = include_bytes!("../tests/fixtures/wide.png");
@@ -165,7 +181,8 @@ mod tests {
     // son texte alternatif.
     #[test]
     fn a_broken_image_is_dropped_alone() {
-        let mut broken = WIDE_PNG[..16].to_vec();
+        // En-tête PNG complet (16 × 12), données illisibles.
+        let mut broken = WIDE_PNG[..33].to_vec();
         broken.extend_from_slice(b"pas une image");
         let mut images = ExportImages::new();
         images.add("bonne.png", WIDE_PNG.to_vec()).unwrap();
@@ -237,5 +254,118 @@ mod tests {
         let (embedded, text) = contents(&document);
         assert!(embedded.is_empty());
         assert!(text.contains("Capture supprimée"), "{text}");
+    }
+
+    fn has_image_xobject(pdf: &[u8]) -> bool {
+        pdf.windows(b"/Subtype /Image".len())
+            .any(|w| w == b"/Subtype /Image")
+    }
+
+    // L'aide `syntheo-image` compilée pour de bon hors d'un paragraphe : titre,
+    // cellule de tableau, citation, tâche.
+    #[test]
+    fn images_compile_in_every_block() {
+        let mut images = ExportImages::new();
+        for id in ["titre.png", "cellule.jpg", "citation.gif", "tache.webp"] {
+            let bytes = match id {
+                "titre.png" => WIDE_PNG,
+                "cellule.jpg" => PHOTO_JPG,
+                "citation.gif" => DOT_GIF,
+                _ => GREY_WEBP,
+            };
+            images.add(id, bytes.to_vec()).unwrap();
+        }
+        let document = document_with_images(
+            &input(
+                None,
+                "# Titre ![t](attachment://titre.png)\n\n| Image | Note |\n| --- | --- |\n| ![c](attachment://cellule.jpg \"char-editor-width=30\") | ok |\n\n> Citée ![q](attachment://citation.gif)\n\n- [ ] Tâche ![k](attachment://tache.webp)",
+            ),
+            &images,
+        )
+        .unwrap();
+        let (embedded, text) = contents(&document);
+        assert_eq!(embedded.len(), 4);
+        assert!(text.contains("Titre"), "{text}");
+        assert!(text.contains("Tâche"), "{text}");
+    }
+
+    // Repli de dernier recours : si le document complet échoue avec ses
+    // images, le PDF sort quand même, sans AUCUNE image (tout ou rien, limite
+    // connue). Ici la sonde est trompée pour qu'une image cassée passe.
+    #[test]
+    fn a_failing_document_falls_back_to_no_images() {
+        let mut broken = WIDE_PNG[..33].to_vec();
+        broken.extend_from_slice(b"pas une image");
+        let input = input(
+            None,
+            "![Bonne](attachment://bonne.png)\n\n![Cassée](attachment://cassee.png)",
+        );
+        let images = crate::images::collect_export_images_with(
+            &input,
+            |id, _| {
+                Some(if id == "cassee.png" {
+                    broken.clone()
+                } else {
+                    WIDE_PNG.to_vec()
+                })
+            },
+            |_, _| true,
+        );
+        assert_eq!(images.len(), 2);
+        assert!(document_with_images(&input, &images).is_err());
+
+        let pdf = render_pdf_with_images(input.clone(), &images).unwrap();
+        assert!(pdf.starts_with(b"%PDF"));
+        assert!(!has_image_xobject(&pdf));
+
+        // Témoin : la bonne image seule entre bien dans le PDF.
+        let mut good = ExportImages::new();
+        good.add("bonne.png", WIDE_PNG.to_vec()).unwrap();
+        assert!(has_image_xobject(
+            &render_pdf_with_images(input, &good).unwrap()
+        ));
+    }
+
+    // Typst mémoïse le décodage dans un cache global : après l'export, une
+    // nouvelle demande de la même image doit décoder à nouveau (les pixels de
+    // l'export ne sont plus retenus), sur le chemin nominal comme sur le repli.
+    #[test]
+    fn decoded_pixels_do_not_outlive_the_export() {
+        use std::sync::Arc;
+        use typst::foundations::Bytes;
+        use typst::visualize::{ExchangeFormat, RasterImage};
+
+        let decode =
+            || RasterImage::plain(Bytes::new(TALL_PNG.to_vec()), ExchangeFormat::Png).unwrap();
+        let mut images = ExportImages::new();
+        images.add("haute.png", TALL_PNG.to_vec()).unwrap();
+
+        let before = decode();
+        render_pdf_with_images(input(None, "![h](attachment://haute.png)"), &images).unwrap();
+        assert!(!Arc::ptr_eq(before.dynamic(), decode().dynamic()));
+
+        // Repli : une image cassée (sonde trompée) fait échouer le document,
+        // rendu sans image ; la purge a lieu quand même.
+        let mut broken = WIDE_PNG[..33].to_vec();
+        broken.extend_from_slice(b"pas une image");
+        let input = input(
+            None,
+            "![h](attachment://haute.png)\n\n![x](attachment://cassee.png)",
+        );
+        let images = crate::images::collect_export_images_with(
+            &input,
+            |id, _| {
+                Some(if id == "cassee.png" {
+                    broken.clone()
+                } else {
+                    TALL_PNG.to_vec()
+                })
+            },
+            |_, _| true,
+        );
+        let before = decode();
+        let pdf = render_pdf_with_images(input, &images).unwrap();
+        assert!(!has_image_xobject(&pdf));
+        assert!(!Arc::ptr_eq(before.dynamic(), decode().dynamic()));
     }
 }

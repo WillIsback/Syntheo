@@ -5,12 +5,16 @@
 // pourcentage (packages/editor/src/attachment-image.ts). Seules ces images
 // entrent dans le PDF : une adresse distante, `file:` ou `data:` reste son
 // texte alternatif. L'appelant lit les octets de chaque pièce ; ce module
-// vérifie le format sur les octets et tient le budget total en octets, sans
-// plafond de nombre.
+// vérifie le format sur les octets, lit les dimensions dans l'en-tête et
+// tient les budgets en octets et en pixels décodés, sans plafond de nombre.
+// Aucun octet n'atteint un décodeur avant ces contrôles.
 
 use std::collections::HashSet;
 
 use pulldown_cmark::{Event, Options, Parser, Tag};
+use typst::foundations::Bytes;
+
+use crate::image_size::{MAX_IMAGE_PIXELS, MAX_TOTAL_IMAGE_PIXELS, decoded_pixels};
 
 pub const ATTACHMENT_IMAGE_PREFIX: &str = "attachment://";
 
@@ -122,7 +126,13 @@ pub fn attachment_image_ids(md: &str) -> Vec<String> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImageRejection {
     UnsupportedFormat,
+    /// En-tête illisible : dimensions inconnues, l'image n'est pas décodée.
+    UnknownSize,
+    /// Plus de [`MAX_IMAGE_PIXELS`] pixels décodés.
+    TooManyPixels,
     OverBudget,
+    /// Dépasse le reste de [`MAX_TOTAL_IMAGE_PIXELS`].
+    OverPixelBudget,
     AlreadyAdded,
 }
 
@@ -130,9 +140,18 @@ pub enum ImageRejection {
 pub(crate) struct ExportImage {
     pub attachment_id: String,
     pub format: ImageFormat,
-    pub bytes: Vec<u8>,
+    // Partagés (compteur de références) avec la sonde et le monde Typst : un
+    // seul exemplaire des octets en mémoire.
+    pub bytes: Bytes,
     // Déjà compilée seule par `collect_export_images` : pas de second essai.
     pub decodes: bool,
+}
+
+// Ce qu'une image coûterait, vérifié sans la décoder.
+struct Admission {
+    format: ImageFormat,
+    total_bytes: usize,
+    total_pixels: u64,
 }
 
 /// Images lues pour un export, par identifiant de pièce jointe.
@@ -140,6 +159,7 @@ pub(crate) struct ExportImage {
 pub struct ExportImages {
     entries: Vec<ExportImage>,
     total_bytes: usize,
+    total_pixels: u64,
 }
 
 impl ExportImages {
@@ -152,15 +172,15 @@ impl ExportImages {
         attachment_id: impl Into<String>,
         bytes: Vec<u8>,
     ) -> Result<(), ImageRejection> {
-        self.push(attachment_id.into(), bytes, false)
+        let attachment_id = attachment_id.into();
+        let admission = self.admit(&attachment_id, &bytes)?;
+        self.insert(attachment_id, Bytes::new(bytes), admission, false);
+        Ok(())
     }
 
-    fn push(
-        &mut self,
-        attachment_id: String,
-        bytes: Vec<u8>,
-        decodes: bool,
-    ) -> Result<(), ImageRejection> {
+    // Doublon, format, dimensions lues dans l'en-tête, plafonds : tout ce qui
+    // se contrôle avant la moindre sonde.
+    fn admit(&self, attachment_id: &str, bytes: &[u8]) -> Result<Admission, ImageRejection> {
         if self
             .entries
             .iter()
@@ -168,20 +188,37 @@ impl ExportImages {
         {
             return Err(ImageRejection::AlreadyAdded);
         }
-        let format = ImageFormat::detect(&bytes).ok_or(ImageRejection::UnsupportedFormat)?;
+        let format = ImageFormat::detect(bytes).ok_or(ImageRejection::UnsupportedFormat)?;
+        let pixels = decoded_pixels(format, bytes).ok_or(ImageRejection::UnknownSize)?;
+        if pixels > MAX_IMAGE_PIXELS {
+            return Err(ImageRejection::TooManyPixels);
+        }
         let total_bytes = self
             .total_bytes
             .checked_add(bytes.len())
             .filter(|total| *total <= MAX_TOTAL_IMAGE_BYTES)
             .ok_or(ImageRejection::OverBudget)?;
-        self.total_bytes = total_bytes;
+        let total_pixels = self
+            .total_pixels
+            .checked_add(pixels)
+            .filter(|total| *total <= MAX_TOTAL_IMAGE_PIXELS)
+            .ok_or(ImageRejection::OverPixelBudget)?;
+        Ok(Admission {
+            format,
+            total_bytes,
+            total_pixels,
+        })
+    }
+
+    fn insert(&mut self, attachment_id: String, bytes: Bytes, admission: Admission, decodes: bool) {
+        self.total_bytes = admission.total_bytes;
+        self.total_pixels = admission.total_pixels;
         self.entries.push(ExportImage {
             attachment_id,
-            format,
+            format: admission.format,
             bytes,
             decodes,
         });
-        Ok(())
     }
 
     pub fn len(&self) -> usize {
@@ -194,6 +231,17 @@ impl ExportImages {
 
     pub fn total_bytes(&self) -> usize {
         self.total_bytes
+    }
+
+    pub fn total_pixels(&self) -> u64 {
+        self.total_pixels
+    }
+
+    /// Identifiants des images retenues, dans l'ordre.
+    pub fn attachment_ids(&self) -> impl Iterator<Item = &str> {
+        self.entries
+            .iter()
+            .map(|entry| entry.attachment_id.as_str())
     }
 
     /// Octets encore libres dans le budget.
@@ -212,7 +260,17 @@ impl ExportImages {
 /// alternatif, sans être chargée en mémoire).
 pub fn collect_export_images(
     input: &crate::ExportInput,
+    read: impl FnMut(&str, usize) -> Option<Vec<u8>>,
+) -> ExportImages {
+    collect_export_images_with(input, read, crate::export::image_bytes_decode)
+}
+
+// `probe` compile l'image seule (Typst la décode entièrement) : elle n'est
+// appelée qu'après les contrôles d'en-tête et des plafonds.
+pub(crate) fn collect_export_images_with(
+    input: &crate::ExportInput,
     mut read: impl FnMut(&str, usize) -> Option<Vec<u8>>,
+    mut probe: impl FnMut(ImageFormat, &Bytes) -> bool,
 ) -> ExportImages {
     let mut images = ExportImages::new();
     let markdowns = input
@@ -227,252 +285,24 @@ pub fn collect_export_images(
         let Some(bytes) = read(&id, images.remaining_bytes()) else {
             continue;
         };
+        let admission = match images.admit(&id, &bytes) {
+            Ok(admission) => admission,
+            Err(reason) => {
+                eprintln!("[export] image left as alt text: {reason:?}");
+                continue;
+            }
+        };
         // Essai de décodage avant de compter les octets : une image fautive
-        // ne prend pas la place d'une image valide dans le budget.
-        let decodes = ImageFormat::detect(&bytes)
-            .is_some_and(|format| crate::export::image_bytes_decode(format, &bytes));
-        if !decodes {
+        // ne prend pas la place d'une image valide dans les budgets.
+        let bytes = Bytes::new(bytes);
+        if !probe(admission.format, &bytes) {
             eprintln!("[export] undecodable image left as alt text");
             continue;
         }
-        if let Err(reason) = images.push(id, bytes, true) {
-            eprintln!("[export] image left as alt text: {reason:?}");
-        }
+        images.insert(id, bytes, admission, true);
     }
     images
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::ExportInput;
-
-    const WIDE_PNG: &[u8] = include_bytes!("../tests/fixtures/wide.png");
-    const PHOTO_JPG: &[u8] = include_bytes!("../tests/fixtures/photo.jpg");
-    const DOT_GIF: &[u8] = include_bytes!("../tests/fixtures/dot.gif");
-    const GREY_WEBP: &[u8] = include_bytes!("../tests/fixtures/grey.webp");
-
-    // Table commune avec l'encodeur TypeScript : le décodeur Rust doit rendre
-    // chaque identifiant à partir de sa forme encodée.
-    #[test]
-    fn decoder_matches_the_shared_cases() {
-        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
-            "../../../packages/editor/src/attachment-image-cases.json"
-        ))
-        .unwrap();
-        assert!(cases.len() >= 10);
-        for case in cases {
-            let name = case["name"].as_str().unwrap();
-            let id = case["id"].as_str().unwrap();
-            let encoded = case["encoded"].as_str().unwrap();
-            assert_eq!(
-                attachment_id_from_image_src(encoded).as_deref(),
-                Some(id),
-                "{name}"
-            );
-        }
-    }
-
-    #[test]
-    fn decoder_refuses_what_decode_uri_component_refuses() {
-        for src in [
-            "attachment://",
-            "attachment://%",
-            "attachment://a%2",
-            "attachment://a%zz.png",
-            "attachment://%C3",
-            "attachment://%C3%28.png",
-            "attachment://%ED%A0%80.png",
-            "attachment://%C0%AF.png",
-        ] {
-            assert_eq!(attachment_id_from_image_src(src), None, "{src}");
-        }
-    }
-
-    #[test]
-    fn decoder_keeps_literal_characters() {
-        assert_eq!(
-            attachment_id_from_image_src("attachment://schéma 1.png").as_deref(),
-            Some("schéma 1.png")
-        );
-        assert_eq!(
-            attachment_id_from_image_src("attachment://a+b.png").as_deref(),
-            Some("a+b.png")
-        );
-    }
-
-    // Garde du parseur de l'éditeur (md2json) : jamais de chemin.
-    #[test]
-    fn decoder_refuses_paths() {
-        for src in [
-            "attachment://..%2Fsecret.png",
-            "attachment://a%5Cb.png",
-            "attachment://a%00.png",
-            "attachment://.",
-            "attachment://..",
-            "attachment://%2E%2E",
-        ] {
-            assert_eq!(attachment_id_from_image_src(src), None, "{src}");
-        }
-    }
-
-    #[test]
-    fn only_attachment_sources_are_decoded() {
-        for src in [
-            "https://exemple.test/a.png",
-            "file:///tmp/a.png",
-            "data:image/png;base64,AAAA",
-            "ATTACHMENT://a.png",
-            "a.png",
-        ] {
-            assert_eq!(attachment_id_from_image_src(src), None, "{src}");
-        }
-    }
-
-    #[test]
-    fn format_is_read_from_the_bytes() {
-        assert_eq!(ImageFormat::detect(WIDE_PNG), Some(ImageFormat::Png));
-        assert_eq!(ImageFormat::detect(PHOTO_JPG), Some(ImageFormat::Jpeg));
-        assert_eq!(ImageFormat::detect(DOT_GIF), Some(ImageFormat::Gif));
-        assert_eq!(ImageFormat::detect(GREY_WEBP), Some(ImageFormat::Webp));
-        assert_eq!(ImageFormat::detect(b"<svg xmlns=\"x\"/>"), None);
-        assert_eq!(ImageFormat::detect(b"RIFF\0\0\0\0WAVE"), None);
-        assert_eq!(ImageFormat::detect(b""), None);
-        assert_eq!(ImageFormat::Png.extension(), "png");
-        assert_eq!(ImageFormat::Jpeg.extension(), "jpg");
-        assert_eq!(ImageFormat::Gif.extension(), "gif");
-        assert_eq!(ImageFormat::Webp.extension(), "webp");
-    }
-
-    #[test]
-    fn ids_are_collected_once_in_order() {
-        let md = "![b](attachment://b%201.png)\n\n- ![a](attachment://a.png \"char-editor-width=40\")\n\n![b encore](attachment://b%201.png)\n\n![distante](https://exemple.test/c.png)\n\n![](attachment://..%2Fx.png)\n\n> ![c](attachment://c.gif)";
-        assert_eq!(attachment_image_ids(md), vec!["b 1.png", "a.png", "c.gif"]);
-    }
-
-    #[test]
-    fn add_checks_the_format_and_refuses_duplicates() {
-        let mut images = ExportImages::new();
-        assert_eq!(images.add("a.png", WIDE_PNG.to_vec()), Ok(()));
-        assert_eq!(
-            images.add("a.png", WIDE_PNG.to_vec()),
-            Err(ImageRejection::AlreadyAdded)
-        );
-        assert_eq!(
-            images.add("b.svg", b"<svg/>".to_vec()),
-            Err(ImageRejection::UnsupportedFormat)
-        );
-        // Un JPEG nommé .png garde son vrai format.
-        assert_eq!(images.add("photo.png", PHOTO_JPG.to_vec()), Ok(()));
-        assert_eq!(images.len(), 2);
-        assert_eq!(images.entries()[1].format, ImageFormat::Jpeg);
-        assert_eq!(images.total_bytes(), WIDE_PNG.len() + PHOTO_JPG.len());
-    }
-
-    // Budget en octets, sans plafond de nombre : douze images passent, celle
-    // qui dépasse est écartée seule et une plus petite entre encore après.
-    #[test]
-    fn budget_is_in_bytes_without_a_count_cap() {
-        let mut images = ExportImages::new();
-        for n in 0..12 {
-            assert_eq!(images.add(format!("{n}.gif"), DOT_GIF.to_vec()), Ok(()));
-        }
-        let mut big = WIDE_PNG.to_vec();
-        big.resize(MAX_TOTAL_IMAGE_BYTES, 0);
-        assert_eq!(images.add("big.png", big), Err(ImageRejection::OverBudget));
-        assert_eq!(images.add("small.gif", DOT_GIF.to_vec()), Ok(()));
-        assert_eq!(images.len(), 13);
-        assert!(images.total_bytes() <= MAX_TOTAL_IMAGE_BYTES);
-    }
-
-    #[test]
-    fn collect_reads_memo_then_summary_and_skips_unreadable() {
-        let input = ExportInput {
-            enhanced_md: "![s](attachment://s.png)\n\n![m](attachment://m.gif)\n\n![x](attachment://absente.png)".to_string(),
-            memo_md: Some("![m](attachment://m.gif)".to_string()),
-            transcript: None,
-            metadata: None,
-            labels: None,
-        };
-        let mut asked = Vec::new();
-        let images = collect_export_images(&input, |id, _max_bytes| {
-            asked.push(id.to_string());
-            match id {
-                "s.png" => Some(WIDE_PNG.to_vec()),
-                "m.gif" => Some(DOT_GIF.to_vec()),
-                _ => None,
-            }
-        });
-        assert_eq!(asked, vec!["m.gif", "s.png", "absente.png"]);
-        let ids: Vec<_> = images
-            .entries()
-            .iter()
-            .map(|image| image.attachment_id.as_str())
-            .collect();
-        assert_eq!(ids, vec!["m.gif", "s.png"]);
-    }
-    // Le lecteur reçoit le budget encore libre : il peut écarter une pièce
-    // trop grosse sans la charger en mémoire.
-    #[test]
-    fn collect_tells_the_reader_the_budget_left() {
-        let input = ExportInput {
-            enhanced_md:
-                "![a](attachment://a.png)\n\n![b](attachment://b.gif)\n\n![c](attachment://c.gif)"
-                    .to_string(),
-            memo_md: None,
-            transcript: None,
-            metadata: None,
-            labels: None,
-        };
-        let mut budgets = Vec::new();
-        let images = collect_export_images(&input, |id, max_bytes| {
-            budgets.push((id.to_string(), max_bytes));
-            match id {
-                "a.png" => Some(WIDE_PNG.to_vec()),
-                // Le lecteur refuse la pièce trop grosse : rien n'est compté.
-                "b.gif" => None,
-                _ => Some(DOT_GIF.to_vec()),
-            }
-        });
-        assert_eq!(
-            budgets,
-            vec![
-                ("a.png".to_string(), MAX_TOTAL_IMAGE_BYTES),
-                ("b.gif".to_string(), MAX_TOTAL_IMAGE_BYTES - WIDE_PNG.len()),
-                ("c.gif".to_string(), MAX_TOTAL_IMAGE_BYTES - WIDE_PNG.len()),
-            ]
-        );
-        assert_eq!(images.total_bytes(), WIDE_PNG.len() + DOT_GIF.len());
-    }
-
-    // Une image que Typst ne décode pas est écartée à la collecte : elle ne
-    // consomme pas le budget des images valides.
-    #[test]
-    fn an_undecodable_image_takes_no_budget() {
-        let mut broken = WIDE_PNG[..16].to_vec();
-        broken.extend_from_slice(b"pas une image");
-        let input = ExportInput {
-            enhanced_md: "![x](attachment://cassee.png)\n\n![a](attachment://a.png)".to_string(),
-            memo_md: None,
-            transcript: None,
-            metadata: None,
-            labels: None,
-        };
-        let mut budgets = Vec::new();
-        let images = collect_export_images(&input, |id, max_bytes| {
-            budgets.push(max_bytes);
-            match id {
-                "cassee.png" => Some(broken.clone()),
-                _ => Some(WIDE_PNG.to_vec()),
-            }
-        });
-        assert_eq!(budgets, vec![MAX_TOTAL_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES]);
-        let ids: Vec<_> = images
-            .entries()
-            .iter()
-            .map(|image| image.attachment_id.as_str())
-            .collect();
-        assert_eq!(ids, vec!["a.png"]);
-        assert_eq!(images.total_bytes(), WIDE_PNG.len());
-    }
-}
+mod tests;

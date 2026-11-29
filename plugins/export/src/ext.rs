@@ -44,34 +44,18 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Export<'a, R, M> {
         destination::authorize(path, extensions, &folders, &chosen)
     }
 
-    // Images jointes du mémo et de la synthèse (issue 807), lues dans le
-    // dossier `attachments/` de la session. Pièce absente, illisible ou plus
-    // grosse que le budget restant (jamais chargée en mémoire) : son texte
-    // alternatif. Sans session : aucune image.
+    // Images jointes du mémo et de la synthèse (issue 807) : voir
+    // `images::read_session_images`. À appeler juste avant le rendu, qui purge
+    // les décodages mis en cache par la sonde.
     fn read_images(
         &self,
         input: &crate::ExportInput,
         session_id: Option<&str>,
     ) -> syntheo_export_core::ExportImages {
-        let Some(session_id) = session_id.filter(|id| !id.is_empty()) else {
-            return syntheo_export_core::ExportImages::new();
-        };
-        syntheo_export_core::collect_export_images(input, |attachment_id, max_bytes| {
-            match self.manager.fs_sync().attachment_read_at_most(
-                session_id,
-                attachment_id,
-                u64::try_from(max_bytes).unwrap_or(u64::MAX),
-            ) {
-                Ok(Some(bytes)) => Some(bytes),
-                Ok(None) => {
-                    eprintln!("[export] attachment image over the budget left as alt text");
-                    None
-                }
-                Err(error) => {
-                    eprintln!("[export] attachment image unreadable: {error}");
-                    None
-                }
-            }
+        crate::images::read_session_images(input, session_id, |session, attachment, max_bytes| {
+            self.manager
+                .fs_sync()
+                .attachment_read_at_most(session, attachment, max_bytes)
         })
     }
 
@@ -111,7 +95,6 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Export<'a, R, M> {
         session_id: Option<&str>,
     ) -> Result<PathBuf, crate::Error> {
         let input = input.into();
-        let images = self.read_images(&input, session_id);
         let dir = self.print_dir()?;
         print::prepare_print_dir(&dir)?;
         print::cleanup_print_dir(&dir, print::PRINT_FILE_TTL, SystemTime::now());
@@ -122,6 +105,9 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Export<'a, R, M> {
             .map(|metadata| metadata.title.as_str())
             .unwrap_or_default();
         let path = print::new_print_path(&dir, title);
+        // Lecture après les étapes qui peuvent échouer : le rendu suit
+        // toujours la sonde et purge son cache.
+        let images = self.read_images(&input, session_id);
         syntheo_export_core::export_pdf_with_images(&path, input, &images)?;
         Ok(path)
     }
