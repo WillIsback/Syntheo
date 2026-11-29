@@ -221,6 +221,10 @@ it("numbers the note image also present in the transcript memo, through to the s
   expect(args.postMeetingMemo).toBe(
     "Schéma collé avant la capture :\n\n[Image 1]",
   );
+  // Le mémo d'avant réunion porte le même repère, au même rang (issue 829).
+  expect(args.preMeetingMemo).toBe(
+    "Schéma collé avant la capture :\n\n[Image 1]",
+  );
   const userRender = mocks.render.mock.calls
     .map(([input]) => input)
     .find((input) => input.enhanceUser)?.enhanceUser;
@@ -281,8 +285,138 @@ it("keeps distinct ranks when the memo holds another image", async () => {
   expect(args.postMeetingMemo).toBe(
     "Schéma collé avant la capture :\n\n[Image 2]",
   );
+  expect(args.preMeetingMemo).toBe("[Image 1]");
   expect(args.imageContext.map((image) => image.attachmentId)).toEqual([
     "ancienne",
     "schema-1",
+  ]);
+});
+
+async function summarize(args: Awaited<ReturnType<typeof transform>>) {
+  await runEnhanceSuccess({
+    taskId: "note-1-enhance",
+    text: "# Architecture\n\nValidé.",
+    model: {} as LanguageModel,
+    args: { sessionId: "session-1", enhancedNoteId: "note-1" },
+    transformedArgs: args,
+    signal: new AbortController().signal,
+    startTask: vi.fn().mockResolvedValue(undefined),
+    getTaskState: vi.fn().mockReturnValue(undefined),
+  });
+  return JSON.parse(
+    mocks.persistGeneratedEnhancedNote.mock.calls[0][0].note.nextContent,
+  ) as { content: unknown[] };
+}
+
+const MEMO_ONLY = {
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Ordre du jour" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ type: "image", attrs: { attachmentId: "ancienne" } }],
+    },
+  ],
+};
+
+function listBoth() {
+  mocks.attachmentList.mockResolvedValue({
+    status: "ok",
+    data: ["ancienne", "schema-1"].map((attachmentId) => ({
+      attachmentId,
+      path: `/vault/sessions/session-1/attachments/${attachmentId}.png`,
+      extension: "png",
+      modifiedAt: "",
+    })),
+  });
+}
+
+// Issue 829 : un mémo d'avant réunion déjà en Markdown part tel quel.
+it("sends a Markdown pre-meeting memo unchanged", async () => {
+  const memo = "- Budget\n- Calendrier\n\n![](attachments/plan.png)";
+  mocks.loadSessionContentSnapshot.mockResolvedValue(snapshot(memo));
+
+  const args = await transform();
+
+  expect(args.preMeetingMemo).toBe(memo);
+});
+
+// Issue 829 : une image du mémo restée en `data:` part comme pièce jointe à
+// la requête, jamais dans le texte du prompt.
+it("keeps the data URL of a memo image out of the prompt text", async () => {
+  const base64 = btoa(String.fromCharCode(...PNG_BYTES));
+  const memo = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Maquette " },
+          { type: "image", attrs: { src: `data:image/png;base64,${base64}` } },
+        ],
+      },
+    ],
+  };
+  mocks.loadSessionContentSnapshot.mockResolvedValue(
+    snapshot(JSON.stringify(memo)),
+  );
+
+  const args = await transform();
+
+  expect(args.preMeetingMemo).toBe("Maquette [Image 1]");
+  expect(args.postMeetingMemo).toBe(
+    "Schéma collé avant la capture :\n\n[Image 2]",
+  );
+  expect(args.preMeetingMemo).not.toContain("data:");
+  expect(args.preMeetingMemo).not.toContain(base64);
+});
+
+// Issue 829 : modèle qui ne lit pas les images, le repère reste « [Image] ».
+it("marks a memo image as [Image] for a text-only model", async () => {
+  mocks.loadSessionContentSnapshot.mockResolvedValue(
+    snapshot(JSON.stringify(MEMO_ONLY)),
+  );
+  listBoth();
+
+  const args = await enhanceTransform.transformArgs(
+    { sessionId: "session-1", enhancedNoteId: "note-1" },
+    {
+      ai_language: "fr",
+      current_llm_provider: "custom",
+      current_llm_model: "gpt-3.5-turbo",
+      llm_image_input: "{}",
+    },
+  );
+
+  expect(args.preMeetingMemo).toBe("Ordre du jour\n\n[Image]");
+  expect(args.imageContext).toEqual([]);
+  // Image du seul mémo, non envoyée : jamais ajoutée à la synthèse ; celle
+  // de la note l'est (issue 804).
+  expect(args.noteImageIds).toEqual(["schema-1"]);
+});
+
+// Image du seul mémo d'avant réunion, envoyée au modèle : elle a son rang et
+// son repère ; non replacée par le modèle, elle est ajoutée à la fin de la
+// synthèse comme toute image envoyée (issue 804), une seule fois.
+it("appends a sent memo-only image the summary did not place", async () => {
+  mocks.loadSessionContentSnapshot.mockResolvedValue(
+    snapshot(JSON.stringify(MEMO_ONLY)),
+  );
+  listBoth();
+
+  const args = await transform();
+  expect(args.preMeetingMemo).toBe("Ordre du jour\n\n[Image 1]");
+  expect(args.noteImageIds).toEqual(["ancienne", "schema-1"]);
+
+  const body = await summarize(args);
+  const images = body.content.filter(
+    (node) => (node as { type?: string }).type === "image",
+  );
+  expect(images).toEqual([
+    { type: "image", attrs: { attachmentId: "ancienne" } },
+    { type: "image", attrs: { attachmentId: "schema-1" } },
   ]);
 });
