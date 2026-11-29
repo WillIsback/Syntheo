@@ -1,4 +1,10 @@
-import { json2md, type JSONContent, md2json } from "@syntheo/editor/markdown";
+import {
+  attachmentIdFromImageSrc,
+  isGeneratedImageSrc,
+  json2md,
+  type JSONContent,
+  md2json,
+} from "@syntheo/editor/markdown";
 
 import type { VaultWriteMode } from "./steps";
 
@@ -93,12 +99,15 @@ function existingDocument(snapshot: {
  * Note existante suivie du contenu ajouté. Seul le contenu ajouté perd ses
  * images distantes : la note existante reste telle quelle (issue 642).
  *
- * Une note qui porte une image garde ses blocs, sans passer par le Markdown :
- * json2md n'écrit pas l'identifiant d'une image jointe, qui redevenait sinon
- * une image sans source (issue 800). L'ajout y est le document déjà filtré,
- * jamais relu une seconde fois sans filtre. Toute autre note (sans image,
- * Markdown hérité, JSON illisible) est fusionnée en Markdown, comme avant :
- * une liste continuée reste une seule liste.
+ * Une note qui porte une image, une pastille d'application ou un lien de note
+ * garde ses blocs, sans passer par le Markdown : json2md n'écrit pas
+ * l'identifiant d'une image jointe (issue 800) et ne rendait pas ces nœuds
+ * (issue 839). L'ajout y est le document déjà filtré. Toute autre note (sans
+ * ces nœuds, Markdown hérité, JSON illisible) est fusionnée en Markdown, comme
+ * avant : une liste continuée reste une seule liste. La fusion n'est gardée
+ * que si sa relecture, faite sans filtre, n'a pas fabriqué d'image distante
+ * (barres obliques réécrites par json2md, issue 838) ; sinon les blocs déjà
+ * lus sont accolés.
  */
 function appendedDocument(
   snapshot: {
@@ -111,22 +120,63 @@ function appendedDocument(
   const addedDoc = md2json(content, { stripRemoteImages: true });
   const added = json2md(addedDoc).trim();
   const doc = snapshot ? existingDocument(snapshot) : null;
-  if (!doc || !doc.content.some(hasImage)) {
-    const before = snapshot?.rawMarkdown.trim() ?? "";
-    return md2json([before, added].filter(Boolean).join("\n\n"));
+  if (doc?.content.some(keepsBlocks)) {
+    return added ? appendBlocks(doc.content, addedDoc) : doc;
   }
-  if (!added) return doc;
+  const before = snapshot?.rawMarkdown.trim() ?? "";
+  // Note de l'éditeur non vide rendue en Markdown vide (json2md a levé sur un
+  // nœud inconnu, issue 839) : la fusion la remplacerait par l'ajout seul.
+  if (doc && !before && withoutTrailingEmptyParagraphs(doc.content).length) {
+    return added ? appendBlocks(doc.content, addedDoc) : doc;
+  }
+  const merged = md2json([before, added].filter(Boolean).join("\n\n"));
+  // Lecture fidèle de la note existante : son JSON, ou son Markdown hérité.
+  const existing = doc ?? md2json(before);
+  if (sameRemoteImages(merged, existing)) return merged;
+  return added ? appendBlocks(existing.content ?? [], addedDoc) : existing;
+}
+
+function appendBlocks(
+  existing: JSONContent[],
+  addedDoc: JSONContent,
+): JSONContent {
+  const content = [
+    ...withoutTrailingEmptyParagraphs(existing),
+    ...withoutEdgeEmptyParagraphs(addedDoc.content ?? []),
+  ];
   return {
     type: "doc",
-    content: [
-      ...withoutTrailingEmptyParagraphs(doc.content),
-      ...withoutEdgeEmptyParagraphs(addedDoc.content ?? []),
-    ],
+    content: content.length > 0 ? content : [{ type: "paragraph" }],
   };
 }
 
-function hasImage(node: JSONContent): boolean {
-  return node.type === "image" || (node.content ?? []).some(hasImage);
+function keepsBlocks(node: JSONContent): boolean {
+  return (
+    node.type === "image" ||
+    node.type === "appLink" ||
+    node.type === "session" ||
+    (node.content ?? []).some(keepsBlocks)
+  );
+}
+
+// Adresses des images distantes (ni jointes, ni `data:image`) d'un document.
+// L'ajout, déjà filtré, n'en porte aucune : la fusion doit avoir exactement
+// celles de la note existante.
+function sameRemoteImages(merged: JSONContent, existing: JSONContent): boolean {
+  const a = remoteImageSrcs(merged).sort();
+  const b = remoteImageSrcs(existing).sort();
+  return a.length === b.length && a.every((src, index) => src === b[index]);
+}
+
+function remoteImageSrcs(node: JSONContent): string[] {
+  const own =
+    node.type === "image" &&
+    typeof node.attrs?.src === "string" &&
+    !isGeneratedImageSrc(node.attrs.src) &&
+    !attachmentIdFromImageSrc(node.attrs.src)
+      ? [node.attrs.src]
+      : [];
+  return [...own, ...(node.content ?? []).flatMap(remoteImageSrcs)];
 }
 
 // Paragraphes vides de fin de note retirés avant l'ajout, comme le trim() de
