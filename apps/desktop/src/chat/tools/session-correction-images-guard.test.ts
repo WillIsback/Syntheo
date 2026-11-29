@@ -190,6 +190,25 @@ describe("correctSummaryBody on a legacy Markdown summary", () => {
     });
   });
 
+  // Deux images jointes de même texte alternatif, l'une sans largeur (json2md
+  // écrit la largeur par défaut, 80), l'autre à 80 : la règle de largeur ne
+  // les rapproche pas à l'envers, la correction passe dans l'ordre.
+  it("corrects two attached images of the same alt, one without width", () => {
+    const source = note([
+      paragraph("Avec Lumen."),
+      image({ attachmentId: "a.png", alt: "a" }),
+      image({ attachmentId: "b.png", alt: "a", editorWidth: 80 }),
+    ]);
+
+    const doc = nextDoc(plan(source, "Lumen", "Lumière"));
+
+    expect(images(doc).map((attrs) => attrs.attachmentId)).toEqual([
+      "a.png",
+      "b.png",
+    ]);
+    expectValid(doc);
+  });
+
   it("lets no copy of its data: image in", () => {
     const source = legacyNote(`Avant ATTACH.\n\n![Graphique](${PIXEL})`);
 

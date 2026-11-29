@@ -175,9 +175,9 @@ function dataImageScanner(text: string) {
 /**
  * Markdown sans le contenu des images `data:` (image collée sans pièce
  * jointe) : chaque image en ligne fermée telle que json2md l'écrit n'y laisse
- * que son texte alternatif, brut. Restent telles quelles, base64 compris :
- * une image non fermée, en référence ou en balise HTML, une image au « ! »
- * échappé (du texte) ; des formes que json2md n'écrit pas, possibles dans un
+ * que son texte alternatif, brut ; un lien `data:` précédé d'un « ! »
+ * échappé y laisse ce « ! » et son texte. Restent telles quelles, base64
+ * compris : une image non fermée, en référence ou en balise HTML ; des formes que json2md n'écrit pas, possibles dans un
  * corps rendu brut (Markdown hérité, corps JSON illisible) : crochets
  * appariés dans le texte alternatif, titre entre parenthèses, parenthèses
  * appariées dans l'adresse ; et un blanc dans une adresse base64 ou une ligne
@@ -199,11 +199,9 @@ export function withoutDataImages(markdown: string): string {
     start >= 0;
     start = markdown.indexOf("![", index)
   ) {
-    // « \![ » est du texte suivi d'un lien (issue 800).
-    if (scan.escaped(start)) {
-      index = start + 1;
-      continue;
-    }
+    // « \![ » est du texte suivi d'un lien (issue 800) : le « ! » reste, le
+    // lien perd son adresse `data:` comme une image.
+    const kept = scan.escaped(start) ? start + 1 : start;
     const close = scan.altEnd(start + 2);
     if (close >= markdown.length) break;
     // Première ligne vide après l'ouverture : `start` ne fait qu'avancer.
@@ -219,8 +217,7 @@ export function withoutDataImages(markdown: string): string {
       index = close + 1;
       continue;
     }
-    result +=
-      markdown.slice(position, start) + markdown.slice(start + 2, close);
+    result += markdown.slice(position, kept) + markdown.slice(start + 2, close);
     position = end;
     index = end;
   }
