@@ -4,29 +4,27 @@ import {
 } from "@syntheo/plugin-fs-sync";
 
 import {
-  type EnhanceImageContext,
   type ImageReference,
   type IndexedImageReference,
-  MAX_SOURCE_IMAGE_BYTES,
   collectImageReferences,
-  getBase64ByteLength,
-  getImageMimeType,
   getPathFilename,
 } from "./enhance-image-references";
+
+import {
+  type EnhanceImageContext,
+  MAX_IMAGE_COUNT,
+  MAX_SOURCE_IMAGE_BYTES,
+  bytesToBase64,
+  getBase64ByteLength,
+  getImageMimeType,
+  prepareImageForBudget,
+} from "~/ai/image-budget";
 
 export {
   type EnhanceImageContext,
   collectImageReferences,
   getBase64ByteLength,
 } from "./enhance-image-references";
-
-const MAX_IMAGE_COUNT = 10;
-const MAX_IMAGE_BYTES = 128 * 1024;
-const MAX_TOTAL_IMAGE_BYTES = 768 * 1024;
-const COMPRESSED_IMAGE_MIME_TYPE = "image/jpeg";
-const MAX_COMPRESSED_IMAGE_EDGE = 1280;
-const MIN_COMPRESSED_IMAGE_EDGE = 512;
-const COMPRESSED_IMAGE_QUALITY_STEPS = [0.82, 0.72, 0.62, 0.52];
 
 export async function collectEnhanceImageContext(
   sessionId: string,
@@ -135,86 +133,6 @@ export async function collectEnhanceImages(
   return sortImageContexts(images);
 }
 
-async function prepareImageForBudget(
-  image: EnhanceImageContext,
-  currentTotalBytes: number,
-): Promise<EnhanceImageContext | null> {
-  const targetBytes = Math.min(
-    MAX_IMAGE_BYTES,
-    MAX_TOTAL_IMAGE_BYTES - currentTotalBytes,
-  );
-  if (targetBytes <= 0) {
-    return null;
-  }
-
-  const imageBytes = getBase64ByteLength(image.base64);
-  if (imageBytes <= targetBytes) {
-    return image;
-  }
-
-  return compressImageContext(image, targetBytes);
-}
-
-async function compressImageContext(
-  image: EnhanceImageContext,
-  targetBytes: number,
-): Promise<EnhanceImageContext | null> {
-  if (
-    typeof createImageBitmap !== "function" ||
-    typeof fetch !== "function" ||
-    typeof document === "undefined"
-  ) {
-    return null;
-  }
-
-  let bitmap: ImageBitmap;
-  try {
-    const response = await fetch(toDataUrl(image));
-    bitmap = await createImageBitmap(await response.blob());
-  } catch {
-    return null;
-  }
-
-  try {
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return null;
-    }
-
-    let maxEdge = MAX_COMPRESSED_IMAGE_EDGE;
-    while (maxEdge >= MIN_COMPRESSED_IMAGE_EDGE) {
-      const scale = Math.min(
-        1,
-        maxEdge / Math.max(bitmap.width, bitmap.height),
-      );
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-      for (const quality of COMPRESSED_IMAGE_QUALITY_STEPS) {
-        const compressed = parseGeneratedImageDataUrl(
-          canvas.toDataURL(COMPRESSED_IMAGE_MIME_TYPE, quality),
-          image.filename,
-        );
-        if (
-          compressed &&
-          getBase64ByteLength(compressed.base64) <= targetBytes
-        ) {
-          return compressed;
-        }
-      }
-
-      maxEdge = Math.floor(maxEdge * 0.75);
-    }
-  } finally {
-    bitmap.close?.();
-  }
-
-  return null;
-}
-
 function getCandidateImageReferences(
   references: ImageReference[],
 ): IndexedImageReference[] {
@@ -250,28 +168,6 @@ function sortImageContexts(
   return images.sort((a, b) => a.index - b.index);
 }
 
-function toDataUrl(image: EnhanceImageContext): string {
-  return `data:${image.mimeType};base64,${image.base64}`;
-}
-
-function parseGeneratedImageDataUrl(
-  src: string,
-  filename: string | undefined,
-): EnhanceImageContext | null {
-  const match = src.match(
-    /^data:(image\/(?:gif|jpe?g|png|webp));base64,(.+)$/i,
-  );
-  if (!match) {
-    return null;
-  }
-
-  return {
-    base64: match[2],
-    mimeType: match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1],
-    filename,
-  };
-}
-
 async function readImageAttachment(
   sessionId: string,
   attachment: AttachmentInfo,
@@ -299,15 +195,4 @@ async function readImageAttachment(
     mimeType,
     filename: attachment.attachmentId,
   };
-}
-
-function bytesToBase64(bytes: number[]): string {
-  let binary = "";
-  const chunkSize = 0x8000;
-
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.slice(i, i + chunkSize));
-  }
-
-  return btoa(binary);
 }
