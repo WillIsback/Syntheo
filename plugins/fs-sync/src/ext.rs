@@ -88,6 +88,16 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> FsSync<'a, R, M> {
         self.core()?.attachment_read(session_id, attachment_id)
     }
 
+    pub fn attachment_read_at_most(
+        &self,
+        session_id: &str,
+        attachment_id: &str,
+        max_bytes: u64,
+    ) -> Result<Option<Vec<u8>>, crate::Error> {
+        self.core()?
+            .attachment_read_at_most(session_id, attachment_id, max_bytes)
+    }
+
     pub fn attachment_remove(
         &self,
         session_id: &str,

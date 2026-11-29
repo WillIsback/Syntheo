@@ -1,6 +1,36 @@
-use pulldown_cmark::{Alignment, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Alignment, CodeBlockKind, Event, HeadingLevel, Parser, Tag, TagEnd};
 
 use super::utils::{escape_typst_literal, escape_typst_string};
+use crate::images::{attachment_id_from_image_src, markdown_options};
+
+// Largeur de l'image dans l'éditeur, en pour cent du texte : mêmes bornes et
+// même défaut que packages/editor/src/image-markdown.ts.
+const DEFAULT_EDITOR_WIDTH: u32 = 80;
+const MIN_EDITOR_WIDTH: u32 = 15;
+const MAX_EDITOR_WIDTH: u32 = 100;
+
+fn editor_width(title: &str) -> u32 {
+    let Some(rest) = title.strip_prefix("char-editor-width=") else {
+        return DEFAULT_EDITOR_WIDTH;
+    };
+    let digits = rest.split('|').next().unwrap_or_default();
+    if digits.is_empty() || digits.len() > 3 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return DEFAULT_EDITOR_WIDTH;
+    }
+    digits
+        .parse::<u32>()
+        .map(|width| width.clamp(MIN_EDITOR_WIDTH, MAX_EDITOR_WIDTH))
+        .unwrap_or(DEFAULT_EDITOR_WIDTH)
+}
+
+// Image jointe en cours : son texte alternatif est recueilli jusqu'à la fin
+// de la balise, puis passé en argument à l'aide `syntheo-image`.
+struct PendingImage {
+    path: String,
+    width: u32,
+    alt: String,
+    depth: usize,
+}
 
 fn heading_level_to_equals(level: HeadingLevel) -> &'static str {
     match level {
@@ -21,12 +51,16 @@ fn alignment_to_typst(alignment: Alignment) -> &'static str {
     }
 }
 
+#[cfg(test)]
 pub fn markdown_to_typst(md: &str) -> String {
-    let mut options = Options::empty();
-    options.insert(Options::ENABLE_TABLES);
-    options.insert(Options::ENABLE_STRIKETHROUGH);
-    options.insert(Options::ENABLE_TASKLISTS);
-    let parser = Parser::new_ext(md, options);
+    markdown_to_typst_with(md, &|_| None)
+}
+
+// `resolve` rend le nom virtuel d'une image jointe (identifiant décodé), ou
+// `None` : l'image reste alors son texte alternatif. Il n'est consulté que
+// pour une adresse `attachment://` (issue 807).
+pub fn markdown_to_typst_with(md: &str, resolve: &dyn Fn(&str) -> Option<String>) -> String {
+    let parser = Parser::new_ext(md, markdown_options());
     let mut result = String::new();
     let mut list_stack: Vec<Option<u64>> = Vec::new();
     let mut table_alignments: Vec<Alignment> = Vec::new();
@@ -34,9 +68,45 @@ pub fn markdown_to_typst(md: &str) -> String {
     let mut in_table_header = false;
     let mut in_code_block = false;
     let mut code_block_close = String::from("\", block: true)");
+    let mut pending_image: Option<PendingImage> = None;
 
     for event in parser {
+        if let Some(image) = pending_image.as_mut() {
+            match event {
+                Event::Start(Tag::Image { .. }) => image.depth += 1,
+                Event::End(TagEnd::Image) if image.depth > 0 => image.depth -= 1,
+                Event::End(TagEnd::Image) => {
+                    // Le `;` clôt l'appel : un `(` ou un `[` qui suit reste du texte.
+                    result.push_str(&format!(
+                        "#syntheo-image(\"{}\", {}%, \"{}\");",
+                        escape_typst_literal(&image.path),
+                        image.width,
+                        escape_typst_literal(image.alt.trim()),
+                    ));
+                    pending_image = None;
+                }
+                Event::Text(text) | Event::Code(text) => image.alt.push_str(&text),
+                Event::SoftBreak | Event::HardBreak => image.alt.push(' '),
+                _ => {}
+            }
+            continue;
+        }
         match event {
+            Event::Start(Tag::Image {
+                dest_url, title, ..
+            }) => {
+                if let Some(path) = attachment_id_from_image_src(&dest_url)
+                    .as_deref()
+                    .and_then(resolve)
+                {
+                    pending_image = Some(PendingImage {
+                        path,
+                        width: editor_width(&title),
+                        alt: String::new(),
+                        depth: 0,
+                    });
+                }
+            }
             Event::Start(Tag::Heading { level, .. }) => {
                 result.push_str(heading_level_to_equals(level));
                 result.push(' ');
@@ -192,7 +262,112 @@ pub fn markdown_to_typst(md: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::markdown_to_typst;
+    use super::{markdown_to_typst, markdown_to_typst_with};
+
+    fn resolve(id: &str) -> Option<String> {
+        match id {
+            "capture 1.png" => Some("syntheo-image-1.png".to_string()),
+            "photo.png" => Some("syntheo-image-2.jpg".to_string()),
+            _ => None,
+        }
+    }
+
+    // Image jointe résolue : appel de l'aide du préambule, texte alternatif
+    // en argument et pas en double dans le texte.
+    #[test]
+    fn attachment_image_is_embedded() {
+        let out = markdown_to_typst_with(
+            "Avant ![Le schéma](attachment://capture%201.png \"char-editor-width=40\") après",
+            &resolve,
+        );
+        assert!(
+            out.contains("#syntheo-image(\"syntheo-image-1.png\", 40%, \"Le schéma\");"),
+            "{out}"
+        );
+        assert_eq!(out.matches("Le schéma").count(), 1, "{out}");
+        assert!(!out.contains("char-editor-width"), "{out}");
+    }
+
+    #[test]
+    fn editor_width_is_clamped_and_defaults_to_80() {
+        let out = |title: &str| {
+            markdown_to_typst_with(
+                &format!("![a](attachment://capture%201.png{title})"),
+                &resolve,
+            )
+        };
+        assert!(out("").contains(", 80%, "), "{}", out(""));
+        assert!(out(" \"char-editor-width=5\"").contains(", 15%, "));
+        assert!(out(" \"char-editor-width=999\"").contains(", 100%, "));
+        assert!(out(" \"char-editor-width=55|Légende\"").contains(", 55%, "));
+        assert!(out(" \"Légende\"").contains(", 80%, "));
+    }
+
+    // Pièce absente (supprimée, illisible, écartée) : texte alternatif seul.
+    #[test]
+    fn unresolved_attachment_keeps_alt_text() {
+        let out =
+            markdown_to_typst_with("![Ancienne capture](attachment://supprimee.png)", &resolve);
+        assert!(out.contains("Ancienne capture"), "{out}");
+        assert!(!out.contains("#syntheo-image"), "{out}");
+    }
+
+    // Jamais d'adresse distante, `file:` ou `data:` dans le PDF, même si le
+    // résolveur répondait.
+    #[test]
+    fn other_sources_are_never_embedded() {
+        let any = |_: &str| Some("syntheo-image-1.png".to_string());
+        for md in [
+            "![a](https://exemple.test/a.png)",
+            "![a](file:///tmp/a.png)",
+            "![a](data:image/png;base64,AAAA)",
+            "![a](a.png)",
+            "![a](attachment://..%2Fa.png)",
+        ] {
+            let out = markdown_to_typst_with(md, &any);
+            assert!(!out.contains("#syntheo-image"), "{md} -> {out}");
+            assert!(out.contains('a'), "{md} -> {out}");
+        }
+    }
+
+    #[test]
+    fn alt_text_is_a_safe_literal() {
+        let out = markdown_to_typst_with(
+            "![Dit \\\"oui\\\" #1 *gras*](attachment://capture%201.png)",
+            &resolve,
+        );
+        assert!(
+            out.contains(
+                "#syntheo-image(\"syntheo-image-1.png\", 80%, \"Dit \\\"oui\\\" \\u{23}1 gras\");"
+            ),
+            "{out}"
+        );
+    }
+
+    // Image dans une liste, une citation, une cellule : elle reste dans son
+    // bloc, sur la même ligne que la puce.
+    #[test]
+    fn image_stays_in_its_block() {
+        let list =
+            markdown_to_typst_with("- ![a](attachment://capture%201.png)\n- suite", &resolve);
+        assert!(list.starts_with("- #syntheo-image("), "{list}");
+        assert!(list.contains("\n- suite"), "{list}");
+
+        let quote = markdown_to_typst_with("> ![a](attachment://capture%201.png)", &resolve);
+        assert!(
+            quote.contains("#quote(block: true)[\n#syntheo-image("),
+            "{quote}"
+        );
+
+        let table = markdown_to_typst_with(
+            "| Image |\n| --- |\n| ![a](attachment://photo.png) |",
+            &resolve,
+        );
+        assert!(
+            table.contains("table.cell(align: left)[#syntheo-image(\"syntheo-image-2.jpg\""),
+            "{table}"
+        );
+    }
 
     #[test]
     fn single_column_table_uses_array() {

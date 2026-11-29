@@ -48,6 +48,17 @@ describe("edit summary chat tool", () => {
     });
   });
 
+  // Issue 800 : le modèle recopie la ligne d'une image pour la garder.
+  it("tells the model how to keep or remove an image", () => {
+    const editTool = buildEditSummaryTool({
+      getSessionId: () => "session-1",
+      getEnhancedNoteId: () => undefined,
+      openEditTab: vi.fn(),
+    });
+    expect(editTool.description).toContain("copy its image line unchanged");
+    expect(editTool.description).toContain("never invent an image address");
+  });
+
   it("persists a proposal and applies it after review", async () => {
     const openEditTab = vi.fn((requestId: string) => {
       const pending = usePendingEditStore.getState().edits.get(requestId);

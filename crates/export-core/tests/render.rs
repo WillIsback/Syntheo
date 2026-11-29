@@ -114,3 +114,31 @@ fn renders_checked_and_unchecked_tasks() {
     let bytes = render_pdf(input).unwrap();
     assert!(bytes.starts_with(b"%PDF"));
 }
+
+// Issue 807 : une image jointe entre dans le PDF ; sans pièce lue, le même
+// document sort quand même, avec le texte alternatif.
+#[test]
+fn renders_attachment_images() {
+    let mut input = fixture();
+    input.enhanced_md.push_str(
+        "\n\n![Capture du tableau](attachment://capture%201.png \"char-editor-width=60\")\n",
+    );
+    let mut images = ExportImages::new();
+    images
+        .add(
+            "capture 1.png",
+            include_bytes!("fixtures/tall.png").to_vec(),
+        )
+        .unwrap();
+
+    let with_image = render_pdf_with_images(input.clone(), &images).unwrap();
+    let without_image = render_pdf_with_images(input, &ExportImages::new()).unwrap();
+    assert!(with_image.starts_with(b"%PDF"));
+    assert!(without_image.starts_with(b"%PDF"));
+    let has_image_xobject = |pdf: &[u8]| {
+        pdf.windows(b"/Subtype /Image".len())
+            .any(|w| w == b"/Subtype /Image")
+    };
+    assert!(has_image_xobject(&with_image));
+    assert!(!has_image_xobject(&without_image));
+}

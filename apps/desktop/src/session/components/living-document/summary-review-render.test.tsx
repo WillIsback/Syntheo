@@ -35,11 +35,11 @@ vi.mock("~/session/proposal-review", async () => {
 
 import { SummaryProposalReview } from "./summary-review";
 
+import { UNREAD_DATA_IMAGE_FORMS } from "~/session/fixtures/proposal-data-image-forms";
 import {
   proposalDocument,
   proposalMarkdownToApply,
 } from "~/session/proposal-attachment-images";
-import { UNREAD_DATA_IMAGE_FORMS } from "~/session/proposal-data-image-forms";
 
 const context = {
   body: JSON.stringify({

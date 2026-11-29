@@ -15,7 +15,9 @@
 //   jointe, « [Image] » sans numéro) est retiré ; au milieu d'une phrase, il
 //   reste du texte ;
 // - une image citée plusieurs fois n'apparaît qu'à sa première occurrence ;
-//   une image que le modèle ne cite pas n'est pas ajoutée ;
+//   `replaceImageMarkers` ne pose pas une image que le modèle ne cite pas :
+//   `appendTrailingImages` (summary-trailing-images) l'ajoute ensuite à la
+//   fin de la synthèse ;
 // - jamais dans du code ; idempotent (rejouable par `retryDatabaseLock`).
 //
 // Le remplacement se fait sur le document APRÈS `md2json(…, {
@@ -25,165 +27,9 @@
 
 import type { JSONContent } from "@syntheo/editor/markdown";
 
-// Le repère tel qu'envoyé (« [Image 2] »), tolérant la casse, les blancs et
-// les crochets échappés par le modèle (« \[Image 2\] »). Tout numéro est
-// lu : un rang hors bornes passe par le retrait du repère inutilisable.
-const MARKER_TEXT = /^\[\s*image(?:\s+(\d+))?\s*\]$/i;
-const MARKER_LINE = /^ *\\?\[\s*image(?:\s+\d+)?\s*\\?\]\s*$/i;
-// La queue `[\s\S]*` lit tout, retour chariot et U+2028 compris : le motif
-// ne peut pas échouer après coup et réessayer (issue 804).
-const FENCE = /^( *)(`{3,}|~{3,})([\s\S]*)$/;
-const LIST_ITEM = /^( *)([-*+]|\d{1,9}[.)])( +|$)/;
-// Filet (« - - - », « * * * », « ___ ») : jamais un élément de liste ; à la
-// marge, il ferme les listes ouvertes.
-const THEMATIC_BREAK = /^ {0,3}([-*_])(?: *\1){2,} *$/;
+import { isCode, markerRank } from "./summary-image-fallback";
 
-/**
- * Sépare le préfixe de citation (« > », « > > », « > » dans un élément de
- * liste) du reste de la ligne. Lecture caractère par caractère, sans motif :
- * l'ancien motif lisait de deux façons l'espace entre deux « > » et
- * réessayait toutes les combinaisons sur une ligne finissant par un
- * caractère que « . » ne lit pas (2^n essais pour n citations imbriquées).
- */
-function splitQuotePrefix(line: string): {
-  prefix: string;
-  rest: string;
-  depth: number;
-} {
-  let end = 0;
-  let depth = 0;
-  for (;;) {
-    let cursor = end;
-    while (cursor < line.length && cursor - end < 3 && line[cursor] === " ") {
-      cursor++;
-    }
-    if (line[cursor] !== ">") break;
-    cursor++;
-    if (line[cursor] === " ") cursor++;
-    end = cursor;
-    depth++;
-  }
-  return { prefix: line.slice(0, end), rest: line.slice(end), depth };
-}
-
-/** Nombre d'espaces en tête de ligne. */
-function indentation(text: string): number {
-  return text.length - text.trimStart().length;
-}
-
-/**
- * Entoure de lignes vides toute ligne qui n'est qu'un repère, hors code : un
- * simple saut de ligne collerait le repère au paragraphe voisin (« Intro
- * [Image 1] Suite »), où il ne serait plus reconnu.
- *
- * La ligne peut être dans une citation (les lignes vides reprennent alors
- * son préfixe « > ») ou dans un élément de liste, imbriqué compris. Quatre
- * espaces de plus que la colonne du contenu de l'élément ouvert (ou que la
- * marge, hors liste) font un bloc de code indenté en CommonMark : ces
- * lignes ne sont jamais touchées, pas plus que celles d'un bloc délimité.
- */
-export function isolateImageMarkers(input: string): string {
-  // Fins de ligne CRLF ou CR : markdown-it les ramène à « \n », la prépasse
-  // doit lire les mêmes lignes que lui.
-  const markdown = input.replace(/\r\n?/g, "\n");
-  if (!/\[\s*image/i.test(markdown)) return markdown;
-
-  const out: string[] = [];
-  // `column` : colonne du contenu du conteneur à l'ouverture ; la clôture
-  // n'a pas plus de trois espaces de retrait au-delà (markdown-it).
-  let fence: {
-    char: string;
-    length: number;
-    depth: number;
-    column: number;
-  } | null = null;
-  // Colonnes du contenu des éléments de liste ouverts, du plus externe au
-  // plus interne, pour la profondeur de citation `depth`.
-  let items: number[] = [];
-  let depth = 0;
-  let previousBlank = true;
-  let separatorAfter: string | null = null;
-
-  const isBlank = (line: string) => splitQuotePrefix(line).rest.trim() === "";
-
-  for (const line of markdown.split("\n")) {
-    const { prefix, rest, depth: lineDepth } = splitQuotePrefix(line);
-    const blank = rest.trim() === "";
-    if (separatorAfter !== null && !blank) out.push(separatorAfter);
-    separatorAfter = null;
-
-    if (lineDepth !== depth) {
-      items = [];
-      depth = lineDepth;
-      if (fence && lineDepth < fence.depth) fence = null;
-    }
-    if (blank) {
-      previousBlank = true;
-      out.push(line);
-      continue;
-    }
-
-    const indent = indentation(rest);
-    const thematicBreak = THEMATIC_BREAK.test(rest);
-    const listItem = thematicBreak ? null : LIST_ITEM.exec(rest);
-    if (thematicBreak && indent <= 3) items.length = 0;
-    // Une ligne collée à la précédente la continue (paresse CommonMark) :
-    // elle ne ferme aucun élément.
-    if (previousBlank || listItem) {
-      while (items.length > 0 && items[items.length - 1] > indent) {
-        items.pop();
-      }
-    }
-    previousBlank = false;
-    const column = items.length > 0 ? items[items.length - 1] : 0;
-    const notCode = indent - column <= 3;
-
-    const fenceMatch = FENCE.exec(rest);
-    if (fence) {
-      if (
-        fenceMatch &&
-        indent - fence.column <= 3 &&
-        fenceMatch[2][0] === fence.char &&
-        fenceMatch[2].length >= fence.length &&
-        fenceMatch[3].trim() === ""
-      ) {
-        fence = null;
-      }
-      out.push(line);
-      continue;
-    }
-    if (
-      fenceMatch &&
-      notCode &&
-      !(fenceMatch[2][0] === "`" && fenceMatch[3].includes("`"))
-    ) {
-      fence = {
-        char: fenceMatch[2][0],
-        length: fenceMatch[2].length,
-        depth: lineDepth,
-        column,
-      };
-      out.push(line);
-      continue;
-    }
-
-    if (listItem && notCode) {
-      const spaces = listItem[3].length;
-      items.push(
-        indent + listItem[2].length + (spaces >= 1 && spaces <= 4 ? spaces : 1),
-      );
-    } else if (notCode && MARKER_LINE.test(rest)) {
-      const separator = prefix.trimEnd();
-      if (out.length > 0 && !isBlank(out[out.length - 1])) {
-        out.push(separator);
-      }
-      separatorAfter = separator;
-    }
-    out.push(line);
-  }
-
-  return out.join("\n");
-}
+export { isolateImageMarkers } from "./summary-image-isolate";
 
 type MarkerResolution = { attachmentId: string | null };
 
@@ -191,29 +37,6 @@ type MarkerResolution = { attachmentId: string | null };
 const LIST_ITEMS = new Set(["listItem", "taskItem"]);
 const CELLS = new Set(["tableCell", "tableHeader"]);
 const LEAF_BLOCKS = new Set(["paragraph", "heading", "codeBlock"]);
-
-function isCode(node: JSONContent): boolean {
-  return (
-    node.type === "codeBlock" ||
-    (node.marks ?? []).some((mark) => mark.type === "code")
-  );
-}
-
-/** Rang du repère (null sans numéro) si le paragraphe n'est qu'un repère. */
-function markerRank(node: JSONContent): number | null | undefined {
-  if (node.type !== "paragraph" || !node.content?.length) return undefined;
-  let text = "";
-  for (const child of node.content) {
-    if (child.type !== "text" || typeof child.text !== "string") {
-      return undefined;
-    }
-    if (isCode(child)) return undefined;
-    text += child.text;
-  }
-  const match = MARKER_TEXT.exec(text.trim());
-  if (!match) return undefined;
-  return match[1] === undefined ? null : Number(match[1]);
-}
 
 /**
  * Remplace les paragraphes repères d'un corps de synthèse par les images

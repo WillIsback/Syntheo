@@ -10,10 +10,12 @@ pub(crate) fn to_md(json: serde_json::Value) -> String {
 
 // Image de niveau bloc (issue 800) : dans une note, l'image est un enfant
 // direct du document (groupe `block`), ou d'un élément de liste ou d'une
-// citation. Elle s'écrit seule sur sa ligne, séparée de ses voisins par une
-// ligne vide, dans tout conteneur de blocs, comme `wrapBlockImages` côté
-// TypeScript. Exception, commune aux deux : dans une puce vide, l'image
-// s'écrit sur la ligne de la puce.
+// citation. Elle s'écrit seule sur sa ligne dans tout conteneur de blocs,
+// comme `wrapBlockImages` côté TypeScript ; une ligne vide la sépare de ses
+// voisins à la racine, dans une citation et entre deux paragraphes, pas
+// après un bloc de code ou un titre dans un élément de liste serré.
+// Exception, commune aux deux : dans une puce vide, l'image s'écrit sur la
+// ligne de la puce.
 pub(crate) fn block_image(alt: &str, src: &str) -> serde_json::Value {
     serde_json::json!({ "type": "image", "attrs": { "src": src, "alt": alt, "title": null } })
 }

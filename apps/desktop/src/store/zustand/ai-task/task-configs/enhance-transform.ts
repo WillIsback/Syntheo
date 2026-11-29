@@ -18,6 +18,7 @@ import {
   replaceNoteImages,
 } from "./enhance-image-references";
 import { collectEnhanceImages } from "./enhance-images";
+import { noteImageAttachmentIds } from "./enhance-note-image-ids";
 import {
   getMemoTemplateSections,
   isTemplateNewerThanMemo,
@@ -43,7 +44,6 @@ type TranscriptMeta = {
   id: string;
   startedAt: number;
   endedAt: number | null;
-  memoMd: string;
 };
 
 type SegmentPayload = {
@@ -82,6 +82,7 @@ async function transformArgs(
     snapshot,
     meetingChatContext,
     noteImages.noteMarkdown,
+    noteImages.memoMarkdown,
   );
   const templateRecord = await loadTemplate(templateId);
   const preferTemplate = isTemplateNewerThanMemo(
@@ -149,6 +150,7 @@ async function transformArgs(
     postMeetingMemo: sessionContext.postMeetingMemo,
     transcripts,
     imageContext,
+    noteImageIds: noteImages.noteImageIds,
     lengthPolicy: policyResult.data,
     dictionaryTerms: parseDictionaryTermsJson(
       settingsValues.personalization_dictionary_terms,
@@ -251,15 +253,25 @@ function getFormatOverride(
  * jointe à la requête devient « [Image N] », N étant son rang parmi les
  * images jointes ; une image non jointe (modèle sans vision, fichier
  * introuvable, budget atteint) devient « [Image] ».
+ *
+ * Le mémo d'avant réunion (corps de la note au démarrage de la capture) suit
+ * le même chemin (issue 829) : en JSON de l'éditeur, il part en Markdown avec
+ * ses repères, sans identifiant de pièce jointe ni contenu `data:` ; déjà en
+ * Markdown, il part tel quel.
  */
 async function collectNoteImages(
   sessionId: string,
   snapshot: SessionContentSnapshot,
   modelReadsImages: boolean,
-): Promise<{ images: EnhanceImageContext[]; noteMarkdown: string }> {
-  const memoReferences = collectImageReferences(
-    snapshot.transcripts[0]?.memo ?? "",
-  );
+): Promise<{
+  images: EnhanceImageContext[];
+  noteMarkdown: string;
+  memoMarkdown: string;
+  noteImageIds: string[];
+}> {
+  const memo = snapshot.transcripts[0]?.memo ?? "";
+  const memoReferences = collectImageReferences(memo);
+  const memoDoc = parseMemoDoc(memo);
   const noteDoc = parseNoteDoc(snapshot);
   const noteReferences = noteDoc
     ? collectImageReferences(snapshot.rawContent)
@@ -270,30 +282,70 @@ async function collectNoteImages(
         ...noteReferences,
       ])
     : [];
+  // Rang par référence, alias compris : une image de la note déjà citée par
+  // le mémo du transcript garde le rang de la pièce jointe (issue 804).
   const rankByReference = new Map(
-    attached.map(({ index }, rank) => [index, rank + 1]),
+    attached.flatMap(({ indexes }, rank) =>
+      indexes.map((index) => [index, rank + 1] as const),
+    ),
   );
-  const label = (position: number) => {
-    const rank = rankByReference.get(memoReferences.length + position);
+  // Les références du mémo précèdent celles de la note : la position d'une
+  // image de la note est décalée du nombre d'images du mémo.
+  const label = (index: number) => {
+    const rank = rankByReference.get(index);
     return rank ? `[Image ${rank}]` : "[Image]";
   };
-  // Le sérialiseur Markdown échappe les crochets : un repère alphanumérique
-  // passe tel quel, puis devient la référence lisible.
   const noteMarkdown = noteDoc
-    ? json2md(
-        replaceNoteImages(
-          noteDoc,
-          (position) => `${IMAGE_MARKER}${position}${IMAGE_MARKER}`,
-        ) as Parameters<typeof json2md>[0],
-      ).replace(IMAGE_MARKER_RE, (_, position: string) =>
-        label(Number(position)),
+    ? docToMarkdown(noteDoc, (position) =>
+        label(memoReferences.length + position),
       )
     : snapshot.rawMarkdown;
-  return { images: attached.map(({ image }) => image), noteMarkdown };
+  const memoMarkdown = memoDoc ? docToMarkdown(memoDoc, label) : memo;
+  const images = attached.map(({ image }) => image);
+  // Images que la synthèse doit contenir, replacées ou ajoutées à sa fin
+  // (issue 804) ; aucune lecture de fichier de plus.
+  const noteImageIds = await noteImageAttachmentIds(
+    sessionId,
+    memoReferences,
+    noteReferences,
+    images.map((image) => image.attachmentId),
+  );
+  return { images, noteMarkdown, memoMarkdown, noteImageIds };
 }
 
 const IMAGE_MARKER = "SYNTHEOIMAGEREF";
 const IMAGE_MARKER_RE = new RegExp(`${IMAGE_MARKER}(\\d+)${IMAGE_MARKER}`, "g");
+
+/**
+ * Markdown d'un document de l'éditeur où chaque image devient
+ * `label(position)`. Le sérialiseur Markdown échappe les crochets : un repère
+ * alphanumérique passe tel quel, puis devient la référence lisible.
+ */
+function docToMarkdown(
+  doc: unknown,
+  label: (position: number) => string,
+): string {
+  return json2md(
+    replaceNoteImages(
+      doc,
+      (position) => `${IMAGE_MARKER}${position}${IMAGE_MARKER}`,
+    ) as Parameters<typeof json2md>[0],
+  ).replace(IMAGE_MARKER_RE, (_, position: string) => label(Number(position)));
+}
+
+/** Mémo du transcript en JSON de l'éditeur (même test que la collecte). */
+function parseMemoDoc(memo: string): unknown {
+  const trimmed = memo.trim();
+  if (!trimmed.startsWith("{")) {
+    return null;
+  }
+  try {
+    const doc = JSON.parse(trimmed) as unknown;
+    return doc && typeof doc === "object" ? doc : null;
+  } catch {
+    return null;
+  }
+}
 
 function parseNoteDoc(snapshot: SessionContentSnapshot): unknown {
   if (snapshot.rawContentFormat === "markdown" || !snapshot.rawContent) {
@@ -311,12 +363,12 @@ function getSessionContext(
   snapshot: SessionContentSnapshot,
   meetingChatContext: string,
   noteMarkdown: string,
+  memoMarkdown: string,
 ) {
   const transcriptsMeta = snapshot.transcripts.map((transcript) => ({
     id: transcript.id,
     startedAt: transcript.started_at,
     endedAt: transcript.ended_at,
-    memoMd: transcript.memo,
   }));
 
   const meetingSourceContext = formatSessionSourceAppsContext(
@@ -327,7 +379,7 @@ function getSessionContext(
     .join("\n\n");
 
   return {
-    preMeetingMemo: transcriptsMeta[0]?.memoMd ?? "",
+    preMeetingMemo: memoMarkdown,
     postMeetingMemo: supplementalContext
       ? [noteMarkdown, supplementalContext]
           .filter((value) => value.trim())

@@ -226,17 +226,42 @@ describe("enhanceSuccess.onSuccess, image markers", () => {
   it("still drops an image address the model wrote", async () => {
     await enhanceSuccess.onSuccess?.(
       createParams(
-        "# Notes\n\n![schéma](attachment://capture%20%281%29.png)\n\n![ext](https://exemple.fr/a.png)",
+        "# Notes\n\n![schéma](attachment://autre.png)\n\n![ext](https://exemple.fr/a.png)",
       ),
     );
 
-    expect(JSON.stringify(persistedBody())).not.toContain('"image"');
+    // Les adresses écrites par le modèle disparaissent, y compris celle
+    // d'une autre pièce jointe (leur texte de remplacement reste) ; seule
+    // image : la pièce jointe non citée, ajoutée en fin par son identifiant
+    // (issue 804).
+    expect(persistedBody()).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 1 },
+          content: [{ type: "text", text: "Notes" }],
+        },
+        { type: "paragraph", content: [{ type: "text", text: "schéma" }] },
+        { type: "paragraph", content: [{ type: "text", text: "ext" }] },
+        { type: "image", attrs: { attachmentId: "capture (1).png" } },
+      ],
+    });
   });
 
-  it("saves the same body as before when the model kept no marker", async () => {
+  // Issue 804 : sans repère replacé, le corps est celui d'avant, suivi de
+  // l'image jointe ; l'image sans pièce jointe n'est jamais ajoutée.
+  it("adds the attached image at the end when the model kept no marker", async () => {
     const text = "# Summary\n\n- Point\n\n[Image 1] au fil du texte.";
     await enhanceSuccess.onSuccess?.(createParams(text));
 
-    expect(persistedBody()).toEqual(md2json(text, { stripRemoteImages: true }));
+    const before = md2json(text, { stripRemoteImages: true });
+    expect(persistedBody()).toEqual({
+      ...before,
+      content: [
+        ...(before.content ?? []),
+        { type: "image", attrs: { attachmentId: "capture (1).png" } },
+      ],
+    });
   });
 });

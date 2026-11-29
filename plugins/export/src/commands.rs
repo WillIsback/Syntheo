@@ -4,12 +4,17 @@ use crate::ExportPluginExt;
 
 #[tauri::command]
 #[specta::specta]
+// `session_id` : session dont les images jointes entrent dans le PDF
+// (issue 807) ; sans lui, chaque image reste son texte alternatif.
 pub(crate) async fn export<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     path: PathBuf,
     input: crate::ExportInput,
+    session_id: Option<String>,
 ) -> Result<(), String> {
-    app.export().export_pdf(&path, input).await
+    app.export()
+        .export_pdf(&path, input, session_id.as_deref())
+        .await
 }
 
 // Export Markdown, texte ou Org (issue 422 : remplace fs2.write_text_file).
@@ -68,9 +73,10 @@ pub(crate) async fn choose_export_path<R: tauri::Runtime>(
 pub(crate) async fn print_pdf<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     input: crate::ExportInput,
+    session_id: Option<String>,
 ) -> Result<String, String> {
     app.export()
-        .export_print_pdf(input)
+        .export_print_pdf(input, session_id.as_deref())
         .map(|path| path.to_string_lossy().into_owned())
         .map_err(|e| e.to_string())
 }

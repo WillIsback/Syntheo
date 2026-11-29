@@ -1,4 +1,4 @@
-import { json2md, md2json } from "@syntheo/editor/markdown";
+import { json2md, type JSONContent, md2json } from "@syntheo/editor/markdown";
 
 import type { VaultWriteMode } from "./steps";
 
@@ -52,15 +52,8 @@ export async function writeVaultNote(
       const snapshot = await loadSessionContentSnapshot(existing, {
         includeTranscriptWords: false,
       });
-      const before = snapshot?.rawMarkdown.trim() ?? "";
-      // Seul le contenu ajouté perd ses images distantes : la note existante
-      // reste telle quelle (issue 642).
-      const added = json2md(
-        md2json(request.content, { stripRemoteImages: true }),
-      ).trim();
-      const merged = [before, added].filter(Boolean).join("\n\n");
       await updateSession(existing, {
-        raw_md: JSON.stringify(md2json(merged)),
+        raw_md: JSON.stringify(appendedDocument(snapshot, request.content)),
       });
       return { sessionId: existing, created: false };
     }
@@ -73,6 +66,100 @@ export async function writeVaultNote(
     ),
   });
   return { sessionId, created: true };
+}
+
+type JsonDoc = { type?: unknown; content?: unknown };
+
+// Corps ProseMirror de la note existante, ou `null` (format Markdown hérité,
+// JSON illisible, autre forme qu'un document).
+function existingDocument(snapshot: {
+  rawContent: string;
+  rawContentFormat: string;
+}): { type: "doc"; content: JSONContent[] } | null {
+  if (!snapshot.rawContent || snapshot.rawContentFormat === "markdown") {
+    return null;
+  }
+  try {
+    const doc = JSON.parse(snapshot.rawContent) as JsonDoc;
+    return doc?.type === "doc" && Array.isArray(doc.content)
+      ? { type: "doc", content: doc.content as JSONContent[] }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Note existante suivie du contenu ajouté. Seul le contenu ajouté perd ses
+ * images distantes : la note existante reste telle quelle (issue 642).
+ *
+ * Une note qui porte une image garde ses blocs, sans passer par le Markdown :
+ * json2md n'écrit pas l'identifiant d'une image jointe, qui redevenait sinon
+ * une image sans source (issue 800). L'ajout y est le document déjà filtré,
+ * jamais relu une seconde fois sans filtre. Toute autre note (sans image,
+ * Markdown hérité, JSON illisible) est fusionnée en Markdown, comme avant :
+ * une liste continuée reste une seule liste.
+ */
+function appendedDocument(
+  snapshot: {
+    rawContent: string;
+    rawContentFormat: string;
+    rawMarkdown: string;
+  } | null,
+  content: string,
+): JSONContent {
+  const addedDoc = md2json(content, { stripRemoteImages: true });
+  const added = json2md(addedDoc).trim();
+  const doc = snapshot ? existingDocument(snapshot) : null;
+  if (!doc || !doc.content.some(hasImage)) {
+    const before = snapshot?.rawMarkdown.trim() ?? "";
+    return md2json([before, added].filter(Boolean).join("\n\n"));
+  }
+  if (!added) return doc;
+  return {
+    type: "doc",
+    content: [
+      ...withoutTrailingEmptyParagraphs(doc.content),
+      ...withoutEdgeEmptyParagraphs(addedDoc.content ?? []),
+    ],
+  };
+}
+
+function hasImage(node: JSONContent): boolean {
+  return node.type === "image" || (node.content ?? []).some(hasImage);
+}
+
+// Paragraphes vides de fin de note retirés avant l'ajout, comme le trim() de
+// la fusion en Markdown.
+function withoutTrailingEmptyParagraphs(nodes: JSONContent[]): JSONContent[] {
+  let end = nodes.length;
+  while (end > 0 && isEmptyParagraph(nodes[end - 1])) {
+    end -= 1;
+  }
+  return nodes.slice(0, end);
+}
+
+// Paragraphes vides de tête et de fin de l'ajout retirés, comme le trim() du
+// Markdown ajouté avant la fusion.
+function withoutEdgeEmptyParagraphs(nodes: JSONContent[]): JSONContent[] {
+  let start = 0;
+  while (start < nodes.length && isEmptyParagraph(nodes[start])) {
+    start += 1;
+  }
+  return withoutTrailingEmptyParagraphs(nodes.slice(start));
+}
+
+// Paragraphe sans texte visible : espaces (insécables compris) et sauts de
+// ligne seulement.
+function isEmptyParagraph(node: JSONContent | undefined): boolean {
+  return (
+    node?.type === "paragraph" &&
+    (node.content ?? []).every(
+      (child) =>
+        child.type === "hardBreak" ||
+        (child.type === "text" && !child.text?.trim()),
+    )
+  );
 }
 
 async function findNoteByTitle(

@@ -4,8 +4,8 @@ import type { ToolDependencies } from "./types";
 export type ChatToolContext = {
   currentSessionId: string | undefined;
   mentionedFolderPaths: string[];
-  // Magasin des images du dossier lues pendant le tour (issue 806) ; absent
-  // tant que le transport n'en fournit pas.
+  // Magasin des images du dossier lues pendant le tour (issue 806) : le
+  // transport du chat en fournit un à chaque tour ; absent hors du chat.
   folderImages?: FolderImageStore;
 };
 

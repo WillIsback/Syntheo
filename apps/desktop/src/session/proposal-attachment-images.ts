@@ -1,6 +1,7 @@
 import {
   attachmentIdFromImageSrc,
   attachmentImageSrc,
+  DEFAULT_EDITOR_WIDTH,
   type JSONContent,
   md2json,
 } from "@syntheo/editor/markdown";
@@ -36,12 +37,18 @@ import { withSummaryAttachmentImages } from "~/session/summary-markdown";
 
 const WIDTH_TITLE = /^char-editor-width=\d{1,3}(?:\||$)/;
 
+// Adresse d'une destination Markdown, chevrons et échappements retirés.
+function destinationSrc(destination: string | undefined): string {
+  if (!destination) return "";
+  return unescapeMarkdown(
+    destination.startsWith("<") ? destination.slice(1, -1) : destination,
+  );
+}
+
 function destinationAttachmentId(destination: string | undefined) {
-  if (!destination) return null;
-  const raw = destination.startsWith("<")
-    ? destination.slice(1, -1)
-    : destination;
-  return attachmentIdFromImageSrc(unescapeMarkdown(raw));
+  return destination
+    ? attachmentIdFromImageSrc(destinationSrc(destination))
+    : null;
 }
 
 // Titre de l'image avec la largeur de la note quand le Markdown n'en porte
@@ -85,12 +92,23 @@ export type ProposalImageOptions = {
    * seulement.
    */
   reduceUnmatched?: boolean;
+  /**
+   * Ne rapprocher que les images sans adresse ou désignées par
+   * `attachment://`. Correction de synthèse seulement : le Markdown y vient de
+   * json2md, qui écrit une image jointe sans adresse ; une image qui porte une
+   * autre adresse (distante collée) n'est pas une image jointe et ne doit pas
+   * prendre la place d'une image jointe de même texte alternatif. Une image
+   * dont l'adresse est celle d'une image de la note sans identifiant (même
+   * `attachment://<id>`) n'est ni rapprochée ni tenue pour explicite.
+   */
+  addresslessOnly?: boolean;
 };
 
 // Adresse `data:` qu'markdown-it accepte et que `stripRemoteImages` garde
 // comme image générée (même règle que `isGeneratedImageSrc`, restreinte aux
-// formats que markdown-it laisse passer).
-const DATA_IMAGE = /^data:image\/(?:gif|png|jpeg|webp);/i;
+// formats que markdown-it laisse passer). Lue aussi par la garde d'une
+// correction de synthèse (session-correction-guard.ts).
+export const DATA_IMAGE = /^data:image\/(?:gif|png|jpeg|webp);/i;
 
 // Identifiant que `md2json` refuse même s'il est connu : il pourrait sortir
 // du dossier des pièces jointes.
@@ -126,6 +144,17 @@ export function withProposalAttachmentImages(
     options.reduceUnmatched ? reduceHtmlRegionImages(markdown) : markdown,
   );
   const bodySources = new Set(images.flatMap((image) => image.src ?? []));
+  // Avec `addresslessOnly`, adresses des images de la note sans identifiant
+  // (`attachment://<id>` collée en HTML hors Syntheo, par exemple) : une image
+  // proposée de même adresse est ce nœud sans identifiant. Elle n'est ni
+  // rapprochée d'une image jointe ni tenue pour explicite (issue 800).
+  const idlessSources = new Set(
+    options.addresslessOnly
+      ? images.flatMap((image) =>
+          bodyImageId(image) === null && image.src ? [image.src] : [],
+        )
+      : [],
+  );
   // Formes que le rapprochement ne lit pas (balise HTML, référence) : réduites
   // à leur texte alternatif dans le Markdown final, que la relecture affiche.
   if (options.reduceUnmatched) {
@@ -148,7 +177,9 @@ export function withProposalAttachmentImages(
     if (segment.code) continue;
     for (const match of markdownImages(segment.text)) {
       const id = destinationAttachmentId(match[2]);
-      if (id && known.has(id)) explicit.add(id);
+      if (id && known.has(id) && !idlessSources.has(destinationSrc(match[2]))) {
+        explicit.add(id);
+      }
       const alt = unescapeMarkdown(match[1] ?? "");
       pendingAlts.set(alt, (pendingAlts.get(alt) ?? 0) + 1);
     }
@@ -194,8 +225,12 @@ export function withProposalAttachmentImages(
     const unused = (image: BodyImage, position: number) =>
       !used.has(position) && image.alt === alt;
     if (width !== null) {
+      // Une image de la note sans largeur est à la largeur par défaut, que
+      // json2md écrit dans son titre : sans quoi une image voisine de même
+      // texte alternatif à cette largeur passait pour seule à l'avoir.
       const sameWidth = candidates.flatMap((image, position) =>
-        unused(image, position) && image.editorWidth === width
+        unused(image, position) &&
+        (image.editorWidth ?? DEFAULT_EDITOR_WIDTH) === width
           ? [position]
           : [],
       );
@@ -222,17 +257,14 @@ export function withProposalAttachmentImages(
     // Une image `data:` n'est gardée que si la note porte déjà la même
     // adresse : la relecture n'affiche pas une image `data:` (Streamdown en
     // refuse l'adresse), l'application n'en écrit donc pas de nouvelle.
-    const src = unescapeMarkdown(
-      destination?.startsWith("<")
-        ? destination.slice(1, -1)
-        : (destination ?? ""),
-    );
+    const src = destinationSrc(destination);
     const unmatched = () => {
       if (!options.reduceUnmatched) return token;
       return DATA_IMAGE.test(src) && bodySources.has(src)
         ? token
         : altAsText(rawAlt);
     };
+    if (idlessSources.has(src)) return unmatched();
     const id = destinationAttachmentId(destination);
     if (id && known.has(id)) {
       if (!isSafeAttachmentId(id)) return unmatched();
@@ -244,6 +276,7 @@ export function withProposalAttachmentImages(
     // Une image `data:` proposée garde son adresse : jamais rapprochée d'une
     // image jointe de la note.
     if (DATA_IMAGE.test(src)) return unmatched();
+    if (options.addresslessOnly && src !== "" && !id) return unmatched();
     const chatForm = src === "";
     let index = matchCandidate(alt, titleWidth(title));
     if (index < 0 && chatForm && !noteAlts.has(alt)) {

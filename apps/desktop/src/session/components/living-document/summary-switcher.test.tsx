@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SummarySwitcher, type SynthesisView } from "./summary-switcher";
@@ -22,6 +28,16 @@ const mocks = vi.hoisted(() => ({
   deleteEnhancedNote: vi.fn(() => Promise.resolve()),
   noNote: false,
   noteContent: "",
+  copyNoteToClipboard: vi.fn(async () => true),
+  recordSummaryEvent: vi.fn(),
+}));
+
+vi.mock("~/session/note-clipboard", () => ({
+  copyNoteToClipboard: mocks.copyNoteToClipboard,
+}));
+
+vi.mock("~/mesure/beta", () => ({
+  recordSummaryEvent: mocks.recordSummaryEvent,
 }));
 
 const SUMMARY_CONTENT =
@@ -237,6 +253,26 @@ describe("SummarySwitcher", () => {
       screen.queryByRole("menuitem", { name: "Change template…" }),
     ).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Copy" })).not.toBeNull();
+  });
+
+  // Copie riche (issue 807) : appelée pendant le clic, avec le contenu
+  // enregistré de la synthèse ; la bêta compte toujours un partage.
+  it("copies the stored summary and counts a share", async () => {
+    renderSwitcher({ kind: "summary" });
+
+    openVersionsMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
+
+    expect(mocks.copyNoteToClipboard).toHaveBeenCalledWith(
+      { content: SUMMARY_CONTENT, sessionId: "session-1" },
+      expect.any(Object),
+    );
+    await waitFor(() =>
+      expect(mocks.recordSummaryEvent).toHaveBeenCalledWith(
+        "shared",
+        "summary-1",
+      ),
+    );
   });
 
   // Issue 719 : note sans compte rendu, ni « · v1 » ni « v1 Actuelle ».
