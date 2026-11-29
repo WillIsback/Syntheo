@@ -81,11 +81,27 @@ describe("appendTrailingImages", () => {
   });
 
   it("adds an image whose marker sits in code", () => {
-    expect(
-      summarize("```\n[Image 1]\n```", ["a.png"]).content?.map(
-        (node) => node.type,
-      ),
-    ).toEqual(["codeBlock", "image"]);
+    expect(summarize("```\n[Image 1]\n```", ["a.png"]).content).toEqual([
+      {
+        type: "codeBlock",
+        attrs: { language: "" },
+        content: [{ type: "text", text: "[Image 1]" }],
+      },
+      image("a.png"),
+    ]);
+  });
+
+  // Synthèse réduite au titre posé par la composition : elle n'est pas vide,
+  // les images de la note y sont ajoutées.
+  it("adds the images to a summary reduced to its title", () => {
+    expect(summarize("# Revue\n\n[Image 3]", ["a.png"]).content).toEqual([
+      {
+        type: "heading",
+        attrs: { level: 1 },
+        content: [{ type: "text", text: "Revue" }],
+      },
+      image("a.png"),
+    ]);
   });
 
   it("never adds an image sent without an attachment (data:)", () => {

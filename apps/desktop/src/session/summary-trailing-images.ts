@@ -28,7 +28,13 @@ function collectImageIds(node: JSONContent, ids: Set<string>): void {
   for (const child of node.content ?? []) collectImageIds(child, ids);
 }
 
-/** Vide : aucun bloc, ou seulement des paragraphes sans contenu. */
+/**
+ * Vide : aucun bloc, ou seulement des paragraphes sans contenu. Un titre
+ * seul n'est pas vide : la synthèse réduite au titre que pose
+ * `compose_generated_summary` (le modèle n'a rien écrit d'autre qui reste)
+ * reçoit les images de la note, qui n'en perd ainsi aucune. Le titre posé
+ * par la composition ne se distingue pas d'un titre écrit par le modèle.
+ */
 function isEmptySummary(doc: JSONContent): boolean {
   return (doc.content ?? []).every(
     (node) => node.type === "paragraph" && !node.content?.length,

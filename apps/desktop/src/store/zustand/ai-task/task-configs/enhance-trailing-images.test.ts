@@ -306,11 +306,12 @@ describe("images the summary does not place", () => {
     expect(args.postMeetingMemo).toBe(
       "Plan :\n\n[Image]\n\nVariante :\n\n[Image]",
     );
+    // Toute la requête (instructions, prompt, messages) et le rendu.
     const sent = JSON.stringify([
       mocks.render.mock.calls,
-      mocks.streamText.mock.calls[0][0].prompt,
-      mocks.streamText.mock.calls[0][0].messages ?? null,
+      mocks.streamText.mock.calls[0][0],
     ]);
+    expect(sent).toContain("Prompt");
     expect(sent).not.toContain("plan-alpha");
     expect(sent).not.toContain("plan-beta");
 
@@ -320,6 +321,28 @@ describe("images the summary does not place", () => {
       image("plan-alpha.png"),
       image("plan-beta.png"),
     ]);
+  });
+
+  // Réglage sur Oui : les octets partent, jamais l'identifiant (le nom du
+  // fichier), ni dans les instructions, ni ailleurs dans la requête.
+  it("sends no attachment identifier when the model reads images", async () => {
+    mocks.loadSessionContentSnapshot.mockResolvedValue(
+      snapshot(doc(text("Plan :"), imageNode("plan-alpha.png"))),
+    );
+    listAttachments(["plan-alpha.png"]);
+
+    const args = await transform();
+    await request(args);
+
+    expect(args.imageContext.map((entry) => entry.attachmentId)).toEqual([
+      "plan-alpha.png",
+    ]);
+    const sent = JSON.stringify([
+      mocks.render.mock.calls,
+      mocks.streamText.mock.calls[0][0],
+    ]);
+    expect(sent).toContain("[Image 1]");
+    expect(sent).not.toContain("plan-alpha");
   });
 
   // Ajouts en fin dans l'ordre de la note, qu'une image ait été envoyée ou
