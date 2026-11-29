@@ -310,7 +310,7 @@ describe("isolateImageMarkers, lecture des lignes comme markdown-it", () => {
     expect(codeTexts(summarize(input))).toEqual(["---"]);
   });
 
-  it("leaves a deep marker after a lazy line out of its quote", () => {
+  it("falls back on the references, which leave as is a deep marker after a lazy line", () => {
     const input = "> 1) x y\n        suite\n>     [Image 1]\n      fin";
     expect(isolateImageMarkers(input)).toBe(input);
     expect(codeTexts(summarize(input))).toEqual([]);

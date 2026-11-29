@@ -1,12 +1,15 @@
 // Garde de la prépasse des repères d'image (issue 804). La lecture ligne à
 // ligne de `summary-image-isolate` imite markdown-it sans l'être : sur des
 // formes rares (citations, listes et tabulations mêlées), elle perdait une
-// image que la prépasse d'avant la reprise posait, ou changeait du code en
-// texte et l'inverse. La sortie est donc vérifiée sur le rendu de
-// `md2json` ; en cas d'écart, la prépasse d'avant la reprise est rendue
-// telle quelle (ligne vide autour du repère, pas de réindentation).
+// image qu'une prépasse précédente posait, ou changeait du code en texte et
+// l'inverse. La sortie est donc vérifiée sur le rendu de `md2json` contre
+// deux références, la prépasse de la base du lot et celle d'avant la
+// reprise ; en cas d'écart, la sortie d'une référence est rendue telle
+// quelle.
 
 import { type JSONContent, md2json } from "@syntheo/editor/markdown";
+
+import { isolateLikeBase } from "./summary-image-base-isolate";
 
 // Le repère tel qu'envoyé (« [Image 2] »), tolérant la casse, les blancs et
 // les crochets échappés par le modèle (« \[Image 2\] »). Tout numéro est
@@ -158,24 +161,43 @@ export function isolateLikeLot(markdown: string): string {
   return out.join("\n");
 }
 
-/**
- * Rangs des repères posés, lignes de code non vides du document, retrait
- * compris : un retrait changé dans un bloc de code est un écart.
- */
-function readDocument(markdown: string): {
-  ranks: Set<number>;
+type Reading = {
+  // Rang → nombre de paragraphes repères de ce rang.
+  ranks: Map<number, number>;
+  // Ligne de code non vide, retrait compris → nombre d'occurrences.
   code: Map<string, number>;
-} {
-  const ranks = new Set<number>();
+  // Même compte, retrait de tête retiré.
+  trimmedCode: Map<string, number>;
+  // Ligne sans retrait → lignes de code lues, retrait compris.
+  variants: Map<string, Set<string>>;
+};
+
+/**
+ * Lecture du rendu, avec les options de la synthèse (`stripRemoteImages`) :
+ * une image refusée laisse son texte dans la phrase et change ce qui est un
+ * repère. `md2json` attrape ses propres exceptions (il rend alors le texte
+ * dans un paragraphe) et l'arbre parcouru est borné par la profondeur
+ * d'imbrication de markdown-it : la lecture ne lève pas.
+ */
+function readDocument(markdown: string): Reading {
+  const ranks = new Map<number, number>();
   const code = new Map<string, number>();
+  const trimmedCode = new Map<string, number>();
+  const variants = new Map<string, Set<string>>();
   const addCode = (text: string) => {
     for (const line of text.split("\n")) {
-      if (line.trim() !== "") code.set(line, (code.get(line) ?? 0) + 1);
+      if (line.trim() === "") continue;
+      code.set(line, (code.get(line) ?? 0) + 1);
+      const trimmed = line.trimStart();
+      trimmedCode.set(trimmed, (trimmedCode.get(trimmed) ?? 0) + 1);
+      const seen = variants.get(trimmed);
+      if (seen) seen.add(line);
+      else variants.set(trimmed, new Set([line]));
     }
   };
   const walk = (node: JSONContent) => {
     const rank = markerRank(node);
-    if (typeof rank === "number") ranks.add(rank);
+    if (typeof rank === "number") ranks.set(rank, (ranks.get(rank) ?? 0) + 1);
     if (node.type === "codeBlock") {
       addCode((node.content ?? []).map((child) => child.text ?? "").join(""));
       return;
@@ -183,32 +205,114 @@ function readDocument(markdown: string): {
     if (node.type === "text" && isCode(node)) addCode(node.text ?? "");
     for (const child of node.content ?? []) walk(child);
   };
-  walk(md2json(markdown));
-  return { ranks, code };
+  walk(md2json(markdown, { stripRemoteImages: true }));
+  return { ranks, code, trimmedCode, variants };
+}
+
+// Ligne de code qui n'est qu'un repère numéroté, crochets échappés compris.
+const MARKER_CODE = /^\\?\[\s*image\s+(\d+)\s*\\?\]$/i;
+
+/**
+ * Rang → citations que la référence pose en faisant du texte d'une ligne de
+ * code du texte d'origine (« ··2. > », puis un repère à quatre colonnes) :
+ * c'est un écart de la référence, la sortie gardée n'a pas à le reproduire.
+ * Lignes comparées sans le retrait : une ligne que la référence garde en
+ * code, seulement déplacée, n'est pas tirée du code.
+ */
+function markersFromCode(ref: Reading, raw: Reading): Map<number, number> {
+  const found = new Map<number, number>();
+  for (const [line, times] of raw.trimmedCode) {
+    const match = MARKER_CODE.exec(line.trim());
+    const lost = times - (ref.trimmedCode.get(line) ?? 0);
+    if (!match || lost <= 0) continue;
+    const rank = Number(match[1]);
+    found.set(rank, (found.get(rank) ?? 0) + lost);
+  }
+  return found;
 }
 
 /**
- * Garde la sortie `isolated` de la prépasse si son rendu pose au moins les
- * repères que posait la prépasse du lot, garde comme code toute ligne de
- * code du lot et du texte d'origine, et ne fait du code d'aucune ligne qui
- * n'en était ni dans l'un ni dans l'autre. Sinon, rend la sortie du lot.
+ * La sortie lue `own` rend au moins aussi bien que la référence `ref`,
+ * pour le texte d'origine lu `raw` :
+ * - A : chaque rang posé par la référence l'est au moins autant de fois,
+ *   hors citations qu'elle tire d'une ligne de code ; avec `distinctRanks`,
+ *   au moins une fois (une seconde citation ne pose pas d'image de plus) ;
+ * - B : chaque ligne de code de la référence qui l'était dans le texte
+ *   d'origine, à son retrait près, le reste, avec le retrait de la référence
+ *   ou celui du texte d'origine (un autre retrait dans un bloc de code est
+ *   un écart) ;
+ * - C : aucune ligne n'est du code plus souvent que dans la référence ou
+ *   dans le texte d'origine. Le retrait n'est pas compté : une ligne que la
+ *   référence fait passer de texte à code avec un autre retrait est le même
+ *   passage, pas un écart de plus.
+ */
+function notWorse(
+  own: Reading,
+  ref: Reading,
+  raw: Reading,
+  distinctRanks: boolean,
+): boolean {
+  const fromCode = markersFromCode(ref, raw);
+  for (const [rank, times] of ref.ranks) {
+    const due = times - (fromCode.get(rank) ?? 0);
+    if ((own.ranks.get(rank) ?? 0) < (distinctRanks ? Math.min(due, 1) : due)) {
+      return false;
+    }
+  }
+  for (const [line, times] of ref.code) {
+    const trimmed = line.trimStart();
+    const inRaw = raw.trimmedCode.get(trimmed) ?? 0;
+    if (inRaw === 0) continue;
+    const kept = new Set(raw.variants.get(trimmed)).add(line);
+    let have = 0;
+    for (const variant of kept) have += own.code.get(variant) ?? 0;
+    if (have < Math.min(times, inRaw)) return false;
+  }
+  for (const [line, times] of own.trimmedCode) {
+    const allowed = Math.max(
+      ref.trimmedCode.get(line) ?? 0,
+      raw.trimmedCode.get(line) ?? 0,
+    );
+    if (times > allowed) return false;
+  }
+  return true;
+}
+
+/**
+ * Rend la sortie `isolated` de la prépasse si elle ne rend moins bien
+ * qu'aucune des deux références : la prépasse de la base du lot
+ * (`isolateLikeBase`, qui réindente le repère collé sous un élément) et
+ * celle d'avant la reprise (`isolateLikeLot`). Sinon la sortie de la base,
+ * si elle ne rend pas moins bien que celle d'avant la reprise ; sinon
+ * `isolated` si elle ne rend pas moins bien que cette dernière ; sinon la
+ * sortie d'avant la reprise.
  */
 export function keepOrFallBack(markdown: string, isolated: string): string {
+  const baseOutput = isolateLikeBase(markdown);
   const lotOutput = isolateLikeLot(markdown);
-  if (isolated === lotOutput) return isolated;
-  const raw = readDocument(markdown);
-  const lot = readDocument(lotOutput);
-  const own = readDocument(isolated);
-  for (const rank of lot.ranks) if (!own.ranks.has(rank)) return lotOutput;
-  for (const [line, count] of lot.code) {
-    if ((own.code.get(line) ?? 0) < Math.min(count, raw.code.get(line) ?? 0)) {
-      return lotOutput;
+  if (isolated === baseOutput && isolated === lotOutput) return isolated;
+  // Une même sortie n'est lue qu'une fois (`md2json` est le coût).
+  const readings = new Map<string, Reading>();
+  const read = (text: string): Reading => {
+    let reading = readings.get(text);
+    if (!reading) {
+      reading = readDocument(text);
+      readings.set(text, reading);
     }
-  }
-  for (const [line, count] of own.code) {
-    if (count > Math.max(lot.code.get(line) ?? 0, raw.code.get(line) ?? 0)) {
-      return lotOutput;
-    }
-  }
-  return isolated;
+    return reading;
+  };
+  const raw = read(markdown);
+  const passes = (candidate: string, ref: string, distinctRanks = false) =>
+    candidate === ref ||
+    notWorse(read(candidate), read(ref), raw, distinctRanks);
+  const keepsLot = passes(isolated, lotOutput);
+  if (keepsLot && passes(isolated, baseOutput)) return isolated;
+  // Entre les deux références, seuls les rangs posés comptent : une seconde
+  // citation que le lot garde (dans une cellule, par exemple) ne pose pas
+  // d'image de plus et ne fait pas rejeter la base.
+  if (passes(baseOutput, lotOutput, true)) return baseOutput;
+  // Les deux références se contredisent (la base pose un repère en faisant
+  // du code d'une ligne de texte, par exemple) : celle d'avant la reprise
+  // l'emporte, comme avant la base.
+  return keepsLot ? isolated : lotOutput;
 }

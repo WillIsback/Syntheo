@@ -50,9 +50,9 @@ import {
  * isolé sans réindentation, comme avant la reprise.
  *
  * La sortie est vérifiée sur le rendu (`summary-image-fallback`) : si elle
- * perd un repère que posait la prépasse d'avant la reprise, ou change du
- * code en texte ou du texte en code, c'est la sortie de cette prépasse qui
- * est rendue.
+ * rend moins bien que la prépasse de la base du lot ou que celle d'avant la
+ * reprise (repère perdu, code changé en texte ou l'inverse), c'est la sortie
+ * d'une de ces prépasses qui est rendue.
  */
 export function isolateImageMarkers(input: string): string {
   // Fins de ligne CRLF ou CR : markdown-it les ramène à « \n », la prépasse
