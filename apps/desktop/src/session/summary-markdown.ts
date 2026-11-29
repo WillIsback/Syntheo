@@ -58,7 +58,13 @@ export function summaryBodyToMarkdown(body: string, format: string): string {
       >[0],
     );
   } catch (error) {
-    console.error("[session] failed to read a summary body", error);
+    // Nom de l'erreur seulement : le message d'un JSON.parse (V8) cite le
+    // début du corps, et ce chemin est lu à chaque message du chat
+    // (issue 800).
+    console.error(
+      "[session] failed to read a summary body",
+      error instanceof Error ? error.name : typeof error,
+    );
     return "";
   }
 }

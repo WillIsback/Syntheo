@@ -202,6 +202,12 @@ it("keeps the attachment identifier on the application side only", async () => {
   expect(userRender.postMeetingMemo).toContain("[Image 1]");
   expect(userRender.postMeetingMemo).not.toContain("schema-1");
   expect(JSON.stringify(mocks.render.mock.calls)).not.toContain("schema-1");
+  // L'adresse `attachment://` ne vaut que pour le chat (issue 800) : la
+  // génération de la synthèse garde les repères seuls.
+  expect(JSON.stringify(request)).not.toContain("attachment://");
+  expect(JSON.stringify(mocks.render.mock.calls)).not.toContain(
+    "attachment://",
+  );
   expect(parts[0].text).toContain(
     "write its [Image N] marker alone on its own line",
   );

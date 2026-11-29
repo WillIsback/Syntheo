@@ -11,13 +11,14 @@ import {
   declineSessionProposal,
   persistChatSessionProposal,
 } from "~/session/queries";
+import { summaryBodyToMarkdown } from "~/session/summary-markdown";
 
 export const buildEditMemoTool = (
   deps: Pick<ToolDependencies, "getSessionId" | "openEditTab">,
 ) =>
   tool({
     description:
-      "Propose a complete replacement for a session memo and open a diff review where the user can apply or cancel it. Use this to create or revise meeting preparation, agendas, talking points, and notes before or during a meeting. Preserve relevant existing memo content in the replacement markdown.",
+      "Propose a complete replacement for a session memo and open a diff review where the user can apply or cancel it. Use this to create or revise meeting preparation, agendas, talking points, and notes before or during a meeting. Preserve relevant existing memo content in the replacement markdown. To keep an image, copy its image line unchanged; remove the line to delete the image; never invent an image address.",
     inputSchema: z.object({
       sessionId: z
         .string()
@@ -51,13 +52,19 @@ export const buildEditMemoTool = (
         return { status: "error", message: "Session not found." };
       }
 
+      // Une image jointe garde son adresse `attachment://`, comme dans le
+      // contexte du chat et la relecture d'une synthèse (issue 800).
+      const currentContent =
+        summaryBodyToMarkdown(snapshot.rawContent, snapshot.rawContentFormat) ||
+        snapshot.rawMarkdown;
+
       try {
         await persistChatSessionProposal({
           id: toolCallId,
           sessionId,
           kind: "memo_replace",
           targetId: snapshot.rawNoteId || sessionId,
-          currentMarkdown: snapshot.rawMarkdown,
+          currentMarkdown: currentContent,
           proposedMarkdown: params.content,
         });
       } catch {
@@ -72,7 +79,7 @@ export const buildEditMemoTool = (
           requestId: toolCallId,
           sessionId,
           target: { kind: "memo" },
-          currentContent: snapshot.rawMarkdown,
+          currentContent,
           proposedContent: params.content,
           source: "chat",
           resolve,
