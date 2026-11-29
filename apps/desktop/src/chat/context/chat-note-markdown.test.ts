@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { noteMarkdownForChat, withoutDataImages } from "./chat-note-markdown";
 
@@ -7,6 +7,12 @@ import { noteMarkdownForChat, withoutDataImages } from "./chat-note-markdown";
 const SVG = 'data:image/svg+xml;utf8,<svg xmlns="x" width="1">\n<rect/></svg>';
 
 describe("chat note Markdown without data images (issue 800)", () => {
+  // Espions de console.error et de JSON.parse rendus même si un test échoue :
+  // un JSON.parse resté simulé casserait les tests suivants.
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("keeps only the alt text of a data image whose address contains spaces", () => {
     const markdown = `Avant ![Schéma](${SVG} "char-editor-width=60") après\n\nSuite`;
 
@@ -58,11 +64,13 @@ describe("chat note Markdown without data images (issue 800)", () => {
   });
 
   // Un « ! » précédé d'un nombre impair de barres obliques inverses est
-  // échappé : le texte qui suit est un lien, pas une image.
-  it("leaves an image opening with an escaped exclamation mark as it is", () => {
-    const markdown = "Texte \\![a](data:image/png;base64,AAAA) fin";
-
-    expect(withoutDataImages(markdown)).toBe(markdown);
+  // échappé : le texte qui suit est un lien, pas une image. Son adresse
+  // `data:` est retirée comme celle d'une image ; le « ! » échappé et le
+  // texte du lien restent.
+  it("strips the data address after an escaped exclamation mark and keeps the text", () => {
+    expect(
+      withoutDataImages("Texte \\![a](data:image/png;base64,AAAA) fin"),
+    ).toBe("Texte \\!a fin");
   });
 
   it("strips an image whose exclamation mark follows an escaped backslash", () => {
@@ -71,7 +79,7 @@ describe("chat note Markdown without data images (issue 800)", () => {
     ).toBe("Texte \\\\a fin");
   });
 
-  it("strips a data image with an upper-case scheme and encoding", () => {
+  it("strips a data image with an upper-case scheme, bare or in angle brackets", () => {
     expect(
       withoutDataImages(
         "![a](DATA:IMAGE/PNG;BASE64,AAAA) et ![b](<DATA:x>) fin",
@@ -120,12 +128,11 @@ describe("chat note Markdown without data images (issue 800)", () => {
       "SyntaxError",
     );
     expect(JSON.stringify(log.mock.calls)).not.toContain("Rendez");
-    log.mockRestore();
   });
 
   it("logs only the type of a thrown value that is not an Error", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const parse = vi.spyOn(JSON, "parse").mockImplementation(() => {
+    vi.spyOn(JSON, "parse").mockImplementation(() => {
       throw "Rendez-vous confidentiel";
     });
 
@@ -137,8 +144,6 @@ describe("chat note Markdown without data images (issue 800)", () => {
       "string",
     );
     expect(JSON.stringify(log.mock.calls)).not.toContain("Rendez");
-    parse.mockRestore();
-    log.mockRestore();
   });
 });
 
@@ -150,7 +155,9 @@ describe("chat note Markdown without data images (issue 800)", () => {
 // brut (format Markdown hérité, ou corps JSON illisible). Un blanc dans une
 // adresse base64, json2md le recopie d'une balise `<img>` collée dont
 // l'attribut `src` en contient (le schéma lit l'attribut brut) : il ne se
-// distingue pas d'une image non fermée qui s'arrête en fin de ligne.
+// distingue pas d'une image non fermée qui s'arrête en fin de ligne. Une
+// ligne vide dans le texte alternatif, de même (attribut `alt` collé) : aucun
+// texte alternatif ne la traverse.
 describe("chat note Markdown, bounded guarantee (issue 800)", () => {
   it.each([
     [
@@ -162,6 +169,10 @@ describe("chat note Markdown, bounded guarantee (issue 800)", () => {
     [
       "a blank inside a base64 address",
       "![a](data:image/png;base64,AAAA BBBB) fin",
+    ],
+    [
+      "a blank line in the alt text",
+      "![a\n\nb](data:image/png;base64,AAAA) fin",
     ],
   ])("leaves a data image with %s as it is", (_form, markdown) => {
     expect(withoutDataImages(markdown)).toBe(markdown);

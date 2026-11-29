@@ -99,6 +99,21 @@ describe("withProposalAttachmentImages", () => {
     ).toBe('![](attachment://b.png "char-editor-width=60")');
   });
 
+  it("reads a note image without width as the default width", () => {
+    const noteBody = body(
+      { attachmentId: "a.png", alt: "" },
+      { attachmentId: "b.png", alt: "", editorWidth: 80 },
+    );
+    expect(
+      withProposalAttachmentImages(
+        '![]( "char-editor-width=80")\n\n![]( "char-editor-width=80")',
+        noteBody,
+      ),
+    ).toBe(
+      '![](attachment://a.png "char-editor-width=80")\n\n![](attachment://b.png "char-editor-width=80")',
+    );
+  });
+
   it("keeps the note order when the width does not single out an image", () => {
     const same = body(
       { attachmentId: "a.png", alt: "", editorWidth: 60 },
@@ -201,6 +216,52 @@ describe("withProposalAttachmentImages", () => {
     expect(withProposalAttachmentImages("```\n![x]()", one)).toBe(
       "```\n![x]()",
     );
+  });
+
+  // Option de la correction de synthèse (issue 800) : seules les images sans
+  // adresse ou désignées par `attachment://` d'un nœud qui porte l'identifiant
+  // sont rapprochées.
+  describe("with addresslessOnly", () => {
+    const attachedA = { attachmentId: "a.png", alt: "a" };
+    const run = (
+      markdown: string,
+      noteBody: string,
+      addresslessOnly: boolean,
+    ) => withProposalAttachmentImages(markdown, noteBody, { addresslessOnly });
+
+    it("does not match an image with another address", () => {
+      const remote = "![a](https://exemple.test/a.png)";
+      expect(run(remote, body(attachedA), false)).toBe(
+        "![a](attachment://a.png)",
+      );
+      expect(run(remote, body(attachedA), true)).toBe(remote);
+    });
+
+    it("still matches an addressless image", () => {
+      expect(run("![a]()", body(attachedA), true)).toBe(
+        "![a](attachment://a.png)",
+      );
+    });
+
+    it("does not match an id-less note image addressed by an unknown id", () => {
+      const noteBody = body({ src: "attachment://z.png", alt: "a" }, attachedA);
+      const markdown = "![a](attachment://z.png)\n\n![a]()";
+      expect(run(markdown, noteBody, false)).toBe(
+        "![a](attachment://a.png)\n\n![a]()",
+      );
+      expect(run(markdown, noteBody, true)).toBe(
+        "![a](attachment://z.png)\n\n![a](attachment://a.png)",
+      );
+    });
+
+    it("does not take an id-less note image of a known id as explicit", () => {
+      const noteBody = body({ src: "attachment://a.png", alt: "x" }, attachedA);
+      const markdown = "![x](attachment://a.png)\n\n![a]()";
+      expect(run(markdown, noteBody, false)).toBe(markdown);
+      expect(run(markdown, noteBody, true)).toBe(
+        "![x](attachment://a.png)\n\n![a](attachment://a.png)",
+      );
+    });
   });
 
   it("produces Markdown that md2json turns back into the note image", () => {

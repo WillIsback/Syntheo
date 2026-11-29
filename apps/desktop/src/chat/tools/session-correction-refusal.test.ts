@@ -180,6 +180,40 @@ describe("session correction refused for the summary images", () => {
     });
   });
 
+  // Une synthèse refusée par la correction, une autre par son propre contenu :
+  // une autre forme de la correction peut encore passer dans la première, le
+  // message invite donc à réessayer.
+  it("asks to retry when only one of two refused summaries is unsupported", async () => {
+    mocks.loadSessionContentSnapshot.mockResolvedValue({
+      ...snapshot(),
+      enhancedNotes: [
+        SUMMARY,
+        {
+          ...note([
+            paragraph("Code <!-- fin"),
+            image({ attachmentId: "b.png", alt: "b", editorWidth: 40 }),
+            paragraph("Voir"),
+          ]),
+          id: "note-2",
+        },
+      ],
+    });
+
+    const result = await execute({
+      target: "summary",
+      oldText: "Voir",
+      newText: "```\nVoir",
+    });
+
+    expect(result).toMatchObject({
+      status: "error",
+      code: "summary_correction_refused",
+    });
+    expect(result.message).toContain("Retry with plain words only");
+    expect(result.message).not.toContain("Do not retry");
+    expect(mocks.applySessionContentCorrections).not.toHaveBeenCalled();
+  });
+
   // Refus dû à la note elle-même : aucune autre forme de la correction ne
   // passerait, le modèle ne doit pas réessayer.
   it("does not ask to retry when the summary itself cannot be corrected", async () => {
