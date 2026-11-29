@@ -122,6 +122,40 @@ describe("folder chat context", () => {
     );
   });
 
+  it("marks images after their identifier (issue 806)", async () => {
+    mocks.loadSessionSummariesByFolder.mockResolvedValue([]);
+    mocks.loadFolderMaterials.mockResolvedValue([
+      {
+        id: "mat-1",
+        filename: "syllabus.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 2048,
+        relativePath: "materials/syllabus.pdf",
+      },
+      {
+        id: "mat-2",
+        filename: "schema.PNG",
+        contentType: "",
+        sizeBytes: 4096,
+        relativePath: "materials/schema.PNG",
+      },
+      {
+        id: "mat-3",
+        filename: "plan.svg",
+        contentType: "image/svg+xml",
+        sizeBytes: 512,
+        relativePath: "materials/plan.svg",
+      },
+    ]);
+
+    const rendered = await renderFolderContext("CS 101");
+
+    expect(rendered).toContain("- syllabus.pdf [mat-1]\n");
+    expect(rendered).toContain("- schema.PNG [mat-2] (image)");
+    expect(rendered).toContain("- plan.svg [mat-3] (image)");
+    expect(rendered).toContain("never write a link or a path");
+  });
+
   it("labels the unfiled view and empty folders", async () => {
     mocks.loadSessionSummariesByFolder.mockResolvedValue([]);
 

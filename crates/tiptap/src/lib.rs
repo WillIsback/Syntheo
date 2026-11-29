@@ -15,6 +15,12 @@ pub fn tiptap_json_to_md(json: &serde_json::Value) -> Result<String, String> {
     mdast_to_markdown(&mdast)
 }
 
+#[cfg(test)]
+mod block_image_list_guard_tests;
+#[cfg(test)]
+mod block_image_list_tests;
+#[cfg(test)]
+mod block_image_tests;
 pub mod merge;
 #[cfg(test)]
 mod tests;

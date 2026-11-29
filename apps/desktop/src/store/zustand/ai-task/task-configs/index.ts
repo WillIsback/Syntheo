@@ -44,6 +44,10 @@ export interface TaskArgsMapTransformed {
   enhance: EnhanceSystem &
     EnhanceUser & {
       imageContext: EnhanceImageContext[];
+      // Identifiants des images que la synthèse doit contenir, dans l'ordre
+      // de la note (issue 804) : celles qu'elle ne replace pas sont ajoutées
+      // à sa fin. Jamais envoyés au fournisseur. Absent : ceux d'imageContext.
+      noteImageIds?: string[];
       lengthPolicy: SummaryLengthPolicy | null;
       dictionaryTerms: string[];
       // Empreinte de la note brute lue au départ (issue 415).

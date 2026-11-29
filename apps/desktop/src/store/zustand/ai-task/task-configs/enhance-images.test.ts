@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   collectEnhanceImageContext,
+  collectEnhanceImages,
   collectImageReferences,
   getBase64ByteLength,
 } from "./enhance-images";
@@ -14,6 +15,19 @@ const fsSyncMocks = vi.hoisted(() => ({
 vi.mock("@syntheo/plugin-fs-sync", () => ({
   commands: fsSyncMocks,
 }));
+
+/** Pièces jointes PNG listées pour la session. */
+function mockAttachments(ids: string[]) {
+  fsSyncMocks.attachmentList.mockResolvedValue({
+    status: "ok",
+    data: ids.map((attachmentId) => ({
+      attachmentId,
+      path: `/vault/sessions/session-1/attachments/${attachmentId}.png`,
+      extension: "png",
+      modifiedAt: "",
+    })),
+  });
+}
 
 describe("enhance image context", () => {
   beforeEach(() => {
@@ -234,6 +248,136 @@ describe("enhance image context", () => {
       })),
     );
     expect(fsSyncMocks.attachmentList).not.toHaveBeenCalled();
+  });
+
+  // Issue 804 : dix pièces jointes citées par le mémo du transcript puis par
+  // la note. Le plafond d'images est atteint avant de croiser les doublons ;
+  // chaque image garde pourtant ses deux références, pour que le texte de la
+  // note porte son rang.
+  it("keeps every reference of an attachment cited twice, even at the image count cap", async () => {
+    const ids = Array.from({ length: 10 }, (_, index) => `capture-${index}`);
+    fsSyncMocks.attachmentList.mockResolvedValue({
+      status: "ok",
+      data: ids.map((attachmentId) => ({
+        attachmentId,
+        path: `/vault/sessions/session-1/attachments/${attachmentId}.png`,
+        extension: "png",
+        modifiedAt: "",
+      })),
+    });
+    const references = ids.map((attachmentId) => ({ attachmentId }));
+
+    const images = await collectEnhanceImages("session-1", [
+      ...references,
+      ...references,
+    ]);
+
+    expect(images.map(({ image }) => image.attachmentId)).toEqual(ids);
+    expect(
+      images.map(({ indexes }) => [...indexes].sort((a, b) => a - b)),
+    ).toEqual(ids.map((_, index) => [index, index + 10]));
+    expect(fsSyncMocks.attachmentRead).toHaveBeenCalledTimes(10);
+  });
+
+  // Issue 804 : au plafond, une onzième pièce jointe distincte n'est ni lue
+  // ni jointe, et sa référence ne reçoit aucun rang. L'échantillonnage garde
+  // les références 0 à 4 et 6 à 10 : la référence 5 passe en dernier.
+  it("neither reads nor ranks an eleventh distinct attachment past the image count cap", async () => {
+    const ids = Array.from({ length: 11 }, (_, index) => `capture-${index}`);
+    fsSyncMocks.attachmentList.mockResolvedValue({
+      status: "ok",
+      data: ids.map((attachmentId) => ({
+        attachmentId,
+        path: `/vault/sessions/session-1/attachments/${attachmentId}.png`,
+        extension: "png",
+        modifiedAt: "",
+      })),
+    });
+
+    const images = await collectEnhanceImages(
+      "session-1",
+      ids.map((attachmentId) => ({ attachmentId })),
+    );
+
+    expect(images.map(({ image }) => image.attachmentId)).toEqual(
+      ids.filter((id) => id !== "capture-5"),
+    );
+    expect(images.flatMap(({ indexes }) => indexes)).not.toContain(5);
+    expect(fsSyncMocks.attachmentRead).toHaveBeenCalledTimes(10);
+    expect(fsSyncMocks.attachmentRead).not.toHaveBeenCalledWith(
+      "session-1",
+      "capture-5",
+    );
+  });
+
+  // Issue 804 : au plafond, la boucle continue pour relever les doublons,
+  // mais une image en data URL lue après le plafond n'est pas jointe.
+  // L'échantillonnage fait passer la référence 5 (la data URL) en dernier.
+  it("does not attach a data URL image read past the image count cap", async () => {
+    const ids = Array.from({ length: 10 }, (_, index) => `capture-${index}`);
+    mockAttachments(ids);
+    const references = ids.map((attachmentId) => ({ attachmentId }));
+
+    const images = await collectEnhanceImages("session-1", [
+      ...references.slice(0, 5),
+      { dataUrl: { base64: "abc123", mimeType: "image/png" } },
+      ...references.slice(5),
+    ]);
+
+    expect(images.map(({ image }) => image.attachmentId)).toEqual(ids);
+    expect(images.flatMap(({ indexes }) => indexes)).not.toContain(5);
+  });
+
+  // Issue 804 : une image est rangée à sa première référence, doublon
+  // compris. La pièce jointe « doublon » est jointe par la référence 10
+  // (échantillonnée), puis retrouvée à la référence 5 (lue en dernier) :
+  // elle prend le sixième rang, pas le dernier.
+  it("orders an image by its first reference, duplicate included", async () => {
+    const ids = Array.from({ length: 9 }, (_, index) => `capture-${index}`);
+    mockAttachments([...ids, "doublon"]);
+    const references = ids.map((attachmentId) => ({ attachmentId }));
+    const duplicate = { attachmentId: "doublon" };
+
+    const images = await collectEnhanceImages("session-1", [
+      ...references.slice(0, 5),
+      duplicate,
+      ...references.slice(5),
+      duplicate,
+    ]);
+
+    expect(images.map(({ image }) => image.attachmentId)).toEqual([
+      ...ids.slice(0, 5),
+      "doublon",
+      ...ids.slice(5),
+    ]);
+    expect(images[5].indexes).toEqual([10, 5]);
+    expect(fsSyncMocks.attachmentRead).toHaveBeenCalledTimes(10);
+  });
+
+  // Issue 804 : une pièce jointe illisible n'est pas jointe ; sa seconde
+  // référence ne la relit pas et ne reçoit aucun rang.
+  it("neither reads again nor ranks a second reference to an unreadable attachment", async () => {
+    mockAttachments(["illisible", "capture"]);
+    fsSyncMocks.attachmentRead.mockImplementation(
+      async (_session: string, attachmentId: string) =>
+        attachmentId === "illisible"
+          ? { status: "error", error: "lecture impossible" }
+          : { status: "ok", data: [104, 101, 108, 108, 111] },
+    );
+
+    const images = await collectEnhanceImages("session-1", [
+      { attachmentId: "illisible" },
+      { attachmentId: "capture" },
+      { attachmentId: "illisible" },
+    ]);
+
+    expect(images).toEqual([
+      {
+        indexes: [1],
+        image: expect.objectContaining({ attachmentId: "capture" }),
+      },
+    ]);
+    expect(fsSyncMocks.attachmentRead).toHaveBeenCalledTimes(2);
   });
 
   it("does not read an attachment again for a node that already has a data URL", async () => {

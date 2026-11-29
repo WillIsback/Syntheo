@@ -39,6 +39,7 @@ import {
   proposalDocument,
   proposalMarkdownToApply,
 } from "~/session/proposal-attachment-images";
+import { UNREAD_DATA_IMAGE_FORMS } from "~/session/proposal-data-image-forms";
 
 const context = {
   body: JSON.stringify({
@@ -182,6 +183,19 @@ describe("SummaryProposalReview shows the images that applying writes", () => {
     expect(review.querySelectorAll("img")).toHaveLength(written);
     expect(written).toBe(0);
   });
+
+  // Formes que le motif d'image du rapprochement ne lit pas (issue 800) :
+  // Streamdown refuse l'adresse data: et n'affiche que le texte alternatif ;
+  // le document écrit n'a pas d'image non plus.
+  it.each(UNREAD_DATA_IMAGE_FORMS)(
+    "renders a data image the note lacks, written with %s, as written",
+    (_label, image, alt) => {
+      const { review, written } = renderProposal("Avant", `Avant\n\n${image}`);
+      expect(written).toBe(0);
+      expect(review.querySelectorAll("img")).toHaveLength(written);
+      expect(review.textContent).toContain(alt);
+    },
+  );
 
   it("does not show a data image the note holds as added", () => {
     const withPixel = {
