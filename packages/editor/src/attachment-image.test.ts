@@ -153,12 +153,26 @@ describe("md2json attachmentIds", () => {
   });
 });
 
+// Forme relue, en ignorant le texte : « type(enfants) », une image notée
+// « image:<attachmentId> ».
+function outline(node: JSONContent): string {
+  const label =
+    node.type === "image" ? `image:${node.attrs?.attachmentId}` : node.type;
+  const children = (node.content ?? [])
+    .filter((child) => child.type !== "text" && child.type !== "hardBreak")
+    .map(outline);
+  return children.length > 0 ? `${label}(${children.join(", ")})` : `${label}`;
+}
+
 // Issue 800 : le Markdown des agents (Rust, `body_to_markdown`) écrit l'image
-// de niveau bloc seule sur sa ligne ; `md2json` doit la relire en image de
-// niveau document. Le test Rust lit la même table
-// (`block_images_match_the_shared_case_table`).
+// de niveau bloc seule sur sa ligne. `md2json` relit une image enfant direct du
+// document en image de niveau document ; dans un élément de liste ou une
+// citation, en paragraphe de cet élément qui ne contient que l'image. Une image
+// déposée dans une puce vide s'écrit sur la ligne de la puce et se relit en
+// premier paragraphe de l'élément. `tree` fixe la forme relue entière. Le test
+// Rust lit la même table (`block_images_match_the_shared_case_table`).
 describe("image de niveau bloc écrite par le Rust", () => {
-  it.each(blockCases)("$name", ({ markdown, blocks, images: ids }) => {
+  it.each(blockCases)("$name", ({ markdown, blocks, images: ids, tree }) => {
     const doc = md2json(markdown, {
       stripRemoteImages: true,
       attachmentIds: new Set(ids),
@@ -168,6 +182,7 @@ describe("image de niveau bloc écrite par le Rust", () => {
         node.type === "image" ? `image:${node.attrs?.attachmentId}` : node.type,
       ),
     ).toEqual(blocks);
+    expect((doc.content ?? []).map(outline).join(", ")).toBe(tree);
     expect(images(doc).map((node) => node.attrs?.attachmentId)).toEqual(ids);
     expect(JSON.stringify(doc)).not.toContain("attachment://");
   });

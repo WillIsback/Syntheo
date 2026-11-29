@@ -32,7 +32,7 @@ fn attachment_image_matches_the_shared_case_table() {
         "../../../packages/editor/src/attachment-image-cases.json"
     ))
     .unwrap();
-    assert!(cases.len() >= 10);
+    assert!(cases.len() >= 15);
     for case in cases {
         let id = case["id"].as_str().unwrap();
         let encoded = case["encoded"].as_str().unwrap();
@@ -204,8 +204,8 @@ async fn every_meeting_output_carries_the_attachment_image() {
     assert_eq!(proposal.current_markdown, memo_image);
 }
 
-/// Contexte du chat (`plugins/db` `get_meeting`, issue 800) : le rendu du
-/// chat affiche l'image, il garde donc la source enregistrée dans le corps,
+/// Contexte du chat (`plugins/db` `get_meeting`, issue 800) : la source
+/// enregistrée dans le corps est gardée telle quelle (vide pour la synthèse),
 /// alors que l'export MCP écrit `attachment://`.
 #[tokio::test]
 async fn chat_context_keeps_the_stored_image_source() {
@@ -321,15 +321,16 @@ fn chat_block_image_stands_alone_between_paragraphs() {
 
 /// Table commune avec `md2json` côté TypeScript
 /// (`packages/editor/src/attachment-image.test.ts`) : ce que le Rust écrit pour
-/// une image de niveau bloc, le TypeScript le relit en image de niveau
-/// document (issue 800).
+/// une image de niveau bloc (issue 800). Le TypeScript relit une image enfant
+/// direct du document en image de niveau document, une image d'élément de
+/// liste ou de citation en paragraphe de cet élément (`tree` du cas).
 #[test]
 fn block_images_match_the_shared_case_table() {
     let cases: Vec<Value> = serde_json::from_str(include_str!(
         "../../../packages/editor/src/block-image-markdown-cases.json"
     ))
     .unwrap();
-    assert!(cases.len() >= 7);
+    assert!(cases.len() >= 11);
     for case in cases {
         assert_eq!(
             body_to_markdown(&case["doc"].to_string(), "prosemirror_json"),

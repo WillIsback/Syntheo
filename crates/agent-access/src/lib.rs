@@ -414,9 +414,9 @@ pub async fn get_meeting(pool: &SqlitePool, input: GetMeetingInput) -> Result<Me
 
 /// Lecture d'une réunion pour le chat intégré (`plugins/db` `get_meeting`,
 /// issue 800). Les images gardent la source enregistrée dans le corps, sans
-/// réécriture `attachment://`, parce que le rendu du chat affiche l'image à
-/// partir de cette source. Toutes les autres sorties passent par
-/// [`get_meeting`].
+/// réécriture `attachment://` ; pour une image jointe, cette source est le
+/// plus souvent vide (`![alt]()`). Le chat n'affiche que les images
+/// `data:image/`. Toutes les autres sorties passent par [`get_meeting`].
 pub async fn get_meeting_for_chat(pool: &SqlitePool, input: GetMeetingInput) -> Result<Meeting> {
     load_meeting(pool, input, ImageSources::Stored).await
 }
@@ -977,8 +977,8 @@ enum ImageSources {
     /// `![alt](attachment://<identifiant>)` : agents, CLI, MCP, propositions,
     /// webhook, `Meeting::to_markdown` et export dossier.
     Attachment,
-    /// Source enregistrée dans le corps, sans réécriture : contexte du chat
-    /// intégré, dont le rendu affiche l'image.
+    /// Source enregistrée dans le corps, sans réécriture, le plus souvent vide
+    /// pour une image jointe : contexte du chat intégré.
     Stored,
 }
 

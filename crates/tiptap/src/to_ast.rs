@@ -21,8 +21,9 @@ fn convert_content(json: &serde_json::Value) -> Vec<mdast::Node> {
 }
 
 /// Image de niveau bloc (enfant direct d'un document, d'un élément de liste ou
-/// d'une citation ; issue 800) : posée seule dans un paragraphe, comme
-/// `wrapBlockImages` côté TypeScript. Laissée nue, elle rendait phrastique tout
+/// d'une citation ; issue 800) : posée seule dans un paragraphe. Côté
+/// TypeScript, `wrapBlockImages` ne le fait que pour les enfants directs du
+/// document. Laissée nue, elle rendait phrastique tout
 /// le conteneur et `container_phrasing` collait ses voisins sur une seule ligne
 /// (« Avant![alt](src)Après »).
 fn wrap_block_image(node: mdast::Node) -> mdast::Node {
@@ -164,12 +165,68 @@ fn convert_task_item(node: &serde_json::Value) -> mdast::Node {
 }
 
 fn convert_list_item(node: &serde_json::Value, checked: Option<bool>) -> mdast::Node {
-    let children = convert_content(node);
+    let content = node
+        .get("content")
+        .and_then(|c| c.as_array())
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    // Élément espacé (image après une sous-liste) dont le premier paragraphe
+    // est vide (issue 800) : la puce serait suivie d'une ligne vide et se
+    // relirait comme un élément vide, la sous-liste et l'image sortant de la
+    // liste. Dans une puce simple ou numérotée, ce paragraphe ne s'écrit pas
+    // (« - - Sous »). Une tâche garde sa case sur la ligne de la puce : elle
+    // reste serrée, l'image se relit alors dans le dernier sous-élément.
+    let empty_head = content.first().is_some_and(is_empty_paragraph)
+        && !content.get(1).is_some_and(|n| is_type(n, "image"));
+    let spread = image_follows_list(content) && !(empty_head && checked.is_some());
+    let children = match content {
+        // Image déposée dans une puce vide (issue 800) : elle s'écrit sur la
+        // ligne de la puce (« - ![a](…) »), comme côté TypeScript. Séparée
+        // par une ligne vide, elle sortirait de la liste à la relecture : un
+        // élément ne commence que par une seule ligne vide.
+        [first, image, rest @ ..] if is_empty_paragraph(first) && is_type(image, "image") => {
+            std::iter::once(wrap_block_image(convert_image(image)))
+                .chain(rest.iter().filter_map(convert_node).map(wrap_block_image))
+                .collect()
+        }
+        [_, rest @ ..] if spread && empty_head => rest
+            .iter()
+            .filter_map(convert_node)
+            .map(wrap_block_image)
+            .collect(),
+        _ => convert_content(node),
+    };
     mdast::Node::ListItem(mdast::ListItem {
         checked,
-        spread: false,
+        spread,
         children,
         position: None,
+    })
+}
+
+fn is_type(node: &serde_json::Value, node_type: &str) -> bool {
+    node.get("type").and_then(|t| t.as_str()) == Some(node_type)
+}
+
+fn is_empty_paragraph(node: &serde_json::Value) -> bool {
+    is_type(node, "paragraph")
+        && node
+            .get("content")
+            .and_then(|c| c.as_array())
+            .is_none_or(|c| c.is_empty())
+}
+
+/// Image de niveau bloc juste après une sous-liste du même élément
+/// (issue 800). Dans un élément serré, le sérialiseur n'écrit pas de ligne
+/// vide entre les deux, et l'image deviendrait une ligne de continuation du
+/// dernier sous-élément (« - Point\n  - Sous-point\n  ![a](…) ») : l'élément
+/// passe en espacé pour que l'image reste un paragraphe de cet élément.
+fn image_follows_list(content: &[serde_json::Value]) -> bool {
+    content.windows(2).any(|pair| {
+        ["bulletList", "orderedList", "taskList"]
+            .iter()
+            .any(|list| is_type(&pair[0], list))
+            && is_type(&pair[1], "image")
     })
 }
 

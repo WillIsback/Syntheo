@@ -41,7 +41,8 @@
     ],
     "images": [
       "capture 1.png"
-    ]
+    ],
+    "tree": "paragraph, image:capture 1.png, paragraph"
   },
   {
     "name": "titre puis image",
@@ -78,7 +79,8 @@
     ],
     "images": [
       "plan (2).png"
-    ]
+    ],
+    "tree": "heading, image:plan (2).png"
   },
   {
     "name": "image puis liste",
@@ -122,7 +124,8 @@
     ],
     "images": [
       "schéma.png"
-    ]
+    ],
+    "tree": "image:schéma.png, bulletList(listItem(paragraph))"
   },
   {
     "name": "image en premier et en dernier bloc",
@@ -167,7 +170,8 @@
     "images": [
       "a.png",
       "b.png"
-    ]
+    ],
+    "tree": "image:a.png, paragraph, image:b.png"
   },
   {
     "name": "deux images de suite",
@@ -202,7 +206,8 @@
     "images": [
       "a.png",
       "b.png"
-    ]
+    ],
+    "tree": "image:a.png, image:b.png"
   },
   {
     "name": "image de bloc dans un élément de liste",
@@ -245,10 +250,11 @@
     ],
     "images": [
       "a.png"
-    ]
+    ],
+    "tree": "bulletList(listItem(paragraph, paragraph(image:a.png)))"
   },
   {
-    "name": "image de bloc dans une citation",
+    "name": "image de bloc dans une citation (même forme qu'avant le correctif)",
     "doc": {
       "type": "doc",
       "content": [
@@ -283,6 +289,218 @@
     ],
     "images": [
       "a.png"
-    ]
+    ],
+    "tree": "blockquote(paragraph, paragraph(image:a.png))"
+  },
+  {
+    "name": "image déposée dans une puce vide, puce suivante",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph(image:a.png)), listItem(paragraph))"
+  },
+  {
+    "name": "image déposée dans une tâche vide",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "taskList",
+          "content": [
+            {
+              "type": "taskItem",
+              "attrs": {
+                "checked": false
+              },
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- [ ] ![a](attachment://a.png)",
+    "blocks": [
+      "taskList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "taskList(taskItem(paragraph(image:a.png)))"
+  },
+  {
+    "name": "image déposée dans un élément numéroté vide",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "orderedList",
+          "attrs": {
+            "start": 1
+          },
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "1. ![a](attachment://a.png)",
+    "blocks": [
+      "orderedList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "orderedList(listItem(paragraph(image:a.png)))"
+  },
+  {
+    "name": "image après une sous-liste du même élément",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Point"
+                    }
+                  ]
+                },
+                {
+                  "type": "bulletList",
+                  "content": [
+                    {
+                      "type": "listItem",
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Sous-point"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Suite"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- Point\n\n  - Sous-point\n\n  ![a](attachment://a.png)\n- Suite",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ],
+    "tree": "bulletList(listItem(paragraph, bulletList(listItem(paragraph)), paragraph(image:a.png)), listItem(paragraph))"
   }
 ]

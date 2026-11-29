@@ -20,7 +20,8 @@ pub(crate) async fn get_meeting(
     input: syntheo_agent_access::GetMeetingInput,
 ) -> Result<syntheo_agent_access::Meeting, String> {
     // Contexte du chat intégré (issue 800) : les images gardent la source
-    // enregistrée, que son rendu affiche ; pas de réécriture `attachment://`.
+    // enregistrée, le plus souvent vide ; pas de réécriture `attachment://`.
+    // Le chat n'affiche que les images `data:image/`.
     syntheo_agent_access::get_meeting_for_chat(state.pool(), input)
         .await
         .map_err(|error| error.to_string())
