@@ -12,7 +12,8 @@ use crate::{
         inline_math::peek_inline_math, link::peek_link, link_reference::peek_link_reference,
         strong::peek_strong, Handle,
     },
-    r#unsafe::{Unsafe, TILDE_AFTER_WORD},
+    // Local patch (issue 830) : `TILDE_AFTER_WORD` et `TILDE_IN_RUN`.
+    r#unsafe::{Unsafe, TILDE_AFTER_WORD, TILDE_IN_RUN},
     util::{
         format_code_as_indented::format_code_as_indented,
         format_heading_as_setext::format_heading_as_setext,
@@ -449,6 +450,32 @@ impl<'a> State<'a> {
                 continue;
             }
 
+            // Local patch (issue 830) : passage direct, sans regex, pour
+            // chaque « ~ » qui suit un « ~ » (voir TILDE_IN_RUN). Même
+            // effet qu'une correspondance du motif « (~)~ », sur tous les
+            // « ~ » d'une suite au lieu d'un sur deux.
+            if pattern.character == '~' && pattern.before == Some(TILDE_IN_RUN) {
+                for (index, pair) in value.as_bytes().windows(2).enumerate() {
+                    if pair == b"~~" {
+                        let position = index + 1;
+                        match infos.get_mut(&position) {
+                            Some(entry) => entry.after = false,
+                            None => {
+                                infos.insert(
+                                    position,
+                                    EscapeInfos {
+                                        after: false,
+                                        before: true,
+                                    },
+                                );
+                                positions.push(position);
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
             Self::compile_pattern(pattern);
 
             if let Some(regex) = &pattern.compiled {
@@ -513,7 +540,9 @@ impl<'a> State<'a> {
                     // dans le texte écrit ici, comme le suivant (`position + 1 <
                     // end`). Un `[` de contexte (lien) n'est pas réécrit, donc
                     // n'échappe rien : « [~~ » laissait le premier « ~ » tel quel.
-                    && *position > config.before.len()
+                    // Restreint au « ~ » : les autres caractères gardent la
+                    // sortie d'origine (titre de lien commençant par « = »).
+                    && (*position > config.before.len() || !value[*position..].starts_with('~'))
                     && positions[index - 1] == position - 1
                     && infos[position].before
                     && !infos[&(position - 1)].before

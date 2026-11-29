@@ -14,6 +14,13 @@ use regex::Regex;
 /// oblique empêcherait ce marqueur de s'ouvrir.
 pub const TILDE_AFTER_WORD: &str = "~[^~]*\\w";
 
+/// Local patch (issue 830) : condition du motif « ~ précédé d'un ~ ».
+/// State::safe ne compile pas ce motif : il repère directement chaque « ~ »
+/// qui suit un « ~ », d'un seul passage. Des motifs regex consomment leur
+/// contexte et ne se chevauchent pas : avec « (~)~ », « (~~)~ » et
+/// « (~+)~ », un « ~ » sur six restait tel quel dans une suite de six ou plus.
+pub const TILDE_IN_RUN: &str = "~";
+
 #[derive(Default)]
 pub struct Unsafe<'a> {
     pub after: Option<&'a str>,
@@ -323,16 +330,14 @@ impl<'a> Unsafe<'a> {
             // barré), et un « ~ » laissé seul dans la suite forme un barré à
             // un seul « ~ » avec un autre (« x \~~b~ » barrait « b »). Les
             // « ~ » isolés restent tels quels (« ~10 min »).
-            // Chaque motif parcourt le texte sans chevauchement et consomme
-            // son contexte, d'où plusieurs motifs : précédé de « ~ », de
-            // « ~~ » ou de « ~+ » (le dernier de la suite) pour les suivants ;
-            // suivi de « ~ » pour le premier, sauf collé derrière une lettre
+            // Les « ~ » qui suivent un « ~ » sont tous échappés, quelle que
+            // soit la longueur de la suite (TILDE_IN_RUN). Le premier l'est
+            // s'il est suivi de « ~ », sauf collé derrière une lettre
             // ou un chiffre. Là, la barre oblique, ponctuation, empêcherait un
             // italique ouvert contre le mot de s'ouvrir (« a*\~~* », le `*`
             // n'étant pas dans le contexte vu ici) ; « a~\~b » se relit déjà
             // sans barré. Ce premier « ~ » reste échappé quand la suite touche
             // la fin du contexte, c'est-à-dire un marqueur de barré qui suit.
-            // Au-delà de cinq « ~ », un « ~ » du milieu peut rester tel quel.
             // Un « ~ » collé derrière un mot est pourtant échappé si un autre
             // « ~ » le précède : laissé tel quel, il fermait un barré à un seul
             // « ~ » ouvert par l'autre (« Env. ~3 h, voir A~~B » relu avec
@@ -366,28 +371,13 @@ impl<'a> Unsafe<'a> {
             ),
             Self::new(
                 '~',
-                "~".into(),
+                TILDE_IN_RUN.into(),
                 None,
                 vec![ConstructName::Phrasing],
                 full_phrasing_spans.clone(),
                 false,
             ),
-            Self::new(
-                '~',
-                "~~".into(),
-                None,
-                vec![ConstructName::Phrasing],
-                full_phrasing_spans.clone(),
-                false,
-            ),
-            Self::new(
-                '~',
-                "~+".into(),
-                None,
-                vec![ConstructName::Phrasing],
-                full_phrasing_spans.clone(),
-                false,
-            ),
+            // Fin du local patch (issue 830).
             Self::new(
                 '$',
                 None,

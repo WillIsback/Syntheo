@@ -32,6 +32,8 @@ mod strike_edge_tests;
 #[cfg(test)]
 mod strike_nested_tests;
 #[cfg(test)]
+mod strike_run_tests;
+#[cfg(test)]
 mod strike_tests;
 #[cfg(test)]
 mod tests;

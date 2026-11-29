@@ -259,3 +259,27 @@ fn tilde_run_at_link_text_start_is_escaped() {
         vec![run("~~.~", &["italic", "link", "strike"])]
     );
 }
+
+/// Pont « barré · blanc · barré » sous un italique, puis sous un gras et un
+/// italique : un seul italique (ou gras italique) autour des deux barrés.
+#[test]
+fn blank_between_strikes_bridges_under_italic_and_bold_italic() {
+    for (marks, expected) in [
+        (&["italic"][..], "*~~Voir~~ ~~doc~~*\n"),
+        (&["bold", "italic"][..], "***~~Voir~~ ~~doc~~***\n"),
+    ] {
+        let struck: Vec<&str> = marks.iter().copied().chain(["strike"]).collect();
+        let written = tiptap_json_to_md(&paragraph(vec![
+            text("Voir", &struck),
+            text(" ", marks),
+            text("doc", &struck),
+        ]))
+        .unwrap();
+        assert_eq!(written, expected);
+        assert_eq!(
+            runs(&written),
+            vec![run("Voir", &struck), run(" ", marks), run("doc", &struck)],
+            "{written}"
+        );
+    }
+}

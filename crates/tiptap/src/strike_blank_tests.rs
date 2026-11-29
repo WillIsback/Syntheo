@@ -75,6 +75,8 @@ fn bold_blank_after_bold_link_keeps_base_output() {
     let readback = runs(&written);
     assert_eq!(readback[0], run("Voir ", &["bold"]), "{written}");
     assert_eq!(readback[1], run("u", &["bold", "link"]), "{written}");
+    assert_eq!(readback[2], run(" ", &["bold"]), "{written}");
+    assert_eq!(readback.len(), 3, "{written}");
 }
 
 /// Même chose quand le mot voisin est en gras et en italique.
@@ -90,6 +92,8 @@ fn bold_blank_after_bold_italic_keeps_base_output() {
     let readback = runs(&written);
     assert_eq!(readback[0], run("Voir le ", &["bold"]), "{written}");
     assert_eq!(readback[1], run("doc", &["bold", "italic"]), "{written}");
+    assert_eq!(readback[2], run(" ", &["bold"]), "{written}");
+    assert_eq!(readback.len(), 3, "{written}");
 }
 
 /// Blanc en gras seul ou en italique seul, sans barré dans la note : sortie
@@ -157,4 +161,33 @@ fn safe_without_tilde_keeps_base_output() {
         let written = tiptap_json_to_md(&paragraph(content)).unwrap();
         assert_eq!(written, expected);
     }
+}
+
+/// Garde de `State::safe` sur le caractère précédent pris dans le contexte :
+/// elle ne vaut que pour un « ~ ». Un titre de lien (ou d'image) dans un
+/// titre de niveau 3 commençant par « = », une espace ou une tabulation sort
+/// comme avant la branche (attendus de 351a71aa).
+#[test]
+fn link_title_in_heading_keeps_base_output() {
+    let heading = |inline: Value| {
+        json!({
+            "type": "doc",
+            "content": [{ "type": "heading", "attrs": { "level": 3 }, "content": [inline] }]
+        })
+    };
+    for (title, expected) in [("=a", "\"=a\""), (" a", "\" a\""), ("\ta", "\"\ta\"")] {
+        let link = json!({
+            "type": "text",
+            "text": "t",
+            "marks": [{ "type": "link", "attrs": { "href": "http://x\n", "title": title } }]
+        });
+        let written = tiptap_json_to_md(&heading(link)).unwrap();
+        assert_eq!(written, format!("### [t](<http://x&#xA;> {expected})\n"));
+    }
+    let image = json!({
+        "type": "image",
+        "attrs": { "src": "http://x\n", "alt": "t", "title": "=a" }
+    });
+    let written = tiptap_json_to_md(&heading(image)).unwrap();
+    assert_eq!(written, "### ![t](<http://x&#xA;> \"=a\")\n");
 }
