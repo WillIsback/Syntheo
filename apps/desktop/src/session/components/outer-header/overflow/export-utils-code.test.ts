@@ -118,3 +118,77 @@ describe("markdownToText : code laissé tel qu'écrit", () => {
     );
   });
 });
+
+// Règles de clôture des blocs délimités et du code en ligne (markdown-code.ts).
+// Chaque cas met une barre oblique inverse dans le code et une image jointe
+// après lui : une clôture mal lue rend le code au texte (barre retirée) ou
+// laisse le bloc ouvert sur l'image (écrite au lieu de son texte alternatif).
+// Le code sort comme sur le lot d'avant la reprise des exports (0b0f6c6d).
+describe("markdownToText : clôture du code", () => {
+  const plan = "\n\n![Plan](attachment://p.png)";
+
+  it("ne ferme un bloc que sur le même caractère", () => {
+    expect(markdownToText(`~~~\na \\* b\n\`\`\`\nc \\* d\n~~~${plan}`)).toBe(
+      "~~~\na \\* b\n```\nc \\* d\n~~~\n\nPlan",
+    );
+    expect(markdownToText(`\`\`\`\na \\* b\n~~~\nc \\* d\n\`\`\`${plan}`)).toBe(
+      "``\na \\* b\n~~~\nc \\* d\n``\n\nPlan",
+    );
+  });
+
+  // json2md allonge la clôture d'un bloc qui contient « ``` »
+  // (packages/editor/src/markdown/serializer.ts).
+  it("ne ferme pas un bloc sur une clôture plus courte", () => {
+    const markdown = noteContentToPortableMarkdown(
+      JSON.stringify({
+        type: "doc",
+        content: [
+          {
+            type: "codeBlock",
+            content: [{ type: "text", text: "a \\* b\n```\nc \\* d" }],
+          },
+          { type: "image", attrs: { alt: "Plan", attachmentId: "p.png" } },
+        ],
+      }),
+    );
+
+    expect(markdown).toBe(
+      '````\na \\* b\n```\nc \\* d\n````\n\n![Plan](attachment://p.png "char-editor-width=80")',
+    );
+    expect(markdownToText(markdown)).toBe(
+      "```\na \\* b\n`\nc \\* d\n```\n\nPlan",
+    );
+  });
+
+  it("ne ferme pas un bloc de citation sur une clôture hors citation", () => {
+    expect(
+      markdownToText(`> \`\`\`\n> a \\* b\n\`\`\`\n> c \\* d\n> \`\`\`${plan}`),
+    ).toBe("> ``\n> a \\* b\n`\n> c \\* d\n> ``\n\nPlan");
+  });
+
+  it("garde un bloc non fermé jusqu'à la fin du texte", () => {
+    expect(markdownToText(`Avant \\*\n\n\`\`\`\na \\* b${plan}`)).toBe(
+      "Avant *\n\n```\na \\* b\n\n!Plan (attachment://p.png)",
+    );
+  });
+
+  // Sur le lot, la règle d'emphase prenait l'étoile du code avec celle,
+  // échappée, de la fin : « C:\_tmp\.log ».
+  it("ferme un code en ligne sur une suite d'autant d'accents graves", () => {
+    expect(
+      markdownToText(`Voir \`\` a\`b C:\\_tmp\\*.log \`\` fin \\*${plan}`),
+    ).toBe("Voir ` ab C:\\_tmp\\*.log `` fin *\n\nPlan");
+  });
+
+  // Clôture indentée de deux espaces de plus que l'ouverture, mesurés après
+  // la marque de citation : elle ferme le bloc.
+  it("ferme un bloc d'une liste dans une citation", () => {
+    expect(
+      markdownToText(
+        `> - point\n>\n>   \`\`\`\n>   a \\* b\n>     \`\`\`\n>\n>   suite \\*${plan}`,
+      ),
+    ).toBe(
+      "> - point\n>\n>   ``\n>   a \\* b\n>     ``\n>\n>   suite *\n\nPlan",
+    );
+  });
+});

@@ -129,10 +129,12 @@ class ImageScanner {
     return { images, code };
   }
 
-  // Fin d'une balise de mention ou de l'adresse d'un lien qui commence en
-  // `index` (index si aucune) : json2md n'y échappe rien, elles restent telles
-  // qu'écrites et un accent grave qu'elles contiennent n'ouvre pas de code. L'adresse va jusqu'à
-  // la première « ) » de la ligne, comme la règle des liens.
+  // Fin d'une balise de mention qui commence en `index`, ou d'une adresse de
+  // lien dont le « ]( » commence en `index` (index si aucune) : json2md n'y
+  // échappe rien, elles restent telles qu'écrites et un accent grave qu'elles
+  // contiennent n'ouvre pas de code. Tout « ]( » compte, sans chercher son
+  // « [ », et l'adresse va jusqu'à la première « ) » de la même ligne, même
+  // vide (la règle des liens, elle, ne s'arrête pas à la fin de ligne).
   private skipUnescaped(index: number): number {
     const { text } = this;
     if (text[index] === "<") {

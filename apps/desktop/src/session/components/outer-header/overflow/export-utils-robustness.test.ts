@@ -20,15 +20,19 @@ function durationOf(run: () => void): number {
   return best;
 }
 
-// Rapport de durée entre une entrée de taille n et une de taille 4n : vers 4
-// pour un temps linéaire, 16 pour un temps quadratique, 64 pour un cubique.
+// Rapport de durée entre une entrée de taille n et une de taille 8n : vers 8
+// pour un temps linéaire, 64 pour un temps quadratique. Le seuil laisse un
+// facteur 3 au bruit d'une CI chargée (mesures locales de 6,6 à 10,9) et reste
+// loin d'un temps quadratique (59 à 66 avec l'ancienne règle des puces).
+const MAX_GROWTH = 24;
+
 function growth(
   convert: (input: string) => string,
   input: (n: number) => string,
   n: number,
 ) {
   const small = input(n);
-  const large = input(4 * n);
+  const large = input(8 * n);
   convert(small);
   convert(large);
   return durationOf(() => convert(large)) / durationOf(() => convert(small));
@@ -101,17 +105,17 @@ describe("markdownToText et markdownToOrg : durée linéaire", () => {
 
   for (const [label, input, n] of cases) {
     it(`texte : ${label}`, () => {
-      expect(growth(markdownToText, input, n)).toBeLessThan(10);
+      expect(growth(markdownToText, input, n)).toBeLessThan(MAX_GROWTH);
     });
 
     it(`Org : ${label}`, () => {
-      expect(growth(markdownToOrg, input, n)).toBeLessThan(10);
+      expect(growth(markdownToOrg, input, n)).toBeLessThan(MAX_GROWTH);
     });
   }
 
   for (const [label, input, n] of textCases) {
     it(`texte : ${label}`, () => {
-      expect(growth(markdownToText, input, n)).toBeLessThan(10);
+      expect(growth(markdownToText, input, n)).toBeLessThan(MAX_GROWTH);
     });
   }
 });

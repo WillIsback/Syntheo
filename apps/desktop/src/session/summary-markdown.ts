@@ -158,7 +158,12 @@ export function noteContentToPortableMarkdown(
     const doc = withoutEmptyImages(withAttachmentImageSources(parsed));
     return json2md(doc as Parameters<typeof json2md>[0]);
   } catch (error) {
-    console.error("[session] failed to read a note body", error);
+    // Nom de l'erreur seulement, comme `summaryBodyToMarkdown` : le message
+    // d'un JSON.parse (V8) cite le début du corps de la note (issue 807).
+    console.error(
+      "[session] failed to read a note body",
+      error instanceof Error ? error.name : typeof error,
+    );
     return "";
   }
 }

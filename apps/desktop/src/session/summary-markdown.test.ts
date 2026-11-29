@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { noteContentToPortableMarkdown } from "./summary-markdown";
 
@@ -100,6 +100,25 @@ describe("noteContentToPortableMarkdown", () => {
     expect(noteContentToPortableMarkdown("![Schéma]()")).toBe("");
     expect(noteContentToPortableMarkdown("42")).toBe("");
     expect(noteContentToPortableMarkdown("null")).toBe("");
+  });
+
+  // Dans un build devtools, le message et la pile d'une Error partent dans
+  // app.log, et le message d'une erreur de JSON.parse (V8) cite le début du
+  // corps : le journal n'en garde que le nom.
+  it("ne journalise que le nom de l'erreur d'un corps illisible", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(noteContentToPortableMarkdown("Rendez-vous confidentiel")).toBe("");
+
+    expect(log).toHaveBeenCalledWith(
+      "[session] failed to read a note body",
+      "SyntaxError",
+    );
+    for (const call of log.mock.calls) {
+      for (const argument of call) expect(typeof argument).toBe("string");
+    }
+    expect(JSON.stringify(log.mock.calls)).not.toContain("Rendez");
+    log.mockRestore();
   });
 
   it("rend une chaîne vide, sans lever d'exception, pour un document trop profond", () => {
