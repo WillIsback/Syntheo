@@ -230,13 +230,31 @@ describe("enhanceSuccess.onSuccess, image markers", () => {
       ),
     );
 
-    expect(JSON.stringify(persistedBody())).not.toContain('"image"');
+    // Seule reste l'image jointe non citée, ajoutée en fin par son
+    // identifiant (issue 804) : aucune adresse écrite par le modèle.
+    const images = JSON.stringify(persistedBody()).match(/"type":"image"/g);
+    expect(images).toHaveLength(1);
+    expect(persistedBody().content.at(-1)).toEqual({
+      type: "image",
+      attrs: { attachmentId: "capture (1).png" },
+    });
+    expect(JSON.stringify(persistedBody())).not.toContain("exemple.fr");
+    expect(JSON.stringify(persistedBody())).not.toContain("attachment://");
   });
 
-  it("saves the same body as before when the model kept no marker", async () => {
+  // Issue 804 : sans repère replacé, le corps est celui d'avant, suivi de
+  // l'image jointe ; l'image sans pièce jointe n'est jamais ajoutée.
+  it("adds the attached image at the end when the model kept no marker", async () => {
     const text = "# Summary\n\n- Point\n\n[Image 1] au fil du texte.";
     await enhanceSuccess.onSuccess?.(createParams(text));
 
-    expect(persistedBody()).toEqual(md2json(text, { stripRemoteImages: true }));
+    const before = md2json(text, { stripRemoteImages: true });
+    expect(persistedBody()).toEqual({
+      ...before,
+      content: [
+        ...(before.content ?? []),
+        { type: "image", attrs: { attachmentId: "capture (1).png" } },
+      ],
+    });
   });
 });
