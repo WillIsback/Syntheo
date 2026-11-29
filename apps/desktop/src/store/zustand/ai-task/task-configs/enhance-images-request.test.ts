@@ -179,6 +179,36 @@ it("sends the image pasted in the note to a vision model", async () => {
   expect(parts[0].text).toContain("[Image N] in the notes marks where");
 });
 
+// Issue 804 : l'identifiant de la pièce jointe accompagne l'image jusqu'au
+// retour de la synthèse, mais ne part jamais chez le fournisseur ; la
+// consigne demande de recopier le repère seul sur sa ligne, sans adresse.
+it("keeps the attachment identifier on the application side only", async () => {
+  const { args, request } = await generate("gpt-4o");
+
+  expect(args.imageContext.map((image) => image.attachmentId)).toEqual([
+    "schema-1",
+  ]);
+  const parts = request.messages[0].content;
+  for (const part of parts.filter(
+    (candidate: { type: string }) => candidate.type === "file",
+  )) {
+    expect(Object.keys(part).sort()).toEqual(["data", "mediaType", "type"]);
+  }
+  expect(JSON.stringify(request)).not.toContain("schema-1");
+  // Les mémos passés au rendu du prompt ne portent que le repère.
+  const userRender = mocks.render.mock.calls
+    .map(([input]) => input)
+    .find((input) => input.enhanceUser)?.enhanceUser;
+  expect(userRender.postMeetingMemo).toContain("[Image 1]");
+  expect(userRender.postMeetingMemo).not.toContain("schema-1");
+  expect(userRender.preMeetingMemo ?? "").not.toContain("schema-1");
+  expect(JSON.stringify(mocks.render.mock.calls)).not.toContain("schema-1");
+  expect(parts[0].text).toContain(
+    "write its [Image N] marker alone on its own line",
+  );
+  expect(parts[0].text).toContain("Never write an image link");
+});
+
 it("keeps a readable reference without the image for a text-only model", async () => {
   const { args, request } = await generate("gpt-3.5-turbo");
 

@@ -33,18 +33,165 @@ function liftBlockImages(doc: JSONContent): JSONContent {
   return { ...doc, content: out };
 }
 
+// Le schéma Markdown fait de l'image un nœud en ligne : une image de bloc est
+// remise dans un paragraphe avant la sérialisation, à tous les niveaux. Une
+// image de bloc dans une citation était sinon collée au paragraphe suivant, et
+// une cellule de tableau qui en contenait une vidait toute la sortie (issue
+// 800).
 function wrapBlockImages(doc: JSONContent): JSONContent {
   if (!doc.content) return doc;
 
+  // Élément de liste ou de tâche dont le paragraphe de tête est vide et suivi
+  // d'une image : l'image entre dans ce paragraphe. Sinon json2md écrit un
+  // élément vide (« - [ ] » puis l'image après une ligne vide), que CommonMark
+  // ferme : la case à cocher et l'image sortent de la liste à la relecture.
+  const [first, second, ...rest] = doc.content;
+  const children =
+    PARAGRAPH_FIRST.has(doc.type ?? "") &&
+    first?.type === "paragraph" &&
+    !first.content?.length &&
+    second?.type === "image"
+      ? [{ ...first, content: [second] }, ...rest]
+      : doc.content;
+
   const out: JSONContent[] = [];
-  for (const node of doc.content) {
+  for (const node of children) {
     if (node.type === "image") {
       out.push({ type: "paragraph", content: [node] });
+    } else if (node.content && !TEXTBLOCKS.has(node.type ?? "")) {
+      out.push(wrapBlockImages(node));
     } else {
       out.push(node);
     }
   }
   return { ...doc, content: out };
+}
+
+// ---------------------------------------------------------------------------
+// Image au fil du texte (issue 800)
+// ---------------------------------------------------------------------------
+
+// Le parseur lit `Voir ![a](x) ci-dessous`, `- Point ![a](x)` ou une image
+// suivie d'une légende sans ligne vide comme une image en ligne dans un
+// paragraphe ; la note en fait un bloc (groupe `block`, alors qu'un paragraphe
+// vaut `inline*`). Après le filtre des images générées, chaque image restée
+// dans un bloc de texte en sort et devient un bloc voisin dans le même
+// conteneur : le paragraphe est coupé (texte avant, image, texte après), sans
+// paragraphe vide laissé. Un titre garde son texte, l'image le suit. Un
+// élément de liste commence par un paragraphe (`paragraph block*`) : une image
+// sans texte devant elle y suit un paragraphe vide plutôt que de disparaître.
+// Hors de ces conteneurs, l'image retombe sur son texte alternatif.
+
+const TEXTBLOCKS = new Set(["paragraph", "heading"]);
+const BLOCK_CONTAINERS = new Set([
+  "doc",
+  "blockquote",
+  "listItem",
+  "taskItem",
+  "tableCell",
+  "tableHeader",
+]);
+const PARAGRAPH_FIRST = new Set(["listItem", "taskItem"]);
+
+function isInlineImage(node: JSONContent): boolean {
+  return node.type === "image";
+}
+
+function altTextNode(node: JSONContent): JSONContent[] {
+  const alt = textOf(node.attrs?.alt);
+  return alt ? [{ type: "text", text: alt }] : [];
+}
+
+// Retire les espaces et sauts de ligne du bord d'un morceau de paragraphe.
+function trimInline(nodes: JSONContent[]): JSONContent[] {
+  const out = [...nodes];
+  const trimEdge = (index: number, side: "start" | "end") => {
+    const node = out[index];
+    if (node.type === "hardBreak") {
+      out.splice(index, 1);
+      return true;
+    }
+    if (node.type !== "text" || typeof node.text !== "string") return false;
+    const text = side === "start" ? node.text.trimStart() : node.text.trimEnd();
+    if (text) {
+      out[index] = { ...node, text };
+      return false;
+    }
+    out.splice(index, 1);
+    return true;
+  };
+  while (out.length > 0 && trimEdge(0, "start"));
+  while (out.length > 0 && trimEdge(out.length - 1, "end"));
+  return out;
+}
+
+function blockImage(node: JSONContent): JSONContent {
+  const { marks: _marks, ...rest } = node;
+  return rest;
+}
+
+function splitTextblock(
+  node: JSONContent,
+  options: { needsLeadingParagraph: boolean; acceptsBlocks: boolean },
+): JSONContent[] {
+  const content = node.content ?? [];
+  if (!content.some(isInlineImage)) return [node];
+  if (!options.acceptsBlocks) {
+    return [
+      {
+        ...node,
+        content: content.flatMap((child) =>
+          isInlineImage(child) ? altTextNode(child) : [child],
+        ),
+      },
+    ];
+  }
+
+  const piece = (inline: JSONContent[]): JSONContent | null => {
+    const trimmed = trimInline(inline);
+    return trimmed.length > 0 ? { ...node, content: trimmed } : null;
+  };
+
+  if (node.type === "heading") {
+    const heading = piece(content.filter((child) => !isInlineImage(child)));
+    const images = content.filter(isInlineImage).map(blockImage);
+    return heading ? [heading, ...images] : images;
+  }
+
+  const out: JSONContent[] = [];
+  let inline: JSONContent[] = [];
+  for (const child of content) {
+    if (!isInlineImage(child)) {
+      inline.push(child);
+      continue;
+    }
+    const before = piece(inline);
+    if (before) out.push(before);
+    inline = [];
+    out.push(blockImage(child));
+  }
+  const after = piece(inline);
+  if (after) out.push(after);
+  if (options.needsLeadingParagraph && out[0]?.type !== "paragraph") {
+    const { content: _content, ...empty } = node;
+    out.unshift(empty);
+  }
+  return out;
+}
+
+function liftInlineImageNodes(node: JSONContent): JSONContent {
+  if (!node.content || isCode(node)) return node;
+  const acceptsBlocks = BLOCK_CONTAINERS.has(node.type ?? "");
+  const content = node.content.flatMap((child, index) =>
+    TEXTBLOCKS.has(child.type ?? "")
+      ? splitTextblock(child, {
+          acceptsBlocks,
+          needsLeadingParagraph:
+            index === 0 && PARAGRAPH_FIRST.has(node.type ?? ""),
+        })
+      : [liftInlineImageNodes(child)],
+  );
+  return { ...node, content };
 }
 
 // ---------------------------------------------------------------------------
@@ -247,9 +394,13 @@ export function md2json(
       return { type: "doc", content: [{ type: "paragraph" }] };
     }
     const lifted = liftBlockImages(json);
-    return options.stripRemoteImages
-      ? stripRemoteImages(lifted, options.attachmentIds)
-      : lifted;
+    // Après le filtre : une image refusée reste du texte dans sa phrase, seule
+    // une image gardée sort du paragraphe (issue 800).
+    return liftInlineImageNodes(
+      options.stripRemoteImages
+        ? stripRemoteImages(lifted, options.attachmentIds)
+        : lifted,
+    );
   } catch (error) {
     console.error(error);
     return {

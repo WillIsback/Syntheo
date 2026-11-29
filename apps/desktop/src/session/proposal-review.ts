@@ -152,4 +152,9 @@ async function invalidateSessionProposals(
     return;
   }
   await queryClient.invalidateQueries({ queryKey: ["session-proposals"] });
+  // Issue 800 : la relecture suivante relit le corps et le dossier
+  // (useProposalImageContext).
+  await queryClient.invalidateQueries({
+    queryKey: ["session-proposal-images"],
+  });
 }
