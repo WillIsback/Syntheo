@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import { schema as noteSchema } from "@syntheo/editor/note";
 
 import {
+  PIXEL,
+  UNREAD_DATA_IMAGE_FORMS,
+} from "./fixtures/proposal-data-image-forms";
+import {
   type ProposalImageContext,
   proposalDocument,
   proposalMarkdownToApply,
 } from "./proposal-attachment-images";
-import { PIXEL, UNREAD_DATA_IMAGE_FORMS } from "./proposal-data-image-forms";
 
 // Image `data:` proposée (issue 800) : elle n'entre dans le document écrit
 // que si la note porte déjà la même adresse, y compris sous une forme que le

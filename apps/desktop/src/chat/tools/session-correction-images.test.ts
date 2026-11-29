@@ -224,4 +224,174 @@ describe("planSummaryCorrections and attached images", () => {
       expectValid(doc);
     }
   });
+
+  it("keeps every block and image in place after a correction", () => {
+    const source = note([
+      paragraph("Avant Lumen."),
+      image({ attachmentId: "a.png", alt: "", editorWidth: 30 }),
+      paragraph("Après Lumen."),
+      image({ src: PIXEL, alt: "" }),
+    ]);
+
+    const doc = nextDoc(plan(source, "Lumen", "Lumière"));
+
+    expect(doc).toEqual({
+      type: "doc",
+      content: [
+        paragraph("Avant Lumière."),
+        image(
+          expect.objectContaining({ attachmentId: "a.png", editorWidth: 30 }),
+        ),
+        paragraph("Après Lumière."),
+        image(expect.objectContaining({ src: PIXEL })),
+      ],
+    });
+  });
+
+  it("counts the text and the alt text, never the address", () => {
+    const source = note([
+      paragraph("Orbis et Orbis."),
+      image({ attachmentId: "Orbis.png", alt: "Orbis", editorWidth: 60 }),
+    ]);
+
+    const result = plan(source, "Orbis", "Orbys");
+
+    expect(result.changes[0]?.replacements).toBe(3);
+    expect(images(nextDoc(result))).toEqual([
+      expect.objectContaining({ attachmentId: "Orbis.png", alt: "Orbys" }),
+    ]);
+  });
+
+  it("does not turn masking off for a number of the image", () => {
+    // « 40 » figure dans le nom du fichier et dans la largeur : un seul
+    // remplacement, l'image garde sa largeur.
+    const source = note([
+      paragraph("Capture de 40 secondes."),
+      image({ attachmentId: "capture 40.png", alt: "", editorWidth: 40 }),
+    ]);
+
+    const result = plan(source, "40", "4");
+    const doc = nextDoc(result);
+
+    expect(result.changes[0]?.replacements).toBe(1);
+    expect(json2md(doc as never)).toContain("Capture de 4 secondes.");
+    expect(images(doc)).toEqual([
+      expect.objectContaining({
+        attachmentId: "capture 40.png",
+        editorWidth: 40,
+      }),
+    ]);
+  });
+
+  it.each([
+    ["a remote image", "![Distante](https://exemple.invalid/p.png)"],
+    ["a new data: image", "![Pixel](data:image/png;base64,QUJDRA==)"],
+    ["a traversal path", "![Fuite](attachment://..%2F..%2Fx.png)"],
+    [
+      "an identifier already in the note",
+      "![Copie](attachment://capture%201.png)",
+    ],
+  ])("lets no image in from %s", (_, newText) => {
+    const source = note([
+      paragraph("Avant ATTACH après."),
+      image({ attachmentId: "capture 1.png", alt: "", editorWidth: 40 }),
+      image({ src: PIXEL, alt: "" }),
+    ]);
+
+    const doc = nextDoc(plan(source, "ATTACH", newText));
+
+    expect(images(doc)).toEqual([
+      expect.objectContaining({ attachmentId: "capture 1.png" }),
+      expect.objectContaining({ src: PIXEL }),
+    ]);
+    expectValid(doc);
+  });
+
+  it("lets no new data: image in a note without image", () => {
+    const source = note([paragraph("Avant ATTACH après.")]);
+
+    const doc = nextDoc(
+      plan(source, "ATTACH", "![Pixel](data:image/png;base64,QUJDRA==)"),
+    );
+
+    expect(images(doc)).toEqual([]);
+  });
+
+  // Repères de masquage dans la note ou dans la correction : la correction est
+  // refusée, plutôt qu'une adresse ou un base64 écrits dans le texte.
+  const RESERVED_RUN = "";
+
+  it.each([
+    [
+      "a data: image",
+      note([
+        paragraph(`Code ${RESERVED_RUN} fin.`),
+        image({ src: PIXEL, alt: "" }),
+      ]),
+      "fin",
+    ],
+    [
+      "an attached image",
+      note([
+        paragraph(`Avant ${RESERVED_RUN} après.`),
+        image({ attachmentId: "a.png", alt: "a", editorWidth: 40 }),
+      ]),
+      "après",
+    ],
+  ])(
+    "refuses a note whose text holds reserved characters, with %s",
+    (_, source, oldText) => {
+      const result = plan(source, oldText, "suite");
+
+      expect(result).toEqual({ changes: [], updates: [] });
+    },
+  );
+
+  it.each([
+    ["the old text", `Code ${RESERVED_RUN}`, "Code"],
+    ["the new text", "fin", RESERVED_RUN],
+  ])("refuses reserved characters in %s", (_, oldText, newText) => {
+    const source = note([
+      paragraph(`Code ${RESERVED_RUN} fin.`),
+      image({ src: PIXEL, alt: "" }),
+    ]);
+
+    expect(plan(source, oldText, newText)).toEqual({
+      changes: [],
+      updates: [],
+    });
+  });
+
+  // Une correction qui casse la syntaxe d'une image de la note (crochet, saut
+  // de ligne, bloc de code, « ! » retiré) écrirait son adresse ou son base64
+  // dans le texte : elle est refusée (issue 800).
+  const BREAKING: Array<[string, string, string]> = [
+    ["a closing bracket in the alt text", "chat", "chat]x"],
+    ["a blank line in the alt text", "chat", "chat\n\nz"],
+    ["an opening bracket before the image", "chat", "[chat"],
+    ["the removed exclamation mark", "!", ""],
+    ["a code fence around the image", "Voir", "```\nVoir"],
+  ];
+  const IMAGE_KINDS: Array<[string, Record<string, unknown>]> = [
+    ["attached", { attachmentId: "a.png", alt: "chat", editorWidth: 40 }],
+    ["data:", { src: PIXEL, alt: "chat" }],
+  ];
+
+  it.each(
+    BREAKING.flatMap(([label, oldText, newText]) =>
+      IMAGE_KINDS.map(
+        ([kind, attrs]) => [label, kind, oldText, newText, attrs] as const,
+      ),
+    ),
+  )(
+    "refuses a correction that breaks an image with %s (%s image)",
+    (_, __, oldText, newText, attrs) => {
+      const source = note([paragraph("Voir chat"), image(attrs)]);
+
+      expect(plan(source, oldText, newText)).toEqual({
+        changes: [],
+        updates: [],
+      });
+    },
+  );
 });

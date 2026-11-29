@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { json2md, type JSONContent } from "@syntheo/editor/markdown";
+import { json2md, type JSONContent, md2json } from "@syntheo/editor/markdown";
 import { schema as noteSchema } from "@syntheo/editor/note";
 
 const mocks = vi.hoisted(() => ({
@@ -148,5 +148,146 @@ describe("writeVaultNote append", () => {
     const doc = await append("Mardi");
 
     expect(json2md(doc as never).trim()).toBe("Lundi\n\nMardi");
+  });
+
+  // Note sans image : chemin du lot, fusion en Markdown puis md2json. Accoler
+  // les blocs coupait une liste en deux et gardait un paragraphe vide au
+  // milieu (issue 800).
+  it.each([
+    ["orderedList", "1. c"],
+    ["bulletList", "- c"],
+    ["taskList", "- [ ] c"],
+  ])("continues a %s of a note without image", async (type, added) => {
+    const item = (text: string) =>
+      type === "taskList"
+        ? {
+            type: "taskItem",
+            attrs: { checked: false },
+            content: [paragraph(text)],
+          }
+        : { type: "listItem", content: [paragraph(text)] };
+    const existing = [{ type, content: [item("a"), item("b")] }];
+    existingNote(existing);
+
+    const doc = (await append(added)) as { content: JSONContent[] };
+
+    expect(doc).toEqual(
+      md2json(
+        [json2md({ type: "doc", content: existing }).trim(), added].join(
+          "\n\n",
+        ),
+      ),
+    );
+    expect(doc.content).toHaveLength(1);
+    expect(doc.content[0]?.type).toBe(type);
+    expect(doc.content[0]?.content).toHaveLength(3);
+  });
+
+  it("drops the trailing empty paragraph of a note without image", async () => {
+    existingNote([paragraph("Lundi"), { type: "paragraph" }]);
+
+    const doc = await append("Mardi");
+
+    expect(doc).toEqual({
+      type: "doc",
+      content: [paragraph("Lundi"), paragraph("Mardi")],
+    });
+  });
+
+  // Note avec image : blocs accolés, l'ajout repris du document déjà filtré.
+  const withImage = (): JSONContent[] => [
+    paragraph("Lundi"),
+    {
+      type: "image",
+      attrs: { attachmentId: "capture 1.png", alt: "", editorWidth: 40 },
+    },
+  ];
+
+  it("appends the filtered blocks after a note with an image", async () => {
+    existingNote(withImage());
+
+    const doc = await append("Mardi");
+
+    expect(doc).toEqual({
+      type: "doc",
+      content: [...withImage(), paragraph("Mardi")],
+    });
+  });
+
+  it("drops trailing empty paragraphs before the added blocks", async () => {
+    existingNote([
+      ...withImage(),
+      { type: "paragraph" },
+      { type: "paragraph" },
+    ]);
+
+    const doc = await append("Mardi");
+
+    expect(doc).toEqual({
+      type: "doc",
+      content: [...withImage(), paragraph("Mardi")],
+    });
+  });
+
+  it("does not turn an escaped remote image into an image", async () => {
+    // json2md réécrit « \\\![y](…) » en « \\![y](…) », qu'un second md2json
+    // sans filtre relisait comme une image distante.
+    const added = "Mardi \\\\\\![y](https://exemple.invalid/p.png)";
+    existingNote(withImage());
+
+    const doc = await append(added);
+
+    expect(images(doc)).toEqual([
+      expect.objectContaining({ attachmentId: "capture 1.png" }),
+    ]);
+    expect(doc).toEqual({
+      type: "doc",
+      content: [
+        ...withImage(),
+        ...(md2json(added, { stripRemoteImages: true }).content ?? []),
+      ],
+    });
+  });
+
+  it("keeps a note with an image as is when nothing is added", async () => {
+    existingNote(withImage());
+
+    expect(await append("")).toEqual({ type: "doc", content: withImage() });
+  });
+
+  it("merges in Markdown when the JSON body cannot be read", async () => {
+    mocks.loadSnapshot.mockResolvedValue({
+      rawContent: "{pas du JSON",
+      rawContentFormat: "prosemirror_json",
+      rawMarkdown: "Lundi",
+    });
+
+    const doc = await append("Mardi");
+
+    expect(json2md(doc as never).trim()).toBe("Lundi\n\nMardi");
+  });
+
+  it("keeps a note without image when nothing is added", async () => {
+    existingNote([paragraph("Lundi")]);
+
+    expect(await append("")).toEqual({
+      type: "doc",
+      content: [paragraph("Lundi")],
+    });
+  });
+
+  it("writes an empty document for an empty note and empty content", async () => {
+    existingNote([{ type: "paragraph" }]);
+
+    expect(await append("")).toEqual(md2json(""));
+  });
+
+  it("writes the added content alone without a snapshot", async () => {
+    mocks.loadSnapshot.mockResolvedValue(null);
+
+    expect(await append("Mardi")).toEqual({
+      type: "doc",
+      content: [paragraph("Mardi")],
+    });
   });
 });

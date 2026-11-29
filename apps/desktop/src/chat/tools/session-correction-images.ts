@@ -9,6 +9,7 @@ import {
 } from "~/session/proposal-attachment-images";
 import {
   imageMatch,
+  markdownImages,
   markdownSegments,
   replaceMarkdownImages,
 } from "~/session/proposal-markdown-scan";
@@ -23,8 +24,12 @@ import {
 // - l'adresse et le titre (largeur) de chaque image sont masqués pendant le
 //   remplacement : un mot présent dans un nom de fichier, une largeur ou une
 //   adresse `data:` n'est ni compté ni modifié ;
-// - seules les images déjà dans la note sont connues : une correction ne fait
-//   entrer aucune image, même une pièce jointe de la session.
+// - une correction ne fait entrer aucune image : ni pièce jointe de la session,
+//   ni nouvelle image `data:`, ni copie d'une image déjà dans la note ;
+// - une note ou un texte qui contient la plage réservée aux repères est
+//   refusé, plutôt qu'une adresse ou un base64 écrits dans son texte ;
+// - une correction qui casse la syntaxe d'une image de la note (crochet, saut
+//   de ligne, bloc de code, « ! » retiré) est refusée pour la même raison.
 
 type Replace = (
   value: string,
@@ -42,7 +47,8 @@ const OPEN = "\uE000";
 const CLOSE = "\uE001";
 const DIGIT_BASE = 0xe010;
 const MASK = /\uE000([\uE010-\uE019]+)\uE001/gu;
-// Toute la plage réservée : un texte qui en contient désactive le masquage.
+const WHOLE_MASK = /^\uE000([\uE010-\uE019]+)\uE001$/u;
+// Toute la plage réservée : une note ou un texte qui en contient est refusé.
 const RESERVED = /[\uE000-\uE0FF]/u;
 
 function encodeIndex(index: number): string {
@@ -80,6 +86,47 @@ function maskImageAddresses(markdown: string): {
   return { text, addresses };
 }
 
+// Avant le rétablissement, les images de la note sont masquées (« ![alt] »
+// suivi d'un repère, sans parenthèses) : toute image encore lisible vient de
+// la correction et laisse son texte alternatif, même si elle désigne une
+// pièce jointe déjà dans la note.
+function withoutNewImages(markdown: string): string {
+  return markdownSegments(markdown)
+    .map((segment) =>
+      segment.code
+        ? segment.text
+        : replaceMarkdownImages(
+            segment.text,
+            (match) => imageMatch(match.slice(1)).rawAlt,
+          ),
+    )
+    .join("");
+}
+
+// Après le remplacement, chaque repère doit encore être lu comme l'adresse
+// d'une image hors code : le texte alternatif n'a ni crochet non apparié ni
+// saut de ligne, le « ! » est là et non échappé, aucun code ne l'englobe.
+// Sinon le rétablissement écrirait l'adresse (`attachment://<id>`, base64
+// d'une image `data:`) dans le texte de la note (issue 800). Le repère est
+// relu entre parenthèses, avec le motif d'image de md2json : il y tient lieu
+// de destination.
+function masksStillImages(text: string, count: number): boolean {
+  if ((text.match(MASK) ?? []).length !== count) return false;
+  const probe = text.replace(MASK, (token) => `(${token})`);
+  const seen = new Set<number>();
+  for (const segment of markdownSegments(probe)) {
+    if (segment.code) continue;
+    for (const match of markdownImages(segment.text)) {
+      const { rawAlt, destination, title } = imageMatch(match.slice(1));
+      const index = WHOLE_MASK.exec(destination ?? "")?.[1];
+      if (index === undefined || title !== "" || RESERVED.test(rawAlt))
+        continue;
+      seen.add(decodeIndex(index));
+    }
+  }
+  return seen.size === count;
+}
+
 /**
  * Corps corrigé d'une synthèse, ou `null` si le texte n'y figure pas. Une
  * note sans image garde le chemin d'avant (md2json avec le filtre des images
@@ -96,7 +143,11 @@ export function correctSummaryBody(
     if (replaced.count === 0) return null;
     return {
       content: JSON.stringify(
-        md2json(replaced.text, { stripRemoteImages: true }),
+        md2json(replaced.text, {
+          stripRemoteImages: true,
+          // Aucune image `data:` admise : la note n'en porte pas.
+          dataImageSrcs: new Set(),
+        }),
       ),
       count: replaced.count,
     };
@@ -109,15 +160,16 @@ export function correctSummaryBody(
   const explicit = withProposalAttachmentImages(note.markdown, note.content, {
     knownIds: context.knownIds,
   });
-  // Un texte qui contient lui-même un repère de masquage : pas de masquage,
-  // plutôt qu'une adresse d'image recopiée à sa place.
-  const forged = [oldText, newText].some((value) => RESERVED.test(value));
-  const masked = forged
-    ? { text: explicit, addresses: [] }
-    : maskImageAddresses(explicit);
+  // Un repère de masquage déjà présent (note, ancien ou nouveau texte) serait
+  // remplacé par une adresse d'image au rétablissement : refus (issue 800).
+  if ([explicit, oldText, newText].some((value) => RESERVED.test(value))) {
+    return null;
+  }
+  const masked = maskImageAddresses(explicit);
   const replaced = replace(masked.text, oldText, newText);
   if (replaced.count === 0) return null;
-  const restored = replaced.text.replace(
+  if (!masksStillImages(replaced.text, masked.addresses.length)) return null;
+  const restored = withoutNewImages(replaced.text).replace(
     MASK,
     (token, index: string) => masked.addresses[decodeIndex(index)] ?? token,
   );
