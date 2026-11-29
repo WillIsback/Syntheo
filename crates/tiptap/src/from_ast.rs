@@ -21,14 +21,14 @@ fn unescape_markdown(md: &str) -> String {
     let mut chars = md.chars().peekable();
 
     while let Some(c) = chars.next() {
-        // Un `\\` suivi d'un échappement que cette fonction garde (`\~`) reste
+        // Un `\\` suivi de `\~` (échappement que cette fonction garde) reste
         // doublé : ramené à `\`, il échapperait la barre qui protège le « ~ »
-        // (suite de l'issue 830).
+        // (suite de l'issue 830). Devant tout autre caractère, `\\` redevient
+        // `\` comme avant (« \\serveur\partage » garde ses deux barres).
         if c == '\\' && chars.peek() == Some(&'\\') {
             let mut ahead = chars.clone();
             ahead.next();
-            if ahead.next() == Some('\\') && ahead.next().is_some_and(|c| !is_markdown_escapable(c))
-            {
+            if ahead.next() == Some('\\') && ahead.next() == Some('~') {
                 result.push_str("\\\\");
                 chars.next();
                 continue;

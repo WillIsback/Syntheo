@@ -49,9 +49,10 @@ fn run(value: &str, marks: &[&str]) -> (String, Vec<String>) {
     )
 }
 
-/// Un blanc seul en gras, italique ou barré n'a rien à montrer : il s'écrit
-/// en texte simple. Avec ses marques, `&#x20;` collé aux `*` les empêchait
-/// d'ouvrir ou de fermer, et ils restaient en clair (« ** **a »).
+/// Un blanc seul barré n'a rien à montrer : il s'écrit en texte simple, sans
+/// son gras ni son italique. Avec ses marques, `&#x20;` collé aux `*` les
+/// empêchait d'ouvrir ou de fermer, et ils restaient en clair. Un blanc sans
+/// barré garde ses marques (voir strike_blank_tests).
 #[test]
 fn whitespace_only_text_drops_emphasis_and_strike() {
     let cases = [
@@ -80,7 +81,8 @@ fn whitespace_only_text_drops_emphasis_and_strike() {
 
 /// Phrase en italique et barrée finissant par un lien puis un point : le
 /// gras et l'italique (marques extérieures dans l'éditeur) sont fusionnés
-/// avec leurs voisins, puis les barrés qu'ils contiennent.
+/// avec leurs voisins, puis les barrés qu'ils contiennent. Une espace en gras
+/// seul entre deux barrés garde son gras et rejoint le même gras.
 #[test]
 fn struck_link_then_dot_inside_emphasis_write_one_span() {
     let link = |marks: &[&str]| {
@@ -112,12 +114,12 @@ fn struck_link_then_dot_inside_emphasis_write_one_span() {
         text(".", &["bold", "strike"]),
     ]))
     .unwrap();
-    assert_eq!(written, "**~~Voir~~** **~~[doc](u).~~**\n");
+    assert_eq!(written, "**~~Voir~~ ~~[doc](u).~~**\n");
     assert_eq!(
         runs(&written),
         vec![
             run("Voir", &["bold", "strike"]),
-            run(" ", &[]),
+            run(" ", &["bold"]),
             run("doc", &["bold", "link", "strike"]),
             run(".", &["bold", "strike"])
         ]
@@ -125,16 +127,17 @@ fn struck_link_then_dot_inside_emphasis_write_one_span() {
 }
 
 /// Chaque « ~ » d'une suite de deux ou plus est échappé : un « ~ » laissé
-/// seul pourrait former un barré à un seul « ~ » avec un autre.
+/// seul pourrait former un barré à un seul « ~ » avec un autre. Le « ~ »
+/// final de « b~ », collé derrière un mot après la suite, l'est aussi.
 #[test]
 fn every_tilde_of_a_run_is_escaped() {
     for (content, expected, readback) in [
         (
             vec![plain("x ~~b~")],
-            "x \\~\\~b~\n",
+            "x \\~\\~b\\~\n",
             vec![run("x ~~b~", &[])],
         ),
-        (vec![plain("~~b~")], "\\~\\~b~\n", vec![run("~~b~", &[])]),
+        (vec![plain("~~b~")], "\\~\\~b\\~\n", vec![run("~~b~", &[])]),
         (
             vec![plain("~~~~~ a ~")],
             "\\~\\~\\~\\~\\~ a ~\n",
@@ -144,6 +147,32 @@ fn every_tilde_of_a_run_is_escaped() {
         let written = tiptap_json_to_md(&paragraph(content)).unwrap();
         assert_eq!(written, expected);
         assert_eq!(runs(&written), readback, "{written}");
+    }
+}
+
+/// Un « ~ » isolé suivi plus loin d'une suite collée à un mot : le premier
+/// « ~ » de la suite est échappé aussi, comme tout « ~ » collé derrière un
+/// mot après un autre « ~ ». Laissé tel quel, il fermait un barré à un seul
+/// « ~ » ouvert par le « ~ » isolé (« Env. ~3 h, voir A~\~B » relu avec
+/// « 3 h, voir A » barré), même dans une note sans barré.
+#[test]
+fn tilde_run_glued_to_a_word_after_a_lone_tilde_is_escaped() {
+    for (value, expected) in [
+        ("Env. ~3 h, voir A~~B", "Env. ~3 h, voir A\\~\\~B\n"),
+        (
+            "Durée ~2 h (estimation~~)",
+            "Durée ~2 h (estimation\\~\\~)\n",
+        ),
+        ("x~y~~", "x~y\\~\\~\n"),
+        ("a~ b~~c d~~e", "a~ b\\~\\~c d\\~\\~e\n"),
+        // Un « ~ » en début de ligne était déjà échappé.
+        ("~a b~~c d~~e", "\\~a b\\~\\~c d\\~\\~e\n"),
+        // Un « ~ » qui ne suit pas un mot reste tel quel.
+        ("Env. ~3 h, ~10 min", "Env. ~3 h, ~10 min\n"),
+    ] {
+        let written = tiptap_json_to_md(&paragraph(vec![plain(value)])).unwrap();
+        assert_eq!(runs(&written), vec![run(value, &[])], "{written}");
+        assert_eq!(written, expected);
     }
 }
 
@@ -161,6 +190,13 @@ fn tilde_run_inside_emphasis_glued_to_a_word() {
             vec![plain("a"), text("x~~", &["italic"]), plain("b")],
             "a*x~\\~*b\n",
             vec![run("a", &[]), run("x~~", &["italic"]), run("b", &[])],
+        ),
+        // Un « ~ » plus tôt dans la ligne n'y change rien : le mot vu devant
+        // le premier « ~ » est hors du texte, derrière le `*`.
+        (
+            vec![plain("x ~ a"), text("~~", &["italic"])],
+            "x ~ a*~\\~*\n",
+            vec![run("x ~ a", &[]), run("~~", &["italic"])],
         ),
     ] {
         let written = tiptap_json_to_md(&paragraph(content)).unwrap();

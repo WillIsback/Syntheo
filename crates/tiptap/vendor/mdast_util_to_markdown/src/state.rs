@@ -12,7 +12,7 @@ use crate::{
         inline_math::peek_inline_math, link::peek_link, link_reference::peek_link_reference,
         strong::peek_strong, Handle,
     },
-    r#unsafe::Unsafe,
+    r#unsafe::{Unsafe, TILDE_AFTER_WORD},
     util::{
         format_code_as_indented::format_code_as_indented,
         format_heading_as_setext::format_heading_as_setext,
@@ -461,6 +461,13 @@ impl<'a> State<'a> {
                     let before = pattern.before.is_some() || pattern.at_break;
                     let after = pattern.after.is_some();
                     let position = full_match.start() + if before { captured_group_len } else { 0 };
+
+                    // Local patch (issue 830) : voir TILDE_AFTER_WORD.
+                    if pattern.before == Some(TILDE_AFTER_WORD)
+                        && position == config.before.len()
+                    {
+                        continue;
+                    }
 
                     if positions.contains(&position) {
                         if let Some(entry) = infos.get_mut(&position) {

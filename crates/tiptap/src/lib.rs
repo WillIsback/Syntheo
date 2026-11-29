@@ -26,6 +26,8 @@ mod block_image_list_tests;
 mod block_image_tests;
 pub mod merge;
 #[cfg(test)]
+mod strike_blank_tests;
+#[cfg(test)]
 mod strike_edge_tests;
 #[cfg(test)]
 mod strike_nested_tests;

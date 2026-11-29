@@ -7,6 +7,13 @@ use crate::{construct_name::ConstructName, Options};
 use alloc::{vec, vec::Vec};
 use regex::Regex;
 
+/// Local patch (issue 830) : condition du motif « ~ collé derrière un mot,
+/// précédé d'un autre ~ ». State::safe l'ignore au premier caractère du
+/// texte : le mot vu devant appartient alors au contexte, d'où le marqueur
+/// d'un gras ou d'un italique ouvrant est absent (« a*~~* »), et la barre
+/// oblique empêcherait ce marqueur de s'ouvrir.
+pub const TILDE_AFTER_WORD: &str = "~[^~]*\\w";
+
 #[derive(Default)]
 pub struct Unsafe<'a> {
     pub after: Option<&'a str>,
@@ -326,6 +333,21 @@ impl<'a> Unsafe<'a> {
             // sans barré. Ce premier « ~ » reste échappé quand la suite touche
             // la fin du contexte, c'est-à-dire un marqueur de barré qui suit.
             // Au-delà de cinq « ~ », un « ~ » du milieu peut rester tel quel.
+            // Un « ~ » collé derrière un mot est pourtant échappé si un autre
+            // « ~ » le précède : laissé tel quel, il fermait un barré à un seul
+            // « ~ » ouvert par l'autre (« Env. ~3 h, voir A~~B » relu avec
+            // « 3 h, voir A » barré). Il n'a pas de condition sur le caractère
+            // suivant, qu'il consommerait : chaque correspondance repart du
+            // « ~ » d'après, d'une suite à la suivante. State::safe ne
+            // l'applique pas au premier caractère du texte (TILDE_AFTER_WORD).
+            Self::new(
+                '~',
+                TILDE_AFTER_WORD.into(),
+                None,
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
             Self::new(
                 '~',
                 "^|\\W".into(),

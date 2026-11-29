@@ -156,11 +156,12 @@ fn strike_in_heading_and_list_item() {
 }
 
 /// Un « ~ » au bord d'un texte barré est échappé, sinon il allonge le
-/// marqueur (« ~~~ ») et le barré ne se ferme plus.
+/// marqueur (« ~~~ ») et le barré ne se ferme plus. Celui du milieu, collé
+/// derrière un mot après un autre « ~ », l'est aussi (TILDE_AFTER_WORD).
 #[test]
 fn tilde_inside_struck_text_is_escaped() {
     let written = tiptap_json_to_md(&paragraph(vec![text("~a~b~", strike())])).unwrap();
-    assert_eq!(written, "~~\\~a~b\\~~~\n");
+    assert_eq!(written, "~~\\~a\\~b\\~~~\n");
     assert_eq!(struck_runs(&written), vec![run("~a~b~", true)]);
 }
 
