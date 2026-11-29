@@ -84,6 +84,53 @@ export function imageMimeTypeForFile(
 }
 
 /**
+ * Signatures des formats envoyés au modèle (mêmes types que la table des
+ * extensions) : octets attendus à partir d'une position, `null` pour un
+ * octet quelconque.
+ */
+const IMAGE_SIGNATURES: { mimeType: string; bytes: (number | null)[] }[] = [
+  {
+    mimeType: "image/png",
+    bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  },
+  { mimeType: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
+  { mimeType: "image/gif", bytes: [0x47, 0x49, 0x46, 0x38, 0x37, 0x61] },
+  { mimeType: "image/gif", bytes: [0x47, 0x49, 0x46, 0x38, 0x39, 0x61] },
+  {
+    // « RIFF », taille sur quatre octets, puis « WEBP ».
+    mimeType: "image/webp",
+    bytes: [
+      0x52,
+      0x49,
+      0x46,
+      0x46,
+      null,
+      null,
+      null,
+      null,
+      0x57,
+      0x45,
+      0x42,
+      0x50,
+    ],
+  },
+];
+
+/**
+ * Format géré d'après les premiers octets du fichier, ou `null` si le
+ * contenu est vide ou n'est pas une image PNG, JPEG, GIF ou WebP (texte ou
+ * HEIC renommé .png, par exemple). Issue 806.
+ */
+export function detectImageMimeType(bytes: ArrayLike<number>): string | null {
+  const signature = IMAGE_SIGNATURES.find(
+    ({ bytes: expected }) =>
+      bytes.length >= expected.length &&
+      expected.every((byte, index) => byte === null || bytes[index] === byte),
+  );
+  return signature?.mimeType ?? null;
+}
+
+/**
  * Le fichier est-il une image, que son format soit géré ou non (SVG, HEIC,
  * TIFF, BMP…) : type `image/*` ou extension d'image connue.
  */
