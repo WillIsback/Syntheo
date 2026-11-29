@@ -23,9 +23,12 @@ fn decoder_matches_the_shared_cases() {
         let name = case["name"].as_str().unwrap();
         let id = case["id"].as_str().unwrap();
         let encoded = case["encoded"].as_str().unwrap();
+        // « / » et « \ » : refusés comme dans md2json (issue 800), même
+        // décodés.
+        let expected = (!case["refusedByMd2json"].as_bool().unwrap_or(false)).then_some(id);
         assert_eq!(
             attachment_id_from_image_src(encoded).as_deref(),
-            Some(id),
+            expected,
             "{name}"
         );
     }
@@ -396,4 +399,28 @@ fn a_refused_probe_takes_no_pixel_budget() {
         vec!["bonne.png"]
     );
     assert_eq!(images.total_pixels(), 40_000_000);
+}
+
+// Reprise 2, issue 807 : le profil ICC qu'un PNG fait décompresser reste en
+// mémoire avec l'image décodée ; il compte dans le budget en octets, sinon
+// des milliers de petits PNG à profil de 4 Mio passeraient sous 48 Mio.
+#[test]
+fn png_icc_profile_counts_in_the_byte_budget() {
+    use crate::image_size::MAX_ICC_PROFILE_BYTES;
+    use crate::image_size::forge::{iccp_data, png_chunk, png_file, zlib_stored, zlib_zeros};
+
+    let iccp = png_chunk(b"iCCP", &iccp_data(&zlib_zeros(MAX_ICC_PROFILE_BYTES)));
+    let png = png_file((1, 1, 8, 0), &[iccp], &zlib_stored(&[0, 0]));
+    let cost = png.len() + MAX_ICC_PROFILE_BYTES as usize;
+    let mut images = ExportImages::new();
+    let fits = MAX_TOTAL_IMAGE_BYTES / cost;
+    for n in 0..fits {
+        assert_eq!(images.add(format!("{n}.png"), png.clone()), Ok(()));
+    }
+    assert_eq!(images.total_bytes(), fits * cost);
+    assert_eq!(
+        images.add("de-trop.png", png),
+        Err(ImageRejection::OverBudget)
+    );
+    assert_eq!(images.len(), fits);
 }

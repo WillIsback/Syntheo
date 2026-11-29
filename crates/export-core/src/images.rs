@@ -14,12 +14,14 @@ use std::collections::HashSet;
 use pulldown_cmark::{Event, Options, Parser, Tag};
 use typst::foundations::Bytes;
 
-use crate::image_size::{MAX_IMAGE_PIXELS, MAX_TOTAL_IMAGE_PIXELS, decoded_pixels};
+use crate::image_size::{DecodedCost, MAX_IMAGE_PIXELS, MAX_TOTAL_IMAGE_PIXELS, decoded_cost};
 
 pub const ATTACHMENT_IMAGE_PREFIX: &str = "attachment://";
 
-/// Budget total des images d'un PDF, mémo et synthèse réunis. Une pièce
-/// passe par l'IPC plafonnée à 4 Mo : une douzaine de photos lourdes tiennent.
+/// Budget total des images d'un PDF, mémo et synthèse réunis, 48 Mio : les
+/// octets des fichiers, plus le profil ICC décompressé de chaque PNG. Une
+/// pièce passe par l'IPC plafonnée à 4 Mo : une douzaine de photos lourdes
+/// tiennent.
 pub const MAX_TOTAL_IMAGE_BYTES: usize = 48 * 1024 * 1024;
 
 /// Formats que Typst décode et que l'éditeur accepte.
@@ -189,13 +191,19 @@ impl ExportImages {
             return Err(ImageRejection::AlreadyAdded);
         }
         let format = ImageFormat::detect(bytes).ok_or(ImageRejection::UnsupportedFormat)?;
-        let pixels = decoded_pixels(format, bytes).ok_or(ImageRejection::UnknownSize)?;
+        // Un seul parcours de l'en-tête pour les pixels et le profil ICC.
+        let DecodedCost { pixels, icc_bytes } =
+            decoded_cost(format, bytes).ok_or(ImageRejection::UnknownSize)?;
         if pixels > MAX_IMAGE_PIXELS {
             return Err(ImageRejection::TooManyPixels);
         }
+        // Le profil ICC décompressé d'un PNG reste en mémoire avec l'image :
+        // compté comme des octets du fichier.
+        let icc_bytes = usize::try_from(icc_bytes).map_err(|_| ImageRejection::UnknownSize)?;
         let total_bytes = self
             .total_bytes
             .checked_add(bytes.len())
+            .and_then(|total| total.checked_add(icc_bytes))
             .filter(|total| *total <= MAX_TOTAL_IMAGE_BYTES)
             .ok_or(ImageRejection::OverBudget)?;
         let total_pixels = self
@@ -304,5 +312,7 @@ pub(crate) fn collect_export_images_with(
     images
 }
 
+#[cfg(test)]
+mod peak;
 #[cfg(test)]
 mod tests;

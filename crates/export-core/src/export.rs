@@ -183,7 +183,7 @@ mod tests {
     fn a_broken_image_is_dropped_alone() {
         // En-tête PNG complet (16 × 12), données illisibles.
         let mut broken = WIDE_PNG[..33].to_vec();
-        broken.extend_from_slice(b"pas une image");
+        broken.extend_from_slice(b"\0\0\0\x0dIDATpas une image\0\0\0\0");
         let mut images = ExportImages::new();
         images.add("bonne.png", WIDE_PNG.to_vec()).unwrap();
         images.add("cassee.png", broken).unwrap();
@@ -295,7 +295,7 @@ mod tests {
     #[test]
     fn a_failing_document_falls_back_to_no_images() {
         let mut broken = WIDE_PNG[..33].to_vec();
-        broken.extend_from_slice(b"pas une image");
+        broken.extend_from_slice(b"\0\0\0\x0dIDATpas une image\0\0\0\0");
         let input = input(
             None,
             "![Bonne](attachment://bonne.png)\n\n![Cassée](attachment://cassee.png)",
@@ -347,7 +347,7 @@ mod tests {
         // Repli : une image cassée (sonde trompée) fait échouer le document,
         // rendu sans image ; la purge a lieu quand même.
         let mut broken = WIDE_PNG[..33].to_vec();
-        broken.extend_from_slice(b"pas une image");
+        broken.extend_from_slice(b"\0\0\0\x0dIDATpas une image\0\0\0\0");
         let input = input(
             None,
             "![h](attachment://haute.png)\n\n![x](attachment://cassee.png)",

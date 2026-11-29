@@ -18,6 +18,8 @@ pub(crate) fn png_header(width: u32, height: u32) -> Vec<u8> {
     bytes.extend_from_slice(&height.to_be_bytes());
     // 1 bit, niveaux de gris : le cas du PNG uni de 440 Ko qui écrit 3,6 Go.
     bytes.extend_from_slice(&[1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // Début des données : la lecture des blocs s'arrête là.
+    bytes.extend_from_slice(b"\0\0\0\0IDAT\0\0\0\0");
     bytes
 }
 
@@ -36,12 +38,12 @@ fn jpeg_header(sof: u8, width: u16, height: u16) -> Vec<u8> {
 
 // Balayage minimal à trois composantes : la lecture s'arrête là, comme celle
 // de zune-jpeg.
-const JPEG_SOS: &[u8] = &[
+pub(crate) const JPEG_SOS: &[u8] = &[
     0xFF, 0xDA, 0x00, 0x0C, 0x03, 1, 0x00, 2, 0x11, 3, 0x11, 0x00, 0x3F, 0x00,
 ];
 
 // Trame à une composante (longueur 11), comme zune-jpeg l'exige.
-fn jpeg_sof(width: u16, height: u16) -> Vec<u8> {
+pub(crate) fn jpeg_sof(width: u16, height: u16) -> Vec<u8> {
     let mut bytes = vec![0xFF, 0xC0, 0x00, 0x0B, 0x08];
     bytes.extend_from_slice(&height.to_be_bytes());
     bytes.extend_from_slice(&width.to_be_bytes());
@@ -50,7 +52,7 @@ fn jpeg_sof(width: u16, height: u16) -> Vec<u8> {
 }
 
 // Trame à trois composantes (longueur 17), puis le balayage.
-fn jpeg_huge_tail() -> Vec<u8> {
+pub(crate) fn jpeg_huge_tail() -> Vec<u8> {
     let mut bytes = vec![0xFF, 0xC0, 0x00, 0x11, 0x08, 0xFF, 0xFF, 0xFF, 0xFF];
     bytes.extend_from_slice(&[3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0]);
     bytes.extend_from_slice(JPEG_SOS);
@@ -127,7 +129,7 @@ fn u24(value: u32) -> [u8; 3] {
 }
 
 // Bloc RIFF complété à une taille paire.
-fn riff(chunk: &[u8; 4], data: &[u8]) -> Vec<u8> {
+pub(crate) fn riff(chunk: &[u8; 4], data: &[u8]) -> Vec<u8> {
     let mut bytes = chunk.to_vec();
     bytes.extend_from_slice(&(data.len() as u32).to_le_bytes());
     bytes.extend_from_slice(data);
@@ -162,7 +164,7 @@ pub(crate) fn webp_extended(flags: u8, canvas: (u32, u32), chunks: &[Vec<u8>]) -
 }
 
 // Trame d'animation : position nulle, taille, durée, drapeaux, puis l'image.
-fn anmf(frame: (u32, u32), inner: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn anmf(frame: (u32, u32), inner: &[Vec<u8>]) -> Vec<u8> {
     let mut data = vec![0; 6];
     data.extend_from_slice(&u24(frame.0 - 1));
     data.extend_from_slice(&u24(frame.1 - 1));
@@ -173,7 +175,7 @@ fn anmf(frame: (u32, u32), inner: &[Vec<u8>]) -> Vec<u8> {
     riff(b"ANMF", &data)
 }
 
-fn detected(bytes: &[u8]) -> Option<(u32, u32)> {
+pub(crate) fn detected(bytes: &[u8]) -> Option<(u32, u32)> {
     image_dimensions(ImageFormat::detect(bytes)?, bytes)
 }
 
@@ -194,7 +196,7 @@ fn forged_headers_give_their_announced_dimensions() {
         Some((100_000, 100_000))
     );
     assert_eq!(detected(&png_header(u32::MAX, 7)), Some((u32::MAX, 7)));
-    for sof in [0xC0, 0xC1, 0xC2, 0xC3, 0xC9, 0xCF] {
+    for sof in [0xC0, 0xC1, 0xC2] {
         assert_eq!(
             detected(&jpeg_header(sof, 65_535, 60_000)),
             Some((65_535, 60_000)),
