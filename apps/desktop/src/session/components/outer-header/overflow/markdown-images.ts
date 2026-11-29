@@ -10,7 +10,13 @@
 // temps cubique sur « ![a]( » suivi de blancs, qu'un bloc de code peut
 // contenir. Pas de lookbehind (mal traité par JavaScriptCore). Un caractère
 // échappé (`\!`, que json2md écrit devant un lien collé à un « ! ») n'ouvre
-// pas d'image.
+// pas d'image. Le même passage repère le code (markdown-code.ts) : une image
+// écrite dans du code n'en est pas une, et ni une balise de mention ni
+// l'adresse d'un lien (non échappées) n'ouvrent de code. Limite : un code en ligne ouvert dans
+// le texte alternatif d'une image qui aboutit ne compte pas (json2md échappe
+// les accents graves d'un texte alternatif).
+
+import { codeLayout, InlineCodeFinder, type Range } from "./markdown-code";
 
 export type MarkdownImage = {
   start: number;
@@ -32,32 +38,82 @@ function isEscape(text: string, index: number): boolean {
   );
 }
 
+// Balise écrite par json2md pour une mention, libellé non échappé (lecture
+// du parseur de l'éditeur).
+const MENTION_TAG =
+  /<mention\s+data-id="[^"]*"\s+data-type="[^"]*"\s+data-label="[^"]*"\s*><\/mention>/y;
+
+// Position de `char` à partir de `from`, ou la fin du texte.
+function nextOf(text: string, char: string, from: number): number {
+  const found = text.indexOf(char, from);
+  return found < 0 ? text.length : found;
+}
+
 class ImageScanner {
   private readonly closingQuotes = new Map<number, number>();
-  // Une destination entre chevrons non fermée l'est aussi pour toute
-  // destination qui commence avant ce point : inutile de la relire.
-  private openAngleEnd = -1;
+  // Dernière destination entre chevrons lue : où sa lecture s'est arrêtée
+  // (« > », fin de ligne ou barre oblique finale) et la fin de l'image qui en
+  // résulte (-1 si aucune). Une destination qui commence avant cet arrêt s'y
+  // arrête aussi et finit de même : inutile de la relire (issue 807).
+  private angleStop = -1;
+  private angleEnd = -1;
+  // Texte alternatif d'une image ouverte qui a échoué : toute image ouverte
+  // avant ce point s'arrête au même « ] » et échoue de la même façon.
+  private failedAltEnd = -1;
+  // Prochaines « ) » et fin de ligne après le dernier « ]( » lu, jamais
+  // reculées (temps linéaire sur « ]( » répété).
+  private nextParen = -1;
+  private nextNewline = -1;
 
   constructor(private readonly text: string) {}
 
-  scan(): MarkdownImage[] {
+  scan(): MarkdownScan {
     const { text } = this;
     const images: MarkdownImage[] = [];
+    const code: Range[] = [];
+    const { fences, breaks } = codeLayout(text);
+    const inline = new InlineCodeFinder(text, breaks);
+    let fence = 0;
     let index = 0;
     while (index < text.length) {
+      const block = fences[fence];
+      const fenceStart = block?.start ?? text.length;
+      if (block && index >= fenceStart) {
+        code.push(block);
+        index = Math.max(index, block.end);
+        fence++;
+        continue;
+      }
       if (isEscape(text, index)) {
         index += 2;
         continue;
       }
-      if (text[index] !== "!" || text[index + 1] !== "[") {
+      const skipped = this.skipUnescaped(index);
+      if (skipped > index) {
+        code.push({ start: index, end: skipped });
+        index = skipped;
+        continue;
+      }
+      if (text[index] === "`") {
+        let runEnd = index;
+        while (text[runEnd] === "`") runEnd++;
+        const end = inline.end(index, runEnd - index);
+        if (end >= 0) code.push({ start: index, end });
+        index = end >= 0 ? end : runEnd;
+        continue;
+      }
+      if (
+        text[index] !== "!" ||
+        text[index + 1] !== "[" ||
+        index < this.failedAltEnd
+      ) {
         index++;
         continue;
       }
       const altEnd = this.altEnd(index + 2);
-      // Sans « ] », aucune image plus loin non plus.
-      if (altEnd >= text.length) break;
       const tail = text[altEnd] === "]" ? this.tail(altEnd + 1) : null;
-      if (tail) {
+      // Un bloc délimité coupe le paragraphe : pas d'image à cheval dessus.
+      if (tail && tail.end <= fenceStart) {
         images.push({
           start: index,
           end: tail.end,
@@ -66,12 +122,27 @@ class ImageScanner {
         });
         index = tail.end;
       } else {
-        // Toute image ouverte avant `altEnd` s'arrête au même point et échoue
-        // de la même façon.
-        index = altEnd + 1;
+        this.failedAltEnd = altEnd;
+        index += 2;
       }
     }
-    return images;
+    return { images, code };
+  }
+
+  // Fin d'une balise de mention ou de l'adresse d'un lien qui commence en
+  // `index` (index si aucune) : json2md n'y échappe rien, elles restent telles
+  // qu'écrites et un accent grave qu'elles contiennent n'ouvre pas de code. L'adresse va jusqu'à
+  // la première « ) » de la ligne, comme la règle des liens.
+  private skipUnescaped(index: number): number {
+    const { text } = this;
+    if (text[index] === "<") {
+      MENTION_TAG.lastIndex = index;
+      return MENTION_TAG.test(text) ? MENTION_TAG.lastIndex : index;
+    }
+    if (text[index] !== "]" || text[index + 1] !== "(") return index;
+    if (this.nextParen < index) this.nextParen = nextOf(text, ")", index);
+    if (this.nextNewline < index) this.nextNewline = nextOf(text, "\n", index);
+    return this.nextParen < this.nextNewline ? this.nextParen + 1 : index;
   }
 
   // Position du « ] » qui ferme le texte alternatif, ou de ce qui l'empêche.
@@ -94,7 +165,7 @@ class ImageScanner {
     if (text[open] !== "(") return null;
     let start = open + 1;
     while (isSpace(text[start])) start++;
-    if (text[start] === "<" && start >= this.openAngleEnd) {
+    if (text[start] === "<") {
       const angled = this.angledTail(start);
       if (angled) return angled;
     }
@@ -105,6 +176,14 @@ class ImageScanner {
     start: number,
   ): { end: number; destination: string } | null {
     const { text } = this;
+    if (start < this.angleStop) {
+      return this.angleEnd < 0
+        ? null
+        : {
+            end: this.angleEnd,
+            destination: text.slice(start, this.angleStop + 1),
+          };
+    }
     let index = start + 1;
     while (index < text.length && text[index] !== ">" && text[index] !== "\n") {
       if (text[index] === "\\") {
@@ -114,12 +193,11 @@ class ImageScanner {
         index++;
       }
     }
-    if (text[index] !== ">") {
-      this.openAngleEnd = Math.max(this.openAngleEnd, index);
-      return null;
-    }
-    const end = this.afterDestination(index + 1);
-    return end < 0 ? null : { end, destination: text.slice(start, index + 1) };
+    this.angleStop = index;
+    this.angleEnd = text[index] === ">" ? this.afterDestination(index + 1) : -1;
+    return this.angleEnd < 0
+      ? null
+      : { end: this.angleEnd, destination: text.slice(start, index + 1) };
   }
 
   // Après la destination : titre facultatif précédé d'un blanc, puis « ) ».
@@ -197,7 +275,18 @@ class ImageScanner {
   }
 }
 
-export function findMarkdownImages(text: string): MarkdownImage[] {
+export type MarkdownScan = {
+  /** Images hors code, dans l'ordre. */
+  images: MarkdownImage[];
+  /**
+   * Passages tels qu'écrits (blocs délimités, code en ligne, balises de
+   * mention, adresses de liens), dans l'ordre.
+   */
+  code: Range[];
+};
+
+/** Images et code d'un Markdown, sans chevauchement, en un passage. */
+export function scanMarkdown(text: string): MarkdownScan {
   return new ImageScanner(text).scan();
 }
 
@@ -218,48 +307,73 @@ const TOKEN = /(\d+)/g;
 
 /**
  * Remplace chaque image par son rendu, à l'abri des règles appliquées ensuite
- * au texte (titres, puces, gras) : le rendu est mis de côté derrière un jeton
- * et remis par `restore`. Un rendu vide est remplacé tout de suite. Avec
- * `escapes`, un caractère échappé hors image (`\#`, `\*`) est mis de côté de
- * même et remis sans sa barre oblique. Un texte qui contient déjà ces
- * caractères réservés reçoit les rendus directement et garde ses échappements.
+ * au texte (titres, puces, gras) : le rendu, même vide, est mis de côté
+ * derrière un jeton et remis par `restore` (un élément de liste réduit à une
+ * image sans rendu reste donc une ligne à part). `restore` accepte un autre
+ * rendu des images, pour la description d'un lien qui les entoure. Avec
+ * `escapes`, un caractère échappé hors image et hors code (`\#`, `\*`) est mis
+ * de côté de même et remis sans sa barre oblique ; json2md n'échappe pas le
+ * code, qui reste tel qu'écrit, sans image lue. Un texte qui contient déjà
+ * les caractères réservés reçoit les rendus directement et garde ses
+ * échappements.
  */
 export function protectMarkdownImages(
   content: string,
   render: (image: MarkdownImage) => string,
   { escapes = false }: { escapes?: boolean } = {},
-): { text: string; restore: (text: string) => string } {
+): {
+  text: string;
+  restore: (text: string, as?: (image: MarkdownImage) => string) => string;
+} {
   const protect =
     !content.includes(TOKEN_OPEN) && !content.includes(TOKEN_CLOSE);
-  const saved: string[] = [];
-  const save = (rendered: string) => {
-    saved.push(rendered);
+  const saved: { rendered: string; image?: MarkdownImage }[] = [];
+  const save = (rendered: string, image?: MarkdownImage) => {
+    saved.push({ rendered, image });
     return `${TOKEN_OPEN}${saved.length - 1}${TOKEN_CLOSE}`;
   };
-  const between = (from: number, to: number) => {
+  const prose = (from: number, to: number) => {
     const segment = content.slice(from, to);
     return protect && escapes
       ? segment.replace(MARKDOWN_ESCAPE, (_escape, char: string) => save(char))
       : segment;
   };
+  const { images, code } = scanMarkdown(content);
+  let next = 0;
+  // Texte entre deux images : le code qu'il contient reste tel qu'écrit.
+  const between = (from: number, to: number) => {
+    let out = "";
+    let at = from;
+    for (
+      let range = code[next];
+      range && range.start < to;
+      range = code[next]
+    ) {
+      out += prose(at, range.start) + content.slice(range.start, range.end);
+      at = range.end;
+      next++;
+    }
+    return out + prose(at, to);
+  };
   let text = "";
   let last = 0;
-  for (const image of findMarkdownImages(content)) {
+  for (const image of images) {
     const rendered = render(image);
     text += between(last, image.start);
-    text += protect && rendered ? save(rendered) : rendered;
+    text += protect ? save(rendered, image) : rendered;
     last = image.end;
   }
   text += between(last, content.length);
   return {
     text,
-    restore: (value) =>
+    restore: (value, as) =>
       saved.length === 0
         ? value
-        : value.replace(
-            TOKEN,
-            (token, index: string) => saved[Number(index)] ?? token,
-          ),
+        : value.replace(TOKEN, (token, index: string) => {
+            const entry = saved[Number(index)];
+            if (!entry) return token;
+            return as && entry.image ? as(entry.image) : entry.rendered;
+          }),
   };
 }
 

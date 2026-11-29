@@ -4,6 +4,9 @@ import { markdownToOrg, markdownToText } from "./export-utils";
 
 import { noteContentToPortableMarkdown } from "~/session/summary-markdown";
 
+const TRICKY_LINKS =
+  "Voir [a [b] c](u) puis [x](y (z)), [](e), [f](), [g] (h), [i](j\nk) et [l]](m)";
+
 // Issue 807 : une image ne laisse plus de `!`, d'adresse vide ni de titre
 // technique `char-editor-width` dans les exports texte et Org.
 describe("markdownToText : images", () => {
@@ -51,9 +54,26 @@ describe("markdownToText : images", () => {
     ).toBe("Logo (https://exemple.org)");
   });
 
-  it("ne change pas les liens", () => {
-    expect(markdownToText("[Le site](https://exemple.org)")).toBe(
-      "Le site (https://exemple.org)",
+  // Sorties du lot (règle `/\[([^\]]+)\]\(([^)]+)\)/g`) : crochet imbriqué,
+  // parenthèse dans l'adresse, texte ou adresse vide, saut de ligne.
+  it("lit les liens comme la règle du lot", () => {
+    expect(markdownToText(TRICKY_LINKS)).toBe(
+      "Voir [a [b] c](u) puis x (y (z)), [](e), [f](), [g] (h), i (j\nk) et [l]](m)",
+    );
+  });
+
+  it("garde séparé un élément de liste réduit à une image jointe sans texte", () => {
+    expect(markdownToText("- ![](attachment://x)\n- Suite")).toBe(
+      "• \n• Suite",
+    );
+  });
+
+  it("rend les images sans jeton quand le texte contient les caractères réservés", () => {
+    expect(
+      markdownToText("\uE000 ![Plan](attachment://p.png) \\# x \uE001"),
+    ).toBe("\uE000 Plan \\# x \uE001");
+    expect(markdownToOrg("\uE001 ![Plan](attachment://p.png) **g**")).toBe(
+      "\uE001 [[attachment://p.png][Plan]] *g*",
     );
   });
 
@@ -132,9 +152,18 @@ describe("markdownToOrg : images", () => {
     );
   });
 
-  it("ne change pas les liens", () => {
-    expect(markdownToOrg("[Le site](https://exemple.org)")).toBe(
-      "[[https://exemple.org][Le site]]",
+  it("lit les liens comme la règle du lot", () => {
+    expect(markdownToOrg(TRICKY_LINKS)).toBe(
+      "Voir [a [b] c](u) puis [[y (z][x]]), [](e), [f](), [g] (h), [[j\nk][i]] et [l]](m)",
+    );
+  });
+
+  it("écrit un lien Org simple pour une image dans un lien", () => {
+    expect(
+      markdownToOrg("[![Logo](https://x.org/l.png)](https://x.org) fin"),
+    ).toBe("[[https://x.org][Logo]] fin");
+    expect(markdownToOrg("[![](attachment://l.png)](https://x.org)")).toBe(
+      "[[https://x.org]]",
     );
   });
 });

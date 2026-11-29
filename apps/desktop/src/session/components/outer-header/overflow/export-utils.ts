@@ -49,30 +49,39 @@ export function markdownToText(content: string): string {
     .trim();
 }
 
+// Une description Org ne peut pas contenir de crochets.
+function orgAlt(image: MarkdownImage): string {
+  return unescapeMarkdown(image.rawAlt).replace(/\[/g, "(").replace(/\]/g, ")");
+}
+
 // Image en Org : lien vers sa destination, avec le texte alternatif pour
 // description. Sans destination, ou pour une image `data:` (illisible dans un
 // fichier texte), le texte alternatif seul. Le lien est remis après les règles
 // de gras, qui ne touchent donc pas à l'adresse (`plan__v2__final.png`).
 function orgImage(image: MarkdownImage): string {
-  // Une description Org ne peut pas contenir de crochets.
-  const alt = unescapeMarkdown(image.rawAlt)
-    .replace(/\[/g, "(")
-    .replace(/\]/g, ")");
+  const alt = orgAlt(image);
   const destination = imageDestination(image.rawDestination);
   if (!destination || /^data:/i.test(destination)) return alt;
   return alt ? `[[${destination}][${alt}]]` : `[[${destination}]]`;
 }
 
 export function markdownToOrg(content: string): string {
-  const headed = content.replace(/^(#{1,6})\s+/gm, (_match, hashes: string) => {
+  // Images et code lus avant la règle des titres, dont les blancs peuvent
+  // avaler une fin de ligne (« #\n``` » perdait la clôture d'un bloc).
+  const { text, restore } = protectMarkdownImages(content, orgImage);
+  // Une image dans un lien n'y laisse que son texte alternatif : un lien Org
+  // ne peut pas en contenir un autre.
+  const link = (label: string, destination: string) => {
+    const description = restore(label, orgAlt);
+    return description
+      ? `[[${destination}][${description}]]`
+      : `[[${destination}]]`;
+  };
+  const headed = text.replace(/^(#{1,6})\s+/gm, (_match, hashes: string) => {
     return `${"*".repeat(hashes.length)} `;
   });
-  const { text, restore } = protectMarkdownImages(headed, orgImage);
   return restore(
-    replaceMarkdownLinks(
-      text,
-      (label, destination) => `[[${destination}][${label}]]`,
-    )
+    replaceMarkdownLinks(headed, link)
       .replace(/\*\*(.*?)\*\*/g, "*$1*")
       .replace(/__(.*?)__/g, "*$1*")
       .replace(/`([^`]+)`/g, "~$1~"),
