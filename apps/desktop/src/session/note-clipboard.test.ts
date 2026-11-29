@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readImageAttachment } from "./attachment-images";
 import {
   copyNoteToClipboard,
   MAX_CLIPBOARD_IMAGE_BYTES,
   noteClipboardText,
+  readClipboardImages,
 } from "./note-clipboard";
-import { noteContentToPortableMarkdown } from "./summary-markdown";
+
+import { MAX_IMAGE_COUNT } from "~/ai/image-budget";
 
 const mocks = vi.hoisted(() => ({
   attachmentList: vi.fn(),
@@ -29,6 +32,12 @@ vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
 vi.mock("@syntheo/ui/components/ui/toast", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
+// Le vrai lecteur par défaut ; les tests de plafond simulent l'encodage
+// (base64 factice de la taille voulue) au lieu d'encoder des Mo d'octets.
+vi.mock("./attachment-images", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./attachment-images")>();
+  return { readImageAttachment: vi.fn(actual.readImageAttachment) };
+});
 
 class FakeClipboardItem {
   constructor(readonly items: Record<string, Promise<Blob>>) {}
@@ -87,6 +96,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Rend le vrai lecteur après une simulation.
+  vi.mocked(readImageAttachment).mockReset();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   vi.restoreAllMocks();
@@ -131,9 +142,15 @@ describe("copyNoteToClipboard", () => {
       copyNoteToClipboard({ content: NOTE, sessionId: "session-1" }, MESSAGES),
     ).resolves.toBe(true);
 
-    expect(await written("text/plain")).toBe(
-      noteContentToPortableMarkdown(NOTE).trim(),
+    // Littéral : l'image jointe reste en `attachment://`, sans chemin local.
+    const plain = await written("text/plain");
+    expect(plain).toBe(
+      "## Décisions\n\nAvant l'image.\n\n" +
+        '![Capture](attachment://capture.png "char-editor-width=80")\n\n' +
+        '![Dessin](attachment://dessin.svg "char-editor-width=80")\n\n' +
+        '![Distante](https://example.org/x.png "char-editor-width=80")',
     );
+    expect(plain).not.toContain("/data/");
     expect(await written("text/html")).toBe(EXPECTED_HTML);
     // Format hors liste blanche : jamais lu.
     expect(mocks.attachmentRead).toHaveBeenCalledTimes(1);
@@ -154,14 +171,20 @@ describe("copyNoteToClipboard", () => {
       { content: NOTE, sessionId: "session-1" },
       MESSAGES,
     );
-    expect(await written("text/html")).not.toContain("<img");
+    const refused = await written("text/html");
+    expect(refused).not.toContain("<img");
+    expect(refused).toContain("<p>Capture</p>");
 
-    // Plafond du total (16 Mo) : trois images de 6 Mo, la troisième ne passe
-    // plus et garde son texte alternatif.
+    // Plafond du total (16 Mo) : trois images de 6 Mo (encodage simulé), la
+    // troisième ne passe plus et garde son texte alternatif.
     clipboard.write.mockClear();
-    const big = new Array<number>(6 * 1024 * 1024).fill(0);
-    expect(3 * big.length).toBeGreaterThan(MAX_CLIPBOARD_IMAGE_BYTES);
-    mocks.attachmentRead.mockResolvedValue({ status: "ok", data: big });
+    const sixMb = 6 * 1024 * 1024;
+    expect(3 * sixMb).toBeGreaterThan(MAX_CLIPBOARD_IMAGE_BYTES);
+    vi.mocked(readImageAttachment).mockImplementation(async () => ({
+      base64: "A".repeat((sixMb / 3) * 4),
+      mimeType: "image/png",
+      filename: "x",
+    }));
     mocks.attachmentList.mockResolvedValue({
       status: "ok",
       data: ["a.png", "b.jpg", "c.webp"].map((id) =>
@@ -182,7 +205,7 @@ describe("copyNoteToClipboard", () => {
     const html = await written("text/html");
     expect(html.match(/<img /g)).toHaveLength(2);
     expect(html.endsWith("<p>c.webp</p>")).toBe(true);
-  }, 20_000);
+  });
 
   // Sous Linux, une note lourde dont la préparation dépasse les 5 s de
   // l'activation transitoire fait rejeter la voie Web (`NotAllowedError`) :
@@ -346,5 +369,52 @@ describe("noteClipboardText", () => {
       "# Mémo en Markdown",
     );
     expect(noteClipboardText(undefined)).toBe("");
+  });
+});
+
+describe("readClipboardImages", () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `i${i}.png`);
+  /** Base64 factice de `bytes` octets décodés (sans remplissage). */
+  const fakeImage = (bytes: number) => ({
+    base64: "A".repeat((bytes / 3) * 4),
+    mimeType: "image/png",
+    filename: "x",
+  });
+  const reader = vi.mocked(readImageAttachment);
+
+  beforeEach(() => {
+    mocks.attachmentList.mockResolvedValue({
+      status: "ok",
+      data: ids(12).map((id) => attachment(id, "png")),
+    });
+  });
+
+  // Le plafond compte les images gardées, pas les candidates : les deux
+  // dernières passent même si les dix premières sont illisibles.
+  it("counts the kept images, not the candidates", async () => {
+    reader.mockImplementation(async (_session, a) =>
+      Number(a.attachmentId.slice(1, -4)) < 10 ? null : fakeImage(3),
+    );
+    const images = await readClipboardImages("session-1", ids(12));
+    expect([...images.keys()]).toEqual(["i10.png", "i11.png"]);
+  });
+
+  it("stops reading once MAX_IMAGE_COUNT images are kept", async () => {
+    reader.mockImplementation(async () => fakeImage(3));
+    const images = await readClipboardImages("session-1", ids(12));
+    expect(images.size).toBe(MAX_IMAGE_COUNT);
+    expect(reader).toHaveBeenCalledTimes(MAX_IMAGE_COUNT);
+  });
+
+  // Dix photos de 7 Mo : deux gardées, et la lecture s'arrête à la
+  // troisième au lieu de lire les 70 Mo.
+  it("stops reading once the byte total is reached", async () => {
+    reader.mockImplementation(async () => fakeImage(7 * 1024 * 1024 - 1));
+    const images = await readClipboardImages("session-1", ids(10));
+    expect(images.size).toBe(2);
+    expect(reader).toHaveBeenCalledTimes(3);
+    expect(3 * (7 * 1024 * 1024 - 1)).toBeGreaterThan(
+      MAX_CLIPBOARD_IMAGE_BYTES,
+    );
   });
 });

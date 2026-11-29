@@ -40,4 +40,17 @@ describe("rich Copy and the beta measurement", () => {
       '<img src="https://example.org/x.png">',
     );
   });
+
+  // Le retrait reste dans les balises `<img>` : un texte de corps qui cite
+  // l'attribut garde ses mots, sinon la mesure compterait des suppressions.
+  it("only strips data: addresses inside img tags", () => {
+    const body =
+      '<p>on ecrit img src="data:image/png;base64,AQID" puis on valide</p>';
+    expect(pastedHtmlForMeasure(body)).toBe(body);
+    expect(
+      pastedHtmlForMeasure(
+        `<p>avant</p><IMG alt="a > b" SRC = "data:x"><p>src='data:y'</p>`,
+      ),
+    ).toBe(`<p>avant</p><IMG alt="a > b"><p>src='data:y'</p>`);
+  });
 });

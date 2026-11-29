@@ -741,16 +741,11 @@ fn guards(r: &Report) -> String {
 
 /// Empreinte SHA-256 d'une projection des rapports du corpus, dans un ordre
 /// fixe : chaque scénario en Markdown, et les retouches injectées dans
-/// chaque format. `guards_only` restreint au corpus figé des garde-fous
-/// (documents et rendus de `GUARD_VERSION` 1).
-fn corpus_fingerprint(project: fn(&Report) -> String, guards_only: bool) -> String {
+/// chaque format, pour les `len` premiers documents. `guards_only` restreint
+/// aux rendus de `GUARD_VERSION` 1.
+fn corpus_fingerprint(project: fn(&Report) -> String, len: usize, guards_only: bool) -> String {
     let mut lines = Vec::new();
-    let documents = if guards_only {
-        &CORPUS[..GUARD_CORPUS_LEN]
-    } else {
-        &CORPUS[..]
-    };
-    for &(name, markdown) in documents {
+    for &(name, markdown) in &CORPUS[..len] {
         let scenarios = [
             ("identite", markdown.to_owned()),
             ("typographie", typographic(markdown)),
@@ -827,7 +822,26 @@ fn corpus_outputs_match_the_rule_version_fingerprint() {
         "rule",
         "RULE_VERSION",
         RULE_VERSION,
-        &corpus_fingerprint(calculation, false),
+        &corpus_fingerprint(calculation, CORPUS.len(), false),
+    );
+}
+
+/// Documents du corpus à la règle 4 : `atelier-velos` est venu avec la 5.
+const RULE_4_CORPUS_LEN: usize = 5;
+
+// La règle 5 (issue 807) n'ajoute que les images et les mentions : calculés
+// sous la règle courante, les cinq documents de la règle 4 gardent son
+// empreinte. Si une règle future change leurs compteurs, ce test tombe ; il
+// faut alors le retirer en le disant dans la spec, sans toucher FINGERPRINTS.
+#[test]
+fn rule_4_documents_keep_their_rule_4_fingerprint() {
+    let rule_4 = recorded("rule")
+        .into_iter()
+        .find(|(v, _)| *v == 4)
+        .map(|(_, hash)| hash);
+    assert_eq!(
+        Some(corpus_fingerprint(calculation, RULE_4_CORPUS_LEN, false).as_str()),
+        rule_4
     );
 }
 
@@ -839,6 +853,6 @@ fn corpus_guards_match_the_guard_version_fingerprint() {
         "guard",
         "GUARD_VERSION",
         GUARD_VERSION,
-        &corpus_fingerprint(guards, true),
+        &corpus_fingerprint(guards, GUARD_CORPUS_LEN, true),
     );
 }

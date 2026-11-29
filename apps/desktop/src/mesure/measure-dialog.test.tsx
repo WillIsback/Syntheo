@@ -218,20 +218,24 @@ describe("MeasureDialog", () => {
     ).toBe("doubtful");
   });
 
-  it("keeps a pasted HTML version as HTML", async () => {
+  // Les images du « Copier » riche arrivent en `data:` : leur adresse est
+  // retirée avant l'envoi, leur texte alternatif reste (issue 807).
+  it("keeps a pasted HTML version as HTML, without data: addresses", async () => {
     mocks.config.calibration_enabled = false;
     renderDialog();
+    const html =
+      '<h1>Résumé</h1><p>Texte</p><img alt="Capture" src="data:image/png;base64,AQID">';
     fireEvent.paste(screen.getByLabelText("Sent version"), {
       clipboardData: {
         getData: (type: string) =>
-          type === "text/html" ? "<h1>Résumé</h1><p>Texte</p>" : "Résumé Texte",
+          type === "text/html" ? html : "Résumé Texte",
       },
     });
     fireEvent.click(screen.getByRole("button", { name: "Measure" }));
     await screen.findByText(/words of content reworked/);
     expect(mocks.measure.mock.calls[0][1]).toEqual({
       kind: "text",
-      text: "<h1>Résumé</h1><p>Texte</p>",
+      text: '<h1>Résumé</h1><p>Texte</p><img alt="Capture">',
       format: "html",
     });
   });

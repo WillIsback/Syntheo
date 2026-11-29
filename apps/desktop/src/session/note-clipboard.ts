@@ -60,9 +60,11 @@ function noteDocument(content: string | null | undefined) {
 
 /**
  * Adresses `data:` des images jointes lues, par identifiant. Au plus
- * `MAX_IMAGE_COUNT` images, chacune lue par le lecteur de la synthèse (liste
- * blanche de formats, 8 Mo), et `MAX_CLIPBOARD_IMAGE_BYTES` en tout ; une
- * image non lue garde son texte alternatif dans le HTML.
+ * `MAX_IMAGE_COUNT` images gardées, chacune lue par le lecteur de la synthèse
+ * (liste blanche de formats, 8 Mo), et `MAX_CLIPBOARD_IMAGE_BYTES` en tout ;
+ * une image non lue garde son texte alternatif dans le HTML. La lecture
+ * s'arrête dès que l'un des deux plafonds est atteint : les images suivantes
+ * ne sont pas lues.
  */
 export async function readClipboardImages(
   sessionId: string,
@@ -78,7 +80,10 @@ export async function readClipboardImages(
   if (listed.status === "error") return images;
   const byId = new Map(listed.data.map((a) => [a.attachmentId, a]));
   let total = 0;
-  for (const id of ids.slice(0, MAX_IMAGE_COUNT)) {
+  for (const id of ids) {
+    // Le plafond compte les images gardées : une illisible ne prend pas de
+    // place (issue 807).
+    if (images.size >= MAX_IMAGE_COUNT) break;
     const attachment = byId.get(id);
     if (!attachment) continue;
     const image = await readImageAttachment(sessionId, attachment, {
@@ -86,7 +91,9 @@ export async function readClipboardImages(
     }).catch(() => null);
     if (!image) continue;
     const bytes = getBase64ByteLength(image.base64);
-    if (total + bytes > MAX_CLIPBOARD_IMAGE_BYTES) continue;
+    // Total atteint : les suivantes ne sont pas lues (dix photos de 7 Mo ne
+    // font pas lire 70 Mo pour deux gardées).
+    if (total + bytes > MAX_CLIPBOARD_IMAGE_BYTES) break;
     total += bytes;
     images.set(id, `data:${image.mimeType};base64,${image.base64}`);
   }
