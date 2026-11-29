@@ -38,7 +38,6 @@ export async function collectEnhanceImageContext(
 }
 
 type CollectedImage = {
-  index: number;
   /** Indices de toutes les références qui désignent cette image. */
   indexes: number[];
   image: EnhanceImageContext;
@@ -157,7 +156,6 @@ export async function collectEnhanceImages(
 
     const imageBytes = getBase64ByteLength(budgetedImage.base64);
     const collected = {
-      index: ref.index,
       indexes: [ref.index],
       image: budgetedImage,
     };

@@ -115,6 +115,8 @@ export function isolateImageMarkers(input: string): string {
   let items: number[] = [];
   let depth = 0;
   let previousBlank = true;
+  // La ligne précédente était un élément de liste vide (« - », « 1. »).
+  let emptyItem = false;
   let separatorAfter: string | null = null;
 
   const isBlank = (line: string) => splitQuotePrefix(line).rest.trim() === "";
@@ -122,8 +124,20 @@ export function isolateImageMarkers(input: string): string {
   for (const line of markdown.split("\n")) {
     const { prefix, rest, depth: lineDepth } = splitQuotePrefix(line);
     const blank = rest.trim() === "";
-    if (separatorAfter !== null && !blank) out.push(separatorAfter);
+    // Après une ligne vide, une ligne de suite à quatre colonnes ou plus du
+    // conteneur qui reste serait un bloc de code indenté : le repère reste
+    // alors collé au paragraphe, le texte n'est jamais changé en code.
+    if (separatorAfter !== null && !blank) {
+      const nextIndent = indentation(rest);
+      let kept = lineDepth === depth ? items.length : 0;
+      while (kept > 0 && items[kept - 1] > nextIndent) kept--;
+      const keptColumn = kept > 0 ? items[kept - 1] : 0;
+      if (nextIndent - keptColumn <= 3) out.push(separatorAfter);
+    }
     separatorAfter = null;
+    const afterEmptyItem = emptyItem;
+    emptyItem = false;
+    let closedByOutdent = false;
 
     if (fence && lineDepth >= fence.depth) {
       // Bloc ouvert : seuls ses propres niveaux de citation sont retirés ;
@@ -150,6 +164,7 @@ export function isolateImageMarkers(input: string): string {
       // Moins indentée que le contenu de l'élément qui l'a ouvert, la ligne
       // ferme cet élément et son bloc délimité : ce n'est pas une clôture.
       fence = null;
+      closedByOutdent = true;
       while (items.length > 0 && items[items.length - 1] > innerIndent) {
         items.pop();
       }
@@ -177,15 +192,26 @@ export function isolateImageMarkers(input: string): string {
       }
     }
     previousBlank = false;
+
+    const fenceMatch = FENCE.exec(rest);
+    const opensFence =
+      fenceMatch !== null &&
+      !(fenceMatch[2][0] === "`" && fenceMatch[3].includes("`"));
+    // Une ligne qui ouvre un bloc délimité n'est jamais une continuation
+    // paresseuse : moins indentée que le contenu des éléments ouverts, elle
+    // les ferme, comme un élément de liste. Le bloc se mesure alors depuis
+    // le conteneur qui reste (issue 804). Si la ligne y serait du code
+    // indenté, elle n'ouvre rien et reste une continuation : rien n'est fermé.
+    if (opensFence) {
+      let kept = items.length;
+      while (kept > 0 && items[kept - 1] > indent) kept--;
+      const keptColumn = kept > 0 ? items[kept - 1] : 0;
+      if (indent - keptColumn <= 3) items.length = kept;
+    }
     const column = items.length > 0 ? items[items.length - 1] : 0;
     const notCode = indent - column <= 3;
 
-    const fenceMatch = FENCE.exec(rest);
-    if (
-      fenceMatch &&
-      notCode &&
-      !(fenceMatch[2][0] === "`" && fenceMatch[3].includes("`"))
-    ) {
+    if (opensFence && notCode) {
       fence = {
         char: fenceMatch[2][0],
         length: fenceMatch[2].length,
@@ -201,10 +227,34 @@ export function isolateImageMarkers(input: string): string {
       items.push(
         indent + listItem[2].length + (spaces >= 1 && spaces <= 4 ? spaces : 1),
       );
+      emptyItem = rest.slice(listItem[0].length).trim() === "";
     } else if (notCode && MARKER_LINE.test(rest)) {
       const separator = prefix.trimEnd();
-      if (out.length > 0 && !isBlank(out[out.length - 1])) {
+      // Pas de ligne vide avant le repère quand il commence déjà un bloc :
+      // - il ferme un bloc délimité, qui ne se continue jamais par paresse,
+      //   et markdown-it garderait la ligne vide dans le code ;
+      // - il est la première ligne d'un élément vide, qu'une ligne vide
+      //   fermerait.
+      if (
+        out.length > 0 &&
+        !isBlank(out[out.length - 1]) &&
+        !closedByOutdent &&
+        !afterEmptyItem
+      ) {
         out.push(separator);
+        // La ligne vide ferme les éléments plus indentés que le repère ; à
+        // quatre colonnes ou plus du conteneur qui reste, il y deviendrait
+        // un bloc de code indenté : il est ramené à la colonne de ce
+        // conteneur (issue 804).
+        let kept = items.length;
+        while (kept > 0 && items[kept - 1] > indent) kept--;
+        const keptColumn = kept > 0 ? items[kept - 1] : 0;
+        items.length = kept;
+        if (indent - keptColumn > 3) {
+          out.push(prefix + " ".repeat(keptColumn) + rest.trimStart());
+          separatorAfter = separator;
+          continue;
+        }
       }
       separatorAfter = separator;
     }

@@ -266,6 +266,37 @@ describe("enhance image context", () => {
     expect(fsSyncMocks.attachmentRead).toHaveBeenCalledTimes(10);
   });
 
+  // Issue 804 : au plafond, une onzième pièce jointe distincte n'est ni lue
+  // ni jointe, et sa référence ne reçoit aucun rang. L'échantillonnage garde
+  // les références 0 à 4 et 6 à 10 : la référence 5 passe en dernier.
+  it("neither reads nor ranks an eleventh distinct attachment past the image count cap", async () => {
+    const ids = Array.from({ length: 11 }, (_, index) => `capture-${index}`);
+    fsSyncMocks.attachmentList.mockResolvedValue({
+      status: "ok",
+      data: ids.map((attachmentId) => ({
+        attachmentId,
+        path: `/vault/sessions/session-1/attachments/${attachmentId}.png`,
+        extension: "png",
+        modifiedAt: "",
+      })),
+    });
+
+    const images = await collectEnhanceImages(
+      "session-1",
+      ids.map((attachmentId) => ({ attachmentId })),
+    );
+
+    expect(images.map(({ image }) => image.attachmentId)).toEqual(
+      ids.filter((id) => id !== "capture-5"),
+    );
+    expect(images.flatMap(({ indexes }) => indexes)).not.toContain(5);
+    expect(fsSyncMocks.attachmentRead).toHaveBeenCalledTimes(10);
+    expect(fsSyncMocks.attachmentRead).not.toHaveBeenCalledWith(
+      "session-1",
+      "capture-5",
+    );
+  });
+
   it("does not read an attachment again for a node that already has a data URL", async () => {
     const rawContent = JSON.stringify({
       type: "doc",
