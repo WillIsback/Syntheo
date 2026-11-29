@@ -410,9 +410,9 @@ describe("ExportModal : contenu par défaut (issue 615)", () => {
     expect(await exportMarkdown()).toContain("Second summary");
   });
 
-  // Issue 807 : une image jointe n'est enregistrée que par son identifiant ;
-  // l'export la désigne par attachment://, jamais par « ![]() ».
-  it("exports an attached image as attachment://, never as an empty image", async () => {
+  // Issue 807 : une image jointe sort du .md par son texte alternatif seul,
+  // comme dans le .txt : ni attachment://, ni titre technique, ni « ![]() ».
+  it("exports an attached image as its alternative text only", async () => {
     mocks.summaries = [
       {
         content: JSON.stringify({
@@ -430,9 +430,10 @@ describe("ExportModal : contenu par défaut (issue 615)", () => {
     renderModal();
 
     const content = await exportMarkdown();
-    expect(content).toContain("![Graphique](attachment://graphique%201.png");
-    expect(content).not.toContain("![]()");
-    expect(content).not.toMatch(/\]\(\s*"/);
+    expect(content).toContain("Ventes\n\nGraphique");
+    expect(content).not.toContain("attachment://");
+    expect(content).not.toContain("char-editor-width");
+    expect(content).not.toContain("![");
   });
 
   it("keeps an explicit choice", async () => {

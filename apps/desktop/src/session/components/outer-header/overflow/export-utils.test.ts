@@ -73,7 +73,7 @@ describe("markdownToText : images", () => {
       markdownToText("\uE000 ![Plan](attachment://p.png) \\# x \uE001"),
     ).toBe("\uE000 Plan \\# x \uE001");
     expect(markdownToOrg("\uE001 ![Plan](attachment://p.png) **g**")).toBe(
-      "\uE001 [[attachment://p.png][Plan]] *g*",
+      "\uE001 Plan *g*",
     );
   });
 
@@ -116,17 +116,17 @@ describe("markdownToText : caractères échappés", () => {
 });
 
 describe("markdownToOrg : images", () => {
-  it("écrit un lien Org vers l'image, sans titre technique", () => {
+  it("garde le seul texte alternatif d'une image jointe, sans titre technique", () => {
     expect(
       markdownToOrg(
         '![Tableau des ventes](attachment://ventes%201.png "char-editor-width=80")',
       ),
-    ).toBe("[[attachment://ventes%201.png][Tableau des ventes]]");
+    ).toBe("Tableau des ventes");
   });
 
-  it("écrit un lien sans description pour un texte alternatif vide", () => {
-    expect(markdownToOrg("![](attachment://photo.jpg 'Légende')")).toBe(
-      "[[attachment://photo.jpg]]",
+  it("retire une image jointe au texte alternatif vide", () => {
+    expect(markdownToOrg("A ![](attachment://photo.jpg 'Légende') B")).toBe(
+      "A  B",
     );
   });
 
@@ -147,8 +147,8 @@ describe("markdownToOrg : images", () => {
   });
 
   it("garde un lien Org valide quand le texte alternatif a des crochets", () => {
-    expect(markdownToOrg("![Prix \\[HT\\]](attachment://p.png)")).toBe(
-      "[[attachment://p.png][Prix (HT)]]",
+    expect(markdownToOrg("![Prix \\[HT\\]](https://x.org/p.png)")).toBe(
+      "[[https://x.org/p.png][Prix (HT)]]",
     );
   });
 
