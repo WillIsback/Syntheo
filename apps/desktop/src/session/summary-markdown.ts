@@ -1,11 +1,15 @@
-import { json2md } from "@syntheo/editor/markdown";
+import { attachmentImageSrc, json2md } from "@syntheo/editor/markdown";
 
 // Image jointe dans le Markdown d'une synthèse affiché en lecture seule
 // (version précédente, relecture d'une proposition ; issue 697) : elle est
 // désignée par l'identifiant de sa pièce jointe, `attachment://<id>`, jamais
 // par une adresse de fichier. Seul le rendu de ces vues la résout, et
-// seulement si la session connaît cette pièce jointe.
-const ATTACHMENT_IMAGE_PREFIX = "attachment://";
+// seulement si la session connaît cette pièce jointe. Le codec vit dans
+// l'éditeur (issue 800), qui s'en sert aussi pour relire ces images.
+export {
+  attachmentIdFromImageSrc,
+  attachmentImageSrc,
+} from "@syntheo/editor/markdown";
 
 type JsonNode = {
   type?: unknown;
@@ -21,30 +25,6 @@ function imageAttachmentId(node: JsonNode): string | null {
     if (typeof value === "string" && value.length > 0) return value;
   }
   return null;
-}
-
-/** Adresse `attachment://` d'une pièce jointe (identifiant encodé). */
-export function attachmentImageSrc(attachmentId: string): string {
-  return (
-    ATTACHMENT_IMAGE_PREFIX +
-    encodeURIComponent(attachmentId).replace(
-      /[!'()*]/g,
-      (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
-    )
-  );
-}
-
-/** Identifiant de pièce jointe d'une adresse `attachment://`, sinon null. */
-export function attachmentIdFromImageSrc(src: unknown): string | null {
-  if (typeof src !== "string" || !src.startsWith(ATTACHMENT_IMAGE_PREFIX)) {
-    return null;
-  }
-  try {
-    const id = decodeURIComponent(src.slice(ATTACHMENT_IMAGE_PREFIX.length));
-    return id.length > 0 ? id : null;
-  } catch {
-    return null;
-  }
 }
 
 function withAttachmentImageSources(value: unknown): unknown {

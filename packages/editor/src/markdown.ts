@@ -1,10 +1,16 @@
 import { Node as PMNode } from "prosemirror-model";
 
+import { attachmentIdFromImageSrc } from "./attachment-image";
 import { getParser } from "./markdown/parser";
 import { markdownSchema } from "./markdown/schema";
 import { getSerializer } from "./markdown/serializer";
 
 export { markdownSchema } from "./markdown/schema";
+export {
+  ATTACHMENT_IMAGE_PREFIX,
+  attachmentIdFromImageSrc,
+  attachmentImageSrc,
+} from "./attachment-image";
 
 // ---------------------------------------------------------------------------
 
@@ -98,6 +104,21 @@ function attachmentIdOf(node: JSONContent): string | null {
   return typeof id === "string" && ATTACHMENT_ID.test(id) ? id : null;
 }
 
+// Image jointe de session désignée par `attachment://<id>` (issue 800) : gardée
+// seulement si l'identifiant décodé est dans la liste connue de l'appelant, et
+// jamais s'il pourrait sortir du dossier des pièces jointes (le nom de fichier
+// est assaini à l'enregistrement : ni `/`, ni `\`, ni caractère nul).
+function knownImageAttachmentId(
+  node: JSONContent,
+  attachmentIds: ReadonlySet<string> | undefined,
+): string | null {
+  if (!attachmentIds || node.type !== "image") return null;
+  const id = attachmentIdFromImageSrc(node.attrs?.src);
+  if (!id || !attachmentIds.has(id)) return null;
+  if (/[/\\\0]/.test(id) || id === "." || id === "..") return null;
+  return id;
+}
+
 function textOf(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -139,11 +160,16 @@ function isCode(node: JSONContent): boolean {
 // c'est une pièce jointe désignée par son identifiant (sans adresse) ; sinon,
 // son texte alternatif la remplace. Une pièce jointe de fichier n'est gardée
 // que par identifiant ; une adresse de fichier local laisse le nom seul.
-function stripRemoteImageNodes(nodes: JSONContent[]): JSONContent[] {
+// Une image `attachment://<id>` n'est gardée que si l'appelant connaît `id`.
+function stripRemoteImageNodes(
+  nodes: JSONContent[],
+  attachmentIds?: ReadonlySet<string>,
+): JSONContent[] {
   const out: JSONContent[] = [];
   for (const node of nodes) {
     if (node.type === "image" || node.type === "fileAttachment") {
-      const attachmentId = attachmentIdOf(node);
+      const attachmentId =
+        knownImageAttachmentId(node, attachmentIds) ?? attachmentIdOf(node);
       if (attachmentId) {
         const { src: _src, path: _path, ...attrs } = node.attrs ?? {};
         out.push({ ...node, attrs: { ...attrs, attachmentId } });
@@ -172,7 +198,7 @@ function stripRemoteImageNodes(nodes: JSONContent[]): JSONContent[] {
       out.push(node);
       continue;
     }
-    const content = stripRemoteImageNodes(node.content);
+    const content = stripRemoteImageNodes(node.content, attachmentIds);
     if (content.length > 0) {
       out.push({ ...node, content });
     } else {
@@ -183,11 +209,15 @@ function stripRemoteImageNodes(nodes: JSONContent[]): JSONContent[] {
   return out;
 }
 
-export function stripRemoteImages(doc: JSONContent): JSONContent {
+export function stripRemoteImages(
+  doc: JSONContent,
+  attachmentIds?: ReadonlySet<string>,
+): JSONContent {
   if (!doc.content) return doc;
   // Une image de bloc retirée laisse son texte alternatif dans un paragraphe.
-  const content = stripRemoteImageNodes(doc.content).map((node) =>
-    node.type === "text" ? { type: "paragraph", content: [node] } : node,
+  const content = stripRemoteImageNodes(doc.content, attachmentIds).map(
+    (node) =>
+      node.type === "text" ? { type: "paragraph", content: [node] } : node,
   );
   return {
     ...doc,
@@ -195,9 +225,20 @@ export function stripRemoteImages(doc: JSONContent): JSONContent {
   };
 }
 
+export interface Md2JsonOptions {
+  /** Contenu généré : retire les images qui ne sont pas sûres à afficher. */
+  stripRemoteImages?: boolean;
+  /**
+   * Avec `stripRemoteImages` seulement : identifiants (décodés) des pièces
+   * jointes connues de la session. Une image `attachment://<id>` dont `id` est
+   * dans la liste devient un nœud sans adresse, avec `attachmentId`.
+   */
+  attachmentIds?: ReadonlySet<string>;
+}
+
 export function md2json(
   markdown: string,
-  options: { stripRemoteImages?: boolean } = {},
+  options: Md2JsonOptions = {},
 ): JSONContent {
   try {
     const doc = getParser().parse(markdown);
@@ -206,7 +247,9 @@ export function md2json(
       return { type: "doc", content: [{ type: "paragraph" }] };
     }
     const lifted = liftBlockImages(json);
-    return options.stripRemoteImages ? stripRemoteImages(lifted) : lifted;
+    return options.stripRemoteImages
+      ? stripRemoteImages(lifted, options.attachmentIds)
+      : lifted;
   } catch (error) {
     console.error(error);
     return {
