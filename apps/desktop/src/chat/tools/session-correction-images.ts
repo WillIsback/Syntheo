@@ -9,8 +9,8 @@ import {
 } from "~/session/proposal-attachment-images";
 import {
   imageMatch,
-  MARKDOWN_IMAGE,
   markdownSegments,
+  replaceMarkdownImages,
 } from "~/session/proposal-markdown-scan";
 
 // Correction de mot dans une synthèse (issue 800). La synthèse est lue en
@@ -68,17 +68,13 @@ function maskImageAddresses(markdown: string): {
     .map((segment) =>
       segment.code
         ? segment.text
-        : segment.text.replace(
-            MARKDOWN_IMAGE,
-            (token: string, ...groups: unknown[]) => {
-              const { rawAlt } = imageMatch(
-                groups.slice(0, 4) as Array<string | undefined>,
-              );
-              // Tout ce qui suit « ![alt] » : parenthèses, adresse, titre.
-              addresses.push(token.slice(rawAlt.length + 3));
-              return `![${rawAlt}]${OPEN}${encodeIndex(addresses.length - 1)}${CLOSE}`;
-            },
-          ),
+        : replaceMarkdownImages(segment.text, (match) => {
+            const token = match[0];
+            const { rawAlt } = imageMatch(match.slice(1));
+            // Tout ce qui suit « ![alt] » : parenthèses, adresse, titre.
+            addresses.push(token.slice(rawAlt.length + 3));
+            return `![${rawAlt}]${OPEN}${encodeIndex(addresses.length - 1)}${CLOSE}`;
+          }),
     )
     .join("");
   return { text, addresses };
