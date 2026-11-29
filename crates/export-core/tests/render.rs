@@ -102,3 +102,15 @@ fn renders_localized_labels() {
     let bytes = render_pdf(input).unwrap();
     assert!(bytes.starts_with(b"%PDF"));
 }
+
+// issue 835 : une tâche cochée (`- [x]`) doit compiler en PDF, dans la synthèse
+// comme dans le mémo, par le vrai chemin de compilation Typst de l'export.
+#[test]
+fn renders_checked_and_unchecked_tasks() {
+    let mut input = fixture();
+    input.enhanced_md =
+        "## Actions\n\n- [x] Envoyer le compte rendu\n- [ ] Planifier la revue".to_string();
+    input.memo_md = Some("- [x] Relancer le fournisseur\n- [ ] Préparer la démo".to_string());
+    let bytes = render_pdf(input).unwrap();
+    assert!(bytes.starts_with(b"%PDF"));
+}
