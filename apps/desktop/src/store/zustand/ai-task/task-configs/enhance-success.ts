@@ -171,7 +171,7 @@ export const runEnhanceSuccess = async ({
     // le modèle disparaît), puis chaque repère « [Image N] » redevient
     // l'image jointe de rang N, désignée par sa pièce jointe ; enfin, les
     // images de la note que la synthèse ne contient pas sont ajoutées à sa
-    // fin.
+    // fin, avant la ligne d'étiquettes posée par la composition.
     const sentIds = transformedArgs.imageContext.map(
       (image) => image.attachmentId,
     );
@@ -184,6 +184,7 @@ export const runEnhanceSuccess = async ({
           sentIds,
         ),
         transformedArgs.noteImageIds ?? sentIds,
+        tagNames,
       ),
     );
     await retryDatabaseLock(() => {

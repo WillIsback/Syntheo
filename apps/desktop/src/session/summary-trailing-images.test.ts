@@ -22,6 +22,7 @@ function summarize(
   text: string,
   sentIds: ReadonlyArray<string | null | undefined>,
   noteIds: ReadonlyArray<string | null | undefined> = sentIds,
+  tagNames: ReadonlyArray<string> = [],
 ): JSONContent {
   return appendTrailingImages(
     replaceImageMarkers(
@@ -31,6 +32,7 @@ function summarize(
       sentIds,
     ),
     noteIds,
+    tagNames,
   );
 }
 
@@ -116,6 +118,55 @@ describe("appendTrailingImages", () => {
       summarize("Intro", ["b.png", "a.png"], ["b.png", "a.png", "b.png"])
         .content,
     ).toEqual([paragraph("Intro"), image("b.png"), image("a.png")]);
+  });
+
+  // Ligne d'étiquettes finale posée par `compose_generated_summary` : l'image
+  // ajoutée passe avant elle, la ligne reste la dernière.
+  it("adds the image before the final tag line", () => {
+    expect(
+      summarize(
+        "# Revue\n\nPoint validé.\n\n#suivi #budget",
+        ["capture.png"],
+        ["capture.png"],
+        ["suivi", "budget"],
+      ).content,
+    ).toEqual([
+      {
+        type: "heading",
+        attrs: { level: 1 },
+        content: [{ type: "text", text: "Revue" }],
+      },
+      paragraph("Point validé."),
+      image("capture.png"),
+      paragraph("#suivi #budget"),
+    ]);
+  });
+
+  it("keeps the image last without a tag line", () => {
+    expect(
+      summarize("Point validé.", ["a.png"], ["a.png"], []).content,
+    ).toEqual([paragraph("Point validé."), image("a.png")]);
+  });
+
+  // Un dernier paragraphe de hashtags qui n'est pas la ligne posée par le
+  // code (autres noms, autre ordre) n'est pas pris pour elle.
+  it("keeps the image last when the final paragraph is not the tag line", () => {
+    expect(
+      summarize("Intro\n\n#piste #idée", ["a.png"], ["a.png"], ["suivi"])
+        .content,
+    ).toEqual([paragraph("Intro"), paragraph("#piste #idée"), image("a.png")]);
+    expect(
+      summarize(
+        "Intro\n\n#budget #suivi",
+        ["a.png"],
+        ["a.png"],
+        ["suivi", "budget"],
+      ).content,
+    ).toEqual([
+      paragraph("Intro"),
+      paragraph("#budget #suivi"),
+      image("a.png"),
+    ]);
   });
 
   it("never adds an image already in the summary, nested included", () => {
