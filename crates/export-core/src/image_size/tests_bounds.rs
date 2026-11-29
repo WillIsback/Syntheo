@@ -73,6 +73,10 @@ fn jpeg_frames_zune_does_not_decode_have_no_size() {
         let mut sof = jpeg_sof(3, 5);
         sof[1] = marker;
         assert_eq!(detected(&jpeg(&[&sof, JPEG_SOS])), None, "FF {marker:02X}");
+        // Suivie d'une trame SOF0, que zune-jpeg décode : sans le refus,
+        // la lecture rendrait 7 × 9.
+        let bytes = jpeg(&[&sof, &jpeg_sof(7, 9), JPEG_SOS]);
+        assert_eq!(detected(&bytes), None, "FF {marker:02X} puis SOF0");
     }
     // DHT (C4) et JPG (C8) ne sont pas des trames : sautés.
     for marker in [0xC4, 0xC8] {
@@ -198,4 +202,103 @@ fn webp_icc_chunk_over_the_cap_has_no_size() {
 
 fn webp_lossless(width: u32, height: u32) -> Vec<u8> {
     super::tests::webp_lossless_header(width, height)[20..].to_vec()
+}
+
+fn iccp_named(name: &[u8], method: u8) -> Vec<u8> {
+    let mut data = name.to_vec();
+    data.extend_from_slice(&[0, method]);
+    data.extend_from_slice(&zlib_zeros(100));
+    png_chunk(b"iCCP", &data)
+}
+
+// png 0.18.1 refuse une méthode de compression autre que 0.
+#[test]
+fn png_icc_method_other_than_zero_has_no_size() {
+    assert_eq!(
+        detected(&png_with(&[iccp_named(b"profil", 0)])),
+        Some((1, 1))
+    );
+    for method in [1, 8, 0xFF] {
+        assert_eq!(
+            detected(&png_with(&[iccp_named(b"profil", method)])),
+            None,
+            "méthode {method}"
+        );
+    }
+}
+
+// Nom de 1 à 79 octets : 80 octets, pas de taille.
+#[test]
+fn png_icc_name_of_eighty_bytes_has_no_size() {
+    assert_eq!(
+        detected(&png_with(&[iccp_named(&[b'n'; 1], 0)])),
+        Some((1, 1))
+    );
+    assert_eq!(
+        detected(&png_with(&[iccp_named(&[b'n'; 79], 0)])),
+        Some((1, 1))
+    );
+    assert_eq!(detected(&png_with(&[iccp_named(&[b'n'; 80], 0)])), None);
+}
+
+// Flux zlib en blocs stockés de `len` octets exactement : il se décompresse
+// en moins de `len` octets (5 octets d'en-tête par bloc de 64 Kio, 6 pour
+// zlib), la seule borne en jeu est donc celle du flux compressé.
+fn stored_stream_of(len: u64) -> Vec<u8> {
+    let blocks = len.div_ceil(65_535 + 5);
+    let data = vec![0u8; (len - 6 - 5 * blocks) as usize];
+    let stream = zlib_stored(&data);
+    assert_eq!(stream.len() as u64, len);
+    stream
+}
+
+#[test]
+fn png_icc_stream_bound_is_exactly_four_mib() {
+    let at_cap = png_with(&[png_chunk(
+        b"iCCP",
+        &iccp_data(&stored_stream_of(MAX_ICC_PROFILE_BYTES)),
+    )]);
+    assert_eq!(detected(&at_cap), Some((1, 1)));
+    let over = png_with(&[png_chunk(
+        b"iCCP",
+        &iccp_data(&stored_stream_of(MAX_ICC_PROFILE_BYTES + 1)),
+    )]);
+    assert_eq!(detected(&over), None);
+}
+
+#[test]
+fn webp_icc_bound_is_exactly_four_mib() {
+    let iccp = |size: u64| {
+        let mut header = b"ICCP".to_vec();
+        header.extend_from_slice(&(size as u32).to_le_bytes());
+        header
+    };
+    let vp8 = webp_vp8_chunk(1, 1);
+    let at_cap = webp_extended(0x20, (1, 1), &[vp8.clone(), iccp(MAX_ICC_PROFILE_BYTES)]);
+    assert_eq!(detected(&at_cap), Some((1, 1)));
+    let over = webp_extended(0x20, (1, 1), &[vp8, iccp(MAX_ICC_PROFILE_BYTES + 1)]);
+    assert_eq!(detected(&over), None);
+}
+
+// Longueurs lues du fichier : sur une cible 32 bits, un bloc proche de 4 Gio
+// mène la position au bout de `usize`. Lecture refusée, sans débordement.
+#[test]
+fn offsets_near_the_end_of_usize_are_refused() {
+    let bytes = [0u8; 16];
+    for at in usize::MAX - 4..=usize::MAX {
+        assert_eq!(u16_be(&bytes, at), None);
+        assert_eq!(u16_le(&bytes, at), None);
+        assert_eq!(u24_le(&bytes, at), None);
+        assert_eq!(u32_be(&bytes, at), None);
+        assert_eq!(u32_le(&bytes, at), None);
+    }
+    for at in usize::MAX - 8..=usize::MAX {
+        assert!(riff_chunk(&bytes, at).is_none());
+    }
+    let mut huge = png_with(&[]);
+    huge.splice(
+        33..33,
+        0xFFFF_FFF0u32.to_be_bytes().into_iter().chain(*b"teSt"),
+    );
+    assert_eq!(detected(&huge), None);
 }
