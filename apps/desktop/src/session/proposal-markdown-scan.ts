@@ -42,7 +42,7 @@ const IMAGE_AT = new RegExp(IMAGE_SOURCE, "y");
 
 // Nombre de barres obliques inverses juste avant chaque position du texte
 // (`runs[i]` : suite qui se termine en `i - 1`), calculé en un passage.
-function backslashRuns(text: string): Uint32Array {
+export function backslashRuns(text: string): Uint32Array {
   const runs = new Uint32Array(text.length + 1);
   for (let index = 0; index < text.length; index += 1) {
     runs[index + 1] = text.charCodeAt(index) === 92 ? runs[index] + 1 : 0;
