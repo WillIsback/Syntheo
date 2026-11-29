@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { commands as fsSyncCommands } from "@syntheo/plugin-fs-sync";
 import { commands as settingsCommands } from "@syntheo/plugin-settings";
@@ -7,6 +7,7 @@ import { commands as transcriptionCommands } from "@syntheo/plugin-transcription
 import { useMountEffect } from "@syntheo/ui/hooks/use-mount-effect";
 
 import { executeTransaction, liveQueryClient } from "~/db";
+import { retryDatabaseLock } from "~/db/retry";
 import { getEnhancerService } from "~/services/enhancer";
 import { useSession } from "~/session/queries";
 import {
@@ -72,6 +73,8 @@ const RECORDING_IMPORT_HEARTBEAT_MS = 30_000;
 // is interrupted on the first beat, without waiting for this delay.
 const STALE_JOB_SECONDS = 120;
 type ImportJob = { id: string; meeting_id: string; file_path: string };
+// Issue 817 : délai avant de retenter la prise d'une tâche (base occupée).
+const TAKE_RETRY_MS = 2000;
 // Bounded number of rows read by the job selection (see nextImportJob).
 const IMPORT_CANDIDATES_LIMIT = 8;
 // Jobs processed by this load of the interface (not by a previous one).
@@ -172,12 +175,16 @@ export function RecordingImportWorker() {
  * abandonnée par le précédent. Issue 817 : elle passe en premier et est
  * adoptée selon sa phase (voir takeImport) ; la file attend sa fin réelle.
  * Une tâche déjà prise et terminée ici, mais restée en cours (écriture finale
- * en échec), est laissée au battement. */
+ * en échec), est laissée au battement, comme une tâche abandonnée dont la
+ * réunion n'existe plus (absente ou supprimée) : ReadyImport ne la monterait
+ * jamais et elle retiendrait la file jusqu'à sa péremption. */
 export async function nextImportJob(): Promise<ImportJob[]> {
   const rows = await liveQueryClient.execute<
-    ImportJob & { processing_status: string }
+    ImportJob & { processing_status: string; meeting_live: number }
   >(
-    `SELECT id, meeting_id, file_path, processing_status FROM local_recording_import_jobs
+    `SELECT id, meeting_id, file_path, processing_status,
+       EXISTS (SELECT 1 FROM sessions WHERE sessions.id = meeting_id AND deleted_at IS NULL) AS meeting_live
+     FROM local_recording_import_jobs
      WHERE processing_status = 'queued' OR (worker_id = ? AND processing_status IN ('importing', 'transcribing', 'summarizing'))
      ORDER BY CASE WHEN processing_status = 'queued' THEN 1 ELSE 0 END, updated_at, id LIMIT ?`,
     [workerId, IMPORT_CANDIDATES_LIMIT],
@@ -186,7 +193,7 @@ export async function nextImportJob(): Promise<ImportJob[]> {
     (row) =>
       row.processing_status === "queued" ||
       runningImports.has(row.id) ||
-      !handledImports.has(row.id),
+      (!handledImports.has(row.id) && Boolean(row.meeting_live)),
   );
   // Same shape as before: the status stays out so the job keeps its identity
   // when it goes from queued to importing.
@@ -216,27 +223,49 @@ function RunImport({ job }: { job: ImportJob }) {
   useEffect(() => {
     runBatchRef.current = runBatch;
   }, [runBatch]);
+  // Issue 817 : une prise en échec est retentée ; la tâche reste montée avec
+  // la même identité, l'effet ne repartirait pas sans ce compteur.
+  const [takeAttempt, setTakeAttempt] = useState(0);
   useEffect(() => {
     if (connectionLoading) return;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     // Defer acquisition until after React's mount/cleanup probe. Once started,
     // processing outlives this component so navigation does not fail the job.
     const start = setTimeout(() => {
       if (runningImports.has(job.id)) return;
       runningImports.add(job.id);
-      handledImports.add(job.id);
-      void processImport(job, (...args) => runBatchRef.current(...args))
-        .catch(console.error)
+      void takeImport(job)
+        .then(
+          (taken) => {
+            if (!taken) return;
+            // Inscrite seulement une fois prise : une prise en échec ne
+            // laisse pas la tâche hors de la sélection jusqu'au battement.
+            handledImports.add(job.id);
+            return processImport(job, taken, (...args) =>
+              runBatchRef.current(...args),
+            ).catch(console.error);
+          },
+          (error: unknown) => {
+            console.error("[recording-import] failed to take job", error);
+            retry = setTimeout(
+              () => setTakeAttempt((attempt) => attempt + 1),
+              TAKE_RETRY_MS,
+            );
+          },
+        )
         .finally(() => runningImports.delete(job.id));
     }, 0);
     return () => {
       clearTimeout(start);
+      clearTimeout(retry);
     };
-  }, [connectionLoading, job]);
+  }, [connectionLoading, job, takeAttempt]);
   return null;
 }
 
 async function processImport(
   job: ImportJob,
+  taken: string,
   runBatch: ReturnType<typeof useRunBatch>,
 ) {
   const update = async (
@@ -253,8 +282,6 @@ async function processImport(
       },
     ]);
   };
-  const taken = await takeImport(job);
-  if (!taken) return;
   const timer = setInterval(() => {
     void executeTransaction([
       {
@@ -355,18 +382,22 @@ async function processImport(
  * worker abandonnée par le chargement précédent de l'interface. Rend la
  * phase de départ, ou null si la tâche n'est pas à prendre. */
 async function takeImport(job: ImportJob): Promise<string | null> {
-  const claimed = await liveQueryClient.execute<{ id: string }>(
-    `UPDATE local_recording_import_jobs SET worker_id = ?, processing_status = 'importing', updated_at = unixepoch()
+  const claimed = await retryDatabaseLock(() =>
+    liveQueryClient.execute<{ id: string }>(
+      `UPDATE local_recording_import_jobs SET worker_id = ?, processing_status = 'importing', updated_at = unixepoch()
      WHERE id = ? AND processing_status = 'queued'
      AND NOT EXISTS (SELECT 1 FROM managed_app_settings WHERE id = 'intelligence_disabled' AND value_json = 'true') RETURNING id`,
-    [workerId, job.id],
+      [workerId, job.id],
+    ),
   );
   if (claimed.length) return "queued";
-  const held = await liveQueryClient.execute<{ processing_status: string }>(
-    `UPDATE local_recording_import_jobs SET updated_at = unixepoch()
+  const held = await retryDatabaseLock(() =>
+    liveQueryClient.execute<{ processing_status: string }>(
+      `UPDATE local_recording_import_jobs SET updated_at = unixepoch()
      WHERE id = ? AND worker_id = ? AND processing_status IN ('importing', 'transcribing', 'summarizing')
      RETURNING processing_status`,
-    [job.id, workerId],
+      [job.id, workerId],
+    ),
   );
   return held[0]?.processing_status ?? null;
 }
