@@ -31,7 +31,8 @@ function toolCallIdsAfter(
 /**
  * Joint au dernier message de l'utilisateur les images déposées dans le
  * magasin par les résultats d'outil qui le suivent, dans l'ordre de ces
- * résultats ; chaque image est précédée de son nom de fichier. Un contenu en
+ * résultats ; chaque image est précédée de son nom de fichier et de
+ * l'identifiant de sa pièce, et n'est jointe qu'une fois. Un contenu en
  * chaîne devient un tableau de parties. Fonction pure : renvoie le même
  * tableau quand rien n'est joint, sinon une copie (le message d'origine
  * n'est pas modifié, il resservira aux étapes suivantes du tour).
@@ -46,20 +47,27 @@ export function attachFolderImages(
 
   const imageParts: UserContentPart[] = [];
   for (const toolCallId of toolCallIdsAfter(messages, userIndex)) {
-    const image = store.get(toolCallId);
-    if (!image) continue;
-    const label: TextPart = {
-      type: "text",
-      text: `[Folder image: ${image.filename}]`,
-    };
-    // Même forme que les images de la synthèse (enhance-workflow.ts), seul
-    // chemin vérifié par la détection « Le modèle lit les images ».
-    const file: FilePart = {
-      type: "file",
-      data: image.base64,
-      mediaType: image.mimeType,
-    };
-    imageParts.push(label, file);
+    for (const image of store.getAll(toolCallId)) {
+      // L'identifiant de la pièce distingue deux fichiers de même nom pris
+      // dans deux dossiers.
+      const label: TextPart = {
+        type: "text",
+        text: `[Folder image: ${image.filename}, materialId ${image.materialId}]`,
+      };
+      // Même image relue dans le tour : jointe une seule fois.
+      const attached = imageParts.some(
+        (part) => part.type === "text" && part.text === label.text,
+      );
+      if (attached) continue;
+      // Même forme que les images de la synthèse (enhance-workflow.ts), seul
+      // chemin vérifié par la détection « Le modèle lit les images ».
+      const file: FilePart = {
+        type: "file",
+        data: image.base64,
+        mediaType: image.mimeType,
+      };
+      imageParts.push(label, file);
+    }
   }
   if (imageParts.length === 0) return messages;
 
