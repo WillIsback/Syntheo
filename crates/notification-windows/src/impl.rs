@@ -273,7 +273,10 @@ impl NotificationManager {
         let key = instance.key.clone();
         match target {
             HitTarget::Outside => {}
-            HitTarget::Close => self.dismiss(&key, DismissReason::User),
+            // « Non » (issue 809) ferme comme la croix : même rappel `dismiss`.
+            HitTarget::Close | HitTarget::SecondaryAction => {
+                self.dismiss(&key, DismissReason::User)
+            }
             HitTarget::Action => {
                 callbacks::accept(key.clone());
                 self.dismiss(&key, DismissReason::Action);
@@ -607,6 +610,10 @@ impl NotificationInstance {
             body,
             expanded: self.is_expanded,
             action: self.action(),
+            secondary_action: self
+                .layout
+                .secondary_action
+                .and(self.payload.secondary_action_label()),
             collapse_label: self
                 .layout
                 .collapse

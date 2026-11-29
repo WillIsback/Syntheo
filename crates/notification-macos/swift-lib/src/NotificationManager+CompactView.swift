@@ -20,9 +20,27 @@ extension NotificationManager {
       }
     } else {
       actionButton.title = actionLabel
+      if notification.payload.visibleSecondaryActionLabel != nil {
+        actionButton.contentTintColor = NSColor.white
+        actionButton.setBackgroundColors(
+          normal: Colors.actionButtonPrimaryBg,
+          pressed: Colors.actionButtonPrimaryPressedBg
+        )
+        actionButton.layer?.borderColor = NSColor.clear.cgColor
+      }
     }
     actionButton.notification = notification
     return actionButton
+  }
+
+  private func compactSecondaryButton(notification: NotificationInstance) -> NSView? {
+    guard let label = notification.payload.visibleSecondaryActionLabel else { return nil }
+    let button = SecondaryActionButton()
+    button.title = label
+    button.notification = notification
+    button.setContentHuggingPriority(.required, for: .horizontal)
+    button.setContentCompressionResistancePriority(.required, for: .horizontal)
+    return button
   }
 
   private func compactFooterButton() -> NSButton {
@@ -122,6 +140,10 @@ extension NotificationManager {
     }
     primaryButton.setContentHuggingPriority(.required, for: .horizontal)
     primaryButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+    // « Non » à gauche de « Oui » (issue 809).
+    if let secondaryButton = compactSecondaryButton(notification: notification) {
+      topRow.addArrangedSubview(secondaryButton)
+    }
     topRow.addArrangedSubview(primaryButton)
 
     root.addSubview(topRow)

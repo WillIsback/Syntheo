@@ -269,6 +269,14 @@ class ActionButton: NotificationButton {
   }
 }
 
+/// « Non » (issue 809) : ferme la notification comme la croix, avec le même
+/// rappel `dismiss`.
+class SecondaryActionButton: NotificationButton {
+  override func performAction() {
+    notification?.dismissWithUserAction()
+  }
+}
+
 final class InsetButtonCell: NSButtonCell {
   var trailingInset: CGFloat = 0
 

@@ -45,6 +45,14 @@ enum Colors {
   static let notificationBg = NSColor(calibratedWhite: 0.92, alpha: 0.85).cgColor
   static let actionButtonBg = NSColor(calibratedWhite: 0.35, alpha: 0.95).cgColor
   static let actionButtonPressedBg = NSColor(calibratedWhite: 0.25, alpha: 0.95).cgColor
+  // `--primary` de l'application (#316745), pour « Oui » quand « Non » est à
+  // côté (issue 809).
+  static let actionButtonPrimaryBg = NSColor(
+    calibratedRed: 0.192, green: 0.404, blue: 0.271, alpha: 0.95
+  ).cgColor
+  static let actionButtonPrimaryPressedBg = NSColor(
+    calibratedRed: 0.157, green: 0.337, blue: 0.224, alpha: 0.95
+  ).cgColor
   static let actionButtonDestructiveBg = NSColor(
     calibratedRed: 0.78, green: 0.16, blue: 0.14, alpha: 0.95
   ).cgColor

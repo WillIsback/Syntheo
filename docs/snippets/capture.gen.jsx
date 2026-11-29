@@ -183,6 +183,7 @@ const SYN_LABELS = {
   "Name": "Nom",
   "Nemotron": "Nemotron",
   "New note in this folder": "Nouvelle note dans ce dossier",
+  "No": "Non",
   "No matching languages found": "Aucune langue correspondante trouvée",
   "No notes in this folder match.": "Aucune note de ce dossier ne correspond.",
   "No results found.": "Aucun résultat trouvé.",
@@ -3061,8 +3062,8 @@ export const DictationScreen = ({ preview = true, markers = true }) => {
 
 // Page automatic-capture : la notification « Êtes-vous en réunion ? » et la
 // pastille flottante d'écoute. Reproduit apps/desktop/src/stt/detect-events.ts
-// (titre, bouton « Oui » seul, sans pied « Ignorer … ? » depuis l'issue 808,
-// 15 secondes), la notification native de
+// (titre, boutons « Non » et « Oui » depuis l'issue 809, sans pied
+// « Ignorer … ? » depuis l'issue 808, 15 secondes), la notification native de
 // crates/notification-linux (en haut à droite, croix, barre de temps) et
 // apps/desktop/src/meeting-float/overlay/bar.tsx (MeetingPill,
 // RecordingControls, MicrophoneToggle, PausedControls) avec les dimensions
@@ -3120,6 +3121,7 @@ const SynAcNotification = ({ remaining, onAccept, onDismiss, markers }) => (
     <div className="syn-ac-main">
       <span className="syn-ac-appicon" aria-hidden="true">{h(SynIcon, { name: I("Microphone"), size: 15 })}</span>
       <strong>{L("Are you in a meeting?")}</strong>
+      <button type="button" className="syn-ui-btn" onClick={onDismiss}>{L("No")}</button>
       <button type="button" className="syn-ui-btn" data-variant="primary" onClick={onAccept}>{L("Yes")}</button>
     </div>
     <div aria-hidden="true">
