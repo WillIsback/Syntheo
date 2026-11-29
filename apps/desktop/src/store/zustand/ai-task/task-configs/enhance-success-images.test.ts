@@ -226,20 +226,27 @@ describe("enhanceSuccess.onSuccess, image markers", () => {
   it("still drops an image address the model wrote", async () => {
     await enhanceSuccess.onSuccess?.(
       createParams(
-        "# Notes\n\n![schéma](attachment://capture%20%281%29.png)\n\n![ext](https://exemple.fr/a.png)",
+        "# Notes\n\n![schéma](attachment://autre.png)\n\n![ext](https://exemple.fr/a.png)",
       ),
     );
 
-    // Seule reste l'image jointe non citée, ajoutée en fin par son
-    // identifiant (issue 804) : aucune adresse écrite par le modèle.
-    const images = JSON.stringify(persistedBody()).match(/"type":"image"/g);
-    expect(images).toHaveLength(1);
-    expect(persistedBody().content.at(-1)).toEqual({
-      type: "image",
-      attrs: { attachmentId: "capture (1).png" },
+    // Les adresses écrites par le modèle disparaissent, y compris celle
+    // d'une autre pièce jointe (leur texte de remplacement reste) ; seule
+    // image : la pièce jointe non citée, ajoutée en fin par son identifiant
+    // (issue 804).
+    expect(persistedBody()).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 1 },
+          content: [{ type: "text", text: "Notes" }],
+        },
+        { type: "paragraph", content: [{ type: "text", text: "schéma" }] },
+        { type: "paragraph", content: [{ type: "text", text: "ext" }] },
+        { type: "image", attrs: { attachmentId: "capture (1).png" } },
+      ],
     });
-    expect(JSON.stringify(persistedBody())).not.toContain("exemple.fr");
-    expect(JSON.stringify(persistedBody())).not.toContain("attachment://");
   });
 
   // Issue 804 : sans repère replacé, le corps est celui d'avant, suivi de
