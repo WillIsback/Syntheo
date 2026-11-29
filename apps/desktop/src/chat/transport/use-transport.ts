@@ -39,7 +39,7 @@ Context and local meeting tool guidance:
 - Do not assume meeting contents from chat history when a typed tool can read the current source of truth.
 `.trim();
 
-function appendMeetingContextToolGuidance(
+export function appendMeetingContextToolGuidance(
   prompt: string | undefined,
 ): string | undefined {
   if (prompt === undefined) {

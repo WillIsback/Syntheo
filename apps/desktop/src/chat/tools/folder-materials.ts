@@ -228,6 +228,7 @@ async function readFolderImage(
         base64: prepared.base64,
         mimeType: prepared.mimeType,
         filename: material.filename,
+        materialId: material.id,
       })
     ) {
       return imageResult(material, false, IMAGE_MESSAGES.notReduced);

@@ -9,13 +9,13 @@ use crate::block_image_list_tests::{
 use crate::block_image_tests::{block_image, block_text, to_md};
 use markdown::mdast::Node;
 
-const KINDS: [(&str, &str); 3] = [
+pub(crate) const KINDS: [(&str, &str); 3] = [
     ("bulletList", "listItem"),
     ("orderedList", "listItem"),
     ("taskList", "taskItem"),
 ];
 
-fn sub(list_type: &str, item_type: &str) -> serde_json::Value {
+pub(crate) fn sub(list_type: &str, item_type: &str) -> serde_json::Value {
     let mut sub_item = item(item_type, vec![block_text("paragraph", "Sous")]);
     if item_type == "taskItem" {
         sub_item["attrs"] = serde_json::json!({ "checked": false });
@@ -23,11 +23,11 @@ fn sub(list_type: &str, item_type: &str) -> serde_json::Value {
     serde_json::json!({ "type": list_type, "content": [sub_item] })
 }
 
-fn quote() -> serde_json::Value {
+pub(crate) fn quote() -> serde_json::Value {
     serde_json::json!({ "type": "blockquote", "content": [block_text("paragraph", "q")] })
 }
 
-fn code() -> serde_json::Value {
+pub(crate) fn code() -> serde_json::Value {
     serde_json::json!({
         "type": "codeBlock",
         "attrs": { "language": "js" },
@@ -35,7 +35,7 @@ fn code() -> serde_json::Value {
     })
 }
 
-fn heading() -> serde_json::Value {
+pub(crate) fn heading() -> serde_json::Value {
     serde_json::json!({
         "type": "heading",
         "attrs": { "level": 2 },
@@ -43,12 +43,12 @@ fn heading() -> serde_json::Value {
     })
 }
 
-fn rule() -> serde_json::Value {
+pub(crate) fn rule() -> serde_json::Value {
     serde_json::json!({ "type": "horizontalRule" })
 }
 
 /// Deux éléments ; le second porte « Suite » (tâche cochée si `checked`).
-fn two(
+pub(crate) fn two(
     list_type: &str,
     item_type: &str,
     first: Vec<serde_json::Value>,
@@ -67,13 +67,18 @@ fn two(
 
 /// Entrée A : « a » (ou une tête vide), un conteneur, un paragraphe vide,
 /// « t » ; `image` ajoute une image de bloc en fin d'élément.
-fn input_a(list_type: &str, item_type: &str, variant: &str, image: bool) -> serde_json::Value {
+pub(crate) fn input_a(
+    list_type: &str,
+    item_type: &str,
+    variant: &str,
+    image: bool,
+) -> serde_json::Value {
     input_container_then_text(list_type, item_type, variant, true, image)
 }
 
 /// Conteneur puis « t », séparés par un paragraphe vide si `gap` (entrée A),
 /// directement sinon (entrée C).
-fn input_container_then_text(
+pub(crate) fn input_container_then_text(
     list_type: &str,
     item_type: &str,
     variant: &str,
@@ -99,7 +104,12 @@ fn input_container_then_text(
 }
 
 /// Entrée B : tête vide devant un bloc qui n'est pas un paragraphe.
-fn input_b(list_type: &str, item_type: &str, variant: &str, image: bool) -> serde_json::Value {
+pub(crate) fn input_b(
+    list_type: &str,
+    item_type: &str,
+    variant: &str,
+    image: bool,
+) -> serde_json::Value {
     let block = match variant {
         "code" => code(),
         "titre" => heading(),
