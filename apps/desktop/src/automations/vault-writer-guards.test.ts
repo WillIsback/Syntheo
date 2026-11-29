@@ -90,6 +90,9 @@ describe("writeVaultNote append guards", () => {
     mocks.execute.mockResolvedValue([{ id: "note-1" }]);
   });
 
+  // Fige un défaut connu du sérialiseur (barres obliques devant « ! ») : un
+  // rouge futur signifie « sérialiseur corrigé, garde à revoir », pas une
+  // régression.
   it("the escaped input is not an image on the first reading", () => {
     const added = md2json(ESCAPED, { stripRemoteImages: true });
     expect(imageSrcs(added)).toEqual([]);
@@ -140,6 +143,36 @@ describe("writeVaultNote append guards", () => {
     const doc = await append(ESCAPED);
 
     expect(imageSrcs(doc)).toEqual([]);
+  });
+
+  // Même entrée échappée vers une adresse `attachment://` : le filtre de
+  // première lecture la retire, la relecture en faisait une image jointe que
+  // la garde ne comptait pas (issue 838).
+  it.each([
+    ["a legacy Markdown note", () => legacyNote("Lundi")],
+    ["an editor note without image", () => editorNote([paragraph("Lundi")])],
+  ])(
+    "adds no attachment image from an escaped input to %s",
+    async (_, setup) => {
+      setup();
+
+      const doc = await append("Mardi \\\\\\![y](attachment://x.png)");
+
+      expect(imageSrcs(doc)).toEqual([]);
+      expect(JSON.stringify(doc)).not.toContain("attachmentId");
+    },
+  );
+
+  // Une image générée (`data:image`) déjà dans une note héritée n'empêche pas
+  // la fusion en Markdown : la garde ne compte que les autres adresses.
+  it("merges a legacy note with a generated image as before", async () => {
+    const before = "Lundi ![g](data:image/png;base64,iVBORw0KGgo=)";
+    legacyNote(before);
+
+    const doc = await append("Mardi");
+
+    expect(doc).toEqual(oldMerge(before, "Mardi"));
+    expect(imageSrcs(doc)).toEqual(["data:image/png;base64,iVBORw0KGgo="]);
   });
 
   // Note de l'éditeur dont le texte existant porte déjà l'entrée échappée :

@@ -1,5 +1,5 @@
 import {
-  attachmentIdFromImageSrc,
+  hasNoteOnlyNode,
   isGeneratedImageSrc,
   json2md,
   type JSONContent,
@@ -153,15 +153,16 @@ function appendBlocks(
 function keepsBlocks(node: JSONContent): boolean {
   return (
     node.type === "image" ||
-    node.type === "appLink" ||
-    node.type === "session" ||
+    hasNoteOnlyNode(node) ||
     (node.content ?? []).some(keepsBlocks)
   );
 }
 
-// Adresses des images distantes (ni jointes, ni `data:image`) d'un document.
-// L'ajout, déjà filtré, n'en porte aucune : la fusion doit avoir exactement
-// celles de la note existante.
+// Adresses d'image d'un document, sauf `data:image` (images générées). Une
+// adresse `attachment://` est comptée : le filtre de première lecture la
+// retire de l'ajout, la relecture d'une entrée échappée pouvait la recréer
+// (issue 838). L'ajout, déjà filtré, n'en porte aucune : la fusion doit avoir
+// exactement celles de la note existante.
 function sameRemoteImages(merged: JSONContent, existing: JSONContent): boolean {
   const a = remoteImageSrcs(merged).sort();
   const b = remoteImageSrcs(existing).sort();
@@ -172,8 +173,7 @@ function remoteImageSrcs(node: JSONContent): string[] {
   const own =
     node.type === "image" &&
     typeof node.attrs?.src === "string" &&
-    !isGeneratedImageSrc(node.attrs.src) &&
-    !attachmentIdFromImageSrc(node.attrs.src)
+    !isGeneratedImageSrc(node.attrs.src)
       ? [node.attrs.src]
       : [];
   return [...own, ...(node.content ?? []).flatMap(remoteImageSrcs)];
