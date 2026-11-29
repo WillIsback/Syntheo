@@ -1,8 +1,8 @@
 // Images du dossier lues par le chat pendant un tour (issue 806). L'outil
 // read_folder_material y dépose l'image sous l'identifiant de son appel
-// d'outil ; le transport du chat (sous-branche suivante) crée un magasin par
-// tour, le passe dans le contexte des outils et joint les images au message
-// de l'utilisateur. Rien de ce magasin n'entre dans la sortie de l'outil, qui
+// d'outil ; le transport du chat crée un magasin par tour, le passe dans le
+// contexte des outils et joint les images au dernier message de
+// l'utilisateur (chat/transport/folder-images.ts). Rien de ce magasin n'entre dans la sortie de l'outil, qui
 // est affichée et enregistrée.
 
 import {

@@ -13,7 +13,26 @@ fn convert_content(json: &serde_json::Value) -> Vec<mdast::Node> {
         return vec![];
     };
 
-    content.iter().filter_map(convert_node).collect()
+    content
+        .iter()
+        .filter_map(convert_node)
+        .map(wrap_block_image)
+        .collect()
+}
+
+/// Image de niveau bloc (enfant direct d'un document, d'un élément de liste ou
+/// d'une citation ; issue 800) : posée seule dans un paragraphe, comme
+/// `wrapBlockImages` côté TypeScript. Laissée nue, elle rendait phrastique tout
+/// le conteneur et `container_phrasing` collait ses voisins sur une seule ligne
+/// (« Avant![alt](src)Après »).
+fn wrap_block_image(node: mdast::Node) -> mdast::Node {
+    match node {
+        mdast::Node::Image(_) => mdast::Node::Paragraph(mdast::Paragraph {
+            children: vec![node],
+            position: None,
+        }),
+        other => other,
+    }
 }
 
 fn convert_node(node: &serde_json::Value) -> Option<mdast::Node> {
@@ -145,12 +164,93 @@ fn convert_task_item(node: &serde_json::Value) -> mdast::Node {
 }
 
 fn convert_list_item(node: &serde_json::Value, checked: Option<bool>) -> mdast::Node {
-    let children = convert_content(node);
+    // Décisions prises sur les nœuds mdast convertis, pas sur le JSON
+    // (issue 800) : `convert_node` abandonne `fileAttachment`, `table`,
+    // `session`, `clip`, et `convert_inline_node` abandonne `appLink`. Un
+    // paragraphe de tête vide au rendu, ou séparé de l'image par un nœud
+    // abandonné, doit se traiter comme un paragraphe vide du JSON.
+    let mut nodes: Vec<mdast::Node> = node
+        .get("content")
+        .and_then(|c| c.as_array())
+        .map(|content| content.iter().filter_map(convert_node).collect())
+        .unwrap_or_default();
+    // Le correctif de l'issue 800 ne touche que les éléments qui contiennent
+    // une image de bloc. Les autres gardent la sortie d'avant : retirer leurs
+    // paragraphes vides faisait d'un paragraphe placé après une sous-liste ou
+    // une citation une ligne paresseuse de celle-ci, et écrivait la tête vide
+    // d'une tâche devant un bloc de code « - [ ] ```js », qui n'ouvre pas de
+    // bloc de code.
+    if !nodes.iter().any(|n| matches!(n, mdast::Node::Image(_))) {
+        return mdast::Node::ListItem(mdast::ListItem {
+            checked,
+            spread: false,
+            children: nodes,
+            position: None,
+        });
+    }
+    // Paragraphes vides de tête (issue 800) : ils n'écrivent rien, mais
+    // `join_defaults` met une ligne vide entre deux paragraphes, et une puce
+    // suivie d'une ligne vide se relit comme un élément vide : ce qui suit
+    // sort de la liste. Ils sont retirés quand le premier nœud restant est un
+    // paragraphe ou une image : l'image déposée dans une puce vide s'écrit
+    // sur la ligne de la puce (« - ![a](…) »), comme côté TypeScript. Devant
+    // un autre bloc, une seule tête vide reste : sur la ligne de la puce,
+    // « - [ ] ```js », « - [ ] ## T » ou « - [ ] *** » ne se relisent pas
+    // comme le bloc. Les paragraphes vides intérieurs restent : ils écrivent
+    // des lignes vides, qui séparent un paragraphe suivant d'une sous-liste
+    // ou d'une citation (sans elles, il devient une ligne paresseuse).
+    let heads = nodes
+        .iter()
+        .take_while(|n| is_empty_paragraph(Some(n)))
+        .count();
+    if heads > 0 {
+        let keep = match nodes.get(heads) {
+            Some(mdast::Node::Paragraph(_) | mdast::Node::Image(_)) => 0,
+            _ => 1,
+        };
+        nodes.drain(..heads - keep);
+    }
+    // Élément espacé (image ou paragraphe après une sous-liste ou une
+    // citation) dont le premier paragraphe est vide (issue 800) : la puce
+    // serait suivie d'une ligne vide et se relirait comme un élément vide, la
+    // sous-liste et l'image sortant de la liste. Dans une puce simple ou numérotée, ce
+    // paragraphe ne s'écrit pas (« - - Sous »). Une tâche garde sa case sur
+    // la ligne de la puce : elle reste serrée, l'image se relit alors dans le
+    // dernier sous-élément.
+    let empty_head = is_empty_paragraph(nodes.first());
+    let spread = block_follows_container(&nodes) && !(empty_head && checked.is_some());
+    if spread && empty_head {
+        nodes.remove(0);
+    }
     mdast::Node::ListItem(mdast::ListItem {
         checked,
-        spread: false,
-        children,
+        spread,
+        children: nodes.into_iter().map(wrap_block_image).collect(),
         position: None,
+    })
+}
+
+fn is_empty_paragraph(node: Option<&mdast::Node>) -> bool {
+    matches!(node, Some(mdast::Node::Paragraph(p)) if p.children.is_empty())
+}
+
+/// Image de niveau bloc ou paragraphe non vide juste après une sous-liste ou
+/// une citation du même élément (issue 800 ; appelé seulement pour un élément
+/// qui contient une image). Dans un élément serré, le sérialiseur n'écrit pas
+/// de ligne vide entre les deux, et le bloc deviendrait une ligne de
+/// continuation du dernier sous-élément (« - Point\n  - Sous-point\n  ![a](…) »,
+/// « - a\n  - Sous\n  t ») ou une ligne paresseuse de la citation
+/// (« - Point\n  > q\n  ![a](…) ») : l'élément passe en espacé pour que le
+/// bloc reste un paragraphe de cet élément. Un paragraphe vide après le
+/// conteneur écrit déjà des lignes vides : il ne compte pas.
+fn block_follows_container(nodes: &[mdast::Node]) -> bool {
+    nodes.windows(2).any(|pair| {
+        matches!(pair[0], mdast::Node::List(_) | mdast::Node::Blockquote(_))
+            && match &pair[1] {
+                mdast::Node::Image(_) => true,
+                mdast::Node::Paragraph(p) => !p.children.is_empty(),
+                _ => false,
+            }
     })
 }
 
