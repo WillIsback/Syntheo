@@ -14,6 +14,7 @@ import type { ToolDependencies } from "./types";
 
 import {
   bytesToBase64,
+  detectImageMimeType,
   imageMimeTypeForFile,
   looksLikeImage,
   MAX_SOURCE_IMAGE_BYTES,
@@ -101,6 +102,10 @@ const IMAGE_MESSAGES = {
     "This image is too large to send to the model (over 8 MB). Tell the user; do not guess its content.",
   notReduced:
     "This image could not be reduced to the size limit for this turn. Tell the user; do not guess its content.",
+  emptyFile:
+    "This image file is empty. Tell the user; do not guess its content.",
+  invalidContent:
+    "This file is not a valid PNG, JPEG, GIF or WebP image: its content does not match its image format (it may be damaged, or another kind of file renamed). Tell the user; do not guess its content.",
 } as const;
 
 function imageResult(
@@ -124,21 +129,29 @@ function imageResult(
  * Lit une image du dossier et la dépose dans le magasin du tour, sous
  * l'identifiant de l'appel d'outil. Ne lève pas pour une image illisible :
  * format non géré, modèle qui ne lit pas les images, réglages illisibles,
- * pas de magasin ou d'identifiant d'appel, tour plein. La sortie ne porte
- * jamais l'image elle-même (ni base64 ni contextText) : elle est affichée
- * et enregistrée.
+ * pas de magasin ou d'identifiant d'appel, fichier vide ou qui n'est pas
+ * une image, tour plein. La sortie ne porte jamais l'image elle-même (ni
+ * base64 ni contextText) : elle est affichée et enregistrée.
  */
 async function readFolderImage(
   folderPath: string,
   material: FolderMaterialRecord,
   options: ToolCallOptions | undefined,
 ) {
-  const mimeType = imageMimeTypeForFile(
-    material.contentType,
-    material.filename,
-  );
-  if (!mimeType) {
+  if (!imageMimeTypeForFile(material.contentType, material.filename)) {
     return imageResult(material, false, IMAGE_MESSAGES.unsupportedFormat);
+  }
+
+  // Contrôles synchrones d'abord (issue 806) : sans magasin ni identifiant
+  // d'appel, ou pour une image annoncée trop lourde, aucun réglage ne
+  // débloquerait la lecture ; ni les réglages ni le secret du fournisseur ne
+  // sont lus.
+  const target = resolveFolderImageTarget(options);
+  if (!target) {
+    return imageResult(material, false, IMAGE_MESSAGES.noAttachment);
+  }
+  if (material.sizeBytes > MAX_SOURCE_IMAGE_BYTES) {
+    return imageResult(material, false, IMAGE_MESSAGES.tooLarge);
   }
 
   const reads = await currentModelReadsImages();
@@ -147,11 +160,6 @@ async function readFolderImage(
   }
   if (!reads.reads) {
     return imageResult(material, false, IMAGE_MESSAGES.modelDoesNotRead);
-  }
-
-  const target = resolveFolderImageTarget(options);
-  if (!target) {
-    return imageResult(material, false, IMAGE_MESSAGES.noAttachment);
   }
 
   // Réservation synchrone, avant la lecture disque et la recompression :
@@ -183,8 +191,21 @@ async function readFolderImage(
         filename: material.filename,
       };
     }
+    // La taille annoncée peut être fausse : le contrôle sur la taille lue
+    // reste.
     if (result.data.length > MAX_SOURCE_IMAGE_BYTES) {
       return imageResult(material, false, IMAGE_MESSAGES.tooLarge);
+    }
+    if (result.data.length === 0) {
+      return imageResult(material, false, IMAGE_MESSAGES.emptyFile);
+    }
+    // Le contenu doit être l'un des formats gérés, quelle que soit
+    // l'extension : un fichier qui n'est pas une image n'est ni déposé ni
+    // annoncé « attached ». Un format géré sous une autre extension (JPEG
+    // nommé .png) part sous le type lu dans ses premiers octets.
+    const contentMimeType = detectImageMimeType(result.data);
+    if (!contentMimeType) {
+      return imageResult(material, false, IMAGE_MESSAGES.invalidContent);
     }
 
     // Fichier plus lourd qu'annoncé : la réservation grandit tout de suite,
@@ -196,7 +217,7 @@ async function readFolderImage(
     const prepared = await prepareImageForBudget(
       {
         base64: bytesToBase64(result.data),
-        mimeType,
+        mimeType: contentMimeType,
         filename: material.filename,
       },
       MAX_TOTAL_IMAGE_BYTES - reservation.targetBytes,
