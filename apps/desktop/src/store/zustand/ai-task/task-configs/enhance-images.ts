@@ -94,7 +94,11 @@ export async function collectEnhanceImages(
     let sourceImage: EnhanceImageContext | null = null;
 
     if (ref.dataUrl) {
-      sourceImage = ref.dataUrl;
+      // Image gardée en data URL mais rattachée à une pièce jointe : la
+      // synthèse la désigne par cet identifiant (issue 804).
+      sourceImage = ref.attachmentId
+        ? { ...ref.dataUrl, attachmentId: ref.attachmentId }
+        : ref.dataUrl;
     } else {
       const lookup = await getAttachmentLookup();
       const attachment =
@@ -194,5 +198,6 @@ async function readImageAttachment(
     base64: bytesToBase64(readResult.data),
     mimeType,
     filename: attachment.attachmentId,
+    attachmentId: attachment.attachmentId,
   };
 }

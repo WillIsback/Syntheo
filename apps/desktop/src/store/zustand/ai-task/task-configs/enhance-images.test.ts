@@ -67,6 +67,7 @@ describe("enhance image context", () => {
         base64: "aGVsbG8=",
         mimeType: "image/png",
         filename: "diagram.png",
+        attachmentId: "diagram.png",
       },
     ]);
     expect(fsSyncMocks.attachmentRead).toHaveBeenCalledWith(
@@ -149,6 +150,54 @@ describe("enhance image context", () => {
     ]);
   });
 
+  // Issue 804 : une capture d'écran dépasse presque toujours 128 Ko ; son
+  // identifiant de pièce jointe doit survivre à la recompression.
+  it("keeps the attachment identifier of a compressed attachment image", async () => {
+    const originalCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(
+      (tagName: string, options?: ElementCreationOptions) => {
+        if (tagName !== "canvas") {
+          return originalCreateElement(tagName, options);
+        }
+
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            clearRect: vi.fn(),
+            drawImage: vi.fn(),
+          }),
+          toDataURL: () => "data:image/jpeg;base64,aGVsbG8=",
+        } as unknown as HTMLCanvasElement;
+      },
+    );
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ width: 2400, height: 1600, close: vi.fn() })),
+    );
+    fsSyncMocks.attachmentRead.mockResolvedValue({
+      status: "ok",
+      data: Array.from({ length: 200 * 1024 }, () => 7),
+    });
+
+    const images = await collectEnhanceImageContext(
+      "session-1",
+      JSON.stringify({
+        type: "doc",
+        content: [{ type: "image", attrs: { attachmentId: "diagram.png" } }],
+      }),
+    );
+
+    expect(images).toEqual([
+      {
+        base64: "aGVsbG8=",
+        mimeType: "image/jpeg",
+        filename: "diagram.png",
+        attachmentId: "diagram.png",
+      },
+    ]);
+  });
+
   it("keeps image context within the aggregate byte budget", async () => {
     const image = "a".repeat(170 * 1024);
 
@@ -203,7 +252,11 @@ describe("enhance image context", () => {
 
     const images = await collectEnhanceImageContext("session-1", rawContent);
 
-    expect(images).toEqual([{ base64: "abc123", mimeType: "image/png" }]);
+    // Issue 804 : l'identifiant vient alors de la référence, pour que le
+    // repère « [Image N] » de la synthèse désigne cette pièce jointe.
+    expect(images).toEqual([
+      { base64: "abc123", mimeType: "image/png", attachmentId: "diagram.png" },
+    ]);
     expect(fsSyncMocks.attachmentList).not.toHaveBeenCalled();
   });
 

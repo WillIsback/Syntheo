@@ -1,0 +1,265 @@
+// Repères d'image de la synthèse (issue 804). Chaque image jointe à la
+// requête est désignée dans la note envoyée au modèle par « [Image N] », N
+// étant son rang parmi les images jointes, mémo d'avant réunion compris.
+// Le modèle recopie le repère seul sur sa ligne là où l'image a sa place ;
+// au retour, le repère redevient l'image, désignée par l'identifiant de sa
+// pièce jointe (le nom du fichier), jamais par une adresse.
+//
+// Règles :
+// - un paragraphe dont le texte entier, rogné, vaut le repère est remplacé
+//   par `{ type: "image", attrs: { attachmentId } }` ;
+// - un repère dans un conteneur (élément de liste, citation, cellule) en est
+//   retiré, l'image est posée à la racine juste après le bloc de premier
+//   niveau qui le contenait ; un élément de liste resté vide est retiré ;
+// - un repère seul sans image à désigner (rang hors bornes, image sans pièce
+//   jointe, « [Image] » sans numéro) est retiré ; au milieu d'une phrase, il
+//   reste du texte ;
+// - une image citée plusieurs fois n'apparaît qu'à sa première occurrence ;
+//   une image que le modèle ne cite pas n'est pas ajoutée ;
+// - jamais dans du code ; idempotent (rejouable par `retryDatabaseLock`).
+//
+// Le remplacement se fait sur le document APRÈS `md2json(…, {
+// stripRemoteImages: true })` : le filtre des images générées ne connaît pas
+// ces identifiants et reste tel quel, toute image écrite par le modèle
+// disparaît avant que les repères ne soient lus.
+
+import type { JSONContent } from "@syntheo/editor/markdown";
+
+// Le repère tel qu'envoyé (« [Image 2] »), tolérant la casse, les blancs et
+// les crochets échappés par le modèle (« \[Image 2\] »). Tout numéro est
+// lu : un rang hors bornes passe par le retrait du repère inutilisable.
+const MARKER_TEXT = /^\[\s*image(?:\s+(\d+))?\s*\]$/i;
+const MARKER_LINE = /^ *\\?\[\s*image(?:\s+\d+)?\s*\\?\]\s*$/i;
+const FENCE = /^( *)(`{3,}|~{3,})(.*)$/;
+// Préfixe de citation (« > », « > > », « > » dans un élément de liste).
+const QUOTE_PREFIX = /^((?: {0,3}> ?)*)(.*)$/;
+const LIST_ITEM = /^( *)([-*+]|\d{1,9}[.)])( +|$)/;
+// Filet (« - - - », « * * * », « ___ ») : jamais un élément de liste ; à la
+// marge, il ferme les listes ouvertes.
+const THEMATIC_BREAK = /^ {0,3}([-*_])(?: *\1){2,} *$/;
+
+/** Nombre d'espaces en tête de ligne. */
+function indentation(text: string): number {
+  return text.length - text.trimStart().length;
+}
+
+/**
+ * Entoure de lignes vides toute ligne qui n'est qu'un repère, hors code : un
+ * simple saut de ligne collerait le repère au paragraphe voisin (« Intro
+ * [Image 1] Suite »), où il ne serait plus reconnu.
+ *
+ * La ligne peut être dans une citation (les lignes vides reprennent alors
+ * son préfixe « > ») ou dans un élément de liste, imbriqué compris. Quatre
+ * espaces de plus que la colonne du contenu de l'élément ouvert (ou que la
+ * marge, hors liste) font un bloc de code indenté en CommonMark : ces
+ * lignes ne sont jamais touchées, pas plus que celles d'un bloc délimité.
+ */
+export function isolateImageMarkers(markdown: string): string {
+  if (!/\[\s*image/i.test(markdown)) return markdown;
+
+  const out: string[] = [];
+  let fence: { char: string; length: number; depth: number } | null = null;
+  // Colonnes du contenu des éléments de liste ouverts, du plus externe au
+  // plus interne, pour la profondeur de citation `depth`.
+  let items: number[] = [];
+  let depth = 0;
+  let previousBlank = true;
+  let separatorAfter: string | null = null;
+
+  const isBlank = (line: string) =>
+    (QUOTE_PREFIX.exec(line)?.[2] ?? line).trim() === "";
+
+  for (const line of markdown.split("\n")) {
+    const [, prefix = "", rest = ""] = QUOTE_PREFIX.exec(line) ?? [];
+    const lineDepth = (prefix.match(/>/g) ?? []).length;
+    const blank = rest.trim() === "";
+    if (separatorAfter !== null && !blank) out.push(separatorAfter);
+    separatorAfter = null;
+
+    if (lineDepth !== depth) {
+      items = [];
+      depth = lineDepth;
+      if (fence && lineDepth < fence.depth) fence = null;
+    }
+    if (blank) {
+      previousBlank = true;
+      out.push(line);
+      continue;
+    }
+
+    const indent = indentation(rest);
+    const thematicBreak = THEMATIC_BREAK.test(rest);
+    const listItem = thematicBreak ? null : LIST_ITEM.exec(rest);
+    if (thematicBreak && indent <= 3) items.length = 0;
+    // Une ligne collée à la précédente la continue (paresse CommonMark) :
+    // elle ne ferme aucun élément.
+    if (previousBlank || listItem) {
+      while (items.length > 0 && items[items.length - 1] > indent) {
+        items.pop();
+      }
+    }
+    previousBlank = false;
+    const column = items.length > 0 ? items[items.length - 1] : 0;
+    const notCode = indent - column <= 3;
+
+    const fenceMatch = FENCE.exec(rest);
+    if (fence) {
+      if (
+        fenceMatch &&
+        fenceMatch[2][0] === fence.char &&
+        fenceMatch[2].length >= fence.length &&
+        fenceMatch[3].trim() === ""
+      ) {
+        fence = null;
+      }
+      out.push(line);
+      continue;
+    }
+    if (
+      fenceMatch &&
+      notCode &&
+      !(fenceMatch[2][0] === "`" && fenceMatch[3].includes("`"))
+    ) {
+      fence = {
+        char: fenceMatch[2][0],
+        length: fenceMatch[2].length,
+        depth: lineDepth,
+      };
+      out.push(line);
+      continue;
+    }
+
+    if (listItem && notCode) {
+      const spaces = listItem[3].length;
+      items.push(
+        indent + listItem[2].length + (spaces >= 1 && spaces <= 4 ? spaces : 1),
+      );
+    } else if (notCode && MARKER_LINE.test(rest)) {
+      const separator = prefix.trimEnd();
+      if (out.length > 0 && !isBlank(out[out.length - 1])) {
+        out.push(separator);
+      }
+      separatorAfter = separator;
+    }
+    out.push(line);
+  }
+
+  return out.join("\n");
+}
+
+type MarkerResolution = { attachmentId: string | null };
+
+// Conteneurs de blocs dont un enfant peut être un paragraphe repère.
+const LIST_ITEMS = new Set(["listItem", "taskItem"]);
+const CELLS = new Set(["tableCell", "tableHeader"]);
+const LEAF_BLOCKS = new Set(["paragraph", "heading", "codeBlock"]);
+
+function isCode(node: JSONContent): boolean {
+  return (
+    node.type === "codeBlock" ||
+    (node.marks ?? []).some((mark) => mark.type === "code")
+  );
+}
+
+/** Rang du repère (null sans numéro) si le paragraphe n'est qu'un repère. */
+function markerRank(node: JSONContent): number | null | undefined {
+  if (node.type !== "paragraph" || !node.content?.length) return undefined;
+  let text = "";
+  for (const child of node.content) {
+    if (child.type !== "text" || typeof child.text !== "string") {
+      return undefined;
+    }
+    if (isCode(child)) return undefined;
+    text += child.text;
+  }
+  const match = MARKER_TEXT.exec(text.trim());
+  if (!match) return undefined;
+  return match[1] === undefined ? null : Number(match[1]);
+}
+
+/**
+ * Remplace les paragraphes repères d'un corps de synthèse par les images
+ * jointes : `attachmentIds[N - 1]` est l'identifiant de la pièce jointe de
+ * l'image N (null ou absent : image sans pièce jointe). Renvoie le même
+ * objet quand le document ne contient aucun repère.
+ */
+export function replaceImageMarkers(
+  doc: JSONContent,
+  attachmentIds: ReadonlyArray<string | null | undefined>,
+): JSONContent {
+  if (!doc.content) return doc;
+
+  const placed = new Set<string>();
+  const resolve = (rank: number | null): MarkerResolution => {
+    const id = rank !== null && rank >= 1 ? attachmentIds[rank - 1] : null;
+    if (typeof id !== "string" || id.length === 0 || placed.has(id)) {
+      return { attachmentId: null };
+    }
+    placed.add(id);
+    return { attachmentId: id };
+  };
+  const imageNode = (attachmentId: string): JSONContent => ({
+    type: "image",
+    attrs: { attachmentId },
+  });
+
+  // Retire les repères des enfants d'un conteneur ; les images trouvées
+  // s'ajoutent à `lifted`, dans l'ordre du document. `null` : conteneur
+  // devenu vide, à retirer.
+  function clean(node: JSONContent, lifted: JSONContent[]): JSONContent | null {
+    if (!node.content || LEAF_BLOCKS.has(node.type ?? "") || isCode(node)) {
+      return node;
+    }
+    let changed = false;
+    const content: JSONContent[] = [];
+    for (const child of node.content) {
+      const rank = markerRank(child);
+      if (rank !== undefined) {
+        const { attachmentId } = resolve(rank);
+        if (attachmentId) lifted.push(imageNode(attachmentId));
+        changed = true;
+        continue;
+      }
+      const next = clean(child, lifted);
+      if (next !== child) changed = true;
+      if (next) content.push(next);
+    }
+    if (!changed) return node;
+
+    if (CELLS.has(node.type ?? "")) {
+      return {
+        ...node,
+        content: content.length > 0 ? content : [{ type: "paragraph" }],
+      };
+    }
+    if (content.length === 0) return null;
+    // Schéma « paragraph block* » d'un élément de liste.
+    if (LIST_ITEMS.has(node.type ?? "") && content[0].type !== "paragraph") {
+      content.unshift({ type: "paragraph" });
+    }
+    return { ...node, content };
+  }
+
+  let changed = false;
+  const content: JSONContent[] = [];
+  for (const node of doc.content) {
+    const rank = markerRank(node);
+    if (rank !== undefined) {
+      const { attachmentId } = resolve(rank);
+      if (attachmentId) content.push(imageNode(attachmentId));
+      changed = true;
+      continue;
+    }
+    const lifted: JSONContent[] = [];
+    const next = clean(node, lifted);
+    if (next !== node) changed = true;
+    if (next) content.push(next);
+    content.push(...lifted);
+  }
+
+  if (!changed) return doc;
+  return {
+    ...doc,
+    content: content.length > 0 ? content : [{ type: "paragraph" }],
+  };
+}
