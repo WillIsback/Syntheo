@@ -50,16 +50,23 @@ impl Handle for InlineCode {
                 while let Some(m) = regex.find(&value) {
                     let position = m.start();
 
+                    // Local patch (issue 842): `value[position..m.len()]` took the
+                    // match length for its end and panicked once the match started
+                    // past it; the upstream JS only reads the character at the start
+                    // of the match (and the byte before it), as done here.
                     let position = if position > 0
-                        && &value[position..m.len()] == "\n"
-                        && &value[position - 1..position] == "\r"
+                        && value[position..].starts_with('\n')
+                        && value.as_bytes()[position - 1] == b'\r'
                     {
                         position - 1
                     } else {
                         position
                     };
+                    // Local patch (issue 842): replace one whole character, never
+                    // half of a multi-byte one.
+                    let end = m.start() + value[m.start()..].chars().next().map_or(1, char::len_utf8);
 
-                    value.replace_range(position..m.start() + 1, " ");
+                    value.replace_range(position..end, " ");
                 }
             }
         }
