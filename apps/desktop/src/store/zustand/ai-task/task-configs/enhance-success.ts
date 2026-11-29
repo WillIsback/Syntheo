@@ -25,6 +25,7 @@ import {
   isolateImageMarkers,
   replaceImageMarkers,
 } from "~/session/summary-image-markers";
+import { appendTrailingImages } from "~/session/summary-trailing-images";
 import { requestAppAttention } from "~/shared/app-attention";
 import { playCompletionSound } from "~/shared/completion-sound";
 import type { TaskState } from "~/store/zustand/ai-task/tasks";
@@ -168,13 +169,21 @@ export const runEnhanceSuccess = async ({
     const persistableText = composedResult.data;
     // Issue 804 : filtre des images générées d'abord (toute image écrite par
     // le modèle disparaît), puis chaque repère « [Image N] » redevient
-    // l'image jointe de rang N, désignée par sa pièce jointe.
+    // l'image jointe de rang N, désignée par sa pièce jointe ; enfin, les
+    // images de la note que la synthèse ne contient pas sont ajoutées à sa
+    // fin.
+    const sentIds = transformedArgs.imageContext.map(
+      (image) => image.attachmentId,
+    );
     const nextContent = JSON.stringify(
-      replaceImageMarkers(
-        md2json(isolateImageMarkers(persistableText), {
-          stripRemoteImages: true,
-        }),
-        transformedArgs.imageContext.map((image) => image.attachmentId),
+      appendTrailingImages(
+        replaceImageMarkers(
+          md2json(isolateImageMarkers(persistableText), {
+            stripRemoteImages: true,
+          }),
+          sentIds,
+        ),
+        transformedArgs.noteImageIds ?? sentIds,
       ),
     );
     await retryDatabaseLock(() => {
