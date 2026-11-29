@@ -19,19 +19,31 @@ export function SafeMarkdownImage(
   return props.alt ? <span>{props.alt}</span> : null;
 }
 
+type RehypePlugin = NonNullable<StreamdownProps["rehypePlugins"]>[number];
+
 // Durcissement de Streamdown (rehype-harden), mais une image refusée ne laisse
 // que son texte alternatif, comme le rendu `img` pour une adresse distante
 // (issue 801) : le réglage par défaut l'entoure d'un libellé anglais
 // « [Image blocked: …] » pour `asset:`, `file:`, `javascript:` ou une adresse
-// vide. Les adresses acceptées restent les mêmes.
-function buildHardenPlugin() {
+// vide. De même, un lien refusé ne garde que son texte (issue 810), sans le
+// suffixe « [blocked] » ni l'info-bulle anglaise « Blocked URL: … ». Les
+// adresses acceptées restent les mêmes. Aussi utilisé par les notes de mise à
+// jour (update-section.tsx).
+export function buildHardenPlugin(): RehypePlugin {
   const harden = defaultRehypePlugins.harden;
   if (!Array.isArray(harden) || harden.length < 2) return harden;
   const [hardenPlugin, hardenOptions] = harden as [
     unknown,
     Record<string, unknown>,
   ];
-  return [hardenPlugin, { ...hardenOptions, imageBlockPolicy: "text-only" }];
+  return [
+    hardenPlugin,
+    {
+      ...hardenOptions,
+      imageBlockPolicy: "text-only",
+      linkBlockPolicy: "text-only",
+    },
+  ] as RehypePlugin;
 }
 
 // Mêmes plugins que Streamdown, mais les `id` et `name` du HTML brut sont

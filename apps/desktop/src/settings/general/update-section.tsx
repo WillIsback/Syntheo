@@ -12,6 +12,7 @@ import { useIsManagedSetting } from "~/settings/managed";
 import { useSetSettingValue } from "~/settings/queries";
 import { SettingSwitchRow } from "~/settings/setting-row";
 import { useConfigValues } from "~/shared/config";
+import { buildHardenPlugin } from "~/shared/safe-markdown";
 import { useListener } from "~/stt/contexts";
 
 /** Liste des versions, quand aucune mise à jour n'est connue. */
@@ -47,9 +48,11 @@ const updateNotesComponents = {
 };
 
 // Sans `rehype-raw` : le HTML reste un nœud brut, que `skipHtml` retire.
+// Même durcissement que le chat et la synthèse (issue 810) : une image ou un
+// lien refusé ne laisse que son texte, sans libellé anglais.
 const updateNotesRehypePlugins = [
   defaultRehypePlugins.sanitize,
-  defaultRehypePlugins.harden,
+  buildHardenPlugin(),
 ];
 
 function UpdateNotes({ notes }: { notes: string }) {
