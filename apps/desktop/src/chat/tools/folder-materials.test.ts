@@ -36,12 +36,20 @@ import {
   buildReadFolderMaterialTool,
   folderMaterialTestInternals,
 } from "./folder-materials";
+import {
+  bytesOf,
+  chatOptions,
+  expectNoImageData,
+  imageMaterial,
+  readTool,
+  SERVER,
+  storedSettings,
+} from "./folder-materials-test-helpers";
 
 import {
   getBase64ByteLength,
   MAX_IMAGE_BYTES,
   MAX_IMAGE_COUNT,
-  MAX_TOTAL_IMAGE_BYTES,
 } from "~/ai/image-budget";
 
 describe("read_folder_material", () => {
@@ -162,68 +170,6 @@ describe("read_folder_material", () => {
   });
 });
 
-const SERVER = "http://serveur.example:8080/v1";
-
-function storedSettings(choice: "yes" | "no") {
-  return {
-    values: {
-      current_llm_provider: "local",
-      current_llm_model: "modele-local",
-      llm_image_input: JSON.stringify({
-        [`${SERVER}|modele-local`]: { choice },
-      }),
-    },
-  };
-}
-
-function imageMaterial(
-  filename = "schema.png",
-  contentType = "image/png",
-  sizeBytes = 2_000,
-) {
-  return {
-    id: `mat-${filename}`,
-    filename,
-    contentType,
-    sizeBytes,
-    relativePath: `materials/${filename}`,
-  };
-}
-
-function bytesOf(length: number): number[] {
-  return Array.from({ length }, (_, index) => index % 251);
-}
-
-function chatOptions(
-  folderImages: FolderImageStore | undefined,
-  ...rest: [toolCallId?: string | undefined]
-) {
-  const toolCallId = rest.length > 0 ? rest[0] : "appel-1";
-  return {
-    toolCallId,
-    context: {
-      currentSessionId: undefined,
-      mentionedFolderPaths: ["Projets/Atelier"],
-      folderImages,
-    },
-  };
-}
-
-function readTool() {
-  return buildReadFolderMaterialTool({ getFolderFilter: () => null } as any);
-}
-
-function expectNoImageData(result: unknown, store?: FolderImageStore) {
-  const serialized = JSON.stringify(result);
-  expect(result).not.toHaveProperty("contextText");
-  expect(serialized).not.toContain("base64");
-  expect(serialized.length).toBeLessThan(2_000);
-  const stored = store?.get("appel-1");
-  if (stored) {
-    expect(serialized).not.toContain(stored.base64.slice(0, 64));
-  }
-}
-
 describe("read_folder_material, images du dossier (issue 806)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -301,6 +247,7 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       });
       expect(result.message).toContain("PNG, JPEG, GIF or WebP");
       expect(result.message).not.toContain("binary");
+      expectNoImageData(result);
       expect(mocks.folderAttachmentRead).not.toHaveBeenCalled();
       expect(store.size).toBe(0);
     },
@@ -320,6 +267,7 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       kind: "image",
     });
     expect(result.message).toContain("The model reads images");
+    expectNoImageData(result);
     expect(mocks.folderAttachmentRead).not.toHaveBeenCalled();
     expect(store.size).toBe(0);
     expect(store.usedBytes).toBe(0);
@@ -341,6 +289,7 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       kind: "image",
     });
     expect(result.message).toContain("could not be read");
+    expectNoImageData(result);
     expect(mocks.folderAttachmentRead).not.toHaveBeenCalled();
     expect(store.size).toBe(0);
   });
@@ -360,6 +309,7 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       kind: "image",
     });
     expect(result.message).toContain("cannot be attached");
+    expectNoImageData(result);
     expect(mocks.folderAttachmentRead).not.toHaveBeenCalled();
     expect(store?.size ?? 0).toBe(0);
     expect(store?.usedBytes ?? 0).toBe(0);
@@ -381,6 +331,8 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       readable: false,
       kind: "image",
     });
+    expect(result.message).toContain("cannot be attached");
+    expectNoImageData(result);
   });
 
   it("refuse une image source de plus de 8 Mo et rend sa place", async () => {
@@ -400,6 +352,7 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       kind: "image",
     });
     expect(result.message).toContain("too large");
+    expectNoImageData(result);
     expect(store.size).toBe(0);
     expect(store.usedBytes).toBe(0);
   });
@@ -422,6 +375,7 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       readable: false,
       kind: "image",
     });
+    expect(result.message).toContain("could not be reduced");
     expectNoImageData(result);
     expect(store.size).toBe(0);
     expect(store.usedBytes).toBe(0);
@@ -442,6 +396,7 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       status: "error",
       message: "file not found",
     });
+    expectNoImageData(result);
     expect(store.usedBytes).toBe(0);
 
     mocks.folderAttachmentRead.mockRejectedValue(new Error("ipc"));
@@ -452,104 +407,6 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       ),
     ).rejects.toThrow("ipc");
     expect(store.usedBytes).toBe(0);
-  });
-
-  /**
-   * Douze lectures lancées ensemble ; la lecture disque ne répond qu'après
-   * que toutes ont commencé : le budget doit être retenu avant l'attente.
-   */
-  async function readInParallel(imageBytes: number, announcedBytes: number) {
-    mocks.loadFolderMaterial.mockResolvedValue(
-      imageMaterial("schema.png", "image/png", announcedBytes),
-    );
-    let releaseReads!: () => void;
-    const readsReleased = new Promise<void>((resolve) => {
-      releaseReads = resolve;
-    });
-    mocks.folderAttachmentRead.mockImplementation(async () => {
-      await readsReleased;
-      return { status: "ok", data: bytesOf(imageBytes) };
-    });
-    const store = new FolderImageStore();
-    const tool = readTool() as any;
-    let settled = 0;
-    const pending = Array.from({ length: 12 }, (_, index) =>
-      tool
-        .execute(
-          { materialId: "mat-schema.png" },
-          chatOptions(store, `appel-${index}`),
-        )
-        .finally(() => {
-          settled += 1;
-        }),
-    );
-    // Chaque lecture a soit répondu, soit atteint la lecture disque.
-    await vi.waitFor(() =>
-      expect(settled + mocks.folderAttachmentRead.mock.calls.length).toBe(12),
-    );
-    releaseReads();
-    const results: any[] = await Promise.all(pending);
-    return { store, results };
-  }
-
-  it("accepte en parallèle les 10 images qui tiennent et refuse au nombre", async () => {
-    const imageBytes = 60 * 1024;
-    const { store, results } = await readInParallel(imageBytes, imageBytes);
-
-    const accepted = results.filter((result) => result.readable === true);
-    expect(accepted).toHaveLength(MAX_IMAGE_COUNT);
-    expect(store.size).toBe(MAX_IMAGE_COUNT);
-    expect(store.usedBytes).toBe(MAX_IMAGE_COUNT * imageBytes);
-    const refused = results.filter((result) => result.readable === false);
-    expect(refused).toHaveLength(12 - MAX_IMAGE_COUNT);
-    for (const result of refused) {
-      expect(result.message).toContain("10 images");
-      expect(result.message).not.toContain("768 KB");
-    }
-  });
-
-  it("refuse au budget de 768 Ko quand il s'épuise avant le nombre, en parallèle", async () => {
-    const imageBytes = 100 * 1024;
-    const { store, results } = await readInParallel(imageBytes, imageBytes);
-
-    const expectedAccepted = Math.floor(MAX_TOTAL_IMAGE_BYTES / imageBytes);
-    const accepted = results.filter((result) => result.readable === true);
-    expect(accepted).toHaveLength(expectedAccepted);
-    expect(store.size).toBe(expectedAccepted);
-    expect(store.usedBytes).toBe(expectedAccepted * imageBytes);
-    expect(store.usedBytes).toBeLessThanOrEqual(MAX_TOTAL_IMAGE_BYTES);
-    const refused = results.filter((result) => result.readable === false);
-    expect(refused).toHaveLength(12 - expectedAccepted);
-    // Le reste du budget (68 Ko) ne suffit pas à l'image suivante, qui
-    // devrait être recompressée (impossible sous jsdom) ; les autres sont
-    // refusées au budget d'octets, pas au nombre.
-    const byBytes = refused.filter((result) =>
-      result.message.includes("768 KB"),
-    );
-    expect(byBytes.length).toBeGreaterThan(0);
-    for (const result of byBytes) {
-      expect(result.message).not.toContain("10 images");
-    }
-    for (const result of refused) {
-      expect(result.message).toMatch(/768 KB|could not be reduced/);
-    }
-  });
-
-  it("agrandit la réservation quand le fichier est plus lourd qu'annoncé", async () => {
-    const imageBytes = 50 * 1024;
-    const { store, results } = await readInParallel(imageBytes, 1_000);
-
-    // Réservées à 1 000 octets chacune, les dix premières grandissent
-    // une à une tant que le budget le permet.
-    const expectedAccepted = Math.min(
-      MAX_IMAGE_COUNT,
-      Math.floor(MAX_TOTAL_IMAGE_BYTES / imageBytes),
-    );
-    expect(results.filter((r) => r.readable === true)).toHaveLength(
-      expectedAccepted,
-    );
-    expect(store.usedBytes).toBe(expectedAccepted * imageBytes);
-    expect(store.usedBytes).toBeLessThanOrEqual(MAX_TOTAL_IMAGE_BYTES);
   });
 
   it("refuse la onzième image du tour", async () => {
@@ -576,6 +433,8 @@ describe("read_folder_material, images du dossier (issue 806)", () => {
       readable: false,
       kind: "image",
     });
+    expect(results[MAX_IMAGE_COUNT].message).toContain("10 images");
+    expectNoImageData(results[MAX_IMAGE_COUNT]);
     expect(store.size).toBe(MAX_IMAGE_COUNT);
     expect(mocks.folderAttachmentRead).toHaveBeenCalledTimes(MAX_IMAGE_COUNT);
   });
