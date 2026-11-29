@@ -53,6 +53,11 @@ export type TitleChange = {
 export type SummaryCorrectionPlan = {
   changes: SummaryChange[];
   updates: SummaryContentCorrection[];
+  /**
+   * Synthèses qui contiennent le texte mais dont la correction est refusée
+   * pour garder leurs images (issue 800). Absent quand aucune ne l'est.
+   */
+  refusedNoteIds?: string[];
 };
 
 export type TranscriptCorrectionPlan = {
@@ -119,11 +124,16 @@ export function planSummaryCorrections({
     : notes;
   const changes: SummaryChange[] = [];
   const updates: SummaryContentCorrection[] = [];
+  const refusedNoteIds: string[] = [];
 
   for (const note of candidates) {
     // Images jointes de la synthèse gardées (issue 800).
     const corrected = correctSummaryBody(note, oldText, newText, replaceExact);
-    if (!corrected) {
+    if (corrected === "refused") {
+      refusedNoteIds.push(note.id);
+      continue;
+    }
+    if (corrected === "not_found") {
       continue;
     }
 
@@ -140,7 +150,9 @@ export function planSummaryCorrections({
     });
   }
 
-  return { changes, updates };
+  return refusedNoteIds.length > 0
+    ? { changes, updates, refusedNoteIds }
+    : { changes, updates };
 }
 
 const TOKEN_CHAR_PATTERN = /[\p{L}\p{N}]/u;

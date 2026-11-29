@@ -1,5 +1,6 @@
 import { md2json } from "@syntheo/editor/markdown";
 
+import { keepsNoteImages } from "~/chat/tools/session-correction-guard";
 import { bodyImages, knownAttachmentIds } from "~/session/attachment-ids";
 import {
   type ProposalImageContext,
@@ -9,7 +10,6 @@ import {
 } from "~/session/proposal-attachment-images";
 import {
   imageMatch,
-  markdownImages,
   markdownSegments,
   replaceMarkdownImages,
 } from "~/session/proposal-markdown-scan";
@@ -26,10 +26,14 @@ import {
 //   adresse `data:` n'est ni compté ni modifié ;
 // - une correction ne fait entrer aucune image : ni pièce jointe de la session,
 //   ni nouvelle image `data:`, ni copie d'une image déjà dans la note ;
-// - une note ou un texte qui contient la plage réservée aux repères est
-//   refusé, plutôt qu'une adresse ou un base64 écrits dans son texte ;
-// - une correction qui casse la syntaxe d'une image de la note (crochet, saut
-//   de ligne, bloc de code, « ! » retiré) est refusée pour la même raison.
+// - une note ou un texte qui contient un caractère des repères est refusé,
+//   plutôt qu'une adresse ou un base64 écrits dans son texte ;
+// - une garde finale unique (session-correction-guard.ts) compare le
+//   document écrit à la note : mêmes images, dans le même ordre, et aucune
+//   adresse d'image entrée dans le texte ou le code. Une correction qui casse
+//   la syntaxe d'une image (crochet, saut de ligne, bloc de code, indentation,
+//   « ! » retiré, commentaire HTML) ou qui en copie une est refusée là, quelle
+//   que soit la forme que le découpage du Markdown ne voit pas.
 
 type Replace = (
   value: string,
@@ -39,6 +43,13 @@ type Replace = (
 
 export type CorrectedSummary = { content: string; count: number };
 
+/**
+ * Corps corrigé, `"not_found"` si le texte n'y figure pas, `"refused"` si la
+ * correction perdrait, déplacerait ou copierait une image, ou écrirait une
+ * adresse d'image dans le texte : rien n'est écrit dans les deux derniers cas.
+ */
+export type SummaryCorrection = CorrectedSummary | "not_found" | "refused";
+
 // Repères de masquage, en zone d'usage privé : absents d'une note réelle.
 // Le rang de l'image est écrit en chiffres d'usage privé (U+E010 à U+E019),
 // jamais en chiffres ASCII : corriger « 0 » ou « 1 » ne doit pas toucher un
@@ -47,9 +58,10 @@ const OPEN = "\uE000";
 const CLOSE = "\uE001";
 const DIGIT_BASE = 0xe010;
 const MASK = /\uE000([\uE010-\uE019]+)\uE001/gu;
-const WHOLE_MASK = /^\uE000([\uE010-\uE019]+)\uE001$/u;
-// Toute la plage réservée : une note ou un texte qui en contient est refusé.
-const RESERVED = /[\uE000-\uE0FF]/u;
+// Caractères des repères, et eux seuls : une note ou un texte qui en contient
+// est refusé. Un autre caractère d'usage privé (glyphe Powerline U+E0A0, par
+// exemple) ne forme jamais un repère et reste corrigeable.
+const RESERVED = /[\uE000\uE001\uE010-\uE019]/u;
 
 function encodeIndex(index: number): string {
   return [...String(index)]
@@ -103,54 +115,32 @@ function withoutNewImages(markdown: string): string {
     .join("");
 }
 
-// Après le remplacement, chaque repère doit encore être lu comme l'adresse
-// d'une image hors code : le texte alternatif n'a ni crochet non apparié ni
-// saut de ligne, le « ! » est là et non échappé, aucun code ne l'englobe.
-// Sinon le rétablissement écrirait l'adresse (`attachment://<id>`, base64
-// d'une image `data:`) dans le texte de la note (issue 800). Le repère est
-// relu entre parenthèses, avec le motif d'image de md2json : il y tient lieu
-// de destination.
-function masksStillImages(text: string, count: number): boolean {
-  if ((text.match(MASK) ?? []).length !== count) return false;
-  const probe = text.replace(MASK, (token) => `(${token})`);
-  const seen = new Set<number>();
-  for (const segment of markdownSegments(probe)) {
-    if (segment.code) continue;
-    for (const match of markdownImages(segment.text)) {
-      const { rawAlt, destination, title } = imageMatch(match.slice(1));
-      const index = WHOLE_MASK.exec(destination ?? "")?.[1];
-      if (index === undefined || title !== "" || RESERVED.test(rawAlt))
-        continue;
-      seen.add(decodeIndex(index));
-    }
-  }
-  return seen.size === count;
-}
-
 /**
- * Corps corrigé d'une synthèse, ou `null` si le texte n'y figure pas. Une
- * note sans image garde le chemin d'avant (md2json avec le filtre des images
- * générées), à l'identique.
+ * Corps corrigé d'une synthèse (voir `SummaryCorrection`). Une note sans
+ * image dans son corps ProseMirror (y compris une synthèse au format Markdown
+ * hérité) garde le chemin d'avant : md2json avec le filtre des images
+ * générées. Une image `data:` déjà écrite dans le Markdown hérité y reste ;
+ * une image `data:` apportée par la correction n'entre pas.
  */
 export function correctSummaryBody(
   note: { markdown: string; content: string },
   oldText: string,
   newText: string,
   replace: Replace,
-): CorrectedSummary | null {
+): SummaryCorrection {
   if (bodyImages(note.content).length === 0) {
     const replaced = replace(note.markdown, oldText, newText);
-    if (replaced.count === 0) return null;
-    return {
-      content: JSON.stringify(
-        md2json(replaced.text, {
-          stripRemoteImages: true,
-          // Aucune image `data:` admise : la note n'en porte pas.
-          dataImageSrcs: new Set(),
-        }),
+    if (replaced.count === 0) return "not_found";
+    const before = md2json(note.markdown, { stripRemoteImages: true });
+    const after = md2json(replaced.text, {
+      stripRemoteImages: true,
+      // Seules les adresses `data:` déjà dans la note sont admises.
+      dataImageSrcs: new Set(
+        bodyImages(JSON.stringify(before)).flatMap((image) => image.src ?? []),
       ),
-      count: replaced.count,
-    };
+    });
+    if (!keepsNoteImages(before, after)) return "refused";
+    return { content: JSON.stringify(after), count: replaced.count };
   }
 
   const context: ProposalImageContext = {
@@ -163,20 +153,21 @@ export function correctSummaryBody(
   // Un repère de masquage déjà présent (note, ancien ou nouveau texte) serait
   // remplacé par une adresse d'image au rétablissement : refus (issue 800).
   if ([explicit, oldText, newText].some((value) => RESERVED.test(value))) {
-    return null;
+    return replace(note.markdown, oldText, newText).count === 0
+      ? "not_found"
+      : "refused";
   }
   const masked = maskImageAddresses(explicit);
   const replaced = replace(masked.text, oldText, newText);
-  if (replaced.count === 0) return null;
-  if (!masksStillImages(replaced.text, masked.addresses.length)) return null;
+  if (replaced.count === 0) return "not_found";
   const restored = withoutNewImages(replaced.text).replace(
     MASK,
     (token, index: string) => masked.addresses[decodeIndex(index)] ?? token,
   );
-  return {
-    content: JSON.stringify(
-      proposalDocument(proposalMarkdownToApply(restored, context), context),
-    ),
-    count: replaced.count,
-  };
+  const doc = proposalDocument(
+    proposalMarkdownToApply(restored, context),
+    context,
+  );
+  if (!keepsNoteImages(JSON.parse(note.content), doc)) return "refused";
+  return { content: JSON.stringify(doc), count: replaced.count };
 }

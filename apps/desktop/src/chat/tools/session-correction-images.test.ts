@@ -1,67 +1,37 @@
 import { describe, expect, it } from "vitest";
 
-import { json2md, type JSONContent } from "@syntheo/editor/markdown";
-import { schema as noteSchema } from "@syntheo/editor/note";
+import { json2md } from "@syntheo/editor/markdown";
 
-import { planSummaryCorrections } from "./session-correction-plan";
+import {
+  expectValid,
+  image,
+  images,
+  nextDoc,
+  note,
+  paragraph,
+  PIXEL,
+  plan,
+  REFUSED,
+} from "./session-correction-test-helpers";
 
 // Correction de mot par le chat (issue 800) : la synthèse est relue en
 // Markdown (json2md, sans identifiant d'image), corrigée, puis réécrite. Les
 // images jointes de la note doivent survivre avec leur identifiant et leur
 // largeur ; aucune image absente de la note ne doit entrer.
 
-const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
-
-function note(content: JSONContent[]) {
-  const doc = { type: "doc", content };
-  return {
-    id: "note-1",
-    title: "Synthèse",
-    markdown: json2md(doc),
-    content: JSON.stringify(doc),
-    contentFormat: "prosemirror_json",
-    templateId: "",
-    position: 0,
-  };
+// Image jointe telle que la correction la réécrit.
+function attached(attachmentId: string, editorWidth: number, alt = "") {
+  return { alt, title: null, attachmentId, editorWidth };
 }
 
-function paragraph(text: string) {
-  return { type: "paragraph", content: [{ type: "text", text }] };
-}
-
-function image(attrs: Record<string, unknown>) {
-  return { type: "image", attrs };
-}
-
-function plan(source: ReturnType<typeof note>, oldText: string, newText = "") {
-  return planSummaryCorrections({ notes: [source], oldText, newText });
-}
-
-function nextDoc(result: ReturnType<typeof plan>) {
-  const content = result.updates[0]?.nextContent;
-  expect(content).toBeDefined();
-  return JSON.parse(content ?? "{}") as Record<string, unknown>;
-}
-
-function images(doc: unknown): Array<Record<string, unknown>> {
-  const found: Array<Record<string, unknown>> = [];
-  const visit = (value: unknown) => {
-    if (!value || typeof value !== "object") return;
-    const node = value as {
-      type?: string;
-      attrs?: Record<string, unknown>;
-      content?: unknown[];
-    };
-    if (node.type === "image") found.push(node.attrs ?? {});
-    node.content?.forEach(visit);
-  };
-  visit(doc);
-  return found;
-}
-
-function expectValid(doc: unknown) {
-  expect(() => noteSchema.nodeFromJSON(doc).check()).not.toThrow();
-}
+// Image `data:` de la note telle que la correction la réécrit.
+const WRITTEN_PIXEL = {
+  src: PIXEL,
+  alt: "",
+  title: null,
+  attachmentId: null,
+  editorWidth: 80,
+};
 
 describe("planSummaryCorrections and attached images", () => {
   it("keeps attached images with their identifier and width", () => {
@@ -75,18 +45,18 @@ describe("planSummaryCorrections and attached images", () => {
     const result = plan(source, "Dupond", "Dupont");
     const doc = nextDoc(result);
 
-    expect(result.changes[0]?.replacements).toBe(2);
-    expect(json2md(doc as never)).toContain("Jean Dupont");
-    expect(images(doc)).toEqual([
-      expect.objectContaining({
-        attachmentId: "capture 1.png",
-        editorWidth: 40,
-      }),
-      expect.objectContaining({
-        attachmentId: "capture 2.png",
-        editorWidth: 70,
-      }),
+    expect(result.changes).toEqual([
+      { enhancedNoteId: "note-1", title: "Synthèse", replacements: 2 },
     ]);
+    expect(doc).toEqual({
+      type: "doc",
+      content: [
+        paragraph("Point avec Jean Dupont."),
+        image(attached("capture 1.png", 40)),
+        paragraph("Suite avec Jean Dupont."),
+        image(attached("capture 2.png", 70)),
+      ],
+    });
     expectValid(doc);
   });
 
@@ -104,11 +74,10 @@ describe("planSummaryCorrections and attached images", () => {
     const doc = nextDoc(plan(source, "Lumen", "Lumière"));
 
     expect(images(doc)).toEqual([
-      expect.objectContaining({
+      {
+        ...attached("local.png", 55, "Schéma"),
         sharedAttachmentId: "partage.png",
-        attachmentId: "local.png",
-        editorWidth: 55,
-      }),
+      },
     ]);
     expectValid(doc);
   });
@@ -121,13 +90,13 @@ describe("planSummaryCorrections and attached images", () => {
 
     const doc = nextDoc(plan(source, "Orbis", "Orbys"));
 
-    expect(images(doc)).toEqual([
-      expect.objectContaining({
-        attachmentId: "orbis.png",
-        alt: "Orbys",
-        editorWidth: 60,
-      }),
-    ]);
+    expect(doc).toEqual({
+      type: "doc",
+      content: [
+        paragraph("Le tableau Orbys."),
+        image(attached("orbis.png", 60, "Orbys")),
+      ],
+    });
     expectValid(doc);
   });
 
@@ -140,18 +109,17 @@ describe("planSummaryCorrections and attached images", () => {
       image({ src: PIXEL, alt: "" }),
     ]);
 
-    const result = plan(source, "AAAA", "BBBB");
-    expect(result.updates).toEqual([]);
+    expect(plan(source, "AAAA", "BBBB")).toEqual({ changes: [], updates: [] });
 
     const doc = nextDoc(plan(source, "40", "45"));
-    expect(json2md(doc as never)).toContain("Capture de 45 secondes.");
-    expect(images(doc)).toEqual([
-      expect.objectContaining({
-        attachmentId: "capture 40.png",
-        editorWidth: 40,
-      }),
-      expect.objectContaining({ src: PIXEL }),
-    ]);
+    expect(doc).toEqual({
+      type: "doc",
+      content: [
+        paragraph("Capture de 45 secondes."),
+        image(attached("capture 40.png", 40)),
+        image(WRITTEN_PIXEL),
+      ],
+    });
     expectValid(doc);
   });
 
@@ -165,35 +133,40 @@ describe("planSummaryCorrections and attached images", () => {
       plan(source, "ATTACH", "![Intrus](attachment://autre.png)"),
     );
 
-    expect(images(doc)).toEqual([
-      expect.objectContaining({ attachmentId: "capture 1.png" }),
-    ]);
+    expect(doc).toEqual({
+      type: "doc",
+      content: [
+        paragraph("Avant Intrus après."),
+        image(attached("capture 1.png", 40)),
+      ],
+    });
     expectValid(doc);
   });
 
   it("keeps an image placed in a list item valid for the note schema", () => {
+    const list = (text: string, imageAttrs: Record<string, unknown>) => ({
+      type: "bulletList",
+      content: [
+        { type: "listItem", content: [paragraph(text), image(imageAttrs)] },
+      ],
+    });
     const source = note([
-      {
-        type: "bulletList",
-        content: [
-          {
-            type: "listItem",
-            content: [
-              paragraph("Revoir Helio."),
-              image({ attachmentId: "liste.png", alt: "", editorWidth: 30 }),
-            ],
-          },
-        ],
-      },
+      list("Revoir Helio.", {
+        attachmentId: "liste.png",
+        alt: "",
+        editorWidth: 30,
+      }),
     ]);
 
     const doc = nextDoc(plan(source, "Helio", "Hélio"));
 
-    expect(images(doc)).toEqual([
-      expect.objectContaining({ attachmentId: "liste.png", editorWidth: 30 }),
-    ]);
+    expect(doc).toEqual({
+      type: "doc",
+      content: [list("Revoir Hélio.", attached("liste.png", 30))],
+    });
     expectValid(doc);
   });
+
   it("corrects a digit without touching the image placeholders", () => {
     // Le masquage numérotait les images en chiffres ASCII : corriger « 0 »,
     // « 1 » ou « 2 » réécrivait les repères, perdait ou échangeait des images
@@ -214,13 +187,15 @@ describe("planSummaryCorrections and attached images", () => {
       const result = plan(source, oldText, newText);
       const doc = nextDoc(result);
       expect(result.changes[0]?.replacements).toBe(1);
-      expect(json2md(doc as never)).toContain(expected);
-      expect(JSON.stringify(doc)).not.toMatch(/[\uE000-\uE0FF]/u);
-      expect(images(doc)).toEqual([
-        expect.objectContaining({ attachmentId: "a.png", editorWidth: 30 }),
-        expect.objectContaining({ attachmentId: "b.png", editorWidth: 40 }),
-        expect.objectContaining({ attachmentId: "c.png", editorWidth: 50 }),
-      ]);
+      expect(doc).toEqual({
+        type: "doc",
+        content: [
+          paragraph(expected),
+          image(attached("a.png", 30)),
+          image(attached("b.png", 40)),
+          image(attached("c.png", 50)),
+        ],
+      });
       expectValid(doc);
     }
   });
@@ -239,11 +214,9 @@ describe("planSummaryCorrections and attached images", () => {
       type: "doc",
       content: [
         paragraph("Avant Lumière."),
-        image(
-          expect.objectContaining({ attachmentId: "a.png", editorWidth: 30 }),
-        ),
+        image(attached("a.png", 30)),
         paragraph("Après Lumière."),
-        image(expect.objectContaining({ src: PIXEL })),
+        image(WRITTEN_PIXEL),
       ],
     });
   });
@@ -257,9 +230,13 @@ describe("planSummaryCorrections and attached images", () => {
     const result = plan(source, "Orbis", "Orbys");
 
     expect(result.changes[0]?.replacements).toBe(3);
-    expect(images(nextDoc(result))).toEqual([
-      expect.objectContaining({ attachmentId: "Orbis.png", alt: "Orbys" }),
-    ]);
+    expect(nextDoc(result)).toEqual({
+      type: "doc",
+      content: [
+        paragraph("Orbys et Orbys."),
+        image(attached("Orbis.png", 60, "Orbys")),
+      ],
+    });
   });
 
   it("does not turn masking off for a number of the image", () => {
@@ -271,27 +248,31 @@ describe("planSummaryCorrections and attached images", () => {
     ]);
 
     const result = plan(source, "40", "4");
-    const doc = nextDoc(result);
 
     expect(result.changes[0]?.replacements).toBe(1);
-    expect(json2md(doc as never)).toContain("Capture de 4 secondes.");
-    expect(images(doc)).toEqual([
-      expect.objectContaining({
-        attachmentId: "capture 40.png",
-        editorWidth: 40,
-      }),
-    ]);
+    expect(nextDoc(result)).toEqual({
+      type: "doc",
+      content: [
+        paragraph("Capture de 4 secondes."),
+        image(attached("capture 40.png", 40)),
+      ],
+    });
   });
 
   it.each([
-    ["a remote image", "![Distante](https://exemple.invalid/p.png)"],
-    ["a new data: image", "![Pixel](data:image/png;base64,QUJDRA==)"],
-    ["a traversal path", "![Fuite](attachment://..%2F..%2Fx.png)"],
+    [
+      "a remote image",
+      "![Distante](https://exemple.invalid/p.png)",
+      "Distante",
+    ],
+    ["a new data: image", "![Pixel](data:image/png;base64,QUJDRA==)", "Pixel"],
+    ["a traversal path", "![Fuite](attachment://..%2F..%2Fx.png)", "Fuite"],
     [
       "an identifier already in the note",
       "![Copie](attachment://capture%201.png)",
+      "Copie",
     ],
-  ])("lets no image in from %s", (_, newText) => {
+  ])("lets no image in from %s", (_, newText, alt) => {
     const source = note([
       paragraph("Avant ATTACH après."),
       image({ attachmentId: "capture 1.png", alt: "", editorWidth: 40 }),
@@ -300,10 +281,8 @@ describe("planSummaryCorrections and attached images", () => {
 
     const doc = nextDoc(plan(source, "ATTACH", newText));
 
-    expect(images(doc)).toEqual([
-      expect.objectContaining({ attachmentId: "capture 1.png" }),
-      expect.objectContaining({ src: PIXEL }),
-    ]);
+    expect(json2md(doc as never).split("\n\n")[0]).toBe(`Avant ${alt} après.`);
+    expect(images(doc)).toEqual([attached("capture 1.png", 40), WRITTEN_PIXEL]);
     expectValid(doc);
   });
 
@@ -314,6 +293,7 @@ describe("planSummaryCorrections and attached images", () => {
       plan(source, "ATTACH", "![Pixel](data:image/png;base64,QUJDRA==)"),
     );
 
+    expect(json2md(doc as never).trim()).toBe("Avant Pixel après.");
     expect(images(doc)).toEqual([]);
   });
 
@@ -341,9 +321,7 @@ describe("planSummaryCorrections and attached images", () => {
   ])(
     "refuses a note whose text holds reserved characters, with %s",
     (_, source, oldText) => {
-      const result = plan(source, oldText, "suite");
-
-      expect(result).toEqual({ changes: [], updates: [] });
+      expect(plan(source, oldText, "suite")).toEqual(REFUSED);
     },
   );
 
@@ -356,10 +334,7 @@ describe("planSummaryCorrections and attached images", () => {
       image({ src: PIXEL, alt: "" }),
     ]);
 
-    expect(plan(source, oldText, newText)).toEqual({
-      changes: [],
-      updates: [],
-    });
+    expect(plan(source, oldText, newText)).toEqual(REFUSED);
   });
 
   // Une correction qui casse la syntaxe d'une image de la note (crochet, saut
@@ -388,10 +363,7 @@ describe("planSummaryCorrections and attached images", () => {
     (_, __, oldText, newText, attrs) => {
       const source = note([paragraph("Voir chat"), image(attrs)]);
 
-      expect(plan(source, oldText, newText)).toEqual({
-        changes: [],
-        updates: [],
-      });
+      expect(plan(source, oldText, newText)).toEqual(REFUSED);
     },
   );
 });
