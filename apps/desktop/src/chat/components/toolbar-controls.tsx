@@ -211,7 +211,7 @@ function ChatGroups({
         <AppFloatingPanel className={appFloatingMenuPanelClassName}>
           <div className="px-2 py-1.5">
             <h4 className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
-              Recent Chats
+              <Trans>Recent chats</Trans>
             </h4>
           </div>
           {recentChatGroups.length > 0 ? (
