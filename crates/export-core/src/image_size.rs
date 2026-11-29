@@ -24,7 +24,17 @@ pub const MAX_IMAGE_PIXELS: u64 = 40_000_000;
 /// et le canal alpha de typst-pdf (610 Mio) et un PDF de 610 Mio, car des
 /// lignes de plus de 32 Kio que PNG compresse (filtre Up) ne se
 /// recompressent pas dans le PDF ; 1 584 Mio pour des pixels uniformes.
-/// En JPEG, 494 Mio, plus les octets des fichiers recopiés dans le PDF.
+/// Un profil iCCP est décompressé une seconde fois, en transitoire, par
+/// png 0.17.16 (`png_dpi` de Typst), sauf s'il suit pHYs (avant pHYs ou
+/// sans pHYs). En JPEG séquentiel (forge `jpeg_grey` : gris
+/// uniforme, 8 000 × 5 000, 4:2:0, SOF0), 494 Mio, plus les octets des
+/// fichiers recopiés dans le PDF. Un JPEG progressif alloue en plus ses
+/// coefficients (zune-jpeg 0.5.15, mcu_prog.rs l. 99-106), en transitoire :
+/// 594 Mio mesurés pour la même image en SOF2 (`jpeg_grey_progressive`,
+/// 4:2:0, environ 114 Mio de coefficients) ; en 4:4:4, environ 229 Mio de
+/// coefficients pour 40 Mpx (estimé). Le contrôle différentiel des tests
+/// (differential.rs) ne vaut que pour JPEG et PNG, pas pour image-webp ni
+/// GIF.
 pub const MAX_TOTAL_IMAGE_PIXELS: u64 = 160_000_000;
 
 /// Plafond d'un profil ICC qu'un décodeur alloue avant les pixels : PNG
@@ -113,27 +123,34 @@ fn without_icc((width, height): (u32, u32)) -> Header {
     }
 }
 
+// Positions issues de longueurs lues du fichier : sur une cible 32 bits,
+// elles peuvent approcher la fin de `usize`. Additions vérifiées, refus en
+// cas de dépassement.
 fn u16_be(bytes: &[u8], at: usize) -> Option<u32> {
-    let pair = bytes.get(at..at + 2)?;
+    let pair = bytes.get(at..at.checked_add(2)?)?;
     Some(u32::from(u16::from_be_bytes([pair[0], pair[1]])))
 }
 
 fn u16_le(bytes: &[u8], at: usize) -> Option<u32> {
-    let pair = bytes.get(at..at + 2)?;
+    let pair = bytes.get(at..at.checked_add(2)?)?;
     Some(u32::from(u16::from_le_bytes([pair[0], pair[1]])))
 }
 
 fn u24_le(bytes: &[u8], at: usize) -> Option<u32> {
-    let triple = bytes.get(at..at + 3)?;
+    let triple = bytes.get(at..at.checked_add(3)?)?;
     Some(u32::from_le_bytes([triple[0], triple[1], triple[2], 0]))
 }
 
 fn u32_be(bytes: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
+    Some(u32::from_be_bytes(
+        bytes.get(at..at.checked_add(4)?)?.try_into().ok()?,
+    ))
 }
 
 fn u32_le(bytes: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
+    Some(u32::from_le_bytes(
+        bytes.get(at..at.checked_add(4)?)?.try_into().ok()?,
+    ))
 }
 
 // PNG : le bloc IHDR suit toujours la signature, largeur puis hauteur sur
@@ -158,7 +175,7 @@ fn png_header(bytes: &[u8]) -> Option<Header> {
         let length = usize::try_from(u32_be(bytes, at)?).ok()?;
         let data = at.checked_add(8)?;
         let end = data.checked_add(length)?;
-        match bytes.get(at + 4..data)? {
+        match bytes.get(at.checked_add(4)?..data)? {
             b"IDAT" => {
                 let icc_bytes = icc_bytes.unwrap_or(0);
                 return Some(Header {
@@ -312,9 +329,10 @@ fn webp_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
 
 /// Bloc RIFF qui commence en `at` : type, début des données, taille déclarée.
 fn riff_chunk(bytes: &[u8], at: usize) -> Option<(&[u8], usize, usize)> {
-    let chunk = bytes.get(at..at + 4)?;
-    let size = usize::try_from(u32_le(bytes, at + 4)?).ok()?;
-    Some((chunk, at + 8, size))
+    let data = at.checked_add(8)?;
+    let chunk = bytes.get(at..data - 4)?;
+    let size = usize::try_from(u32_le(bytes, data - 4)?).ok()?;
+    Some((chunk, data, size))
 }
 
 /// Début du bloc suivant : les données sont complétées à une taille paire.

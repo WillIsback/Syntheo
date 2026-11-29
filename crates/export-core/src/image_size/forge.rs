@@ -256,3 +256,32 @@ pub(crate) fn jpeg_grey(width: u16, height: u16) -> Vec<u8> {
     bytes.extend_from_slice(&[0xFF, 0xD9]);
     bytes
 }
+
+/// Même image que [`jpeg_grey`], en JPEG progressif (SOF2) : un seul
+/// balayage, celui des coefficients DC des trois composantes, un bit nul
+/// par bloc. zune-jpeg alloue pourtant tous les coefficients de l'image
+/// (mcu_prog.rs l. 99-106) avant de rendre les pixels.
+pub(crate) fn jpeg_grey_progressive(width: u16, height: u16) -> Vec<u8> {
+    let mut bytes = vec![0xFF, 0xD8];
+    let mut dqt = vec![0xFF, 0xDB, 0x00, 0x43, 0x00];
+    dqt.extend_from_slice(&[1; 64]);
+    bytes.extend_from_slice(&dqt);
+    bytes.extend_from_slice(&[0xFF, 0xC2, 0x00, 0x11, 0x08]);
+    bytes.extend_from_slice(&height.to_be_bytes());
+    bytes.extend_from_slice(&width.to_be_bytes());
+    bytes.extend_from_slice(&[3, 1, 0x22, 0, 2, 0x11, 0, 3, 0x11, 0]);
+    // Table DC 0 : un seul code de longueur 1, le symbole 0.
+    bytes.extend_from_slice(&[0xFF, 0xC4, 0x00, 0x14, 0x00, 1]);
+    bytes.extend_from_slice(&[0; 15]);
+    bytes.push(0);
+    // Balayage DC (Ss = Se = 0, Ah = Al = 0), trois composantes.
+    bytes.extend_from_slice(&[
+        0xFF, 0xDA, 0x00, 0x0C, 3, 1, 0x00, 2, 0x00, 3, 0x00, 0, 0, 0,
+    ]);
+    let mcus = u64::from(width.div_ceil(16)) * u64::from(height.div_ceil(16));
+    // Six blocs par MCU, un bit nul chacun.
+    let scan = (mcus * 6).div_ceil(8);
+    bytes.resize(bytes.len() + scan as usize, 0);
+    bytes.extend_from_slice(&[0xFF, 0xD9]);
+    bytes
+}
