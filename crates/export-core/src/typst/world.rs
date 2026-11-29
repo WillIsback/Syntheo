@@ -186,6 +186,52 @@ mod tests {
         }
     }
 
+    fn collect_glyphs(frame: &Frame, glyphs: &mut Vec<(char, u16, String)>) {
+        for (_, item) in frame.items() {
+            match item {
+                FrameItem::Group(group) => collect_glyphs(&group.frame, glyphs),
+                FrameItem::Text(text) => {
+                    for glyph in &text.glyphs {
+                        let range = glyph.range.start as usize..glyph.range.end as usize;
+                        for c in text.text[range].chars() {
+                            glyphs.push((c, glyph.id, text.font.info().family.clone()));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // issue 835 : les cases de tâche (☑ et ☐) compilent et s'affichent avec un
+    // vrai glyphe (Pretendard ne les a pas, la police de repli DejaVu les a).
+    #[test]
+    fn task_checkboxes_render_real_glyphs() {
+        let input = ExportInput {
+            enhanced_md: "- [x] Envoyer le compte rendu\n- [ ] Planifier la revue\n".to_string(),
+            memo_md: None,
+            transcript: None,
+            metadata: None,
+            labels: None,
+        };
+        let world = TypstWorld::new(build_typst_content(&input));
+        let document = typst::compile::<PagedDocument>(&world)
+            .output
+            .expect("the export compiles");
+        let mut glyphs = Vec::new();
+        for page in &document.pages {
+            collect_glyphs(&page.frame, &mut glyphs);
+        }
+        for symbol in ['\u{2611}', '\u{2610}'] {
+            let found: Vec<_> = glyphs.iter().filter(|(c, _, _)| *c == symbol).collect();
+            assert!(!found.is_empty(), "{symbol} missing");
+            assert!(
+                found.iter().all(|(_, id, _)| *id != 0),
+                "{symbol} is notdef: {found:?}"
+            );
+        }
+    }
+
     // Noms virtuels plats, comparés comme le logo : pas de sous-dossier, donc
     // pas de séparateur propre à Windows.
     #[test]
