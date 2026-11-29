@@ -142,7 +142,7 @@ export function TabContentEdit({ tab }: { tab: EditTab }) {
     }
   };
 
-  if ((!edit && !storeEdit && isLoading) || (edit && !imageContext)) {
+  if (!edit && !storeEdit && isLoading) {
     return (
       <StandardContentWrapper>
         <div className="text-muted-foreground flex h-full items-center justify-center">
@@ -188,10 +188,13 @@ export function TabContentEdit({ tab }: { tab: EditTab }) {
             >
               <Trans>Decline</Trans>
             </Button>
+            {/* Sans contexte d'images (pas encore chargé, ou requête en
+                échec après les réessais), le diff n'est pas montré : seul
+                « Apply » attend, « Decline » reste possible (issue 800). */}
             <Button
               type="button"
               size="sm"
-              disabled={busy}
+              disabled={busy || !oldFile || !newFile}
               onClick={() => void review(true)}
             >
               {isMemo ? (
@@ -207,13 +210,22 @@ export function TabContentEdit({ tab }: { tab: EditTab }) {
             {error}
           </div>
         ) : null}
-        <div className="flex-1 overflow-auto">
-          <MultiFileDiff
-            oldFile={oldFile!}
-            newFile={newFile!}
-            options={{ diffStyle: "unified" }}
-          />
-        </div>
+        {oldFile && newFile ? (
+          <div className="flex-1 overflow-auto">
+            <MultiFileDiff
+              oldFile={oldFile}
+              newFile={newFile}
+              options={{ diffStyle: "unified" }}
+            />
+          </div>
+        ) : (
+          <div
+            aria-busy
+            className="text-muted-foreground flex flex-1 items-center justify-center"
+          >
+            <Trans>Loading edit…</Trans>
+          </div>
+        )}
       </div>
     </StandardContentWrapper>
   );
