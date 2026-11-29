@@ -109,6 +109,10 @@ describe("proposal review helpers", () => {
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ["session-proposals"],
     });
+    // Issue 800 : le contexte d'images d'une relecture suivante est relu.
+    expect(mocks.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["session-proposal-images"],
+    });
     expect(usePendingEditStore.getState().edits.has("proposal-1")).toBe(false);
   });
 
@@ -124,9 +128,14 @@ describe("proposal review helpers", () => {
       resolve,
     });
 
-    await declineProposalReview("proposal-1");
+    await declineProposalReview("proposal-1", {
+      invalidateQueries: mocks.invalidateQueries,
+    } as never);
 
     expect(mocks.declineSessionProposal).toHaveBeenCalledWith("proposal-1");
+    expect(mocks.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["session-proposal-images"],
+    });
     expect(resolve).toHaveBeenCalledWith(false);
     expect(mocks.applySessionProposal).not.toHaveBeenCalled();
   });

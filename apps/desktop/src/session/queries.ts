@@ -37,6 +37,7 @@ export {
   loadSessionProposal,
   persistChatSessionProposal,
   usePendingSessionProposals,
+  useProposalImageContext,
 } from "./queries/proposals";
 export {
   addSessionParticipant,

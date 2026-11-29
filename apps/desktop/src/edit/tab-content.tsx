@@ -9,6 +9,10 @@ import { useStrictModeUnmount } from "./hooks";
 
 import { usePendingEditStore } from "~/chat/tools/pending-edit-store";
 import {
+  currentMarkdownForReview,
+  proposalMarkdownToApply,
+} from "~/session/proposal-attachment-images";
+import {
   applyProposalReview,
   declineProposalReview,
   shouldAutoDeclineProposal,
@@ -16,6 +20,7 @@ import {
 import {
   loadSessionProposal,
   useEnhancedNote,
+  useProposalImageContext,
   useSessionSummary,
 } from "~/session/queries";
 import { StandardContentWrapper } from "~/shared/main";
@@ -40,6 +45,10 @@ export function TabContentEdit({ tab }: { tab: EditTab }) {
   const edit = storeEdit
     ? {
         sessionId: storeEdit.sessionId,
+        targetId:
+          storeEdit.target.kind === "summary"
+            ? storeEdit.target.enhancedNoteId
+            : "",
         target: storeEdit.target,
         currentContent: storeEdit.currentContent,
         proposedContent: storeEdit.proposedContent,
@@ -48,6 +57,7 @@ export function TabContentEdit({ tab }: { tab: EditTab }) {
     : proposal && proposal.status === "pending"
       ? {
           sessionId: proposal.sessionId,
+          targetId: proposal.targetId,
           target:
             proposal.kind === "memo_replace"
               ? ({ kind: "memo" } as const)
@@ -68,6 +78,19 @@ export function TabContentEdit({ tab }: { tab: EditTab }) {
   const sessionTitle = session?.title.trim() || null;
   const summaryTitle = summary?.title.trim() || null;
   const isMemo = edit?.target.kind === "memo";
+  // Les deux côtés du diff passent par le rapprochement des images de
+  // l'application (issue 800) : le côté proposé est le Markdown que
+  // l'application donne à md2json, le côté actuel reprend l'identifiant et la
+  // largeur des images de la note.
+  const imageContext = useProposalImageContext(
+    edit
+      ? {
+          proposalId: tab.requestId,
+          sessionId: edit.sessionId,
+          targetId: edit.targetId,
+        }
+      : null,
+  );
 
   const declineOnUnmount = useCallback(() => {
     const still = usePendingEditStore.getState().edits.get(tab.requestId);
@@ -77,25 +100,30 @@ export function TabContentEdit({ tab }: { tab: EditTab }) {
   }, [queryClient, tab.requestId]);
   useStrictModeUnmount(declineOnUnmount);
 
+  const currentContent = edit?.currentContent;
+  const proposedContent = edit?.proposedContent;
   const oldFile = useMemo(
     () =>
-      edit
+      currentContent !== undefined && imageContext
         ? {
             name: isMemo ? "memo.md" : "summary.md",
-            contents: edit.currentContent || "",
+            contents: currentMarkdownForReview(
+              currentContent || "",
+              imageContext,
+            ),
           }
         : null,
-    [edit, isMemo],
+    [currentContent, imageContext, isMemo],
   );
   const newFile = useMemo(
     () =>
-      edit
+      proposedContent !== undefined && imageContext
         ? {
             name: isMemo ? "memo.md" : "summary.md",
-            contents: edit.proposedContent,
+            contents: proposalMarkdownToApply(proposedContent, imageContext),
           }
         : null,
-    [edit, isMemo],
+    [proposedContent, imageContext, isMemo],
   );
 
   const review = async (approved: boolean) => {
@@ -114,7 +142,7 @@ export function TabContentEdit({ tab }: { tab: EditTab }) {
     }
   };
 
-  if (!edit && !storeEdit && isLoading) {
+  if ((!edit && !storeEdit && isLoading) || (edit && !imageContext)) {
     return (
       <StandardContentWrapper>
         <div className="text-muted-foreground flex h-full items-center justify-center">
