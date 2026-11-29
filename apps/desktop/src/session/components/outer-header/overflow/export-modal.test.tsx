@@ -435,22 +435,6 @@ describe("ExportModal : contenu par défaut (issue 615)", () => {
     expect(content).not.toMatch(/\]\(\s*"/);
   });
 
-  // Issue 807 : un mémo enregistré en Markdown (pas en JSON) était exporté
-  // vide ; il est désormais exporté tel quel.
-  it("exports a memo that is not JSON as it is", async () => {
-    mocks.summaries = [];
-    mocks.session = {
-      title: "Project review",
-      raw_md: "# Ancien mémo\n\n- Point à revoir",
-    };
-    renderModal();
-
-    expect(box("Memo").checked).toBe(true);
-    expect(await exportMarkdown()).toContain(
-      "# Ancien mémo\n\n- Point à revoir",
-    );
-  });
-
   it("keeps an explicit choice", async () => {
     mocks.session = { title: "Project review", raw_md: doc("Memo body") };
     renderModal();

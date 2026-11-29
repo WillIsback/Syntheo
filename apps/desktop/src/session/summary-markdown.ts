@@ -65,41 +65,69 @@ export function summaryBodyToMarkdown(body: string, format: string): string {
 
 // Image restée sans adresse après `withAttachmentImageSources` (ni pièce
 // jointe, ni `src`) : json2md l'écrirait « ![alt]() ». Elle est réduite à son
-// texte alternatif, ou retirée s'il est vide (issue 807). Une image à la racine
-// du document garde un paragraphe autour de son texte.
-function withoutEmptyImages(value: unknown, atRoot: boolean): unknown[] {
-  if (!value || typeof value !== "object") return [value];
+// texte alternatif, ou retirée s'il est vide (issue 807). L'image d'une note
+// est un bloc : son texte prend sa place dans un paragraphe, sauf au fil d'un
+// bloc de texte (paragraphe, titre). Un texte nu dans une cellule de tableau
+// faisait échouer json2md (section exportée vide) ; dans une liste ou une
+// citation, il était collé au bloc suivant, sans échappement en début de ligne.
+const TEXTBLOCKS = new Set(["paragraph", "heading"]);
+// Conteneurs qui commencent par un paragraphe : un paragraphe de tête vide
+// suivi d'une image reçoit son texte, comme json2md y fait entrer l'image.
+const PARAGRAPH_FIRST = new Set(["listItem", "taskItem"]);
+
+function isLostImage(value: unknown): value is JsonNode {
+  if (!value || typeof value !== "object") return false;
   const node = value as JsonNode;
-  if (node.type === "image") {
-    const src = node.attrs?.src;
-    if (typeof src === "string" && src.length > 0) return [node];
-    const alt = node.attrs?.alt;
-    if (typeof alt !== "string" || alt.length === 0) return [];
-    const text = { type: "text", text: alt };
-    return [atRoot ? { type: "paragraph", content: [text] } : text];
-  }
-  if (!Array.isArray(node.content)) return [node];
-  const isDoc = node.type === "doc";
-  return [
-    {
-      ...node,
-      content: node.content.flatMap((child) =>
-        withoutEmptyImages(child, isDoc),
-      ),
-    },
-  ];
+  if (node.type !== "image") return false;
+  const src = node.attrs?.src;
+  return !(typeof src === "string" && src.length > 0);
 }
 
-// Image sans adresse dans un contenu resté en Markdown (`![alt]()`,
-// `![alt](<>)`, avec ou sans titre) : réduite à son texte alternatif, comme
-// pour un document JSON (issue 807).
-const EMPTY_MARKDOWN_IMAGE =
-  /!\[((?:\\.|[^\\\]])*)\]\(\s*(?:<\s*>)?(?:\s*(?:"(?:\\.|[^\\"])*"|'(?:\\.|[^\\'])*'))?\s*\)/g;
+function altText(node: JsonNode): JsonNode[] {
+  const alt = node.attrs?.alt;
+  return typeof alt === "string" && alt.length > 0
+    ? [{ type: "text", text: alt }]
+    : [];
+}
 
-function withoutEmptyMarkdownImages(markdown: string): string {
-  return markdown.replace(EMPTY_MARKDOWN_IMAGE, (_match, alt: string) =>
-    unescapeMarkdown(alt),
+function isEmptyParagraph(value: unknown): value is JsonNode {
+  if (!value || typeof value !== "object") return false;
+  const node = value as JsonNode;
+  return (
+    node.type === "paragraph" &&
+    (!Array.isArray(node.content) || node.content.length === 0)
   );
+}
+
+function withoutEmptyImages(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+  const node = value as JsonNode;
+  if (!Array.isArray(node.content)) return node;
+  const children: unknown[] = node.content;
+  const inText = TEXTBLOCKS.has(node.type as string);
+  const content: unknown[] = [];
+  children.forEach((child, index) => {
+    if (!isLostImage(child)) {
+      content.push(withoutEmptyImages(child));
+      return;
+    }
+    const text = altText(child);
+    if (inText) {
+      content.push(...text);
+    } else if (text.length > 0) {
+      const head = content[0];
+      if (
+        index === 1 &&
+        PARAGRAPH_FIRST.has(node.type as string) &&
+        isEmptyParagraph(head)
+      ) {
+        content[0] = { ...head, content: text };
+      } else {
+        content.push({ type: "paragraph", content: text });
+      }
+    }
+  });
+  return { ...node, content };
 }
 
 /**
@@ -107,9 +135,9 @@ function withoutEmptyMarkdownImages(markdown: string): string {
  * export Markdown, texte, Org et PDF (issue 807). Comme `summaryBodyToMarkdown`,
  * une image jointe y est désignée par `attachment://<id>` ; une image sans
  * adresse ni pièce jointe devient son texte alternatif, jamais « ![]() ».
- * Un contenu qui n'est pas du JSON (mémo resté en Markdown) est rendu tel
- * quel, sauf ses images sans adresse, réduites à leur texte alternatif ; il
- * donnait auparavant une chaîne vide.
+ * Un contenu qui n'est pas un document JSON donne, comme avant, une chaîne
+ * vide : un corps enregistré en Markdown est déjà converti en JSON à la
+ * lecture (`mapSessionRow`, `mapEnhancedNoteRow`).
  *
  * Hors périmètre : le nœud `fileAttachment` (même pour une image) reste un lien
  * vers sa pièce jointe, avec sa propre règle d'identifiant.
@@ -118,18 +146,15 @@ export function noteContentToPortableMarkdown(
   content: string | null | undefined,
 ): string {
   if (!content) return "";
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(content);
-  } catch {
-    return withoutEmptyMarkdownImages(content);
+    const parsed: unknown = JSON.parse(content);
+    if (!parsed || typeof parsed !== "object") return "";
+    const doc = withoutEmptyImages(withAttachmentImageSources(parsed));
+    return json2md(doc as Parameters<typeof json2md>[0]);
+  } catch (error) {
+    console.error("[session] failed to read a note body", error);
+    return "";
   }
-  // `null` enregistré n'est pas un texte. Un texte qui se lit aussi comme du
-  // JSON (« 42 », « true ») n'est pas un document : il est rendu tel quel.
-  if (parsed === null) return "";
-  if (typeof parsed !== "object") return content;
-  const [doc] = withoutEmptyImages(withAttachmentImageSources(parsed), false);
-  return json2md(doc as Parameters<typeof json2md>[0]);
 }
 
 type NoteImage = { alt: string; attachmentId: string | null };
