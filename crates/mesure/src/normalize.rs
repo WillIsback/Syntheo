@@ -293,8 +293,15 @@ fn inline(text: &str) -> String {
                             .skip_while(|c| **c == '/')
                             .take_while(|c| c.is_ascii_alphanumeric())
                             .collect();
-                        if separates_words(&name.to_ascii_lowercase()) {
+                        let name = name.to_ascii_lowercase();
+                        if separates_words(&name) {
                             out.push(' ');
+                        }
+                        // Mention de l'éditeur (`json2md`) : son libellé, comme
+                        // l'éditeur et « Copier » le collent (règle v5, issue 807).
+                        if name == "mention" && chars[i + 1] != '/' {
+                            let tag: String = chars[i..=end].iter().collect();
+                            out.push_str(html_attribute(&tag, "data-label").unwrap_or(""));
                         }
                         i = end + 1;
                     }
@@ -477,6 +484,13 @@ impl HtmlTable {
     }
 }
 
+/// Image d'un collage HTML : son texte alternatif, encore encodé (les entités
+/// sont décodées avec le bloc), comme `![alt](…)` en Markdown. L'image
+/// elle-même est ignorée, `data:` comprise (« Copier » riche, issue 807).
+fn image_alt(tag: &str) -> &str {
+    html_attribute(tag, "alt").unwrap_or("")
+}
+
 /// Valeur d'un attribut d'une balise HTML, entre guillemets ou non.
 fn html_attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let lower = tag.to_ascii_lowercase();
@@ -616,6 +630,13 @@ fn html_blocks(input: &str) -> Vec<Block> {
                 name if table.cell.is_none() && BLOCK_TAGS.contains(&name) => {
                     flush(&mut out, &mut current, false, false);
                 }
+                "img" if !closing => {
+                    let alt = image_alt(tag);
+                    match table.cell.as_mut() {
+                        Some(cell) => cell.push_str(alt),
+                        None => current.push_str(alt),
+                    }
+                }
                 _ => {}
             }
             continue;
@@ -634,6 +655,7 @@ fn html_blocks(input: &str) -> Vec<Block> {
                 heading = !closing;
             }
             "br" => current.push(' '),
+            "img" if !closing => current.push_str(image_alt(tag)),
             name if BLOCK_TAGS.contains(&name) => {
                 flush(&mut out, &mut current, heading, pre_depth > 0);
                 if name == "pre" {

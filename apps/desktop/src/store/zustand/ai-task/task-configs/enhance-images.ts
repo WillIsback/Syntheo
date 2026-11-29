@@ -13,12 +13,10 @@ import {
 import {
   type EnhanceImageContext,
   MAX_IMAGE_COUNT,
-  MAX_SOURCE_IMAGE_BYTES,
-  bytesToBase64,
   getBase64ByteLength,
-  getImageMimeType,
   prepareImageForBudget,
 } from "~/ai/image-budget";
+import { readImageAttachment } from "~/session/attachment-images";
 
 export {
   type EnhanceImageContext,
@@ -174,34 +172,4 @@ function sortImageContexts(
   images: Array<{ index: number; image: EnhanceImageContext }>,
 ): Array<{ index: number; image: EnhanceImageContext }> {
   return images.sort((a, b) => a.index - b.index);
-}
-
-async function readImageAttachment(
-  sessionId: string,
-  attachment: AttachmentInfo,
-): Promise<EnhanceImageContext | null> {
-  const mimeType = getImageMimeType(attachment.extension);
-  if (!mimeType) {
-    return null;
-  }
-
-  const readResult = await fsSyncCommands.attachmentRead(
-    sessionId,
-    attachment.attachmentId,
-  );
-  if (readResult.status === "error") {
-    console.warn("[enhance] failed to read image attachment", readResult.error);
-    return null;
-  }
-
-  if (readResult.data.length > MAX_SOURCE_IMAGE_BYTES) {
-    return null;
-  }
-
-  return {
-    base64: bytesToBase64(readResult.data),
-    mimeType,
-    filename: attachment.attachmentId,
-    attachmentId: attachment.attachmentId,
-  };
 }

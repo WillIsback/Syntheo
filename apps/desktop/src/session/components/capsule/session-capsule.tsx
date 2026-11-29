@@ -16,13 +16,11 @@ import { registerPreparedNoteStart } from "./start-shortcut";
 
 import { useShell } from "~/contexts/shell";
 import { recordSummaryEvent } from "~/mesure/beta";
-import {
-  copyTextToClipboard,
-  getStoredNoteMarkdown,
-} from "~/session/components/note-input/header-shared";
+import { getStoredNoteMarkdown } from "~/session/components/note-input/header-shared";
 import { ExportModal } from "~/session/components/outer-header/overflow/export-modal";
 import { useIsSessionEnhancing } from "~/session/hooks/useEnhancedNotes";
 import { useGenerateSummary } from "~/session/hooks/useGenerateSummary";
+import { copyNoteToClipboard } from "~/session/note-clipboard";
 import {
   useEnhancedNote,
   useEnhancedNoteRecords,
@@ -213,24 +211,28 @@ export function SessionCapsule({
   const session = useSession(sessionId);
   const enhancedNoteId = currentView.type === "enhanced" ? currentView.id : "";
   const enhancedContent = useEnhancedNote(enhancedNoteId)?.content;
+  const copiedContent =
+    currentView.type === "enhanced" ? enhancedContent : session?.raw_md;
   const markdown = useMemo(
-    () =>
-      getStoredNoteMarkdown(
-        currentView.type === "enhanced" ? enhancedContent : session?.raw_md,
-      ),
-    [currentView.type, enhancedContent, session?.raw_md],
+    () => getStoredNoteMarkdown(copiedContent),
+    [copiedContent],
   );
+  // Copie riche (issue 807) : appelée dans le gestionnaire du clic, sans
+  // attente avant l'écriture, pour la synthèse comme pour le mémo.
   const copy = useCallback(() => {
-    void copyTextToClipboard(markdown, {
-      success: t`Note copied to clipboard`,
-      error: t`Failed to copy the note`,
-    }).then((copied) => {
+    void copyNoteToClipboard(
+      { content: copiedContent, sessionId },
+      {
+        success: t`Note copied to clipboard`,
+        error: t`Failed to copy the note`,
+      },
+    ).then((copied) => {
       // Bêta (issue 672) : copie d'une synthèse, pour le taux d'abandon.
       if (copied && currentView.type === "enhanced") {
         void recordSummaryEvent("shared", currentView.id);
       }
     });
-  }, [markdown, t, currentView, sessionId]);
+  }, [copiedContent, t, currentView, sessionId]);
 
   const [exportOpen, setExportOpen] = useState(false);
   const [exportMounted, setExportMounted] = useState(false);

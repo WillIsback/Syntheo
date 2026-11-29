@@ -8,7 +8,7 @@ use sha2::{Digest, Sha256};
 use super::*;
 use crate::docx::tests::{document, zip_with};
 
-const CORPUS: [(&str, &str); 5] = [
+const CORPUS: [(&str, &str); 6] = [
     (
         "comite-pilotage",
         include_str!("../corpus/comite-pilotage.md"),
@@ -30,6 +30,10 @@ const CORPUS: [(&str, &str); 5] = [
         "jardin-partage",
         include_str!("../corpus/jardin-partage.md"),
     ),
+    // Image seule sur sa ligne et mention : rendues en `<img alt>` et en
+    // libellé dans le HTML, en texte alternatif et en libellé ailleurs ; une
+    // copie identique ne compte aucune retouche (règle v5, issue 807).
+    ("atelier-velos", include_str!("../corpus/atelier-velos.md")),
 ];
 
 /// Documents du corpus des garde-fous, figé à `GUARD_VERSION` 1 : les
@@ -196,6 +200,33 @@ fn groups(lines: &[Line]) -> Vec<Vec<&Line>> {
     out
 }
 
+/// Image seule sur sa ligne (`![alt](adresse)`) : texte alternatif et adresse.
+fn image_line(text: &str) -> Option<(&str, &str)> {
+    text.strip_prefix("![")?.strip_suffix(')')?.split_once("](")
+}
+
+/// Texte d'une ligne hors Markdown : une image devient son texte alternatif,
+/// une mention (`<mention … data-label="…"></mention>`) son libellé.
+fn plain(text: &str) -> String {
+    if let Some((alt, _)) = image_line(text) {
+        return alt.to_owned();
+    }
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("<mention ") {
+        out.push_str(&rest[..start]);
+        let end = start + rest[start..].find("</mention>").expect("</mention>");
+        let label = rest[start..end]
+            .split_once("data-label=\"")
+            .and_then(|(_, after)| after.split_once('"'))
+            .map_or("", |(label, _)| label);
+        out.push_str(label);
+        rest = &rest[end + "</mention>".len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -265,7 +296,10 @@ fn to_html(lines: &[Line], encoding: Encoding, merged: bool) -> String {
             out.push_str("</table>\n");
             continue;
         }
-        let text = encode(&line.text);
+        let text = match image_line(&line.text) {
+            Some((alt, src)) => format!("<img alt=\"{}\" src=\"{src}\">", encode(alt)),
+            None => encode(&plain(&line.text)),
+        };
         match line.kind {
             Kind::Title => out.push_str(&format!("<h1>{text}</h1>\n")),
             Kind::Heading => out.push_str(&format!("<h2>{text}</h2>\n")),
@@ -295,7 +329,7 @@ fn to_text(lines: &[Line]) -> String {
         .filter(|line| line.kind != Kind::Separator)
         .map(|line| match line.kind {
             Kind::Row => cells(&line.text).join("\t"),
-            _ => line.text.clone(),
+            _ => plain(&line.text),
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -310,7 +344,7 @@ fn to_docx(lines: &[Line], merged: bool) -> String {
                 Kind::Title | Kind::Heading => "Heading1",
                 _ => "",
             };
-            let xml = document(&[(style, &escape(&line.text))]);
+            let xml = document(&[(style, &escape(&plain(&line.text)))]);
             body.push_str(paragraphs_of(&xml));
             continue;
         }
@@ -455,7 +489,15 @@ fn typographic(markdown: &str) -> String {
             .replace(" %", "\u{202f}%");
         let chars: Vec<char> = line.chars().collect();
         let mut word_len = 0;
+        // Une balise (mention) n'est pas du texte : ses attributs restent tels quels.
+        let mut in_tag = false;
         for (i, c) in chars.iter().enumerate() {
+            in_tag = (in_tag || *c == '<') && *c != '>';
+            if in_tag || *c == '>' {
+                out.push(*c);
+                word_len = 0;
+                continue;
+            }
             let joined_hyphen = *c == '-'
                 && i > 0
                 && chars[i - 1].is_alphabetic()
