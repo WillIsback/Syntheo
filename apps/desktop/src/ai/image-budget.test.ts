@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { imageMimeTypeForFile, looksLikeImage } from "./image-budget";
+import {
+  detectImageMimeType,
+  imageMimeTypeForFile,
+  looksLikeImage,
+} from "./image-budget";
 
 describe("imageMimeTypeForFile", () => {
   it("rend le type géré d'après l'extension, quelle que soit la casse", () => {
@@ -45,5 +49,33 @@ describe("looksLikeImage", () => {
     expect(looksLikeImage("text/plain", "notes.txt")).toBe(false);
     expect(looksLikeImage(null, ".png")).toBe(false);
     expect(looksLikeImage(undefined, undefined)).toBe(false);
+  });
+});
+
+describe("detectImageMimeType (issue 806)", () => {
+  const ascii = (text: string) =>
+    Array.from(text, (char) => char.charCodeAt(0));
+
+  it("reconnaît les formats gérés à leurs premiers octets", () => {
+    expect(
+      detectImageMimeType([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]),
+    ).toBe("image/png");
+    expect(detectImageMimeType([0xff, 0xd8, 0xff, 0xdb, 0])).toBe("image/jpeg");
+    expect(detectImageMimeType(ascii("GIF87a..."))).toBe("image/gif");
+    expect(detectImageMimeType(ascii("GIF89a..."))).toBe("image/gif");
+    expect(detectImageMimeType(ascii("RIFF\x10\x27\0\0WEBPVP8 "))).toBe(
+      "image/webp",
+    );
+  });
+
+  it("écarte un contenu vide, tronqué ou d'un autre format", () => {
+    expect(detectImageMimeType([])).toBeNull();
+    expect(detectImageMimeType([0x89, 0x50, 0x4e, 0x47])).toBeNull();
+    expect(detectImageMimeType(ascii("Ceci n'est pas une image"))).toBeNull();
+    expect(detectImageMimeType(ascii("RIFF\x10\x27\0\0WAVEfmt "))).toBeNull();
+    expect(
+      detectImageMimeType([0, 0, 0, 0x18, ...ascii("ftypheic")]),
+    ).toBeNull();
+    expect(detectImageMimeType(ascii("<svg xmlns="))).toBeNull();
   });
 });
