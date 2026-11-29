@@ -139,6 +139,34 @@ async function resumeAfterReload() {
   ).catch(() => {});
 }
 
+/** Issue 817 : tâche d'import d'agent de la réunion, et ses workers (le
+ * premier listé a battu en dernier). */
+function agentJob(status: string, workerId: string) {
+  mocks.database!.exec(
+    `INSERT INTO local_recording_import_worker (id, vault_path, updated_at)
+     VALUES ('worker-courant', '/vault', unixepoch()),
+            ('worker-ancien', '/vault', unixepoch() - 600)`,
+  );
+  mocks.database!.exec(
+    `INSERT INTO local_recording_import_jobs
+       (id, meeting_id, file_path, processing_status, worker_id, updated_at)
+     VALUES ('job-1', 'session-1', '', '${status}', '${workerId}', unixepoch())`,
+  );
+}
+
+async function autoSummaryAfterResume() {
+  const queueAutoEnhanceIfSummaryEmpty = vi.fn(async () => ({
+    type: "queued",
+  }));
+  mocks.enhancer = { queueAutoEnhanceIfSummaryEmpty };
+  mocks.runBatch.mockResolvedValue(undefined);
+  await resumeAfterReload();
+  await waitFor(() =>
+    expect(queueAutoEnhanceIfSummaryEmpty).toHaveBeenCalledWith("session-1"),
+  );
+  return queueAutoEnhanceIfSummaryEmpty;
+}
+
 async function nextLaunch() {
   // Au lancement suivant, le natif ne reprend plus rien.
   await recoverInterruptedImports(() => false);
@@ -228,6 +256,25 @@ describe("resumed audio import and its pending marker", () => {
     expect(metadata()).not.toHaveProperty("transcription_pending");
     expect(metadata()).not.toHaveProperty("transcription_failure");
     expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+
+  // Issue 817 : seule une tâche d'agent tenue par le worker courant garde la
+  // synthèse pour elle ; sinon la reprise lance la synthèse automatique.
+  it("queues the automatic summary after an ordinary resume", async () => {
+    const queued = await autoSummaryAfterResume();
+    expect(queued).toHaveBeenCalledTimes(1);
+  });
+
+  it("queues the automatic summary when the agent job belongs to another worker", async () => {
+    agentJob("transcribing", "worker-ancien");
+    const queued = await autoSummaryAfterResume();
+    expect(queued).toHaveBeenCalledTimes(1);
+  });
+
+  it("queues the automatic summary when the agent job has failed", async () => {
+    agentJob("failed", "worker-courant");
+    const queued = await autoSummaryAfterResume();
+    expect(queued).toHaveBeenCalledTimes(1);
   });
 
   // Un import d'agent repris n'a pas de marqueur : son échec est écrit par le
