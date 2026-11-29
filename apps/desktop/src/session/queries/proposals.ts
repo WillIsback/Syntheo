@@ -1,10 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { md2json } from "@syntheo/editor/markdown";
 import { commands } from "@syntheo/plugin-session";
 
 import { liveQueryClient } from "~/db";
 import { enqueueDatabaseWrite } from "~/db/write-queue";
+import { loadKnownAttachmentIds } from "~/session/attachment-ids";
+import {
+  type ProposalImageContext,
+  proposalDocument,
+  proposalMarkdownToApply,
+} from "~/session/proposal-attachment-images";
 import { updateEnhancedNoteContent } from "~/session/queries/enhanced-notes";
 import { updateSession } from "~/session/queries/sessions";
 
@@ -102,10 +107,12 @@ export async function persistChatSessionProposal(input: {
   proposedMarkdown: string;
 }): Promise<void> {
   const baseUpdatedAt =
-    (await loadTargetUpdatedAt({
-      targetId: input.targetId,
-      sessionId: input.sessionId,
-    })) ?? "";
+    (
+      await loadTarget({
+        targetId: input.targetId,
+        sessionId: input.sessionId,
+      })
+    )?.updatedAt ?? "";
   await enqueueDatabaseWrite(`session:${input.sessionId}`, async () => {
     const result = await commands.persistChatSessionProposal({
       id: input.id,
@@ -133,15 +140,27 @@ export async function applySessionProposal(proposalId: string): Promise<void> {
     throw new Error(`Proposal is ${proposal.status}`);
   }
 
-  const currentUpdatedAt = await loadTargetUpdatedAt(proposal);
-  if (currentUpdatedAt && currentUpdatedAt !== proposal.baseUpdatedAt) {
+  const target = await loadTarget(proposal);
+  if (target?.updatedAt && target.updatedAt !== proposal.baseUpdatedAt) {
     throw new Error(
       "This proposal is stale. The meeting changed after it was created.",
     );
   }
 
+  // Images jointes (issue 800), synthèse comme mémo : une image écrite sans
+  // identifiant est rapprochée du corps actuel, puis seules les pièces
+  // jointes connues de la session restent des images ; les autres images
+  // gardent leur texte alternatif seul, comme tout contenu généré. La
+  // relecture passe par les mêmes fonctions (useProposalImageContext).
+  const context = await imageContextFor(
+    proposal.sessionId,
+    target?.body ?? null,
+  );
   const json = JSON.stringify(
-    md2json(proposal.proposedMarkdown, { stripRemoteImages: true }),
+    proposalDocument(
+      proposalMarkdownToApply(proposal.proposedMarkdown, context),
+      context,
+    ),
   );
   if (proposal.kind === "memo_replace") {
     await updateSession(proposal.sessionId, { raw_md: json });
@@ -153,6 +172,54 @@ export async function applySessionProposal(proposalId: string): Promise<void> {
     );
   }
   await setProposalStatus(proposal.id, proposal.sessionId, "applied");
+}
+
+async function imageContextFor(
+  sessionId: string,
+  body: string | null,
+): Promise<ProposalImageContext> {
+  return { body, knownIds: await loadKnownAttachmentIds(sessionId, body) };
+}
+
+// Préfixe des contextes d'images, invalidé après une application ou un refus
+// (proposal-review.ts).
+const PROPOSAL_IMAGES_QUERY_KEY = "session-proposal-images";
+
+/**
+ * Contexte d'images de la relecture d'une proposition : corps du document
+ * visé et identifiants connus, lus comme à l'application. Le document est
+ * celui de la proposition enregistrée (`target_id`), comme à l'application :
+ * un mémo dont l'identifiant n'est pas celui de la session (edit-memo
+ * enregistre `rawNoteId`) est lu au même endroit. `sessionId` et `targetId`
+ * ne servent que si la proposition n'est pas en base.
+ *
+ * `undefined` tant qu'il n'est pas chargé depuis l'ouverture de la relecture :
+ * un contexte gardé en cache d'une relecture précédente (corps avant une
+ * application, dossier sans la dernière capture) n'est jamais servi, la
+ * relecture n'affiche pas de diff et « Appliquer » reste désactivé d'ici là.
+ */
+export function useProposalImageContext(
+  target: { proposalId: string; sessionId: string; targetId: string } | null,
+): ProposalImageContext | undefined {
+  const proposalId = target?.proposalId ?? "";
+  const sessionId = target?.sessionId ?? "";
+  const targetId = target?.targetId ?? "";
+  const { data, isFetchedAfterMount } = useQuery({
+    queryKey: [PROPOSAL_IMAGES_QUERY_KEY, proposalId, sessionId, targetId],
+    queryFn: async () => {
+      const proposal = proposalId
+        ? await loadSessionProposal(proposalId)
+        : null;
+      const document = proposal ?? { sessionId, targetId };
+      return imageContextFor(
+        document.sessionId,
+        (await loadTarget(document))?.body ?? null,
+      );
+    },
+    enabled: Boolean(sessionId),
+    refetchOnWindowFocus: true,
+  });
+  return sessionId && isFetchedAfterMount ? data : undefined;
 }
 
 export async function declineSessionProposal(
@@ -179,13 +246,18 @@ async function setProposalStatus(
   });
 }
 
-async function loadTargetUpdatedAt(proposal: {
+// Document visé (synthèse, ou mémo dont l'identifiant est celui de la
+// session) : date de modification et corps actuel.
+async function loadTarget(proposal: {
   targetId: string;
   sessionId: string;
-}): Promise<string | null> {
-  const rows = await liveQueryClient.execute<{ updated_at: string }>(
+}): Promise<{ updatedAt: string | null; body: string | null } | null> {
+  const rows = await liveQueryClient.execute<{
+    updated_at: string;
+    body?: string | null;
+  }>(
     `
-      SELECT updated_at
+      SELECT updated_at, body
       FROM session_documents
       WHERE id = ?
         AND session_id = ?
@@ -194,7 +266,10 @@ async function loadTargetUpdatedAt(proposal: {
     `,
     [proposal.targetId || proposal.sessionId, proposal.sessionId],
   );
-  return rows[0]?.updated_at ?? null;
+  const row = rows[0];
+  return row
+    ? { updatedAt: row.updated_at ?? null, body: row.body ?? null }
+    : null;
 }
 
 function mapProposal(row: ProposalSqlRow): SessionProposalRecord {

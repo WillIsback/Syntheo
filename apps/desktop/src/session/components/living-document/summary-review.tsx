@@ -13,27 +13,37 @@ import { streamdownComponents } from "../streamdown";
 import { usePendingEditStore } from "~/chat/tools/pending-edit-store";
 import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
 import {
+  currentMarkdownForReview,
+  proposalMarkdownToApply,
+} from "~/session/proposal-attachment-images";
+import {
   applyProposalReview,
   declineProposalReview,
   diffMarkdownLines,
   type MarkdownDiffChunk,
 } from "~/session/proposal-review";
-import { useEnhancedNote, usePendingSessionProposals } from "~/session/queries";
-import { withSummaryAttachmentImages } from "~/session/summary-markdown";
+import {
+  usePendingSessionProposals,
+  useProposalImageContext,
+} from "~/session/queries";
 import { summaryRehypePlugins } from "~/shared/safe-markdown";
 
 type SummaryProposal = {
   id: string;
   currentMarkdown: string;
   proposedMarkdown: string;
+  /** Contexte d'images pas encore chargé : aucun diff n'est montré. */
+  loading: boolean;
 };
 
 // Proposition de réécriture en attente sur le compte-rendu affiché : celle
 // du chat (instantanée, dans le store) ou, à défaut, celle enregistrée en
-// base (CLI, MCP, ou après un redémarrage). Le texte actuel enregistré par
-// le CLI ou le MCP vient de la sérialisation Rust, qui n'écrit pas
-// l'identifiant d'une image jointe : il est rapproché du corps de la note
-// pour que l'image s'affiche dans la relecture (issue 697).
+// base (CLI, MCP, ou après un redémarrage). Les deux côtés passent par le
+// rapprochement des images de l'application (issue 800) : le côté proposé est
+// exactement le Markdown que l'application donne à md2json, avec le même
+// corps et les mêmes identifiants connus ; le côté actuel reprend l'identifiant
+// et la largeur des images de la note (issue 697), pour qu'une image
+// inchangée ne paraisse pas modifiée.
 export function useSummaryProposal(
   sessionId: string,
   enhancedNoteId: string,
@@ -56,27 +66,47 @@ export function useSummaryProposal(
       proposal.status === "pending" &&
       proposal.targetId === enhancedNoteId,
   );
-  const noteBody = useEnhancedNote(stored ? enhancedNoteId : "")?.content;
-
-  return useMemo(() => {
-    if (edit) {
-      return {
+  const pending = edit
+    ? {
         id: edit.requestId,
         currentMarkdown: edit.currentContent,
         proposedMarkdown: edit.proposedContent,
-      };
-    }
-    return stored
+      }
+    : stored
       ? {
           id: stored.id,
-          currentMarkdown: withSummaryAttachmentImages(
-            stored.currentMarkdown,
-            noteBody,
-          ),
+          currentMarkdown: stored.currentMarkdown,
           proposedMarkdown: stored.proposedMarkdown,
         }
       : null;
-  }, [edit, stored, noteBody]);
+  const context = useProposalImageContext(
+    pending
+      ? { proposalId: pending.id, sessionId, targetId: enhancedNoteId }
+      : null,
+  );
+
+  const id = pending?.id;
+  const current = pending?.currentMarkdown;
+  const proposed = pending?.proposedMarkdown;
+  return useMemo(() => {
+    if (id === undefined || current === undefined || proposed === undefined) {
+      return null;
+    }
+    if (!context) {
+      return {
+        id,
+        currentMarkdown: "",
+        proposedMarkdown: "",
+        loading: true,
+      };
+    }
+    return {
+      id,
+      currentMarkdown: currentMarkdownForReview(current, context),
+      proposedMarkdown: proposalMarkdownToApply(proposed, context),
+      loading: false,
+    };
+  }, [id, current, proposed, context]);
 }
 
 // Revue d'une proposition dans l'étape Synthèse : le diff est rendu en
@@ -150,7 +180,7 @@ export function SummaryProposalReview({
             type="button"
             size="sm"
             variant="secondary"
-            disabled={busy}
+            disabled={busy || proposal.loading}
             onClick={() => void review(true)}
           >
             <Trans>Apply to summary</Trans>
@@ -166,7 +196,10 @@ export function SummaryProposalReview({
         </p>
       ) : null}
       <AttachmentResolverContext.Provider value={resolveAttachment}>
-        <div className="flex flex-col gap-1.5 px-4 py-3">
+        <div
+          aria-busy={proposal.loading}
+          className="flex flex-col gap-1.5 px-4 py-3"
+        >
           {chunks.map((chunk, index) =>
             chunk.text.trim() ? <DiffChunk key={index} chunk={chunk} /> : null,
           )}
