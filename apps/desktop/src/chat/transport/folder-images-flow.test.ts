@@ -63,6 +63,7 @@ const usage = {
 
 const IMAGE_BYTES = bytesOf(2_000);
 const IMAGE_BASE64 = bytesToBase64(IMAGE_BYTES);
+const PLAN_BYTES = bytesOf(3_000);
 
 function toolCallTurn(
   calls: Array<{ toolName: string; input: unknown }>,
@@ -353,5 +354,77 @@ describe("images du dossier dans le chat (issue 806)", () => {
     const parts = user.content as PromptPart[];
     expect(parts[0]).toMatchObject({ type: "text", text: "Décris le schéma" });
     expect(parts[parts.length - 1]).toMatchObject({ type: "file" });
+  });
+
+  // Identifiant d'appel réutilisé (ici « call-0 » à chaque étape, comme les
+  // serveurs qui numérotent les appels de chaque réponse) : l'image de la
+  // première étape, annoncée « attached », reste jointe à côté de la seconde.
+  it("joint les deux images lues sous un même identifiant à deux étapes", async () => {
+    mocks.loadFolderMaterial.mockImplementation(
+      (_folderPath: string, materialId: string) =>
+        Promise.resolve(imageMaterial(materialId.slice("mat-".length))),
+    );
+    mocks.folderAttachmentRead.mockImplementation(
+      (_folderPath: string, diskId: string) =>
+        Promise.resolve({
+          status: "ok",
+          data: diskId === "plan.png" ? PLAN_BYTES : IMAGE_BYTES,
+        }),
+    );
+    const model = scriptedModel([
+      toolCallTurn([readImageCall]),
+      toolCallTurn([
+        {
+          toolName: "read_folder_material",
+          input: { materialId: "mat-plan.png" },
+        },
+      ]),
+      textTurn("Voici."),
+    ]);
+
+    await send(buildTransport(model), [
+      userMessage("user-1", "Compare le schéma et le plan"),
+    ]);
+
+    const third = model.doStreamCalls[2]!.prompt;
+    const files = fileParts(third);
+    expect(
+      files.map((file) => dataAsBase64((file.part as { data: unknown }).data)),
+    ).toEqual([IMAGE_BASE64, bytesToBase64(PLAN_BYTES)]);
+    expect(files.every((file) => file.index === lastUserIndex(third))).toBe(
+      true,
+    );
+  });
+
+  it("joint une seule fois la même image lue deux fois dans une étape", async () => {
+    const model = scriptedModel([
+      toolCallTurn([readImageCall, readImageCall]),
+      textTurn("Voici."),
+    ]);
+
+    await send(buildTransport(model), [
+      userMessage("user-1", "Que montre le schéma ?"),
+    ]);
+
+    expect(fileParts(model.doStreamCalls[1]!.prompt)).toHaveLength(1);
+  });
+
+  it("transmet au modèle le type lu dans le fichier, pas celui de son nom", async () => {
+    mocks.folderAttachmentRead.mockResolvedValue({
+      status: "ok",
+      data: bytesOf(2_000, [0xff, 0xd8, 0xff, 0xe0]),
+    });
+    const model = scriptedModel([
+      toolCallTurn([readImageCall]),
+      textTurn("Voici."),
+    ]);
+
+    await send(buildTransport(model), [
+      userMessage("user-1", "Que montre le schéma ?"),
+    ]);
+
+    const files = fileParts(model.doStreamCalls[1]!.prompt);
+    expect(files).toHaveLength(1);
+    expect(files[0]!.part).toMatchObject({ mediaType: "image/jpeg" });
   });
 });

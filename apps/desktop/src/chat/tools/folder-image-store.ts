@@ -2,8 +2,8 @@
 // read_folder_material y dépose l'image sous l'identifiant de son appel
 // d'outil ; le transport du chat crée un magasin par tour, le passe dans le
 // contexte des outils et joint les images au dernier message de
-// l'utilisateur (chat/transport/folder-images.ts). Rien de ce magasin n'entre dans la sortie de l'outil, qui
-// est affichée et enregistrée.
+// l'utilisateur (chat/transport/folder-images.ts). Rien de ce magasin
+// n'entre dans la sortie de l'outil, qui est affichée et enregistrée.
 
 import {
   type EnhanceImageContext,
@@ -13,7 +13,14 @@ import {
   MAX_TOTAL_IMAGE_BYTES,
 } from "~/ai/image-budget";
 
-export type FolderImage = EnhanceImageContext & { filename: string };
+/**
+ * Image déposée : `materialId` (identifiant de la pièce du dossier, unique
+ * d'un dossier à l'autre) distingue deux fichiers de même nom.
+ */
+export type FolderImage = EnhanceImageContext & {
+  filename: string;
+  materialId: string;
+};
 
 /** Part du budget du tour retenue pour une image en cours de préparation. */
 export type FolderImageReservation = {
@@ -40,7 +47,11 @@ type OpenReservation = { targetBytes: number };
  * façon synchrone, si le fichier lu se révèle plus lourd qu'annoncé.
  */
 export class FolderImageStore {
-  private readonly images = new Map<string, FolderImage>();
+  // Plusieurs images par identifiant : certains serveurs numérotent les
+  // appels de chaque réponse à partir de zéro, et un même identifiant
+  // revient d'une étape à l'autre du tour.
+  private readonly images = new Map<string, FolderImage[]>();
+  private imageCount = 0;
   private readonly open = new Set<OpenReservation>();
   private reservedBytes = 0;
   private reservedCount = 0;
@@ -114,23 +125,26 @@ export class FolderImageStore {
     }
     this.open.delete(entry);
     this.reservedBytes -= entry.targetBytes - imageBytes;
-    const previous = this.images.get(toolCallId);
-    if (previous) {
-      // Même appel d'outil déposé deux fois : la dernière image remplace
-      // la précédente, qui rend sa place.
-      this.reservedBytes -= getBase64ByteLength(previous.base64);
-      this.reservedCount -= 1;
-    }
-    this.images.set(toolCallId, image);
+    // Identifiant déjà vu : l'image s'ajoute aux précédentes, qui restent
+    // jointes (leur résultat d'outil a dit « attached »).
+    this.images.set(toolCallId, [...this.getAll(toolCallId), image]);
+    this.imageCount += 1;
     return true;
   }
 
+  /** Images déposées sous cet identifiant, dans l'ordre des dépôts. */
+  getAll(toolCallId: string): readonly FolderImage[] {
+    return this.images.get(toolCallId) ?? [];
+  }
+
+  /** Dernière image déposée sous cet identifiant. */
   get(toolCallId: string): FolderImage | undefined {
-    return this.images.get(toolCallId);
+    const images = this.getAll(toolCallId);
+    return images[images.length - 1];
   }
 
   get size(): number {
-    return this.images.size;
+    return this.imageCount;
   }
 
   /** Octets retenus pour le tour (images déposées et réservations ouvertes). */

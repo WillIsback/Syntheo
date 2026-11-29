@@ -8,11 +8,12 @@ import {
   MAX_TOTAL_IMAGE_BYTES,
 } from "~/ai/image-budget";
 
-function image(bytes: number) {
+function image(bytes: number, materialId = "mat-schema.png") {
   return {
     base64: btoa("x".repeat(bytes)),
     mimeType: "image/png",
     filename: "schema.png",
+    materialId,
   };
 }
 
@@ -148,16 +149,38 @@ describe("FolderImageStore", () => {
     expect(store.usedBytes).toBe(5 * MAX_IMAGE_BYTES);
   });
 
-  it("remplace l'image d'un même appel sans compter deux fois", () => {
+  // Identifiant d'appel réutilisé d'une étape à l'autre (serveurs qui
+  // numérotent les appels de chaque réponse à partir de zéro) : l'image de
+  // la première étape, annoncée « attached » au modèle, reste jointe.
+  it("garde les images d'un identifiant d'appel réutilisé et les compte toutes", () => {
     const store = new FolderImageStore();
-    store.commit(take(store), "appel-1", image(300));
-    store.commit(take(store), "appel-1", image(600));
+    store.commit(take(store), "appel-1", image(300, "mat-a"));
+    store.commit(take(store), "appel-1", image(600, "mat-b"));
 
-    expect(store.size).toBe(1);
-    expect(store.usedBytes).toBe(600);
-    for (let index = 1; index < MAX_IMAGE_COUNT; index += 1) {
-      store.commit(take(store), `appel-${index + 1}`, image(300));
+    expect(store.size).toBe(2);
+    expect(store.usedBytes).toBe(900);
+    expect(store.getAll("appel-1").map((stored) => stored.materialId)).toEqual([
+      "mat-a",
+      "mat-b",
+    ]);
+    expect(store.get("appel-1")?.materialId).toBe("mat-b");
+    expect(store.getAll("appel-2")).toEqual([]);
+    for (let index = 2; index < MAX_IMAGE_COUNT; index += 1) {
+      store.commit(take(store), `appel-${index}`, image(300));
     }
     expect(store.reserve()).toEqual({ ok: false, reason: "count" });
+  });
+
+  // Même image relue dans le tour : chaque lecture compte dans le budget
+  // (limite connue : le magasin ne reconnaît pas une relecture avant de
+  // réserver ; la jonction, elle, ne l'envoie qu'une fois, voir
+  // transport/folder-images.test.ts).
+  it("compte deux fois la même image relue dans le tour", () => {
+    const store = new FolderImageStore();
+    store.commit(take(store), "appel-1", image(300));
+    store.commit(take(store), "appel-2", image(300));
+
+    expect(store.size).toBe(2);
+    expect(store.usedBytes).toBe(600);
   });
 });
