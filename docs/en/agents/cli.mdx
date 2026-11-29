@@ -59,6 +59,8 @@ syntheo --json proposals decline PROPOSAL_ID
   `proposals create` returns a pending proposal. Don't claim that the meeting has changed. The user applies or declines it in the app; you can also decline it from the CLI. Only a pending proposal can be declined.
 </Note>
 
+An attached image appears in the note and summaries as `![alt](attachment://<identifier>)`. To keep it, copy that line unchanged into the proposal's `--content`. An image whose identifier the meeting doesn't know, or that points to a remote or local address, is never added as is.
+
 ## Import a recording
 
 Only if the user explicitly asks for it, and with the app open:

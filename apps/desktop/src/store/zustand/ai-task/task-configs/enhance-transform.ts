@@ -18,6 +18,7 @@ import {
   replaceNoteImages,
 } from "./enhance-image-references";
 import { collectEnhanceImages } from "./enhance-images";
+import { noteImageAttachmentIds } from "./enhance-note-image-ids";
 import {
   getMemoTemplateSections,
   isTemplateNewerThanMemo,
@@ -149,6 +150,7 @@ async function transformArgs(
     postMeetingMemo: sessionContext.postMeetingMemo,
     transcripts,
     imageContext,
+    noteImageIds: noteImages.noteImageIds,
     lengthPolicy: policyResult.data,
     dictionaryTerms: parseDictionaryTermsJson(
       settingsValues.personalization_dictionary_terms,
@@ -256,7 +258,11 @@ async function collectNoteImages(
   sessionId: string,
   snapshot: SessionContentSnapshot,
   modelReadsImages: boolean,
-): Promise<{ images: EnhanceImageContext[]; noteMarkdown: string }> {
+): Promise<{
+  images: EnhanceImageContext[];
+  noteMarkdown: string;
+  noteImageIds: string[];
+}> {
   const memoReferences = collectImageReferences(
     snapshot.transcripts[0]?.memo ?? "",
   );
@@ -270,8 +276,12 @@ async function collectNoteImages(
         ...noteReferences,
       ])
     : [];
+  // Rang par référence, alias compris : une image de la note déjà citée par
+  // le mémo du transcript garde le rang de la pièce jointe (issue 804).
   const rankByReference = new Map(
-    attached.map(({ index }, rank) => [index, rank + 1]),
+    attached.flatMap(({ indexes }, rank) =>
+      indexes.map((index) => [index, rank + 1] as const),
+    ),
   );
   const label = (position: number) => {
     const rank = rankByReference.get(memoReferences.length + position);
@@ -289,7 +299,16 @@ async function collectNoteImages(
         label(Number(position)),
       )
     : snapshot.rawMarkdown;
-  return { images: attached.map(({ image }) => image), noteMarkdown };
+  const images = attached.map(({ image }) => image);
+  // Images que la synthèse doit contenir, replacées ou ajoutées à sa fin
+  // (issue 804) ; aucune lecture de fichier de plus.
+  const noteImageIds = await noteImageAttachmentIds(
+    sessionId,
+    memoReferences,
+    noteReferences,
+    images.map((image) => image.attachmentId),
+  );
+  return { images, noteMarkdown, noteImageIds };
 }
 
 const IMAGE_MARKER = "SYNTHEOIMAGEREF";

@@ -1,7 +1,7 @@
 import {
   altAsText,
-  MARKDOWN_IMAGE,
   markdownSegments,
+  replaceMarkdownImages,
 } from "~/session/proposal-markdown-scan";
 
 // HTML écrit dans le Markdown d'une proposition (issue 800). La relecture
@@ -42,9 +42,7 @@ const LONE_TAG = /^<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>[ \t]*\r?\n?$/;
 const BLANK = /^[ \t>]*\r?\n?$/;
 
 function withoutImages(text: string): string {
-  return text.replace(MARKDOWN_IMAGE, (_token, rawAlt: string) =>
-    altAsText(rawAlt),
-  );
+  return replaceMarkdownImages(text, (match) => altAsText(match[1] ?? ""));
 }
 
 // Blocs HTML d'un texte sans bloc de code délimité, ligne à ligne. Un bloc

@@ -2,8 +2,9 @@
 // par l'identifiant de sa pièce jointe, `attachment://<id>`, jamais par une
 // adresse de fichier. L'identifiant est le nom du fichier dans le dossier
 // `attachments/` de la session, encodé en pourcentage : seuls A-Z, a-z, 0-9 et
-// `-_.~` restent en clair, comme `urlencoding::encode` côté Rust. La table de
-// cas commune aux deux encodeurs est `attachment-image-cases.json`.
+// `-_.~` restent en clair, comme l'encodeur local de `crates/agent-access`
+// (`attachment_image_src`). La table de cas commune aux deux encodeurs est
+// `attachment-image-cases.json`.
 export const ATTACHMENT_IMAGE_PREFIX = "attachment://";
 
 /** Adresse `attachment://` d'une pièce jointe (identifiant encodé). */
