@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { markdownToOrg, markdownToText } from "./export-utils";
 
+import { noteContentToPortableMarkdown } from "~/session/summary-markdown";
+
 // Issue 807 : une image ne laisse plus de `!`, d'adresse vide ni de titre
 // technique `char-editor-width` dans les exports texte et Org.
 describe("markdownToText : images", () => {
@@ -52,6 +54,43 @@ describe("markdownToText : images", () => {
   it("ne change pas les liens", () => {
     expect(markdownToText("[Le site](https://exemple.org)")).toBe(
       "Le site (https://exemple.org)",
+    );
+  });
+
+  it("garde l'adresse web d'une image au texte alternatif vide", () => {
+    expect(
+      markdownToText(
+        'Avant\n\n![](https://exemple.org/mon plan.png "char-editor-width=80")\n\nAprès',
+      ),
+    ).toBe("Avant\n\nhttps://exemple.org/mon plan.png\n\nAprès");
+    expect(markdownToText("![](data:image/png;base64,AAAA)")).toBe("");
+  });
+});
+
+// Issue 807 : le texte du .txt est rendu sans les échappements que json2md
+// ajoute, et un caractère échappé n'est lu par aucune règle (titre, puce,
+// emphase).
+describe("markdownToText : caractères échappés", () => {
+  const image = (alt: string) =>
+    JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Avant" }] },
+        { type: "image", attrs: { src: null, alt } },
+      ],
+    });
+
+  it("rend le texte alternatif d'une image sans adresse tel qu'écrit", () => {
+    for (const alt of ["# Organigramme", "- Étape 1", "*x*", "1. Suite"]) {
+      expect(markdownToText(noteContentToPortableMarkdown(image(alt)))).toBe(
+        `Avant\n\n${alt}`,
+      );
+    }
+  });
+
+  it("rend un texte saisi sans barres obliques ni règle appliquée", () => {
+    expect(markdownToText("\\# Titre\n\\- point\n\\*x\\* snake\\_case")).toBe(
+      "# Titre\n- point\n*x* snake_case",
     );
   });
 });

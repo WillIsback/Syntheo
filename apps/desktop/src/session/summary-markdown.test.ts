@@ -92,21 +92,26 @@ describe("noteContentToPortableMarkdown", () => {
     expect(markdown).toContain("![Logo](https://exemple.org/l.png");
   });
 
-  it("rend tel quel un contenu qui n'est pas du JSON (mémo en Markdown)", () => {
-    expect(noteContentToPortableMarkdown("# Mémo\n\n- point")).toBe(
-      "# Mémo\n\n- point",
-    );
-    expect(noteContentToPortableMarkdown("42")).toBe("42");
+  // Mémo et synthèse arrivent toujours en JSON : un corps enregistré en
+  // Markdown est converti à la lecture (`mapSessionRow`, `mapEnhancedNoteRow`).
+  // Un contenu qui n'est pas un document reste exporté vide, comme avant.
+  it("rend une chaîne vide pour un contenu qui n'est pas un document JSON", () => {
+    expect(noteContentToPortableMarkdown("# Mémo\n\n- point")).toBe("");
+    expect(noteContentToPortableMarkdown("![Schéma]()")).toBe("");
+    expect(noteContentToPortableMarkdown("42")).toBe("");
+    expect(noteContentToPortableMarkdown("null")).toBe("");
   });
 
-  it("réduit à son texte alternatif une image sans adresse d'un mémo en Markdown", () => {
-    const markdown = noteContentToPortableMarkdown(
-      'Avant ![]() puis ![Schéma]( "char-editor-width=80") et ![Prix \\[HT\\]](<>)\n\n![Logo](https://exemple.org/l.png)',
-    );
+  it("rend une chaîne vide, sans lever d'exception, pour un document trop profond", () => {
+    const depth = 20_000;
+    const content =
+      '{"type":"doc","content":[' +
+      '{"type":"blockquote","content":['.repeat(depth) +
+      '{"type":"paragraph"}' +
+      "]}".repeat(depth) +
+      "]}";
 
-    expect(markdown).toBe(
-      "Avant  puis Schéma et Prix [HT]\n\n![Logo](https://exemple.org/l.png)",
-    );
+    expect(noteContentToPortableMarkdown(content)).toBe("");
   });
 
   it("rend une chaîne vide pour un contenu absent", () => {

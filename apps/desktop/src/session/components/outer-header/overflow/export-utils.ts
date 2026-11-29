@@ -1,61 +1,80 @@
-// `![alt](destination "titre")` tel qu'écrit par json2md (issue 807) :
-// texte alternatif échappé, destination entre chevrons ou nue (parenthèses
-// échappées), titre facultatif (souvent le titre technique
-// `char-editor-width=NN`). La règle passe avant celle des liens, sinon le `!`
-// et le titre restent dans la sortie. json2md n'échappe pas les espaces d'une
-// adresse nue (image collée depuis du HTML) : la destination nue les accepte,
-// au plus court, jusqu'au titre ou à la parenthèse fermante.
-const MARKDOWN_IMAGE =
-  /!\[((?:\\.|[^\\\]])*)\]\(\s*(<(?:\\.|[^\\>\n])*>|(?:\\.|[^()\\\n])*?)(?:\s+(?:"(?:\\.|[^\\"])*"|'(?:\\.|[^\\'])*'))?\s*\)/g;
+import {
+  imageDestination,
+  type MarkdownImage,
+  protectMarkdownImages,
+  replaceMarkdownLinks,
+  unescapeMarkdown,
+} from "./markdown-images";
 
-function unescapeMarkdown(text: string): string {
-  return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
+// Image en texte : son texte alternatif seul (issue 807). Sans texte
+// alternatif, son adresse web, lisible comme celle d'un lien ; rien pour une
+// pièce jointe (`attachment://`) ou une image `data:`, illisibles hors de
+// Syntheo. Le rendu est remis après les règles de titres, puces et numéros,
+// qui ne le rognent donc pas en début de ligne.
+function textImage(image: MarkdownImage): string {
+  const alt = unescapeMarkdown(image.rawAlt);
+  if (alt) return alt;
+  const destination = imageDestination(image.rawDestination);
+  return /^https?:\/\//i.test(destination) ? destination : "";
 }
 
-function imageDestination(raw: string): string {
-  const inner = raw.startsWith("<") ? raw.slice(1, -1) : raw;
-  return unescapeMarkdown(inner).trim();
-}
+// Puce ou numéro en début de ligne, précédé de blancs qui peuvent couvrir des
+// lignes vides (lecture des anciennes règles `^\s*[-*+]\s+` et
+// `^\s*\d+\.\s+`). Les blancs sont consommés même sans puce, sinon chaque
+// ligne vide d'une longue suite les relisait jusqu'au bout : temps quadratique.
+const LINE_BULLET = /^\s*([-*+]\s+)?/gm;
+const LINE_NUMBER = /^\s*(\d+\.\s+)?/gm;
 
 export function markdownToText(content: string): string {
-  return (
-    content
-      // Image : texte alternatif seul (rien s'il est vide).
-      .replace(MARKDOWN_IMAGE, (_match, alt: string) => unescapeMarkdown(alt))
-      .replace(/^#{1,6}\s+/gm, "")
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
-      .replace(/^\s*[-*+]\s+/gm, "• ")
-      .replace(/^\s*\d+\.\s+/gm, "")
+  // L'image passe avant les liens, sinon le `!` et le titre restent. Les
+  // caractères échappés sont rendus sans barre oblique, après toutes les
+  // règles : aucune ne les lit (`\# Titre`, `\*x\*`).
+  const { text, restore } = protectMarkdownImages(content, textImage, {
+    escapes: true,
+  });
+  return restore(
+    replaceMarkdownLinks(
+      text.replace(/^#{1,6}\s+/gm, ""),
+      (label, destination) => `${label} (${destination})`,
+    )
+      .replace(LINE_BULLET, (match, bullet?: string) => (bullet ? "• " : match))
+      .replace(LINE_NUMBER, (match, number?: string) => (number ? "" : match))
       .replace(/\*\*(.*?)\*\*/g, "$1")
       .replace(/\*(.*?)\*/g, "$1")
       .replace(/__(.*?)__/g, "$1")
       .replace(/_(.*?)_/g, "$1")
-      .replace(/`([^`]+)`/g, "$1")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim()
-  );
+      .replace(/`([^`]+)`/g, "$1"),
+  )
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 // Image en Org : lien vers sa destination, avec le texte alternatif pour
 // description. Sans destination, ou pour une image `data:` (illisible dans un
-// fichier texte), le texte alternatif seul.
-function orgImage(_match: string, rawAlt: string, rawDest: string): string {
+// fichier texte), le texte alternatif seul. Le lien est remis après les règles
+// de gras, qui ne touchent donc pas à l'adresse (`plan__v2__final.png`).
+function orgImage(image: MarkdownImage): string {
   // Une description Org ne peut pas contenir de crochets.
-  const alt = unescapeMarkdown(rawAlt).replace(/\[/g, "(").replace(/\]/g, ")");
-  const destination = imageDestination(rawDest);
+  const alt = unescapeMarkdown(image.rawAlt)
+    .replace(/\[/g, "(")
+    .replace(/\]/g, ")");
+  const destination = imageDestination(image.rawDestination);
   if (!destination || /^data:/i.test(destination)) return alt;
   return alt ? `[[${destination}][${alt}]]` : `[[${destination}]]`;
 }
 
 export function markdownToOrg(content: string): string {
-  return content
-    .replace(/^(#{1,6})\s+/gm, (_match, hashes: string) => {
-      return `${"*".repeat(hashes.length)} `;
-    })
-    .replace(MARKDOWN_IMAGE, orgImage)
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "[[$2][$1]]")
-    .replace(/\*\*(.*?)\*\*/g, "*$1*")
-    .replace(/__(.*?)__/g, "*$1*")
-    .replace(/`([^`]+)`/g, "~$1~")
-    .trim();
+  const headed = content.replace(/^(#{1,6})\s+/gm, (_match, hashes: string) => {
+    return `${"*".repeat(hashes.length)} `;
+  });
+  const { text, restore } = protectMarkdownImages(headed, orgImage);
+  return restore(
+    replaceMarkdownLinks(
+      text,
+      (label, destination) => `[[${destination}][${label}]]`,
+    )
+      .replace(/\*\*(.*?)\*\*/g, "*$1*")
+      .replace(/__(.*?)__/g, "*$1*")
+      .replace(/`([^`]+)`/g, "~$1~"),
+  ).trim();
 }

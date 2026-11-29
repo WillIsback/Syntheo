@@ -115,7 +115,8 @@ export function ExportModal({
   }, [transcripts]);
 
   // Markdown portable (issue 807) : une image jointe y est désignée par
-  // `attachment://<id>`, un contenu resté en Markdown est exporté tel quel.
+  // `attachment://<id>`. Un contenu qui n'est pas un document JSON donne,
+  // comme avant, une section vide.
   const memoMd = useMemo(() => noteContentToPortableMarkdown(rawMd), [rawMd]);
   const summaryMd = useMemo(
     () => noteContentToPortableMarkdown(summaryContent),
