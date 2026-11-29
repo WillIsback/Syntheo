@@ -270,8 +270,12 @@ async function collectNoteImages(
         ...noteReferences,
       ])
     : [];
+  // Rang par référence, alias compris : une image de la note déjà citée par
+  // le mémo du transcript garde le rang de la pièce jointe (issue 804).
   const rankByReference = new Map(
-    attached.map(({ index }, rank) => [index, rank + 1]),
+    attached.flatMap(({ indexes }, rank) =>
+      indexes.map((index) => [index, rank + 1] as const),
+    ),
   );
   const label = (position: number) => {
     const rank = rankByReference.get(memoReferences.length + position);

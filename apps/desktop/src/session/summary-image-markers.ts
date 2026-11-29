@@ -29,10 +29,10 @@ import type { JSONContent } from "@syntheo/editor/markdown";
 // les crochets échappés par le modèle (« \[Image 2\] »). Tout numéro est
 // lu : un rang hors bornes passe par le retrait du repère inutilisable.
 const MARKER_TEXT = /^\[\s*image(?:\s+(\d+))?\s*\]$/i;
-const MARKER_LINE = /^ *\\?\[\s*image(?:\s+\d+)?\s*\\?\]\s*$/i;
+const MARKER_LINE = /^[ \t]*\\?\[\s*image(?:\s+\d+)?\s*\\?\]\s*$/i;
 // La queue `[\s\S]*` lit tout, retour chariot et U+2028 compris : le motif
 // ne peut pas échouer après coup et réessayer (issue 804).
-const FENCE = /^( *)(`{3,}|~{3,})([\s\S]*)$/;
+const FENCE = /^([ \t]*)(`{3,}|~{3,})([\s\S]*)$/;
 const LIST_ITEM = /^( *)([-*+]|\d{1,9}[.)])( +|$)/;
 // Filet (« - - - », « * * * », « ___ ») : jamais un élément de liste ; à la
 // marge, il ferme les listes ouvertes.
@@ -44,15 +44,19 @@ const THEMATIC_BREAK = /^ {0,3}([-*_])(?: *\1){2,} *$/;
  * l'ancien motif lisait de deux façons l'espace entre deux « > » et
  * réessayait toutes les combinaisons sur une ligne finissant par un
  * caractère que « . » ne lit pas (2^n essais pour n citations imbriquées).
+ * `maxDepth` borne le nombre de niveaux retirés.
  */
-function splitQuotePrefix(line: string): {
+function splitQuotePrefix(
+  line: string,
+  maxDepth = Number.POSITIVE_INFINITY,
+): {
   prefix: string;
   rest: string;
   depth: number;
 } {
   let end = 0;
   let depth = 0;
-  for (;;) {
+  while (depth < maxDepth) {
     let cursor = end;
     while (cursor < line.length && cursor - end < 3 && line[cursor] === " ") {
       cursor++;
@@ -66,9 +70,18 @@ function splitQuotePrefix(line: string): {
   return { prefix: line.slice(0, end), rest: line.slice(end), depth };
 }
 
-/** Nombre d'espaces en tête de ligne. */
+/**
+ * Colonne du premier caractère non blanc ; une tabulation avance à la
+ * colonne multiple de quatre suivante (CommonMark).
+ */
 function indentation(text: string): number {
-  return text.length - text.trimStart().length;
+  let column = 0;
+  for (const char of text) {
+    if (char === " ") column++;
+    else if (char === "\t") column += 4 - (column % 4);
+    else break;
+  }
+  return column;
 }
 
 /**
@@ -112,6 +125,35 @@ export function isolateImageMarkers(input: string): string {
     if (separatorAfter !== null && !blank) out.push(separatorAfter);
     separatorAfter = null;
 
+    if (fence && lineDepth >= fence.depth) {
+      // Bloc ouvert : seuls ses propres niveaux de citation sont retirés ;
+      // un « > » de plus, assez indenté, est du code (issue 804).
+      const inner = splitQuotePrefix(line, fence.depth).rest;
+      const innerIndent = indentation(inner);
+      if (blank || innerIndent >= fence.column) {
+        const fenceMatch = FENCE.exec(inner);
+        // Seule une ligne de même profondeur de citation ferme le bloc.
+        if (
+          fenceMatch &&
+          lineDepth === fence.depth &&
+          innerIndent - fence.column <= 3 &&
+          fenceMatch[2][0] === fence.char &&
+          fenceMatch[2].length >= fence.length &&
+          fenceMatch[3].trim() === ""
+        ) {
+          fence = null;
+        }
+        previousBlank = blank;
+        out.push(line);
+        continue;
+      }
+      // Moins indentée que le contenu de l'élément qui l'a ouvert, la ligne
+      // ferme cet élément et son bloc délimité : ce n'est pas une clôture.
+      fence = null;
+      while (items.length > 0 && items[items.length - 1] > innerIndent) {
+        items.pop();
+      }
+    }
     if (lineDepth !== depth) {
       items = [];
       depth = lineDepth;
@@ -139,19 +181,6 @@ export function isolateImageMarkers(input: string): string {
     const notCode = indent - column <= 3;
 
     const fenceMatch = FENCE.exec(rest);
-    if (fence) {
-      if (
-        fenceMatch &&
-        indent - fence.column <= 3 &&
-        fenceMatch[2][0] === fence.char &&
-        fenceMatch[2].length >= fence.length &&
-        fenceMatch[3].trim() === ""
-      ) {
-        fence = null;
-      }
-      out.push(line);
-      continue;
-    }
     if (
       fenceMatch &&
       notCode &&

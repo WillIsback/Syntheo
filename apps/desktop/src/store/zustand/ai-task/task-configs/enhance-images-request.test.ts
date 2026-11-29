@@ -201,12 +201,59 @@ it("keeps the attachment identifier on the application side only", async () => {
     .find((input) => input.enhanceUser)?.enhanceUser;
   expect(userRender.postMeetingMemo).toContain("[Image 1]");
   expect(userRender.postMeetingMemo).not.toContain("schema-1");
-  expect(userRender.preMeetingMemo ?? "").not.toContain("schema-1");
   expect(JSON.stringify(mocks.render.mock.calls)).not.toContain("schema-1");
   expect(parts[0].text).toContain(
     "write its [Image N] marker alone on its own line",
   );
   expect(parts[0].text).toContain("Never write an image link");
+});
+
+// Issue 804, constat seulement : le mémo d'avant réunion part tel quel au
+// gabarit (`{{ pre_meeting_memo }}`). C'est le corps JSON de la note au
+// démarrage de la capture, identifiant de pièce jointe compris. Ce test fige
+// ce qui part aujourd'hui ; le changer modifierait le texte envoyé au modèle
+// pour toute réunion avec mémo.
+it("passes the pre-meeting memo to the prompt as stored, attachment identifier included", async () => {
+  const memo = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: "Ordre du jour" }],
+      },
+      {
+        type: "paragraph",
+        content: [{ type: "image", attrs: { attachmentId: "schema-1" } }],
+      },
+    ],
+  };
+  const snapshot = await mocks.loadSessionContentSnapshot();
+  mocks.loadSessionContentSnapshot.mockResolvedValue({
+    ...snapshot,
+    transcripts: [
+      {
+        id: "transcript-1",
+        started_at: 1,
+        ended_at: 2,
+        memo: JSON.stringify(memo),
+        wordsJson: "[]",
+        speakerHintsJson: "[]",
+        words: [],
+        speaker_hints: [],
+      },
+    ],
+  });
+
+  await generate("gpt-4o");
+
+  const userRender = mocks.render.mock.calls
+    .map(([input]) => input)
+    .find((input) => input.enhanceUser)?.enhanceUser;
+  expect(userRender.preMeetingMemo).toBe(
+    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Ordre du jour"}]},{"type":"paragraph","content":[{"type":"image","attrs":{"attachmentId":"schema-1"}}]}]}',
+  );
+  // L'image du mémo est aussi celle de la note : jointe une fois, rang 1.
+  expect(userRender.postMeetingMemo).toContain("[Image 1]");
 });
 
 it("keeps a readable reference without the image for a text-only model", async () => {

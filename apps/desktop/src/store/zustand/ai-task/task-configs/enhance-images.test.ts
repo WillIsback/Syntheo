@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   collectEnhanceImageContext,
+  collectEnhanceImages,
   collectImageReferences,
   getBase64ByteLength,
 } from "./enhance-images";
@@ -234,6 +235,35 @@ describe("enhance image context", () => {
       })),
     );
     expect(fsSyncMocks.attachmentList).not.toHaveBeenCalled();
+  });
+
+  // Issue 804 : dix pièces jointes citées par le mémo du transcript puis par
+  // la note. Le plafond d'images est atteint avant de croiser les doublons ;
+  // chaque image garde pourtant ses deux références, pour que le texte de la
+  // note porte son rang.
+  it("keeps every reference of an attachment cited twice, even at the image count cap", async () => {
+    const ids = Array.from({ length: 10 }, (_, index) => `capture-${index}`);
+    fsSyncMocks.attachmentList.mockResolvedValue({
+      status: "ok",
+      data: ids.map((attachmentId) => ({
+        attachmentId,
+        path: `/vault/sessions/session-1/attachments/${attachmentId}.png`,
+        extension: "png",
+        modifiedAt: "",
+      })),
+    });
+    const references = ids.map((attachmentId) => ({ attachmentId }));
+
+    const images = await collectEnhanceImages("session-1", [
+      ...references,
+      ...references,
+    ]);
+
+    expect(images.map(({ image }) => image.attachmentId)).toEqual(ids);
+    expect(
+      images.map(({ indexes }) => [...indexes].sort((a, b) => a - b)),
+    ).toEqual(ids.map((_, index) => [index, index + 10]));
+    expect(fsSyncMocks.attachmentRead).toHaveBeenCalledTimes(10);
   });
 
   it("does not read an attachment again for a node that already has a data URL", async () => {
