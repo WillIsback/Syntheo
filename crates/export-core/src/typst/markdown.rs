@@ -152,8 +152,9 @@ pub fn markdown_to_typst_with(md: &str, resolve: &dyn Fn(&str) -> Option<String>
                 result.push('\n');
             }
             Event::TaskListMarker(checked) => {
+                // Noms du module `sym` de Typst 0.14 : `ballot` et `ballot.check`.
                 result.push_str(if checked {
-                    "#sym.ballot-check "
+                    "#sym.ballot.check "
                 } else {
                     "#sym.ballot "
                 });
@@ -390,5 +391,15 @@ mod tests {
     fn fence_metadata_uses_first_token() {
         let out = markdown_to_typst("```rust title=main.rs\nfn main() {}\n```");
         assert!(out.contains("lang: \"rust\""), "{out}");
+    }
+
+    // issue 835 : Typst 0.14 nomme le symbole coché `sym.ballot.check` ;
+    // `sym.ballot-check` n'existe pas et faisait échouer la compilation.
+    #[test]
+    fn task_markers_use_typst_symbols() {
+        let out = markdown_to_typst("- [x] fait\n- [ ] à faire");
+        assert!(out.contains("- #sym.ballot.check fait"), "{out}");
+        assert!(out.contains("- #sym.ballot à faire"), "{out}");
+        assert!(!out.contains("ballot-check"), "{out}");
     }
 }
