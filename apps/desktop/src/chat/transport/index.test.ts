@@ -139,6 +139,7 @@ describe("CustomChatTransport", () => {
       base64: "iVBORw0KGgo=",
       mimeType: "image/png",
       filename: "schema.png",
+      materialId: "mat-schema.png",
     };
 
     async function prepareStepWithImage() {
@@ -209,7 +210,10 @@ describe("CustomChatTransport", () => {
             role: "user",
             content: [
               { type: "text", text: "Que montre le schéma ?" },
-              { type: "text", text: "[Folder image: schema.png]" },
+              {
+                type: "text",
+                text: "[Folder image: schema.png, materialId mat-schema.png]",
+              },
               { type: "file", data: image.base64, mediaType: "image/png" },
             ],
           },
@@ -263,7 +267,10 @@ describe("CustomChatTransport", () => {
         role: "user",
         content: [
           { type: "text", text: "Que montre le schéma ?" },
-          { type: "text", text: "[Folder image: schema.png]" },
+          {
+            type: "text",
+            text: "[Folder image: schema.png, materialId mat-schema.png]",
+          },
           { type: "file", data: image.base64, mediaType: "image/png" },
         ],
       });

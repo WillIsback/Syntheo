@@ -25,7 +25,7 @@ You can also ask, for example:
 - "Compare this meeting with the previous project review."
 - "Find the meetings where we talked about the launch date."
 
-To answer, the chat can search the titles and content of your meetings, your contacts and the documents attached to a folder, images included.
+To answer, the chat can search the titles and content of your meetings, your contacts and the documents attached to a folder, images included if the model reads images.
 
 The reasoning steps and the tools used are grouped in an "Activity" line. Expand it to see them.
 
@@ -39,7 +39,7 @@ On a folder's page, click "Ask the folder" (or press <Kbd keys="Ctrl+J" />): the
 
 From the palette <Kbd keys="Ctrl+K" /> filtered on a folder, the "Ask the folder" action opens a new conversation whose field already mentions the folder and carries over the text you typed. Nothing is sent before you confirm. See [Folders and projects](/en/folders#search-in-a-folder).
 
-The chat also reads the images attached to the folder (PNG, JPEG, GIF or WebP) if the model reads images: that is the "The model reads images" setting of [synthesis](/en/ai-setup#set-up-synthesis). The image is downscaled if needed (10 images and 768 KB at most per question) and attached to your question for that answer only: on the next question, the chat reads it again if it needs to. The chat refers to the image by its filename. For an image in another format (SVG, HEIC, TIFF…) or a model that does not read images, the chat says so instead of guessing its content.
+The chat also reads the images attached to the folder (PNG, JPEG, GIF or WebP) if the model reads images: that is the "The model reads images" setting of [synthesis](/en/ai-setup#set-up-synthesis). The image is downscaled if needed (10 images and 768 KB at most per question) and attached to your question for that answer only: on the next question, the chat reads it again if it needs to. The chat refers to the image by its filename. For an image in another format (SVG, HEIC, TIFF…) or a model that does not read images, the image is not sent: the reading tool gives the model the reason, without the image's content.
 
 ## Organize your meetings
 
