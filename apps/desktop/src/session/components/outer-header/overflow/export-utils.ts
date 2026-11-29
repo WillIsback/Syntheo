@@ -50,6 +50,50 @@ function dropBareAttachmentLines(content: string): string {
   return out;
 }
 
+// Début de ligne en Markdown : des blancs, puis des marques de liste ou de
+// citation. Le texte d'un élément de liste ou d'une citation y ouvre aussi un
+// bloc (titre, liste imbriquée). Lue depuis le début de la ligne courante.
+const MARKDOWN_LINE_OPENING =
+  /[ \t]*(?:(?:[-+*]|\d{1,9}[.)])[ \t]+|>[ \t]*)*$/y;
+
+function opensMarkdownLine(out: string, lineStart: number): boolean {
+  MARKDOWN_LINE_OPENING.lastIndex = lineStart;
+  return MARKDOWN_LINE_OPENING.test(out);
+}
+
+// Marque de début de ligne qu'un texte alternatif peut porter, hors de celles
+// que json2md échappe déjà (`*`, `_`, `` ` ``, `~`) : titre, citation, liste,
+// soulignement de titre.
+const MARKDOWN_LINE_MARK = /^([#>+=-]|\d+(?=[.)]))/;
+
+// Ligne de texte alternatif qui ouvre une ligne en .md : ses blancs de tête
+// sont retirés (quatre espaces ou une tabulation en feraient un bloc de code,
+// où la barre ajoutée se lirait), puis sa marque est échappée.
+function openMarkdownLine(line: string): string {
+  return line
+    .replace(/^[ \t]+/, "")
+    .replace(MARKDOWN_LINE_MARK, (mark: string) =>
+      /\d/.test(mark[0] ?? "") ? `${mark}\\` : `\\${mark}`,
+    );
+}
+
+// Texte alternatif d'une image jointe en .md (issue 807). Hors de la syntaxe
+// d'image, json2md ne l'a échappé que pour le milieu d'une ligne : une marque
+// qui ouvre la ligne (« # Annexe », « 1. Plan ») ferait un titre ou une liste.
+// Elle est échappée, comme le fait le sérialiseur de l'éditeur en début de
+// ligne, sur la première ligne si elle ouvre la ligne et sur chaque ligne
+// suivante (json2md recopie les sauts de ligne d'un `<img alt>` collé). Un
+// chevron ouvrant ferait du HTML où qu'il soit : il est échappé partout.
+function markdownAlt(image: MarkdownImage, opensLine: boolean): string {
+  return image.rawAlt
+    .replace(/</g, "\\<")
+    .split("\n")
+    .map((line, index) =>
+      index > 0 || opensLine ? openMarkdownLine(line) : line,
+    )
+    .join("\n");
+}
+
 /**
  * Markdown de l'export .md : une image jointe y devient son texte
  * alternatif, encore échappé (du Markdown), ou rien. Le reste, images
@@ -59,9 +103,18 @@ export function markdownToExportMarkdown(content: string): string {
   const source = dropBareAttachmentLines(content);
   let out = "";
   let last = 0;
+  // Début de la ligne courante de `out`, suivi pas à pas : le rechercher à
+  // chaque image prendrait un temps quadratique sur une longue ligne.
+  let lineStart = 0;
+  const append = (text: string) => {
+    const newline = text.lastIndexOf("\n");
+    if (newline >= 0) lineStart = out.length + newline + 1;
+    out += text;
+  };
   for (const image of scanMarkdown(source).images) {
     if (!isAttachment(image)) continue;
-    out += source.slice(last, image.start) + image.rawAlt;
+    append(source.slice(last, image.start));
+    append(markdownAlt(image, opensMarkdownLine(out, lineStart)));
     last = image.end;
   }
   return out + source.slice(last);
@@ -115,27 +168,60 @@ function orgAlt(image: MarkdownImage): string {
   return unescapeMarkdown(image.rawAlt).replace(/\[/g, "(").replace(/\]/g, ")");
 }
 
+// Marque Org de début de ligne : titre (`*`), commentaire ou mot-clé (`#`),
+// liste (`-`, `+`, numéro), tableau (`|`), texte à chasse fixe ou tiroir
+// (`:`).
+const ORG_LINE_MARK = /^([ \t]*)([*#|:+-]|\d+[.)])/;
+// Caractère d'échappement documenté par Org (« Escape Character ») : une
+// espace sans largeur devant la marque la rend au texte, sans rien afficher.
+const ZERO_WIDTH_SPACE = "\u200B";
+
 // Image en Org : lien vers sa destination, avec le texte alternatif pour
 // description. Sans destination, pour une image `data:` (illisible dans un
 // fichier texte) ou jointe, le texte alternatif seul. Le lien est remis après
 // les règles de gras, qui ne touchent donc pas à l'adresse
-// (`plan__v2__final.png`).
-function orgImage(image: MarkdownImage): string {
+// (`plan__v2__final.png`). Ce texte seul voit neutralisée la marque de début
+// de ligne de sa première ligne, si elle ouvre la ligne, et de chaque ligne
+// suivante.
+function orgImage(image: MarkdownImage, opensLine: boolean): string {
   const alt = orgAlt(image);
   const destination = imageDestination(image.rawDestination);
   if (!destination || /^data:/i.test(destination) || isAttachment(image)) {
-    return alt;
+    return alt
+      .split("\n")
+      .map((line, index) =>
+        index > 0 || opensLine
+          ? line.replace(ORG_LINE_MARK, `$1${ZERO_WIDTH_SPACE}$2`)
+          : line,
+      )
+      .join("\n");
   }
   return alt ? `[[${destination}][${alt}]]` : `[[${destination}]]`;
+}
+
+// Seuls des blancs précèdent `index` sur sa ligne, depuis son début ou
+// depuis `openAt`, fin d'une image rendue vide qui ouvrait la ligne (-1 si
+// aucune).
+function opensOrgLine(text: string, index: number, openAt: number): boolean {
+  let at = index;
+  while (at > 0 && (text[at - 1] === " " || text[at - 1] === "\t")) at--;
+  return at === 0 || text[at - 1] === "\n" || at === openAt;
 }
 
 export function markdownToOrg(content: string): string {
   // Images et code lus avant la règle des titres, dont les blancs peuvent
   // avaler une fin de ligne (« #\n``` » perdait la clôture d'un bloc).
-  const { text, restore } = protectMarkdownImages(
-    dropBareAttachmentLines(content),
-    orgImage,
-  );
+  const source = dropBareAttachmentLines(content);
+  // Une image jointe qui ouvre une ligne y pose son texte alternatif (issue
+  // 807) : sa marque de début de ligne (« # Annexe », « * Résultats ») est
+  // neutralisée. Une image rendue vide laisse la ligne ouverte à la suivante.
+  let openAt = -1;
+  const { text, restore } = protectMarkdownImages(source, (image) => {
+    const opensLine = opensOrgLine(source, image.start, openAt);
+    const rendered = orgImage(image, opensLine);
+    openAt = opensLine && rendered === "" ? image.end : -1;
+    return rendered;
+  });
   // Une image dans un lien n'y laisse que son texte alternatif : un lien Org
   // ne peut pas en contenir un autre.
   const link = (label: string, destination: string) => {

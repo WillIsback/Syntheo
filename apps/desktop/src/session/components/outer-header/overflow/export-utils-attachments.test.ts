@@ -158,3 +158,141 @@ describe("exports .md et .org : image jointe", () => {
     expect(markdownToExportMarkdown(input)).toBe(input);
   });
 });
+
+// Texte alternatif qui ouvre une ligne : json2md n'y échappe pas les marques
+// de début de ligne. Hors de la syntaxe d'image, elles feraient un titre, une
+// liste, un commentaire Org ou du HTML ; l'export les neutralise pour que le
+// texte se lise comme du texte, comme en .txt.
+const LINE_START_ALTS: Array<{
+  name: string;
+  input: string;
+  text: string;
+  markdown: string;
+  org: string;
+}> = [
+  {
+    name: "dièse",
+    input: "Avant\n\n![# Annexe](attachment://a.png)\n\nAprès",
+    text: "Avant\n\n# Annexe\n\nAprès",
+    markdown: "Avant\n\n\\# Annexe\n\nAprès",
+    org: "Avant\n\n​# Annexe\n\nAprès",
+  },
+  {
+    name: "astérisque échappé",
+    input: "![\\* Résultats](attachment://r.png)\nSuite",
+    text: "* Résultats\nSuite",
+    markdown: "\\* Résultats\nSuite",
+    org: "​* Résultats\nSuite",
+  },
+  {
+    name: "numéro",
+    input: "![1. Organigramme](attachment://o.png)",
+    text: "1. Organigramme",
+    markdown: "1\\. Organigramme",
+    org: "​1. Organigramme",
+  },
+  {
+    name: "balise HTML",
+    input: "![<b>Plan</b>](attachment://p.png)",
+    text: "<b>Plan</b>",
+    markdown: "\\<b>Plan\\</b>",
+    org: "<b>Plan</b>",
+  },
+];
+
+describe("exports .md et .org : texte alternatif en début de ligne", () => {
+  it.each(LINE_START_ALTS)("$name", ({ input, text, markdown, org }) => {
+    expect(markdownToText(input)).toBe(text);
+    expect(markdownToExportMarkdown(input)).toBe(markdown);
+    expect(markdownToOrg(input)).toBe(org);
+  });
+
+  it("échappe aussi après une marque de liste ou de citation en Markdown", () => {
+    expect(markdownToExportMarkdown("- ![# Annexe](attachment://a.png)")).toBe(
+      "- \\# Annexe",
+    );
+    expect(markdownToExportMarkdown("> ![- Note](attachment://n.png)")).toBe(
+      "> \\- Note",
+    );
+    expect(markdownToOrg("- ![# Annexe](attachment://a.png)")).toBe(
+      "- # Annexe",
+    );
+  });
+
+  it("laisse le texte alternatif au milieu d'une ligne tel qu'écrit, hors chevrons", () => {
+    expect(
+      markdownToExportMarkdown("Voir ![# 1. Plan](attachment://p.png)"),
+    ).toBe("Voir # 1. Plan");
+    expect(markdownToOrg("Voir ![# 1. Plan](attachment://p.png)")).toBe(
+      "Voir # 1. Plan",
+    );
+    expect(
+      markdownToExportMarkdown("Voir ![<i>x</i>](attachment://p.png)"),
+    ).toBe("Voir \\<i>x\\</i>");
+  });
+});
+
+// Texte alternatif sur plusieurs lignes (json2md recopie les sauts de ligne
+// d'un `<img alt>` collé) : chaque ligne suivante ouvre une ligne, sa marque
+// est neutralisée comme celle de la première.
+describe("exports .md et .org : texte alternatif sur plusieurs lignes", () => {
+  it("neutralise la marque de chaque ligne suivante", () => {
+    const stars =
+      "Avant\n\n![Plan\n\\* Résultats](attachment://x.png)\n\nApres";
+    expect(markdownToExportMarkdown(stars)).toBe(
+      "Avant\n\nPlan\n\\* Résultats\n\nApres",
+    );
+    expect(markdownToOrg(stars)).toBe("Avant\n\nPlan\n​* Résultats\n\nApres");
+    const hash = "Avant\n\n![Plan\n# Annexe](attachment://x.png)\n\nApres";
+    expect(markdownToExportMarkdown(hash)).toBe(
+      "Avant\n\nPlan\n\\# Annexe\n\nApres",
+    );
+    expect(markdownToOrg(hash)).toBe("Avant\n\nPlan\n​# Annexe\n\nApres");
+  });
+
+  it("le fait aussi dans une liste, une citation et au milieu d'une ligne", () => {
+    expect(
+      markdownToExportMarkdown("- ![Plan\n# Annexe](attachment://a.png)"),
+    ).toBe("- Plan\n\\# Annexe");
+    expect(markdownToOrg("- ![Plan\n# Annexe](attachment://a.png)")).toBe(
+      "- Plan\n​# Annexe",
+    );
+    expect(
+      markdownToExportMarkdown("> ![Plan\n1. Suite](attachment://a.png)"),
+    ).toBe("> Plan\n1\\. Suite");
+    expect(
+      markdownToExportMarkdown("Voir ![# Plan\n# Annexe](attachment://a.png)"),
+    ).toBe("Voir # Plan\n\\# Annexe");
+    expect(markdownToOrg("Voir ![# Plan\n# Annexe](attachment://a.png)")).toBe(
+      "Voir # Plan\n​# Annexe",
+    );
+  });
+});
+
+// Des blancs en tête d'une ligne Markdown (quatre espaces, une tabulation)
+// en feraient un bloc de code, où la barre ajoutée se lirait : ils sont
+// retirés quand le texte alternatif ouvre la ligne.
+describe("export .md : blancs en tête du texte alternatif", () => {
+  it("retire les blancs d'une ligne ouverte par le texte alternatif", () => {
+    expect(
+      markdownToExportMarkdown(
+        "Avant\n\n![    # Annexe](attachment://x.png)\n\nApres",
+      ),
+    ).toBe("Avant\n\n\\# Annexe\n\nApres");
+    expect(markdownToExportMarkdown("![\tcode](attachment://x.png)")).toBe(
+      "code",
+    );
+    expect(markdownToExportMarkdown("- ![    code](attachment://x.png)")).toBe(
+      "- code",
+    );
+    expect(
+      markdownToExportMarkdown("![Plan\n    code](attachment://x.png)"),
+    ).toBe("Plan\ncode");
+  });
+
+  it("garde les blancs au milieu d'une ligne", () => {
+    expect(markdownToExportMarkdown("Voir ![  x](attachment://x.png)")).toBe(
+      "Voir   x",
+    );
+  });
+});
