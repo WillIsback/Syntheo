@@ -13,7 +13,26 @@ fn convert_content(json: &serde_json::Value) -> Vec<mdast::Node> {
         return vec![];
     };
 
-    content.iter().filter_map(convert_node).collect()
+    content
+        .iter()
+        .filter_map(convert_node)
+        .map(wrap_block_image)
+        .collect()
+}
+
+/// Image de niveau bloc (enfant direct d'un document, d'un élément de liste ou
+/// d'une citation ; issue 800) : posée seule dans un paragraphe, comme
+/// `wrapBlockImages` côté TypeScript. Laissée nue, elle rendait phrastique tout
+/// le conteneur et `container_phrasing` collait ses voisins sur une seule ligne
+/// (« Avant![alt](src)Après »).
+fn wrap_block_image(node: mdast::Node) -> mdast::Node {
+    match node {
+        mdast::Node::Image(_) => mdast::Node::Paragraph(mdast::Paragraph {
+            children: vec![node],
+            position: None,
+        }),
+        other => other,
+    }
 }
 
 fn convert_node(node: &serde_json::Value) -> Option<mdast::Node> {

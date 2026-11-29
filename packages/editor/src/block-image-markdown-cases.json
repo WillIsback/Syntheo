@@ -1,0 +1,288 @@
+[
+  {
+    "name": "paragraphe, image, paragraphe",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Avant"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "src": null,
+            "alt": "Tableau",
+            "title": null,
+            "attachmentId": "capture 1.png"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Après"
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "Avant\n\n![Tableau](attachment://capture%201.png)\n\nAprès",
+    "blocks": [
+      "paragraph",
+      "image:capture 1.png",
+      "paragraph"
+    ],
+    "images": [
+      "capture 1.png"
+    ]
+  },
+  {
+    "name": "titre puis image",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 2
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Titre"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "src": null,
+            "alt": "Plan",
+            "title": null,
+            "attachmentId": "plan (2).png"
+          }
+        }
+      ]
+    },
+    "markdown": "## Titre\n\n![Plan](attachment://plan%20%282%29.png)",
+    "blocks": [
+      "heading",
+      "image:plan (2).png"
+    ],
+    "images": [
+      "plan (2).png"
+    ]
+  },
+  {
+    "name": "image puis liste",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": null,
+            "alt": "Schéma",
+            "title": null,
+            "attachmentId": "schéma.png"
+          }
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Point"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "![Schéma](attachment://sch%C3%A9ma.png)\n\n- Point",
+    "blocks": [
+      "image:schéma.png",
+      "bulletList"
+    ],
+    "images": [
+      "schéma.png"
+    ]
+  },
+  {
+    "name": "image en premier et en dernier bloc",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": null,
+            "alt": "a",
+            "title": null,
+            "attachmentId": "a.png"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Milieu"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "src": null,
+            "alt": "b",
+            "title": null,
+            "attachmentId": "b.png"
+          }
+        }
+      ]
+    },
+    "markdown": "![a](attachment://a.png)\n\nMilieu\n\n![b](attachment://b.png)",
+    "blocks": [
+      "image:a.png",
+      "paragraph",
+      "image:b.png"
+    ],
+    "images": [
+      "a.png",
+      "b.png"
+    ]
+  },
+  {
+    "name": "deux images de suite",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": null,
+            "alt": "a",
+            "title": null,
+            "attachmentId": "a.png"
+          }
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "src": null,
+            "alt": "b",
+            "title": null,
+            "attachmentId": "b.png"
+          }
+        }
+      ]
+    },
+    "markdown": "![a](attachment://a.png)\n\n![b](attachment://b.png)",
+    "blocks": [
+      "image:a.png",
+      "image:b.png"
+    ],
+    "images": [
+      "a.png",
+      "b.png"
+    ]
+  },
+  {
+    "name": "image de bloc dans un élément de liste",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Point"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "attrs": {
+                    "src": null,
+                    "alt": "a",
+                    "title": null,
+                    "attachmentId": "a.png"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "- Point\n\n  ![a](attachment://a.png)",
+    "blocks": [
+      "bulletList"
+    ],
+    "images": [
+      "a.png"
+    ]
+  },
+  {
+    "name": "image de bloc dans une citation",
+    "doc": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "blockquote",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Cité"
+                }
+              ]
+            },
+            {
+              "type": "image",
+              "attrs": {
+                "src": null,
+                "alt": "a",
+                "title": null,
+                "attachmentId": "a.png"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "markdown": "> Cité\n>\n> ![a](attachment://a.png)",
+    "blocks": [
+      "blockquote"
+    ],
+    "images": [
+      "a.png"
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import cases from "./attachment-image-cases.json";
+import blockCases from "./block-image-markdown-cases.json";
 import {
   attachmentIdFromImageSrc,
   attachmentImageSrc,
@@ -18,8 +19,9 @@ function images(doc: JSONContent): JSONContent[] {
   return found;
 }
 
-// Table commune à l'encodeur TypeScript et à `urlencoding::encode` côté Rust
-// (issue 800) : une divergence casserait le retour des noms accentués.
+// Table commune à l'encodeur TypeScript et à l'encodeur local de
+// `crates/agent-access` (`attachment_image_src`, issue 800) : une divergence
+// casserait le retour des noms accentués.
 describe("attachmentImageSrc", () => {
   it.each(cases)("$name", ({ id, encoded }) => {
     expect(attachmentImageSrc(id)).toBe(encoded);
@@ -38,12 +40,20 @@ describe("attachmentImageSrc", () => {
 // Issue 800 : une proposition appliquée garde les images jointes que la
 // session connaît, désignées par `attachment://<id>`.
 describe("md2json attachmentIds", () => {
-  it.each(cases)("aller-retour Markdown puis nœud : $name", ({ id }) => {
+  it.each(cases)("aller-retour Markdown puis nœud : $name", (testCase) => {
+    const { id } = testCase;
     const md = `Avant\n\n![Tableau](${attachmentImageSrc(id)} "char-editor-width=60")\n\nAprès`;
     const doc = md2json(md, {
       stripRemoteImages: true,
       attachmentIds: new Set([id]),
     });
+    // « / » et « \ » : le codec les décode, mais md2json refuse un tel
+    // identifiant même connu (il sortirait du dossier attachments/).
+    if ("refusedByMd2json" in testCase && testCase.refusedByMd2json) {
+      expect(images(doc)).toEqual([]);
+      expect(JSON.stringify(doc)).toContain('"text":"Tableau"');
+      return;
+    }
     expect(images(doc)).toEqual([
       {
         type: "image",
@@ -140,5 +150,25 @@ describe("md2json attachmentIds", () => {
     expect(images(md2json(md))[0]?.attrs?.src).toBe(
       "attachment://capture%201.png",
     );
+  });
+});
+
+// Issue 800 : le Markdown des agents (Rust, `body_to_markdown`) écrit l'image
+// de niveau bloc seule sur sa ligne ; `md2json` doit la relire en image de
+// niveau document. Le test Rust lit la même table
+// (`block_images_match_the_shared_case_table`).
+describe("image de niveau bloc écrite par le Rust", () => {
+  it.each(blockCases)("$name", ({ markdown, blocks, images: ids }) => {
+    const doc = md2json(markdown, {
+      stripRemoteImages: true,
+      attachmentIds: new Set(ids),
+    });
+    expect(
+      (doc.content ?? []).map((node) =>
+        node.type === "image" ? `image:${node.attrs?.attachmentId}` : node.type,
+      ),
+    ).toEqual(blocks);
+    expect(images(doc).map((node) => node.attrs?.attachmentId)).toEqual(ids);
+    expect(JSON.stringify(doc)).not.toContain("attachment://");
   });
 });
