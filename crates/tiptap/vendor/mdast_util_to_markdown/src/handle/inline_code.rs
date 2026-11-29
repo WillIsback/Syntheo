@@ -62,11 +62,7 @@ impl Handle for InlineCode {
                     } else {
                         position
                     };
-                    // Local patch (issue 842): replace one whole character, never
-                    // half of a multi-byte one.
-                    let end = m.start() + value[m.start()..].chars().next().map_or(1, char::len_utf8);
-
-                    value.replace_range(position..end, " ");
+                    value.replace_range(position..m.start() + 1, " ");
                 }
             }
         }

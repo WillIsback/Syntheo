@@ -62,3 +62,26 @@ fn short_code_with_list_line_is_unchanged() {
     let markdown = tiptap_json_to_md(&code_doc("abc\n- x")).unwrap();
     assert_eq!(markdown, "`abc - x`\n");
 }
+
+/// Caractère multioctet juste avant le saut de ligne : sur la base, seconde
+/// panique (« not a char boundary ») en plus de celle de la tranche.
+#[test]
+fn multibyte_character_before_the_line_break() {
+    let markdown = tiptap_json_to_md(&code_doc("é\n- x")).unwrap();
+    assert_eq!(markdown, "`é - x`\n");
+}
+
+/// « \r\n » donne une seule espace, comme le code amont ; la base, qui ne
+/// paniquait pas sur cette entrée, en écrivait deux.
+#[test]
+fn crlf_on_a_short_line_gives_one_space() {
+    let markdown = tiptap_json_to_md(&code_doc("ab\r\n- x")).unwrap();
+    assert_eq!(markdown, "`ab - x`\n");
+}
+
+/// Deux sauts de ligne suivis chacun d'un début de liste.
+#[test]
+fn two_line_breaks_before_list_lines() {
+    let markdown = tiptap_json_to_md(&code_doc("a\n- x\n- y")).unwrap();
+    assert_eq!(markdown, "`a - x - y`\n");
+}
