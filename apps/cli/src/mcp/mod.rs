@@ -203,7 +203,7 @@ impl SyntheoMcpServer {
 
     #[tool(
         title = "Propose summary edit",
-        description = "Propose a complete summary replacement. The proposal stays pending until a human applies it in the Syntheo desktop app. Specify target_id when the meeting has multiple summaries.",
+        description = "Propose a complete summary replacement. The proposal stays pending until a human applies it in the Syntheo desktop app. Specify target_id when the meeting has multiple summaries. Attached images appear as ![alt](attachment://<identifier>): copy that line unchanged to keep an image. The identifier is the image's percent-encoded file name, not attachments[].id. An unknown identifier or a remote or local image address is dropped and only its alt text is kept.",
         output_schema = rmcp::handler::server::tool::schema_for_type::<access::Proposal>(),
         annotations(
             read_only_hint = false,
@@ -233,7 +233,7 @@ impl SyntheoMcpServer {
 
     #[tool(
         title = "Propose memo edit",
-        description = "Propose a complete memo replacement. The proposal stays pending until a human applies it in the Syntheo desktop app.",
+        description = "Propose a complete memo replacement. The proposal stays pending until a human applies it in the Syntheo desktop app. Attached images appear as ![alt](attachment://<identifier>): copy that line unchanged to keep an image. The identifier is the image's percent-encoded file name, not attachments[].id. An unknown identifier or a remote or local image address is dropped and only its alt text is kept.",
         output_schema = rmcp::handler::server::tool::schema_for_type::<access::Proposal>(),
         annotations(
             read_only_hint = false,

@@ -76,6 +76,8 @@ Un import lancé avec `--wait` qui dépasse `--timeout` renvoie aussi le code 2,
 
 `mcp.rs` déclare un serveur `syntheo` (outils et ressources activés) avec des instructions qui orientent l'agent vers `list_meetings` en premier et interdisent l'accès direct à SQLite.
 
+Les instructions du serveur et les descriptions de `propose_summary_edit` et `propose_memo_edit` disent comment garder une image jointe : recopier telle quelle la ligne `![alt](attachment://<identifiant>)`. L'identifiant est le nom du fichier de l'image, encodé en pourcentage, pas `attachments[].id`.
+
 | Outils | Fonction `agent-access` |
 | --- | --- |
 | `import_recording`, `get_recording_import` | `import_recording`, `get_recording_import` |
@@ -93,13 +95,14 @@ Ressources : `syntheo://meetings/{meeting_id}` (Markdown), `syntheo://meetings/{
 - **Chemin** : `crates/agent-access` (paquet `agent-access`, alias workspace `syntheo-agent-access`).
 - **Rôle** : opérations partagées sur les réunions, appelées par la CLI, le serveur MCP et l'application.
 - **API principale** :
-  - lecture : `list_meetings`, `list_folders`, `get_meeting`, `get_meeting_transcript`, `get_recurring_meeting_history`, `get_meeting_export`, `get_local_meeting_export`, `paginate_transcripts` ;
+  - lecture : `list_meetings`, `list_folders`, `get_meeting`, `get_meeting_for_chat`, `get_meeting_transcript`, `get_recurring_meeting_history`, `get_meeting_export`, `get_local_meeting_export`, `paginate_transcripts` ;
   - propositions (`proposals.rs`) : `create_proposal`, `list_proposals`, `get_proposal`, `decline_proposal`, `proposal_unified_diff` ;
   - import (`recording_import.rs`) : `import_recording`, `get_recording_import`. L'import ne passe en file que si l'application signale un worker actif : elle renouvelle un battement dans la table `local_recording_import_worker` (voir `apps/desktop/src/stt/recording-import.tsx`) ;
   - rendu : `to_markdown`, `to_export_markdown`, `ExportLocale`, `format_export_date`, `localize_speaker_label` (`export_markdown.rs`, `transcript_render.rs`) ;
+  - images jointes : `render_body_markdown` (`lib.rs`) écrit toute image qui porte un identifiant sous la forme `![alt](attachment://<nom de fichier encodé>)`, sans jamais d'adresse locale. Ce Markdown alimente `Document.markdown`, donc la CLI (`meetings get`, `note`, `export`), le MCP, le Markdown courant des propositions, le webhook et l'export dans un dossier. Seul `get_meeting_for_chat`, appelé par `plugins/db` pour le chat intégré, garde la source enregistrée dans le corps, en attendant la décision sur le contexte du chat. L'encodage suit la table de cas `packages/editor/src/attachment-image-cases.json`, commune avec l'encodeur TypeScript ;
   - limites : `DEFAULT_LIST_LIMIT` 20, `MAX_LIST_LIMIT` 200, `DEFAULT_TRANSCRIPT_LIMIT` 200, `MAX_TRANSCRIPT_LIMIT` 500, `DEFAULT_FOLDER_LIST_LIMIT` 100.
 - **Dépendances internes** : `crates/db-app`, `crates/tiptap`, `crates/transcript`.
-- **Utilisé par** : `apps/cli`, `plugins/db` (export de réunion), `plugins/local-api`.
+- **Utilisé par** : `apps/cli`, `plugins/db` (lecture pour le chat intégré), `plugins/local-api`.
 - **Pages de doc concernées** : [/reference/cli](/fr/reference/cli), [/reference/mcp](/fr/reference/mcp), [/agents/cli](/fr/agents/cli), [/agents/mcp](/fr/agents/mcp), [/import-recordings](/fr/import-recordings), [/notes](/fr/notes) (export Markdown).
 
 <Warning>

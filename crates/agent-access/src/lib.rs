@@ -409,6 +409,23 @@ pub async fn list_folders(pool: &SqlitePool, input: ListFoldersInput) -> Result<
 }
 
 pub async fn get_meeting(pool: &SqlitePool, input: GetMeetingInput) -> Result<Meeting> {
+    load_meeting(pool, input, ImageSources::Attachment).await
+}
+
+/// Lecture d'une réunion pour le chat intégré (`plugins/db` `get_meeting`).
+/// Contexte du chat : en attente de la décision sur la sous-branche 11 (issue
+/// 800), les images gardent la source enregistrée dans le corps, sans
+/// réécriture `attachment://`. Toutes les autres sorties passent par
+/// [`get_meeting`].
+pub async fn get_meeting_for_chat(pool: &SqlitePool, input: GetMeetingInput) -> Result<Meeting> {
+    load_meeting(pool, input, ImageSources::Stored).await
+}
+
+async fn load_meeting(
+    pool: &SqlitePool,
+    input: GetMeetingInput,
+    images: ImageSources,
+) -> Result<Meeting> {
     let meeting_id = input.meeting_id;
     let (session, note, documents, participants, action_items) = tokio::try_join!(
         syntheo_db_app::get_session(pool, &meeting_id),
@@ -426,7 +443,7 @@ pub async fn get_meeting(pool: &SqlitePool, input: GetMeetingInput) -> Result<Me
     let summaries = documents
         .into_iter()
         .filter(|document| matches!(document.kind.as_str(), "summary" | "template_output"))
-        .map(Document::from)
+        .map(|row| Document::from_row(row, images))
         .collect();
 
     Ok(Meeting {
@@ -442,7 +459,7 @@ pub async fn get_meeting(pool: &SqlitePool, input: GetMeetingInput) -> Result<Me
         language: session.language,
         series_id: session.series_id,
         folder_path: stored_folder_path(session.folder_path),
-        note: note.map(Document::from),
+        note: note.map(|row| Document::from_row(row, images)),
         summaries,
         participants: participants.into_iter().map(Participant::from).collect(),
         action_items: action_items.into_iter().map(ActionItem::from).collect(),
@@ -830,14 +847,14 @@ fn normalize_folder_path(path: &str) -> Option<String> {
     Some(path.to_string())
 }
 
-impl From<syntheo_db_app::SessionDocumentRow> for Document {
-    fn from(value: syntheo_db_app::SessionDocumentRow) -> Self {
+impl Document {
+    fn from_row(value: syntheo_db_app::SessionDocumentRow, images: ImageSources) -> Self {
         Self {
             id: value.id,
             kind: value.kind,
             template_id: value.template_id,
             title: value.title,
-            markdown: body_to_markdown(&value.body, &value.body_format),
+            markdown: render_body_markdown(&value.body, &value.body_format, images),
             sort_order: value.sort_order,
             created_at: value.created_at,
             updated_at: value.updated_at,
@@ -954,15 +971,77 @@ pub fn paginate_transcripts(
     }
 }
 
-fn body_to_markdown(body: &str, format: &str) -> String {
+/// Rendu des images jointes dans `Document.markdown` (issue 800).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ImageSources {
+    /// `![alt](attachment://<identifiant>)` : agents, CLI, MCP, propositions,
+    /// webhook, `Meeting::to_markdown` et export dossier.
+    Attachment,
+    /// Source enregistrée dans le corps, sans réécriture. Contexte du chat :
+    /// en attente de la décision sur la sous-branche 11.
+    Stored,
+}
+
+fn render_body_markdown(body: &str, format: &str, images: ImageSources) -> String {
     if format != "prosemirror_json" {
         return body.to_string();
     }
     serde_json::from_str(body)
         .ok()
+        .map(|mut value| {
+            if images == ImageSources::Attachment {
+                point_images_to_attachments(&mut value);
+            }
+            value
+        })
         .and_then(|value| syntheo_tiptap::tiptap_json_to_md(&value).ok())
         .map(|markdown| markdown.trim_end().to_string())
         .unwrap_or_else(|| body.to_string())
+}
+
+/// Une image jointe sort en `![alt](attachment://<identifiant encodé>)` dans
+/// les sorties de `Document.markdown` (agents, CLI, MCP, webhook, export
+/// dossier ; issue 800), sauf le contexte du chat (`ImageSources::Stored`), pour qu'un agent puisse la recopier dans une
+/// proposition. Dès qu'un nœud `image` porte un identifiant, son `src` est
+/// remplacé sans condition : une adresse locale restée dans un corps ancien ne
+/// sort jamais. Même ordre que l'affichage de la note : `sharedAttachmentId`,
+/// puis `attachmentId`. Une image sans identifiant reste telle quelle.
+fn point_images_to_attachments(node: &mut Value) {
+    let Some(object) = node.as_object_mut() else {
+        return;
+    };
+    if object.get("type").and_then(Value::as_str) == Some("image")
+        && let Some(attrs) = object.get_mut("attrs").and_then(Value::as_object_mut)
+    {
+        let attachment_id = ["sharedAttachmentId", "attachmentId"]
+            .into_iter()
+            .filter_map(|key| attrs.get(key).and_then(Value::as_str))
+            .find(|id| !id.is_empty())
+            .map(attachment_image_src);
+        if let Some(src) = attachment_id {
+            attrs.insert("src".to_string(), Value::String(src));
+        }
+    }
+    if let Some(children) = object.get_mut("content").and_then(Value::as_array_mut) {
+        children.iter_mut().for_each(point_images_to_attachments);
+    }
+}
+
+/// Adresse `attachment://` d'une image jointe (issue 800) : l'identifiant est
+/// le nom du fichier dans `attachments/`, encodé en pourcentage sur ses octets
+/// UTF-8. Seuls A-Z, a-z, 0-9 et `-_.~` restent en clair, comme
+/// `attachmentImageSrc` côté TypeScript (table de cas commune
+/// `packages/editor/src/attachment-image-cases.json`).
+fn attachment_image_src(attachment_id: &str) -> String {
+    let mut src = String::from("attachment://");
+    for byte in attachment_id.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            src.push(char::from(byte));
+        } else {
+            src.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    src
 }
 
 fn json_array(value: &str) -> Vec<Value> {
@@ -1033,6 +1112,10 @@ pub(crate) fn pagination(
 mod tests {
     use super::*;
 
+    fn body_to_markdown(body: &str, format: &str) -> String {
+        render_body_markdown(body, format, ImageSources::Attachment)
+    }
+
     async fn test_db() -> syntheo_db_core::Db {
         let db = syntheo_db_core::Db::connect_memory_plain().await.unwrap();
         syntheo_db_app::prepare_schema(&db).await.unwrap();
@@ -1051,6 +1134,279 @@ mod tests {
         .to_string();
         assert_eq!(body_to_markdown(&body, "prosemirror_json"), "Hello");
         assert_eq!(body_to_markdown("{broken", "prosemirror_json"), "{broken");
+    }
+
+    fn image_body(attrs: Value) -> String {
+        serde_json::json!({
+            "type": "doc",
+            "content": [{
+                "type": "paragraph",
+                "content": [{"type": "image", "attrs": attrs}]
+            }]
+        })
+        .to_string()
+    }
+
+    /// Table de cas commune avec l'encodeur TypeScript `attachmentImageSrc`
+    /// (issue 800) : les deux côtés doivent écrire la même adresse.
+    #[test]
+    fn attachment_image_matches_the_shared_case_table() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../packages/editor/src/attachment-image-cases.json"
+        ))
+        .unwrap();
+        assert!(cases.len() >= 10);
+        for case in cases {
+            let id = case["id"].as_str().unwrap();
+            let encoded = case["encoded"].as_str().unwrap();
+            assert_eq!(attachment_image_src(id), encoded, "{}", case["name"]);
+            let body = image_body(serde_json::json!({
+                "src": null,
+                "alt": "Tableau",
+                "title": null,
+                "attachmentId": id,
+            }));
+            assert_eq!(
+                body_to_markdown(&body, "prosemirror_json"),
+                format!("![Tableau]({encoded})"),
+                "{}",
+                case["name"]
+            );
+        }
+    }
+
+    #[test]
+    fn attachment_image_replaces_a_local_source() {
+        // Corps ancien qui porte encore une adresse locale à côté de
+        // l'identifiant : seul `attachment://` sort, jamais le chemin.
+        let body = image_body(serde_json::json!({
+            "src": "asset://localhost/home/alice/sessions/s1/attachments/capture%201.png",
+            "alt": "Schéma",
+            "attachmentId": "capture 1.png",
+        }));
+        assert_eq!(
+            body_to_markdown(&body, "prosemirror_json"),
+            "![Schéma](attachment://capture%201.png)"
+        );
+    }
+
+    #[test]
+    fn attachment_image_prefers_the_shared_identifier() {
+        // Même ordre que l'affichage de la note et que `summaryBodyToMarkdown`.
+        let body = image_body(serde_json::json!({
+            "alt": "",
+            "sharedAttachmentId": "partagée.png",
+            "attachmentId": "locale.png",
+        }));
+        assert_eq!(
+            body_to_markdown(&body, "prosemirror_json"),
+            "![](attachment://partag%C3%A9e.png)"
+        );
+        let body = image_body(serde_json::json!({
+            "alt": "",
+            "sharedAttachmentId": "",
+            "attachmentId": "locale.png",
+        }));
+        assert_eq!(
+            body_to_markdown(&body, "prosemirror_json"),
+            "![](attachment://locale.png)"
+        );
+    }
+
+    #[test]
+    fn image_without_identifier_is_unchanged() {
+        let body = image_body(serde_json::json!({
+            "src": "https://example.com/logo.png",
+            "alt": "Logo",
+            "attachmentId": null,
+        }));
+        assert_eq!(
+            body_to_markdown(&body, "prosemirror_json"),
+            "![Logo](https://example.com/logo.png)"
+        );
+        let body = image_body(serde_json::json!({"alt": "Vide", "attachmentId": ""}));
+        assert_eq!(body_to_markdown(&body, "prosemirror_json"), "![Vide]()");
+    }
+
+    #[test]
+    fn attachment_image_nested_in_a_list_is_rewritten() {
+        let body = serde_json::json!({
+            "type": "doc",
+            "content": [{
+                "type": "bulletList",
+                "content": [{
+                    "type": "listItem",
+                    "content": [{
+                        "type": "paragraph",
+                        "content": [
+                            {"type": "text", "text": "Voir "},
+                            {"type": "image", "attrs": {"alt": "Plan", "attachmentId": "plan (2).png"}}
+                        ]
+                    }]
+                }]
+            }]
+        })
+        .to_string();
+        assert_eq!(
+            body_to_markdown(&body, "prosemirror_json"),
+            "- Voir ![Plan](attachment://plan%20%282%29.png)"
+        );
+    }
+
+    /// Les cinq sorties passent par `Document.markdown` : lecture d'une réunion
+    /// (MCP, `meetings get`, `meetings note`, webhook), `Meeting::to_markdown`,
+    /// export dossier et Markdown courant d'une proposition (issue 800).
+    #[tokio::test]
+    async fn every_meeting_output_carries_the_attachment_image() {
+        let db = test_db().await;
+        sqlx::query(
+            "INSERT INTO sessions (id, title, started_at, owner_user_id)
+             VALUES ('meeting-1', 'Revue', '2026-07-13', 'self-1')",
+        )
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let memo = image_body(serde_json::json!({
+            "src": "asset://localhost/tmp/capture.png",
+            "alt": "Tableau",
+            "attachmentId": "capture 1.png",
+        }));
+        let summary = image_body(serde_json::json!({
+            "alt": "Schéma",
+            "attachmentId": "schéma (v2).png",
+        }));
+        sqlx::query(
+            "INSERT INTO session_documents
+             (id, session_id, kind, body_format, body, title)
+             VALUES
+             ('meeting-1', 'meeting-1', 'note', 'prosemirror_json', ?, 'Notes'),
+             ('summary-1', 'meeting-1', 'summary', 'prosemirror_json', ?, 'Synthèse')",
+        )
+        .bind(&memo)
+        .bind(&summary)
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let memo_image = "![Tableau](attachment://capture%201.png)";
+        let summary_image = "![Schéma](attachment://sch%C3%A9ma%20%28v2%29.png)";
+
+        let export = get_meeting_export(db.pool(), "meeting-1".to_string())
+            .await
+            .unwrap();
+        assert_eq!(export.meeting.note.as_ref().unwrap().markdown, memo_image);
+        assert_eq!(export.meeting.summaries[0].markdown, summary_image);
+        for markdown in [
+            export.meeting.to_markdown(),
+            export.to_markdown(),
+            export.to_export_markdown(ExportLocale::Fr),
+            serde_json::to_string(&export.meeting).unwrap(),
+        ] {
+            assert!(
+                markdown.contains("attachment://capture%201.png"),
+                "{markdown}"
+            );
+            assert!(
+                markdown.contains("attachment://sch%C3%A9ma%20%28v2%29.png"),
+                "{markdown}"
+            );
+            assert!(!markdown.contains("asset://"), "{markdown}");
+        }
+
+        let proposal = create_proposal(
+            db.pool(),
+            CreateProposalInput {
+                meeting_id: "meeting-1".to_string(),
+                kind: "memo_replace".to_string(),
+                target_id: None,
+                content: format!("Nouveau texte\n\n{memo_image}"),
+                source: Some("mcp".to_string()),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(proposal.current_markdown, memo_image);
+    }
+
+    /// Contexte du chat (`plugins/db` `get_meeting`, issue 800) : en attente de
+    /// la décision sur la sous-branche 11, le Markdown reste celui d'avant la
+    /// réécriture `attachment://`, alors que l'export MCP la porte déjà.
+    #[tokio::test]
+    async fn chat_context_keeps_the_stored_image_source() {
+        let db = test_db().await;
+        sqlx::query(
+            "INSERT INTO sessions (id, title, started_at, owner_user_id)
+             VALUES ('meeting-1', 'Revue', '2026-07-13', 'self-1')",
+        )
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let memo = image_body(serde_json::json!({
+            "src": "asset://localhost/tmp/capture.png",
+            "alt": "Tableau",
+            "attachmentId": "capture 1.png",
+        }));
+        let summary = image_body(serde_json::json!({
+            "src": null,
+            "alt": "Schéma",
+            "attachmentId": "schéma.png",
+        }));
+        sqlx::query(
+            "INSERT INTO session_documents
+             (id, session_id, kind, body_format, body, title)
+             VALUES
+             ('meeting-1', 'meeting-1', 'note', 'prosemirror_json', ?, 'Notes'),
+             ('summary-1', 'meeting-1', 'summary', 'prosemirror_json', ?, 'Synthèse')",
+        )
+        .bind(&memo)
+        .bind(&summary)
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let today = |body: &str| {
+            syntheo_tiptap::tiptap_json_to_md(&serde_json::from_str::<Value>(body).unwrap())
+                .unwrap()
+                .trim_end()
+                .to_string()
+        };
+
+        let chat = get_meeting_for_chat(
+            db.pool(),
+            GetMeetingInput {
+                meeting_id: "meeting-1".to_string(),
+            },
+        )
+        .await
+        .unwrap();
+        let chat_note = &chat.note.as_ref().unwrap().markdown;
+        assert_eq!(chat_note, &today(&memo));
+        assert_eq!(chat_note, "![Tableau](asset://localhost/tmp/capture.png)");
+        assert_eq!(chat.summaries[0].markdown, today(&summary));
+        assert!(
+            !serde_json::to_string(&chat)
+                .unwrap()
+                .contains("attachment://")
+        );
+
+        let export = get_meeting_export(db.pool(), "meeting-1".to_string())
+            .await
+            .unwrap();
+        assert_eq!(
+            export.meeting.note.as_ref().unwrap().markdown,
+            "![Tableau](attachment://capture%201.png)"
+        );
+        assert_eq!(
+            export.meeting.summaries[0].markdown,
+            "![Schéma](attachment://sch%C3%A9ma.png)"
+        );
+        let mcp = get_meeting(
+            db.pool(),
+            GetMeetingInput {
+                meeting_id: "meeting-1".to_string(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(mcp, export.meeting);
     }
 
     #[test]

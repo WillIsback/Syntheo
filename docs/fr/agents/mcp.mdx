@@ -55,6 +55,8 @@ Utilisez `get_recurring_meeting_history` avec un identifiant connu quand la tâc
 
 Pour modifier une synthèse ou la note, appelez `propose_summary_edit` ou `propose_memo_edit`. L'outil renvoie une proposition en attente : n'affirmez pas que la réunion a changé. L'utilisateur l'applique ou la refuse dans l'application. `list_proposals` et `get_proposal` permettent d'inspecter les propositions ; `decline_proposal` refuse une proposition en attente sans toucher à la réunion.
 
+Une image jointe apparaît dans la note et les synthèses sous la forme `![alt](attachment://<identifiant>)`. Pour la garder, recopiez cette ligne telle quelle dans la proposition. Une image dont l'identifiant est inconnu de la réunion, ou désignée par une adresse distante ou locale, est remplacée par son texte alternatif.
+
 ## Importer un enregistrement
 
 `import_recording` crée une réunion à partir d'un fichier audio présent sur l'ordinateur du serveur MCP. L'application doit être ouverte : c'est elle qui transcrit le fichier avec le serveur de transcription configuré, puis génère la synthèse. Suivez l'avancement avec `get_recording_import`. N'utilisez cet outil que si l'utilisateur le demande.

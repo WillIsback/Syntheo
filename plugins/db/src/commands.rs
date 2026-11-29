@@ -19,7 +19,9 @@ pub(crate) async fn get_meeting(
     state: tauri::State<'_, ManagedState>,
     input: syntheo_agent_access::GetMeetingInput,
 ) -> Result<syntheo_agent_access::Meeting, String> {
-    syntheo_agent_access::get_meeting(state.pool(), input)
+    // Contexte du chat : en attente de la décision sur la sous-branche 11
+    // (issue 800), pas de réécriture `attachment://` des images.
+    syntheo_agent_access::get_meeting_for_chat(state.pool(), input)
         .await
         .map_err(|error| error.to_string())
 }
