@@ -1,6 +1,8 @@
 import {
   attachmentIdFromImageSrc,
   attachmentImageSrc,
+  type JSONContent,
+  md2json,
 } from "@syntheo/editor/markdown";
 
 import {
@@ -8,6 +10,18 @@ import {
   bodyImageId,
   bodyImages,
 } from "~/session/attachment-ids";
+import { reduceHtmlRegionImages } from "~/session/proposal-markdown-html";
+import {
+  altAsText,
+  definedLabels,
+  imageMatch,
+  MARKDOWN_IMAGE,
+  markdownSegments,
+  reduceRawHtmlImages,
+  reduceReferenceImages,
+  unescapeMarkdown,
+} from "~/session/proposal-markdown-scan";
+import { withSummaryAttachmentImages } from "~/session/summary-markdown";
 
 // Images jointes du Markdown d'une proposition (issue 800). Le Markdown
 // proposé par le chat, le CLI ou le MCP désigne une image de trois façons :
@@ -19,19 +33,7 @@ import {
 // connu prime ici : il n'est jamais réécrit et sort sa pièce jointe des
 // candidates du rapprochement par ordre et texte alternatif.
 
-// `![alt](destination "titre")`. La destination est capturée à part, et un
-// titre seul (`![alt]( "char-editor-width=60")`) n'est pas pris pour elle.
-const MARKDOWN_IMAGE =
-  /!\[((?:\\.|[^\\\]])*)\]\(\s*(<(?:\\.|[^\\>\n])*>|(?:\\.|[^\s()"'\\])(?:\\.|[^\s()\\])*)?((?:\s+(?:"(?:\\.|[^\\"])*"|'(?:\\.|[^\\'])*'))?)\s*\)/g;
-
-// Même motif, ancré à une position (découpage du code en ligne).
-const IMAGE_AT = new RegExp(MARKDOWN_IMAGE.source, "y");
-
 const WIDTH_TITLE = /^char-editor-width=\d{1,3}(?:\||$)/;
-
-function unescapeMarkdown(text: string): string {
-  return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
-}
 
 function destinationAttachmentId(destination: string | undefined) {
   if (!destination) return null;
@@ -55,108 +57,14 @@ function titleWithWidth(title: string, width: number | null): string {
   return ` "${metadata.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
-// Ouverture ou fermeture d'un bloc de code délimité (``` ou ~~~), quelle que
-// soit son indentation (bloc dans une liste ou une citation).
-const FENCE = /^[ \t>]*(`{3,}|~{3,})/;
-
-type MarkdownSegment = { text: string; code: boolean };
-
-// Découpe hors d'un bloc délimité : les portions de code en ligne (même
-// nombre d'accents graves à l'ouverture et à la fermeture, sans traverser une
-// ligne vide) sont du code. Une suite d'accents sans fermeture reste du texte.
-function splitInlineCode(text: string, segments: MarkdownSegment[]): void {
-  const push = (part: string, code: boolean) => {
-    if (part) segments.push({ text: part, code });
-  };
-  let start = 0;
-  let index = 0;
-  while (index < text.length) {
-    // Une image entière reste de la prose, même si son texte alternatif
-    // contient du code en ligne (« ![a `b` c]() ») : md2json la lit comme
-    // une image.
-    if (text.startsWith("![", index)) {
-      IMAGE_AT.lastIndex = index;
-      const image = IMAGE_AT.exec(text);
-      if (image) {
-        index += image[0].length;
-        continue;
-      }
-    }
-    if (text[index] !== "`") {
-      index += 1;
-      continue;
-    }
-    // Accent grave échappé (« \` ») : texte, il n'ouvre pas de code.
-    let backslashes = 0;
-    while (text[index - 1 - backslashes] === "\\") backslashes += 1;
-    if (backslashes % 2 === 1) {
-      index += 1;
-      continue;
-    }
-    let end = index;
-    while (text[end] === "`") end += 1;
-    const run = text.slice(index, end);
-    const closing = new RegExp(`(?<!\`)${run}(?!\`)`, "g");
-    closing.lastIndex = end;
-    const close = closing.exec(text);
-    const blank = /\n[ \t]*\n/g;
-    blank.lastIndex = end;
-    const paragraphEnd = blank.exec(text)?.index ?? text.length;
-    if (!close || close.index >= paragraphEnd) {
-      index = end;
-      continue;
-    }
-    push(text.slice(start, index), false);
-    push(text.slice(index, close.index + run.length), true);
-    start = close.index + run.length;
-    index = start;
-  }
-  push(text.slice(start), false);
-}
-
-// Segments du Markdown : le code (blocs délimités, code en ligne) est rendu
-// tel quel par md2json, une image qui s'y écrit n'est donc pas une image
-// (issue 800). Un bloc non fermé court jusqu'à la fin, comme en CommonMark.
-function markdownSegments(markdown: string): MarkdownSegment[] {
-  const segments: MarkdownSegment[] = [];
-  const lines = markdown.split(/(?<=\n)/);
-  let prose = "";
-  let fence: { char: string; length: number } | null = null;
-  let code = "";
-  for (const line of lines) {
-    const marker = FENCE.exec(line)?.[1];
-    if (fence) {
-      code += line;
-      if (
-        marker &&
-        marker[0] === fence.char &&
-        marker.length >= fence.length &&
-        line.slice(line.indexOf(marker) + marker.length).trim() === ""
-      ) {
-        segments.push({ text: code, code: true });
-        code = "";
-        fence = null;
-      }
-      continue;
-    }
-    if (
-      marker &&
-      !(
-        marker[0] === "`" &&
-        line.slice(line.indexOf(marker) + marker.length).includes("`")
-      )
-    ) {
-      splitInlineCode(prose, segments);
-      prose = "";
-      fence = { char: marker[0], length: marker.length };
-      code = line;
-      continue;
-    }
-    prose += line;
-  }
-  splitInlineCode(prose, segments);
-  if (code) segments.push({ text: code, code: true });
-  return segments;
+// Largeur portée par le titre (`"char-editor-width=60"`), sinon `null`.
+function titleWidth(title: string): number | null {
+  const trimmed = title.trim();
+  if (!trimmed) return null;
+  const inner = unescapeMarkdown(trimmed.slice(1, -1));
+  return WIDTH_TITLE.test(inner)
+    ? Number(/^char-editor-width=(\d{1,3})/.exec(inner)?.[1])
+    : null;
 }
 
 export type ProposalImageOptions = {
@@ -168,7 +76,26 @@ export type ProposalImageOptions = {
    * ferait apparaître la ligne de l'image comme modifiée.
    */
   restoreWidths?: boolean;
+  /**
+   * Réduire à son texte alternatif toute image que `md2json` ne garderait pas
+   * (identifiant inconnu, adresse distante, `file:`, `data:` hors image), une
+   * image `data:` absente de la note, une balise `<img>`, une image en
+   * référence et une image écrite dans un commentaire ou un bloc HTML. À l'application et dans la relecture du Markdown final
+   * seulement.
+   */
+  reduceUnmatched?: boolean;
 };
+
+// Adresse `data:` qu'markdown-it accepte et que `stripRemoteImages` garde
+// comme image générée (même règle que `isGeneratedImageSrc`, restreinte aux
+// formats que markdown-it laisse passer).
+const DATA_IMAGE = /^data:image\/(?:gif|png|jpeg|webp);/i;
+
+// Identifiant que `md2json` refuse même s'il est connu : il pourrait sortir
+// du dossier des pièces jointes.
+function isSafeAttachmentId(id: string): boolean {
+  return !/[/\\\0]/.test(id) && id !== "." && id !== "..";
+}
 
 /**
  * Markdown proposé dont les images jointes sont désignées par
@@ -190,9 +117,26 @@ export function withProposalAttachmentImages(
     const id = bodyImageId(image);
     if (id) known.add(id);
   }
-  if (known.size === 0) return markdown;
+  if (known.size === 0 && !options.reduceUnmatched) return markdown;
 
-  const segments = markdownSegments(markdown);
+  // Images d'un commentaire ou d'un bloc HTML : la relecture ne les montre
+  // pas comme des images, l'application ne les écrit pas.
+  const segments = markdownSegments(
+    options.reduceUnmatched ? reduceHtmlRegionImages(markdown) : markdown,
+  );
+  const bodySources = new Set(images.flatMap((image) => image.src ?? []));
+  // Formes que le rapprochement ne lit pas (balise HTML, référence) : réduites
+  // à leur texte alternatif dans le Markdown final, que la relecture affiche.
+  if (options.reduceUnmatched) {
+    const labels = definedLabels(segments);
+    for (const segment of segments) {
+      if (segment.code) continue;
+      segment.text = reduceReferenceImages(
+        reduceRawHtmlImages(segment.text),
+        labels,
+      );
+    }
+  }
   const explicit = new Set<string>();
   for (const segment of segments) {
     if (segment.code) continue;
@@ -210,13 +154,29 @@ export function withProposalAttachmentImages(
 
   // Rapprochement par ordre et texte alternatif d'abord ; sans résultat, la
   // première candidate inutilisée de même texte alternatif, où qu'elle soit
-  // (proposition qui ne fait que réordonner les images). Une image de la note
-  // n'est jamais attribuée deux fois.
+  // (proposition qui ne fait que réordonner les images). Quand plusieurs
+  // candidates inutilisées ont ce texte alternatif et que le titre porte une
+  // largeur, celle de cette largeur est prise si elle est seule à l'avoir
+  // (le chat qui retire la première de deux images sans texte alternatif
+  // renvoie la seconde avec sa largeur). Une image de la note n'est jamais
+  // attribuée deux fois.
   const used = new Set<number>();
   let next = 0;
-  const matchCandidate = (alt: string) => {
+  const matchCandidate = (alt: string, width: number | null) => {
     const unused = (image: BodyImage, position: number) =>
       !used.has(position) && image.alt === alt;
+    if (width !== null) {
+      const sameWidth = candidates.flatMap((image, position) =>
+        unused(image, position) && image.editorWidth === width
+          ? [position]
+          : [],
+      );
+      const sameAlt = candidates.filter(unused).length;
+      if (sameWidth.length === 1 && sameAlt > 1) {
+        next = Math.max(next, sameWidth[0] + 1);
+        return sameWidth[0];
+      }
+    }
     const inOrder = candidates.findIndex(
       (image, position) => position >= next && unused(image, position),
     );
@@ -227,25 +187,36 @@ export function withProposalAttachmentImages(
     return candidates.findIndex(unused);
   };
 
-  const rewrite = (
-    token: string,
-    rawAlt: string,
-    destination: string | undefined,
-    title: string,
-  ) => {
+  const rewrite = (token: string, ...groups: Array<string | undefined>) => {
+    const { rawAlt, destination, title } = imageMatch(groups);
+    // Une image `data:` n'est gardée que si la note porte déjà la même
+    // adresse : la relecture n'affiche pas une image `data:` (Streamdown en
+    // refuse l'adresse), l'application n'en écrit donc pas de nouvelle.
+    const unmatched = () => {
+      if (!options.reduceUnmatched) return token;
+      const src = unescapeMarkdown(
+        destination?.startsWith("<")
+          ? destination.slice(1, -1)
+          : (destination ?? ""),
+      );
+      return DATA_IMAGE.test(src) && bodySources.has(src)
+        ? token
+        : altAsText(rawAlt);
+    };
     const id = destinationAttachmentId(destination);
     if (id && known.has(id)) {
+      if (!isSafeAttachmentId(id)) return unmatched();
       const width = widthOf(images.find((image) => bodyImageId(image) === id));
       return width === null
         ? token
         : `![${rawAlt}](${destination}${titleWithWidth(title, width)})`;
     }
-    const index = matchCandidate(unescapeMarkdown(rawAlt));
-    if (index < 0) return token;
+    const index = matchCandidate(unescapeMarkdown(rawAlt), titleWidth(title));
+    if (index < 0) return unmatched();
     used.add(index);
     const image = candidates[index];
     const imageId = bodyImageId(image);
-    if (!imageId) return token;
+    if (!imageId || !isSafeAttachmentId(imageId)) return unmatched();
     return `![${rawAlt}](${attachmentImageSrc(imageId)}${titleWithWidth(
       title,
       widthOf(image),
@@ -255,7 +226,9 @@ export function withProposalAttachmentImages(
     .map((segment) =>
       segment.code
         ? segment.text
-        : segment.text.replace(MARKDOWN_IMAGE, rewrite),
+        : segment.text.replace(MARKDOWN_IMAGE, (token, ...rest: unknown[]) =>
+            rewrite(token, ...(rest.slice(0, 4) as Array<string | undefined>)),
+          ),
     )
     .join("");
 }
@@ -309,4 +282,63 @@ export function restoreSharedAttachmentImages<T>(
     };
   };
   return visit(doc) as T;
+}
+
+/**
+ * Ce que l'application d'une proposition lit de la note (issue 800) : le
+ * corps actuel du document visé et les identifiants connus de la session
+ * (`knownAttachmentIds`). La relecture charge le même contexte, par le même
+ * chemin, pour montrer ce qui sera enregistré.
+ */
+export type ProposalImageContext = {
+  body: string | null;
+  knownIds: ReadonlySet<string>;
+};
+
+/**
+ * Markdown final d'une proposition : celui que la relecture affiche côté
+ * proposé et celui que l'application donne à `md2json`. Un seul appel pour
+ * les deux, sans quoi l'utilisateur validerait un diff qui n'est pas ce qui
+ * est enregistré.
+ */
+export function proposalMarkdownToApply(
+  proposed: string,
+  context: ProposalImageContext,
+): string {
+  return withProposalAttachmentImages(proposed, context.body, {
+    knownIds: context.knownIds,
+    restoreWidths: true,
+    reduceUnmatched: true,
+  });
+}
+
+/**
+ * Côté actuel de la relecture : le texte enregistré par le CLI ou le MCP
+ * n'écrit ni l'identifiant ni la largeur d'une image jointe ; ils sont repris
+ * de la note (issue 697), avec la largeur, pour qu'une image inchangée ne
+ * paraisse pas modifiée face au côté proposé.
+ */
+export function currentMarkdownForReview(
+  current: string,
+  context: ProposalImageContext,
+): string {
+  return withProposalAttachmentImages(
+    withSummaryAttachmentImages(current, context.body),
+    context.body,
+    { knownIds: context.knownIds, restoreWidths: true },
+  );
+}
+
+/** Document ProseMirror écrit par l'application, depuis le Markdown final. */
+export function proposalDocument(
+  markdown: string,
+  context: ProposalImageContext,
+): JSONContent {
+  return restoreSharedAttachmentImages(
+    md2json(markdown, {
+      stripRemoteImages: true,
+      attachmentIds: context.knownIds,
+    }),
+    context.body,
+  );
 }

@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { md2json } from "@syntheo/editor/markdown";
 import { commands } from "@syntheo/plugin-session";
 
 import { liveQueryClient } from "~/db";
 import { enqueueDatabaseWrite } from "~/db/write-queue";
 import { loadKnownAttachmentIds } from "~/session/attachment-ids";
 import {
-  restoreSharedAttachmentImages,
-  withProposalAttachmentImages,
+  type ProposalImageContext,
+  proposalDocument,
+  proposalMarkdownToApply,
 } from "~/session/proposal-attachment-images";
 import { updateEnhancedNoteContent } from "~/session/queries/enhanced-notes";
 import { updateSession } from "~/session/queries/sessions";
@@ -150,21 +150,16 @@ export async function applySessionProposal(proposalId: string): Promise<void> {
   // Images jointes (issue 800), synthèse comme mémo : une image écrite sans
   // identifiant est rapprochée du corps actuel, puis seules les pièces
   // jointes connues de la session restent des images ; les autres images
-  // gardent leur texte alternatif seul, comme tout contenu généré.
-  const currentBody = target?.body ?? null;
-  const attachmentIds = await loadKnownAttachmentIds(
+  // gardent leur texte alternatif seul, comme tout contenu généré. La
+  // relecture passe par les mêmes fonctions (useProposalImageContext).
+  const context = await imageContextFor(
     proposal.sessionId,
-    currentBody,
-  );
-  const markdown = withProposalAttachmentImages(
-    proposal.proposedMarkdown,
-    currentBody,
-    { knownIds: attachmentIds, restoreWidths: true },
+    target?.body ?? null,
   );
   const json = JSON.stringify(
-    restoreSharedAttachmentImages(
-      md2json(markdown, { stripRemoteImages: true, attachmentIds }),
-      currentBody,
+    proposalDocument(
+      proposalMarkdownToApply(proposal.proposedMarkdown, context),
+      context,
     ),
   );
   if (proposal.kind === "memo_replace") {
@@ -177,6 +172,54 @@ export async function applySessionProposal(proposalId: string): Promise<void> {
     );
   }
   await setProposalStatus(proposal.id, proposal.sessionId, "applied");
+}
+
+async function imageContextFor(
+  sessionId: string,
+  body: string | null,
+): Promise<ProposalImageContext> {
+  return { body, knownIds: await loadKnownAttachmentIds(sessionId, body) };
+}
+
+// Préfixe des contextes d'images, invalidé après une application ou un refus
+// (proposal-review.ts).
+const PROPOSAL_IMAGES_QUERY_KEY = "session-proposal-images";
+
+/**
+ * Contexte d'images de la relecture d'une proposition : corps du document
+ * visé et identifiants connus, lus comme à l'application. Le document est
+ * celui de la proposition enregistrée (`target_id`), comme à l'application :
+ * un mémo dont l'identifiant n'est pas celui de la session (edit-memo
+ * enregistre `rawNoteId`) est lu au même endroit. `sessionId` et `targetId`
+ * ne servent que si la proposition n'est pas en base.
+ *
+ * `undefined` tant qu'il n'est pas chargé depuis l'ouverture de la relecture :
+ * un contexte gardé en cache d'une relecture précédente (corps avant une
+ * application, dossier sans la dernière capture) n'est jamais servi, la
+ * relecture n'affiche pas de diff et « Appliquer » reste désactivé d'ici là.
+ */
+export function useProposalImageContext(
+  target: { proposalId: string; sessionId: string; targetId: string } | null,
+): ProposalImageContext | undefined {
+  const proposalId = target?.proposalId ?? "";
+  const sessionId = target?.sessionId ?? "";
+  const targetId = target?.targetId ?? "";
+  const { data, isFetchedAfterMount } = useQuery({
+    queryKey: [PROPOSAL_IMAGES_QUERY_KEY, proposalId, sessionId, targetId],
+    queryFn: async () => {
+      const proposal = proposalId
+        ? await loadSessionProposal(proposalId)
+        : null;
+      const document = proposal ?? { sessionId, targetId };
+      return imageContextFor(
+        document.sessionId,
+        (await loadTarget(document))?.body ?? null,
+      );
+    },
+    enabled: Boolean(sessionId),
+    refetchOnWindowFocus: true,
+  });
+  return sessionId && isFetchedAfterMount ? data : undefined;
 }
 
 export async function declineSessionProposal(

@@ -63,10 +63,60 @@ describe("withProposalAttachmentImages", () => {
   });
 
   it("matches an escaped alt text and an image inside a list", () => {
+    // Forme écrite par json2md : les deux crochets échappés.
     const escaped = body({ attachmentId: "a.png", alt: "Plan [v2]" });
     expect(
-      withProposalAttachmentImages("- Point\n- ![Plan [v2\\]]()", escaped),
-    ).toBe("- Point\n- ![Plan [v2\\]](attachment://a.png)");
+      withProposalAttachmentImages("- Point\n- ![Plan \\[v2\\]]()", escaped),
+    ).toBe("- Point\n- ![Plan \\[v2\\]](attachment://a.png)");
+    // Crochets appariés sans échappement, que md2json lit aussi.
+    expect(withProposalAttachmentImages("![Plan [v2]]()", escaped)).toBe(
+      "![Plan [v2]](attachment://a.png)",
+    );
+  });
+
+  it("does not take an escaped exclamation mark for an image", () => {
+    const one = body({ attachmentId: "a.png", alt: "x" });
+    // « \![x]() » est un point d'exclamation suivi d'un lien : il ne
+    // consomme pas l'image de la note, que l'image suivante reprend.
+    expect(withProposalAttachmentImages("\\![x]()\n\n![x]()", one)).toBe(
+      "\\![x]()\n\n![x](attachment://a.png)",
+    );
+    // Deux barres obliques : une barre littérale, puis une vraie image.
+    expect(withProposalAttachmentImages("\\\\![x]()", one)).toBe(
+      "\\\\![x](attachment://a.png)",
+    );
+  });
+
+  it("prefers the note image of the same width among images of the same alt text", () => {
+    const two = body(
+      { attachmentId: "a.png", alt: "", editorWidth: 40 },
+      { attachmentId: "b.png", alt: "", editorWidth: 60 },
+    );
+    // Le chat retire la première image et renvoie la seconde sans
+    // identifiant, avec sa largeur : c'est elle qui reste.
+    expect(
+      withProposalAttachmentImages('![]( "char-editor-width=60")', two),
+    ).toBe('![](attachment://b.png "char-editor-width=60")');
+  });
+
+  it("keeps the note order when the width does not single out an image", () => {
+    const same = body(
+      { attachmentId: "a.png", alt: "", editorWidth: 60 },
+      { attachmentId: "b.png", alt: "", editorWidth: 60 },
+    );
+    expect(
+      withProposalAttachmentImages('![]( "char-editor-width=60")', same),
+    ).toBe('![](attachment://a.png "char-editor-width=60")');
+    const two = body(
+      { attachmentId: "a.png", alt: "", editorWidth: 40 },
+      { attachmentId: "b.png", alt: "", editorWidth: 60 },
+    );
+    expect(withProposalAttachmentImages("![]()", two)).toBe(
+      "![](attachment://a.png)",
+    );
+    expect(
+      withProposalAttachmentImages('![]( "char-editor-width=75")', two),
+    ).toBe('![](attachment://a.png "char-editor-width=75")');
   });
 
   it("matches an unknown attachment:// image by its alt text", () => {
@@ -190,5 +240,19 @@ describe("restoreSharedAttachmentImages", () => {
       ],
     });
     expect(restoreSharedAttachmentImages(doc, body())).toBe(doc);
+  });
+
+  it("keeps plain an image whose file the note also shows as a session attachment", () => {
+    // Même nom de fichier, une fois partagé et une fois joint à la session :
+    // l'image écrite reste une pièce jointe de la session.
+    const doc = {
+      type: "doc",
+      content: [{ type: "image", attrs: { attachmentId: "logo.png" } }],
+    };
+    const note = body(
+      { sharedAttachmentId: "logo.png" },
+      { attachmentId: "logo.png" },
+    );
+    expect(restoreSharedAttachmentImages(doc, note)).toEqual(doc);
   });
 });
