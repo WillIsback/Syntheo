@@ -120,7 +120,7 @@ function appendedDocument(
     type: "doc",
     content: [
       ...withoutTrailingEmptyParagraphs(doc.content),
-      ...(addedDoc.content ?? []),
+      ...withoutEdgeEmptyParagraphs(addedDoc.content ?? []),
     ],
   };
 }
@@ -139,11 +139,25 @@ function withoutTrailingEmptyParagraphs(nodes: JSONContent[]): JSONContent[] {
   return nodes.slice(0, end);
 }
 
+// Paragraphes vides de tête et de fin de l'ajout retirés, comme le trim() du
+// Markdown ajouté avant la fusion.
+function withoutEdgeEmptyParagraphs(nodes: JSONContent[]): JSONContent[] {
+  let start = 0;
+  while (start < nodes.length && isEmptyParagraph(nodes[start])) {
+    start += 1;
+  }
+  return withoutTrailingEmptyParagraphs(nodes.slice(start));
+}
+
+// Paragraphe sans texte visible : espaces (insécables compris) et sauts de
+// ligne seulement.
 function isEmptyParagraph(node: JSONContent | undefined): boolean {
   return (
     node?.type === "paragraph" &&
     (node.content ?? []).every(
-      (child) => child.type === "text" && !child.text?.trim(),
+      (child) =>
+        child.type === "hardBreak" ||
+        (child.type === "text" && !child.text?.trim()),
     )
   );
 }

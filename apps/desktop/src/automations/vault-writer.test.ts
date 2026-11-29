@@ -229,6 +229,25 @@ describe("writeVaultNote append", () => {
     });
   });
 
+  // Le lot rognait l'ajout (trim() du Markdown) : ses paragraphes vides de
+  // tête et de fin ne s'ajoutent pas non plus après une note avec image.
+  it.each([
+    ["non-breaking spaces", "&nbsp;\n\nMardi\n\n&nbsp;"],
+    ["line breaks", "<br>\n\nMardi\n\n<br>"],
+  ])(
+    "trims the empty paragraphs around the added blocks (%s)",
+    async (_, content) => {
+      existingNote(withImage());
+
+      const doc = await append(content);
+
+      expect(doc).toEqual({
+        type: "doc",
+        content: [...withImage(), paragraph("Mardi")],
+      });
+    },
+  );
+
   it("does not turn an escaped remote image into an image", async () => {
     // json2md réécrit « \\\![y](…) » en « \\![y](…) », qu'un second md2json
     // sans filtre relisait comme une image distante.
