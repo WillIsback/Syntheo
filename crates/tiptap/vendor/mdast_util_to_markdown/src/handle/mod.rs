@@ -6,6 +6,7 @@ mod blockquote;
 mod r#break;
 mod code;
 mod definition;
+// Local patch (issue 830) : texte barré.
 pub mod delete;
 pub mod emphasis;
 mod heading;
