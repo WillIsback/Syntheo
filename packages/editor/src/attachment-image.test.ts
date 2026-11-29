@@ -167,10 +167,11 @@ function outline(node: JSONContent): string {
 // Issue 800 : le Markdown des agents (Rust, `body_to_markdown`) écrit l'image
 // de niveau bloc seule sur sa ligne. `md2json` relit une image enfant direct du
 // document en image de niveau document ; dans un élément de liste ou une
-// citation, en paragraphe de cet élément qui ne contient que l'image. Une image
-// déposée dans une puce vide s'écrit sur la ligne de la puce et se relit en
-// premier paragraphe de l'élément. `tree` fixe la forme relue entière. Le test
-// Rust lit la même table (`block_images_match_the_shared_case_table`).
+// citation, en image bloc sœur du paragraphe (liftInlineImageNodes). Une image
+// déposée dans une puce vide s'écrit sur la ligne de la puce, comme json2md,
+// et se relit en paragraphe vide puis image. `tree` fixe la forme relue
+// entière. Le test Rust lit la même table
+// (`block_images_match_the_shared_case_table`).
 describe("image de niveau bloc écrite par le Rust", () => {
   it.each(blockCases)("$name", ({ markdown, blocks, images: ids, tree }) => {
     const doc = md2json(markdown, {

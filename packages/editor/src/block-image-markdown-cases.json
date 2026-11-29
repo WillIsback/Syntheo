@@ -251,7 +251,7 @@
     "images": [
       "a.png"
     ],
-    "tree": "bulletList(listItem(paragraph, paragraph(image:a.png)))"
+    "tree": "bulletList(listItem(paragraph, image:a.png))"
   },
   {
     "name": "image de bloc dans une citation (même forme qu'avant le correctif)",
@@ -290,7 +290,7 @@
     "images": [
       "a.png"
     ],
-    "tree": "blockquote(paragraph, paragraph(image:a.png))"
+    "tree": "blockquote(paragraph, image:a.png)"
   },
   {
     "name": "image déposée dans une puce vide, puce suivante",
@@ -342,7 +342,7 @@
     "images": [
       "a.png"
     ],
-    "tree": "bulletList(listItem(paragraph(image:a.png)), listItem(paragraph))"
+    "tree": "bulletList(listItem(paragraph, image:a.png), listItem(paragraph))"
   },
   {
     "name": "image déposée dans une tâche vide",
@@ -383,7 +383,7 @@
     "images": [
       "a.png"
     ],
-    "tree": "taskList(taskItem(paragraph(image:a.png)))"
+    "tree": "taskList(taskItem(paragraph, image:a.png))"
   },
   {
     "name": "image déposée dans un élément numéroté vide",
@@ -424,7 +424,7 @@
     "images": [
       "a.png"
     ],
-    "tree": "orderedList(listItem(paragraph(image:a.png)))"
+    "tree": "orderedList(listItem(paragraph, image:a.png))"
   },
   {
     "name": "image après une sous-liste du même élément",
@@ -501,6 +501,6 @@
     "images": [
       "a.png"
     ],
-    "tree": "bulletList(listItem(paragraph, bulletList(listItem(paragraph)), paragraph(image:a.png)), listItem(paragraph))"
+    "tree": "bulletList(listItem(paragraph, bulletList(listItem(paragraph)), image:a.png), listItem(paragraph))"
   }
 ]
