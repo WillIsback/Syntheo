@@ -107,10 +107,11 @@ fn strike_round_trips_through_json() {
     assert_eq!(tiptap_json_to_md(&json).unwrap(), format!("{}\n", cases[0]));
 }
 
-/// Un nœud que le sérialiseur ne connaît pas ne fait plus échouer toute la
-/// note (issue 830) : il sort réduit à son texte, ses voisins restent.
+/// Un nœud que le sérialiseur ne connaît pas (tableau) le fait échouer, comme
+/// le code d'origine : depuis une note, `to_ast` l'a déjà écarté, et un repli
+/// sur son texte collait les cellules sans séparateur.
 #[test]
-fn unknown_node_falls_back_to_its_text() {
+fn unknown_node_is_an_error() {
     use markdown::mdast;
     let cell = |value: &str| {
         mdast::Node::TableCell(mdast::TableCell {
@@ -145,10 +146,8 @@ fn unknown_node_falls_back_to_its_text() {
         ],
         position: None,
     });
-    assert_eq!(
-        mdast_to_markdown(&root).unwrap(),
-        "Avant\n\nCellule\n\nAprès\n"
-    );
+    let error = mdast_to_markdown(&root).unwrap_err();
+    assert!(error.contains("Unexpected node type"), "{error}");
 }
 
 /// Nœuds texte du premier paragraphe, marques triées par type.

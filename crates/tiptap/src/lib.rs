@@ -2,6 +2,7 @@
 
 mod from_ast;
 mod from_md;
+mod phrasing_merge;
 mod to_ast;
 mod validate;
 
@@ -26,6 +27,14 @@ mod block_image_tests;
 #[cfg(test)]
 mod inline_code_tests;
 pub mod merge;
+#[cfg(test)]
+mod strike_blank_tests;
+#[cfg(test)]
+mod strike_edge_tests;
+#[cfg(test)]
+mod strike_nested_tests;
+#[cfg(test)]
+mod strike_run_tests;
 #[cfg(test)]
 mod strike_tests;
 #[cfg(test)]

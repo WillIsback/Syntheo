@@ -358,7 +358,7 @@ fn convert_inline_content(node: &serde_json::Value) -> Vec<mdast::Node> {
         return vec![];
     };
 
-    content.iter().filter_map(convert_inline_node).collect()
+    crate::phrasing_merge::merge_adjacent_deletes(content.iter().filter_map(convert_inline_node))
 }
 
 fn convert_inline_node(node: &serde_json::Value) -> Option<mdast::Node> {
@@ -387,9 +387,26 @@ fn convert_text_with_marks(node: &serde_json::Value) -> Option<mdast::Node> {
     };
 
     let mut result = text_node;
+    // Un blanc seul barré n'a rien à montrer, et ses marqueurs ne se
+    // relisent pas : il s'écrit en texte simple, sans son gras ni son
+    // italique (suite de l'issue 830). Un blanc sans barré garde ses marques
+    // et la sortie d'avant : les retirer laissait des `**` sans fermant
+    // (« **Voir **[**u**](u)&#x20; »).
+    let blank = text.chars().all(char::is_whitespace)
+        && marks
+            .iter()
+            .any(|mark| mark.get("type").and_then(|t| t.as_str()) == Some("strike"));
 
     for mark in marks.iter().rev() {
         let mark_type = mark.get("type").and_then(|t| t.as_str());
+        if blank
+            && matches!(
+                mark_type,
+                Some("bold" | "strong" | "italic" | "em" | "strike")
+            )
+        {
+            continue;
+        }
         result = match mark_type {
             Some("bold") | Some("strong") => mdast::Node::Strong(mdast::Strong {
                 children: vec![result],
