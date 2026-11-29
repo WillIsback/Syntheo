@@ -220,4 +220,72 @@ describe("useSummaryProposal with an attached image", () => {
     );
     mocks.enhancedNote = null;
   });
+
+  // Côté proposé (issue 800) : l'image écrite sans identifiant par le CLI ou
+  // le MCP est rapprochée de la note, sans quoi le diff la montre retirée.
+  it("names the attachment on the proposed side too", () => {
+    mocks.enhancedNote = {
+      id: "summary-1",
+      content: JSON.stringify({
+        type: "doc",
+        content: [
+          {
+            type: "image",
+            attrs: { attachmentId: "capture 1.png", alt: "Tableau blanc" },
+          },
+        ],
+      }),
+    };
+    mocks.proposals = [
+      {
+        id: "proposal-1",
+        sessionId: "session-1",
+        kind: "summary_replace",
+        targetId: "summary-1",
+        status: "pending",
+        currentMarkdown:
+          '## Décisions\n\n![Tableau blanc](<> "char-editor-width=80")',
+        proposedMarkdown:
+          '## Décisions révisées\n\n![Tableau blanc](<> "char-editor-width=80")',
+      },
+    ];
+
+    const { result } = renderHook(() =>
+      useSummaryProposal("session-1", "summary-1"),
+    );
+    expect(result.current?.proposedMarkdown).toBe(
+      '## Décisions révisées\n\n![Tableau blanc](attachment://capture%201.png "char-editor-width=80")',
+    );
+    mocks.enhancedNote = null;
+  });
+
+  it("keeps an identifier written by the agent on the proposed side", () => {
+    mocks.enhancedNote = {
+      id: "summary-1",
+      content: JSON.stringify({
+        type: "doc",
+        content: [
+          { type: "image", attrs: { attachmentId: "a.png", alt: "" } },
+          { type: "image", attrs: { attachmentId: "b.png", alt: "" } },
+        ],
+      }),
+    };
+    mocks.proposals = [
+      {
+        id: "proposal-1",
+        sessionId: "session-1",
+        kind: "summary_replace",
+        targetId: "summary-1",
+        status: "pending",
+        currentMarkdown: "![](<>)\n\n![](<>)",
+        proposedMarkdown: "![](attachment://b.png)",
+      },
+    ];
+
+    const { result } = renderHook(() =>
+      useSummaryProposal("session-1", "summary-1"),
+    );
+    expect(result.current?.proposedMarkdown).toBe("![](attachment://b.png)");
+    mocks.enhancedNote = null;
+  });
 });

@@ -35,6 +35,9 @@ const mocks = vi.hoisted(() => ({
   setSessionProposalStatus: vi.fn(() =>
     Promise.resolve({ status: "ok", data: null }),
   ),
+  attachmentList: vi.fn((_sessionId: string): Promise<unknown> =>
+    Promise.resolve({ status: "ok", data: [] }),
+  ),
 }));
 
 vi.mock("@syntheo/plugin-session", () => ({
@@ -54,6 +57,7 @@ vi.mock("@syntheo/plugin-fs-sync", () => ({
     deleteSessionFolder: vi.fn(() =>
       Promise.resolve({ status: "ok", data: null }),
     ),
+    attachmentList: mocks.attachmentList,
   },
 }));
 
@@ -602,5 +606,351 @@ describe("session SQLite operations", () => {
       proposal_id: "proposal-1",
       status: "declined",
     });
+  });
+});
+
+// Application d'une proposition qui contient des images jointes (issue 800) :
+// seuls la base et les commandes Tauri sont simulées ; la conversion Markdown
+// vers ProseMirror et le rapprochement sont les vrais.
+describe("applySessionProposal with attached images", () => {
+  type ImageAttrs = Record<string, unknown>;
+
+  function imageNode(attrs: ImageAttrs) {
+    return { type: "image", attrs };
+  }
+
+  function bodyWith(...images: ImageAttrs[]): string {
+    return JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Avant" }] },
+        ...images.map(imageNode),
+      ],
+    });
+  }
+
+  function mockProposal(input: {
+    kind?: "summary_replace" | "memo_replace";
+    proposed: string;
+    body: string | null;
+  }) {
+    const kind = input.kind ?? "summary_replace";
+    mocks.execute
+      .mockResolvedValueOnce([
+        {
+          id: "proposal-1",
+          session_id: "session-1",
+          kind,
+          target_id: kind === "memo_replace" ? "session-1" : "summary-1",
+          base_updated_at: "2026-08-26T00:00:00Z",
+          current_markdown: "Avant",
+          proposed_markdown: input.proposed,
+          status: "pending",
+          source: "cli",
+          created_at: "2026-08-26T00:00:00Z",
+          updated_at: "2026-08-26T00:00:00Z",
+        },
+      ])
+      .mockResolvedValueOnce([
+        { updated_at: "2026-08-26T00:00:00Z", body: input.body },
+      ])
+      // Lecture des métadonnées du mémo par updateSession.
+      .mockResolvedValue([]);
+  }
+
+  function knownAttachments(...ids: string[]) {
+    mocks.attachmentList.mockResolvedValue({
+      status: "ok",
+      data: ids.map((attachmentId) => ({
+        attachmentId,
+        path: `/sessions/session-1/attachments/${attachmentId}`,
+        extension: "png",
+        modifiedAt: "2026-08-26T00:00:00Z",
+      })),
+    });
+  }
+
+  // Corps ProseMirror écrit en base, quelle que soit la requête qui le porte.
+  function writtenDoc(): { type: string; content?: unknown[] } {
+    for (const call of mocks.executeTransaction.mock.calls) {
+      for (const statement of call[0]) {
+        for (const param of statement.params) {
+          if (typeof param === "string" && param.startsWith('{"type":"doc"')) {
+            return JSON.parse(param);
+          }
+        }
+      }
+    }
+    throw new Error("expected a ProseMirror body write");
+  }
+
+  function writtenImages(): ImageAttrs[] {
+    const images: ImageAttrs[] = [];
+    const visit = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      const { type, attrs, content } = node as {
+        type?: string;
+        attrs?: ImageAttrs;
+        content?: unknown[];
+      };
+      if (type === "image") images.push(attrs ?? {});
+      content?.forEach(visit);
+    };
+    visit(writtenDoc());
+    return images;
+  }
+
+  function writtenText(): string {
+    return JSON.stringify(writtenDoc());
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.execute.mockReset();
+    mocks.attachmentList.mockReset();
+    knownAttachments();
+  });
+
+  it("keeps an attachment:// image of a known attachment, with its width", async () => {
+    knownAttachments("capture 1.png");
+    mockProposal({
+      proposed:
+        '## Décisions\n\n![Tableau](attachment://capture%201.png "char-editor-width=60")',
+      body: bodyWith({ attachmentId: "capture 1.png", alt: "Tableau" }),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    const [image] = writtenImages();
+    expect(image).toMatchObject({
+      attachmentId: "capture 1.png",
+      alt: "Tableau",
+      editorWidth: 60,
+    });
+    expect(image).not.toHaveProperty("src");
+    expect(image).not.toHaveProperty("path");
+    expect(mocks.setSessionProposalStatus).toHaveBeenCalledWith({
+      proposal_id: "proposal-1",
+      status: "applied",
+    });
+  });
+
+  it("matches the chat form, an image without address, to the note image", async () => {
+    knownAttachments("capture 1.png");
+    mockProposal({
+      proposed: 'Après\n\n![Tableau]( "char-editor-width=60")',
+      body: bodyWith({
+        attachmentId: "capture 1.png",
+        alt: "Tableau",
+        editorWidth: 60,
+      }),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    expect(writtenImages()).toEqual([
+      expect.objectContaining({
+        attachmentId: "capture 1.png",
+        editorWidth: 60,
+      }),
+    ]);
+  });
+
+  it("takes the width back from the note when the Markdown has none (CLI, MCP)", async () => {
+    knownAttachments("capture 1.png", "schéma (v2).png");
+    mockProposal({
+      proposed: "![Tableau](attachment://capture%201.png)\n\n![](<>)",
+      body: bodyWith(
+        { attachmentId: "capture 1.png", alt: "Tableau", editorWidth: 45 },
+        { attachmentId: "schéma (v2).png", alt: "", editorWidth: 30 },
+      ),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    expect(writtenImages()).toEqual([
+      expect.objectContaining({
+        attachmentId: "capture 1.png",
+        editorWidth: 45,
+      }),
+      expect.objectContaining({
+        attachmentId: "schéma (v2).png",
+        editorWidth: 30,
+      }),
+    ]);
+  });
+
+  it("keeps the explicit identifier when two images share an alt text", async () => {
+    knownAttachments("a.png", "b.png");
+    const body = bodyWith(
+      { attachmentId: "a.png", alt: "" },
+      { attachmentId: "b.png", alt: "" },
+    );
+    mockProposal({ proposed: "Après\n\n![](attachment://b.png)", body });
+
+    await applySessionProposal("proposal-1");
+    expect(writtenImages().map((image) => image.attachmentId)).toEqual([
+      "b.png",
+    ]);
+
+    vi.clearAllMocks();
+    mocks.execute.mockReset();
+    mockProposal({
+      proposed: "![](attachment://b.png)\n\n![](attachment://a.png)",
+      body,
+    });
+    await applySessionProposal("proposal-1");
+    expect(writtenImages().map((image) => image.attachmentId)).toEqual([
+      "b.png",
+      "a.png",
+    ]);
+  });
+
+  it("matches images without identifier in the order of the note", async () => {
+    knownAttachments("a.png", "b.png");
+    mockProposal({
+      proposed: "Après\n\n![]()",
+      body: bodyWith(
+        { attachmentId: "a.png", alt: "" },
+        { attachmentId: "b.png", alt: "" },
+      ),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    // Sans identifiant, l'ordre de la note fait foi : la première image.
+    expect(writtenImages().map((image) => image.attachmentId)).toEqual([
+      "a.png",
+    ]);
+  });
+
+  it("keeps both identifiers when a proposal only reorders images", async () => {
+    knownAttachments("a.png", "b.png");
+    mockProposal({
+      proposed: "![Beta]()\n\n![Alpha]()",
+      body: bodyWith(
+        { attachmentId: "a.png", alt: "Alpha" },
+        { attachmentId: "b.png", alt: "Beta" },
+      ),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    expect(writtenImages().map((image) => image.attachmentId)).toEqual([
+      "b.png",
+      "a.png",
+    ]);
+  });
+
+  it("keeps an image of the memo", async () => {
+    knownAttachments("capture 1.png");
+    mockProposal({
+      kind: "memo_replace",
+      proposed: "Mémo réécrit\n\n![Tableau](attachment://capture%201.png)",
+      body: bodyWith({
+        attachmentId: "capture 1.png",
+        alt: "Tableau",
+        editorWidth: 50,
+      }),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    expect(writtenImages()).toEqual([
+      expect.objectContaining({
+        attachmentId: "capture 1.png",
+        editorWidth: 50,
+      }),
+    ]);
+  });
+
+  it("keeps an image already in the note when the attachment list fails", async () => {
+    mocks.attachmentList.mockResolvedValue({ status: "error", error: "io" });
+    mockProposal({
+      proposed: "![Tableau](attachment://capture%201.png)",
+      body: bodyWith({ attachmentId: "capture 1.png", alt: "Tableau" }),
+    });
+
+    await applySessionProposal("proposal-1");
+    expect(writtenImages()).toEqual([
+      expect.objectContaining({ attachmentId: "capture 1.png" }),
+    ]);
+
+    vi.clearAllMocks();
+    mocks.execute.mockReset();
+    mocks.attachmentList.mockRejectedValue(new Error("plugin unavailable"));
+    mockProposal({
+      proposed: "![Tableau](attachment://capture%201.png)",
+      body: bodyWith({ attachmentId: "capture 1.png", alt: "Tableau" }),
+    });
+    await applySessionProposal("proposal-1");
+    expect(writtenImages()).toEqual([
+      expect.objectContaining({ attachmentId: "capture 1.png" }),
+    ]);
+  });
+
+  it("keeps an attachment of the session that the note does not show yet", async () => {
+    knownAttachments("capture 2.png");
+    mockProposal({
+      proposed: "![Plan](attachment://capture%202.png)",
+      body: bodyWith(),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    expect(writtenImages()).toEqual([
+      expect.objectContaining({ attachmentId: "capture 2.png" }),
+    ]);
+  });
+
+  it("still reduces unknown, remote and escaping images to their alt text", async () => {
+    knownAttachments("capture 1.png");
+    mockProposal({
+      proposed: [
+        "![Inconnue](attachment://autre.png)",
+        "![Distante](https://exemple.test/a.png)",
+        "![Secret](attachment://..%2F..%2Fsecret)",
+        "![Locale](file:///tmp/a.png)",
+      ].join("\n\n"),
+      body: bodyWith(),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    expect(writtenImages()).toEqual([]);
+    const text = writtenText();
+    for (const alt of ["Inconnue", "Distante", "Secret", "Locale"]) {
+      expect(text).toContain(alt);
+    }
+    expect(text).not.toContain("exemple.test");
+    expect(text).not.toContain("secret)");
+  });
+
+  it("removes an image that the proposal leaves out", async () => {
+    knownAttachments("capture 1.png");
+    mockProposal({
+      proposed: "## Décisions\n\n- Livrer lundi",
+      body: bodyWith({ attachmentId: "capture 1.png", alt: "Tableau" }),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    expect(writtenImages()).toEqual([]);
+  });
+
+  it("keeps a shared attachment shared", async () => {
+    mockProposal({
+      proposed: "![Logo](attachment://logo.png)",
+      body: bodyWith({ sharedAttachmentId: "logo.png", alt: "Logo" }),
+    });
+
+    await applySessionProposal("proposal-1");
+
+    expect(writtenImages()).toEqual([
+      expect.objectContaining({
+        sharedAttachmentId: "logo.png",
+        attachmentId: null,
+      }),
+    ]);
   });
 });

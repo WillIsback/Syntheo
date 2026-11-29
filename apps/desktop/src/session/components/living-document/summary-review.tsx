@@ -12,6 +12,7 @@ import { streamdownComponents } from "../streamdown";
 
 import { usePendingEditStore } from "~/chat/tools/pending-edit-store";
 import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
+import { withProposalAttachmentImages } from "~/session/proposal-attachment-images";
 import {
   applyProposalReview,
   declineProposalReview,
@@ -33,7 +34,9 @@ type SummaryProposal = {
 // base (CLI, MCP, ou après un redémarrage). Le texte actuel enregistré par
 // le CLI ou le MCP vient de la sérialisation Rust, qui n'écrit pas
 // l'identifiant d'une image jointe : il est rapproché du corps de la note
-// pour que l'image s'affiche dans la relecture (issue 697).
+// pour que l'image s'affiche dans la relecture (issue 697). Le texte proposé
+// l'est aussi, sans écraser un identifiant écrit par l'agent, pour que le diff
+// montre ce que l'application gardera (issue 800).
 export function useSummaryProposal(
   sessionId: string,
   enhancedNoteId: string,
@@ -73,7 +76,10 @@ export function useSummaryProposal(
             stored.currentMarkdown,
             noteBody,
           ),
-          proposedMarkdown: stored.proposedMarkdown,
+          proposedMarkdown: withProposalAttachmentImages(
+            stored.proposedMarkdown,
+            noteBody,
+          ),
         }
       : null;
   }, [edit, stored, noteBody]);

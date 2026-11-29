@@ -5,6 +5,11 @@ import { commands } from "@syntheo/plugin-session";
 
 import { liveQueryClient } from "~/db";
 import { enqueueDatabaseWrite } from "~/db/write-queue";
+import { loadKnownAttachmentIds } from "~/session/attachment-ids";
+import {
+  restoreSharedAttachmentImages,
+  withProposalAttachmentImages,
+} from "~/session/proposal-attachment-images";
 import { updateEnhancedNoteContent } from "~/session/queries/enhanced-notes";
 import { updateSession } from "~/session/queries/sessions";
 
@@ -102,10 +107,12 @@ export async function persistChatSessionProposal(input: {
   proposedMarkdown: string;
 }): Promise<void> {
   const baseUpdatedAt =
-    (await loadTargetUpdatedAt({
-      targetId: input.targetId,
-      sessionId: input.sessionId,
-    })) ?? "";
+    (
+      await loadTarget({
+        targetId: input.targetId,
+        sessionId: input.sessionId,
+      })
+    )?.updatedAt ?? "";
   await enqueueDatabaseWrite(`session:${input.sessionId}`, async () => {
     const result = await commands.persistChatSessionProposal({
       id: input.id,
@@ -133,15 +140,32 @@ export async function applySessionProposal(proposalId: string): Promise<void> {
     throw new Error(`Proposal is ${proposal.status}`);
   }
 
-  const currentUpdatedAt = await loadTargetUpdatedAt(proposal);
-  if (currentUpdatedAt && currentUpdatedAt !== proposal.baseUpdatedAt) {
+  const target = await loadTarget(proposal);
+  if (target?.updatedAt && target.updatedAt !== proposal.baseUpdatedAt) {
     throw new Error(
       "This proposal is stale. The meeting changed after it was created.",
     );
   }
 
+  // Images jointes (issue 800), synthèse comme mémo : une image écrite sans
+  // identifiant est rapprochée du corps actuel, puis seules les pièces
+  // jointes connues de la session restent des images ; les autres images
+  // gardent leur texte alternatif seul, comme tout contenu généré.
+  const currentBody = target?.body ?? null;
+  const attachmentIds = await loadKnownAttachmentIds(
+    proposal.sessionId,
+    currentBody,
+  );
+  const markdown = withProposalAttachmentImages(
+    proposal.proposedMarkdown,
+    currentBody,
+    { knownIds: attachmentIds, restoreWidths: true },
+  );
   const json = JSON.stringify(
-    md2json(proposal.proposedMarkdown, { stripRemoteImages: true }),
+    restoreSharedAttachmentImages(
+      md2json(markdown, { stripRemoteImages: true, attachmentIds }),
+      currentBody,
+    ),
   );
   if (proposal.kind === "memo_replace") {
     await updateSession(proposal.sessionId, { raw_md: json });
@@ -179,13 +203,18 @@ async function setProposalStatus(
   });
 }
 
-async function loadTargetUpdatedAt(proposal: {
+// Document visé (synthèse, ou mémo dont l'identifiant est celui de la
+// session) : date de modification et corps actuel.
+async function loadTarget(proposal: {
   targetId: string;
   sessionId: string;
-}): Promise<string | null> {
-  const rows = await liveQueryClient.execute<{ updated_at: string }>(
+}): Promise<{ updatedAt: string | null; body: string | null } | null> {
+  const rows = await liveQueryClient.execute<{
+    updated_at: string;
+    body?: string | null;
+  }>(
     `
-      SELECT updated_at
+      SELECT updated_at, body
       FROM session_documents
       WHERE id = ?
         AND session_id = ?
@@ -194,7 +223,10 @@ async function loadTargetUpdatedAt(proposal: {
     `,
     [proposal.targetId || proposal.sessionId, proposal.sessionId],
   );
-  return rows[0]?.updated_at ?? null;
+  const row = rows[0];
+  return row
+    ? { updatedAt: row.updated_at ?? null, body: row.body ?? null }
+    : null;
 }
 
 function mapProposal(row: ProposalSqlRow): SessionProposalRecord {
