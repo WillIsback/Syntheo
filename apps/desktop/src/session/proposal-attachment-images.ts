@@ -85,12 +85,21 @@ export type ProposalImageOptions = {
    * seulement.
    */
   reduceUnmatched?: boolean;
+  /**
+   * Ne rapprocher que les images sans adresse ou désignées par
+   * `attachment://`. Correction de synthèse seulement : le Markdown y vient de
+   * json2md, qui écrit une image jointe sans adresse ; une image qui porte une
+   * autre adresse (distante collée) n'est pas une image jointe et ne doit pas
+   * prendre la place d'une image jointe de même texte alternatif.
+   */
+  addresslessOnly?: boolean;
 };
 
 // Adresse `data:` qu'markdown-it accepte et que `stripRemoteImages` garde
 // comme image générée (même règle que `isGeneratedImageSrc`, restreinte aux
-// formats que markdown-it laisse passer).
-const DATA_IMAGE = /^data:image\/(?:gif|png|jpeg|webp);/i;
+// formats que markdown-it laisse passer). Lue aussi par la garde d'une
+// correction de synthèse (session-correction-guard.ts).
+export const DATA_IMAGE = /^data:image\/(?:gif|png|jpeg|webp);/i;
 
 // Identifiant que `md2json` refuse même s'il est connu : il pourrait sortir
 // du dossier des pièces jointes.
@@ -244,6 +253,7 @@ export function withProposalAttachmentImages(
     // Une image `data:` proposée garde son adresse : jamais rapprochée d'une
     // image jointe de la note.
     if (DATA_IMAGE.test(src)) return unmatched();
+    if (options.addresslessOnly && src !== "" && !id) return unmatched();
     const chatForm = src === "";
     let index = matchCandidate(alt, titleWidth(title));
     if (index < 0 && chatForm && !noteAlts.has(alt)) {

@@ -204,16 +204,32 @@ function buildMissingTargets({
   );
 }
 
+const SUMMARY_REFUSED_MESSAGE =
+  "The summary contains this text, but the correction was refused: it would lose, move or copy an image of the summary, or write an image address into its text. Nothing was changed. Retry with plain words only, without Markdown syntax, indentation or code fences.";
+
+// Refus dû à la synthèse elle-même (issue 800) : réessayer ne servirait à rien.
+const SUMMARY_UNSUPPORTED_MESSAGE =
+  "The summary contains this text, but it cannot be corrected automatically: its own content (an unclosed HTML comment before an image, or a reserved private use character) would lose its images. Nothing was changed. Do not retry; ask the user to edit the summary by hand.";
+
 function buildOutcomeMessage({
   missingTargets,
+  summaryRefused,
   dictionarySaveFailed,
 }: {
   missingTargets: CorrectionTarget[];
+  summaryRefused: boolean;
   dictionarySaveFailed: boolean;
 }): string | undefined {
+  // Synthèse refusée : son texte a été trouvé, elle n'est pas dite absente.
+  const notFound = summaryRefused
+    ? missingTargets.filter((target) => target !== "summary")
+    : missingTargets;
   const messages = [
-    missingTargets.length > 0
-      ? `Applied correction where matched, but no matching ${missingTargets.join(" or ")} text was found.`
+    notFound.length > 0
+      ? `Applied correction where matched, but no matching ${notFound.join(" or ")} text was found.`
+      : null,
+    summaryRefused
+      ? "Applied correction where matched, but a summary containing this text was not corrected: the correction would have damaged its images."
       : null,
     dictionarySaveFailed
       ? "The correction was applied, but dictionary terms could not be saved."
@@ -323,6 +339,26 @@ export const buildApplySessionCorrectionTool = (
         plans.transcriptPlan.changes.length === 0 &&
         !plans.titleChange
       ) {
+        // Texte trouvé, correction refusée pour garder les images de la
+        // synthèse (issue 800) : la réponse le dit au modèle, au lieu d'un
+        // texte introuvable qui le ferait relire et réessayer à l'identique.
+        const { refusedNoteIds = [], unsupportedNoteIds = [] } =
+          plans.summaryPlan;
+        if (refusedNoteIds.length > 0) {
+          // Chaque synthèse refusée l'est par son propre contenu : ne pas
+          // inviter à réessayer.
+          const unsupported = refusedNoteIds.every((id) =>
+            unsupportedNoteIds.includes(id),
+          );
+          return {
+            status: "error",
+            code: "summary_correction_refused",
+            message: unsupported
+              ? SUMMARY_UNSUPPORTED_MESSAGE
+              : SUMMARY_REFUSED_MESSAGE,
+            sessionId,
+          };
+        }
         return {
           status: "not_found",
           message:
@@ -406,9 +442,17 @@ export const buildApplySessionCorrectionTool = (
       }
 
       const missingTargets = buildMissingTargets({ scope, plans });
+      // Une synthèse refusée (issue 800) rend le résultat partiel, même si le
+      // titre ou une autre synthèse a été corrigé.
+      const summaryRefused = Boolean(plans.summaryPlan.refusedNoteIds?.length);
       return {
-        status: missingTargets.length > 0 ? "partial" : "applied",
-        message: buildOutcomeMessage({ missingTargets, dictionarySaveFailed }),
+        status:
+          missingTargets.length > 0 || summaryRefused ? "partial" : "applied",
+        message: buildOutcomeMessage({
+          missingTargets,
+          summaryRefused,
+          dictionarySaveFailed,
+        }),
         sessionId,
         summaryChanges: plans.summaryPlan.changes,
         transcriptChanges: plans.transcriptPlan.changes,
