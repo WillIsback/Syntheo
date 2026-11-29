@@ -16,26 +16,26 @@ mod inflate;
 /// décodage reste sous 160 Mo en RGBA 8 bits.
 pub const MAX_IMAGE_PIXELS: u64 = 40_000_000;
 
-/// Plafond cumulé d'un PDF, mémo et synthèse réunis : une douzaine de photos
-/// de 12 Mpx, comme le budget de 48 Mio en octets. Pic de RSS mesuré pour un
-/// export à ce plafond (images/peak.rs, quatre images de 40 Mpx, sonde puis
-/// rendu, build de débogage) : 3 129 Mio en PNG RGBA 16 bits au pire cas,
-/// soit le décodage sur 8 octets par pixel (1 221 Mio), la copie RGB 8 bits
-/// et le canal alpha de typst-pdf (610 Mio) et un PDF de 610 Mio, car des
+/// Plafond cumulé d'un PDF, mémo et synthèse réunis : deux images au
+/// plafond par image, ou une demi-douzaine de photos de 12 Mpx. Pic de RSS
+/// mesuré pour un export à ce plafond (images/peak.rs, deux images de
+/// 40 Mpx, sonde puis rendu, build de débogage) : 1 590 Mio en PNG RGBA
+/// 16 bits au pire cas, soit le décodage sur 8 octets par pixel, la copie
+/// RGB 8 bits et le canal alpha de typst-pdf et un PDF de 305 Mio, car des
 /// lignes de plus de 32 Kio que PNG compresse (filtre Up) ne se
-/// recompressent pas dans le PDF ; 1 584 Mio pour des pixels uniformes.
+/// recompressent pas dans le PDF ; bien moins pour des pixels uniformes.
 /// Un profil iCCP est décompressé une seconde fois, en transitoire, par
-/// png 0.17.16 (`png_dpi` de Typst), sauf s'il suit pHYs (avant pHYs ou
-/// sans pHYs). En JPEG séquentiel (forge `jpeg_grey` : gris
-/// uniforme, 8 000 × 5 000, 4:2:0, SOF0), 494 Mio, plus les octets des
-/// fichiers recopiés dans le PDF. Un JPEG progressif alloue en plus ses
-/// coefficients (zune-jpeg 0.5.15, mcu_prog.rs l. 99-106), en transitoire :
-/// 594 Mio mesurés pour la même image en SOF2 (`jpeg_grey_progressive`,
-/// 4:2:0, environ 114 Mio de coefficients) ; en 4:4:4, environ 229 Mio de
-/// coefficients pour 40 Mpx (estimé). Le contrôle différentiel des tests
+/// png 0.17.16 (`png_dpi` de Typst), sauf s'il est placé après pHYs. En
+/// JPEG séquentiel (forge `jpeg_grey` : gris uniforme, 8 000 × 5 000,
+/// 4:2:0, SOF0), 261 Mio, plus les octets des fichiers recopiés dans le
+/// PDF. Un JPEG progressif alloue en plus ses coefficients (zune-jpeg
+/// 0.5.15, mcu_prog.rs l. 99-106), en transitoire : 365 Mio mesurés pour
+/// la même image en SOF2 (`jpeg_grey_progressive`, 4:2:0, environ 114 Mio
+/// de coefficients par image) ; en 4:4:4, environ 229 Mio de coefficients
+/// pour 40 Mpx (estimé). Le contrôle différentiel des tests
 /// (differential.rs) ne vaut que pour JPEG et PNG, pas pour image-webp ni
 /// GIF.
-pub const MAX_TOTAL_IMAGE_PIXELS: u64 = 160_000_000;
+pub const MAX_TOTAL_IMAGE_PIXELS: u64 = 80_000_000;
 
 /// Plafond d'un profil ICC qu'un décodeur alloue avant les pixels : PNG
 /// (iCCP, décompressé par png) et WebP (ICCP, lu dans un tampon de la taille
