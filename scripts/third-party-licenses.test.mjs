@@ -11,6 +11,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
+  authorNames,
   buildThirdPartyLicenses,
   checkThirdPartyLicenses,
   cratesFromMetadata,
@@ -401,6 +402,17 @@ test("the interface translates the same unknown-license marker", () => {
 
 // Issue 776 : texte SPDX de référence, signalé comme tel, quand un composant
 // ne fournit pas le sien (symphonia, MPL-2.0).
+test("keeps no address in an author name, even when it is not closed", () => {
+  assert.deepEqual(
+    authorNames([
+      "Ada Exemple <ada@exemple.fr> (https://exemple.fr)",
+      "Lin Exemple <lin@exemple.fr",
+      "<seule@exemple.fr>",
+    ]),
+    ["Ada Exemple", "Lin Exemple"],
+  );
+});
+
 test("falls back to the SPDX reference text, with name and authors", () => {
   const root = mkdtempSync(join(tmpdir(), "licenses-"));
   writeFileSync(join(root, "LICENSE"), "Syntheo MIT");

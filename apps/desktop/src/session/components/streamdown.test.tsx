@@ -6,6 +6,7 @@ import {
   type AttachmentResolver,
   AttachmentResolverContext,
 } from "@syntheo/editor/node-views";
+import { streamdownIcons } from "@syntheo/ui/components/streamdown-icons";
 
 import { streamdownComponents } from "./streamdown";
 
@@ -35,6 +36,7 @@ function renderMarkdown(
     <AttachmentResolverContext.Provider value={resolve}>
       <Streamdown
         components={streamdownComponents}
+        icons={streamdownIcons}
         rehypePlugins={rehypePlugins}
         linkSafety={{ enabled: false }}
       >

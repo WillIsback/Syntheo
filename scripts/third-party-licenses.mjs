@@ -319,12 +319,26 @@ function isFile(path) {
   }
 }
 
+/**
+ * Retire chaque adresse entre chevrons. Un chevron jamais refermé emporte la
+ * fin du texte : le nom affiché ne garde aucun début de balise.
+ */
+function withoutAngleBrackets(text) {
+  return text
+    .split("<")
+    .map((part, index) => {
+      if (index === 0) return part;
+      const end = part.indexOf(">");
+      return end === -1 ? "" : part.slice(end + 1);
+    })
+    .join("");
+}
+
 /** Nom d'un auteur npm ou Cargo, sans adresse ni site. */
 function authorName(author) {
   const raw = typeof author === "string" ? author : author?.name;
   if (typeof raw !== "string") return null;
-  const name = raw
-    .replace(/<[^>]*>/g, "")
+  const name = withoutAngleBrackets(raw)
     .replace(/\([^)]*\)/g, "")
     .trim();
   return name || null;
