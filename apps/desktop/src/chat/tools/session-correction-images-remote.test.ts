@@ -10,6 +10,7 @@ import {
   PIXEL,
   plan,
   REFUSED,
+  REFUSED_BY_NOTE,
 } from "./session-correction-test-helpers";
 
 // Correction d'une synthèse qui porte une image sans identifiant de pièce
@@ -129,6 +130,48 @@ describe("correctSummaryBody with an image that has no attachment id", () => {
     ]);
 
     expect(plan(source, "Une fin.", "Une <!-- fin.")).toEqual(REFUSED);
+  });
+
+  // Image collée en HTML hors Syntheo, sans identifiant mais d'adresse
+  // `attachment://<id>`. Identifiant inconnu : elle n'est jamais rapprochée de
+  // l'image jointe de même texte alternatif, qui garde sa position, sa largeur
+  // et son identifiant ; elle est réduite à son texte alternatif.
+  it("never matches an id-less image addressed by an unknown attachment id", () => {
+    const source = note([
+      paragraph("Avec Lumen."),
+      image({ src: "attachment://z.png", alt: "a", editorWidth: 80 }),
+      paragraph("Milieu."),
+      image(ATTACHED),
+    ]);
+
+    const doc = nextDoc(plan(source, "Lumen", "Lumière")) as {
+      content: Array<{ type: string }>;
+    };
+
+    expect(images(doc)).toEqual([{ ...ATTACHED, title: null }]);
+    const middle = doc.content.findIndex((node) =>
+      text(node).includes("Milieu."),
+    );
+    expect(middle).toBeGreaterThanOrEqual(0);
+    expect(doc.content.findIndex((node) => node.type === "image")).toBe(
+      middle + 1,
+    );
+    expect(text(doc)).not.toContain("z.png");
+  });
+
+  // Identifiant connu : elle n'est pas tenue pour explicite (l'image jointe
+  // serait réduite à son texte alternatif et remplacée plus haut par elle).
+  // Rien ne la distingue alors de l'image jointe désignée : la note est
+  // classée « unsupported », rien n'est écrit.
+  it("refuses a note whose id-less image names a known attachment id", () => {
+    const source = note([
+      paragraph("Avec Lumen."),
+      image({ src: "attachment://a.png", alt: "x", editorWidth: 80 }),
+      paragraph("Milieu."),
+      image(ATTACHED),
+    ]);
+
+    expect(plan(source, "Lumen", "Lumière")).toEqual(REFUSED_BY_NOTE);
   });
 
   it("still refuses a correction that loses an attached image", () => {

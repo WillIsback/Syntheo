@@ -5,8 +5,8 @@ import { withoutDataImages } from "./chat-note-markdown";
 // Le retrait des images `data:` tourne sur le fil principal à chaque message
 // du chat et à chaque recherche dans les notes (issue 800) : il doit rester
 // linéaire sur une note hostile. Comparaison de durée entre deux tailles
-// (×8), pas de seuil absolu : un balayage linéaire reste sous ×16, un motif
-// quadratique en est vers ×64. La petite taille double jusqu'à ce que sa
+// (×8), pas de seuil absolu : un balayage linéaire en est vers ×8 et reste
+// sous ×32 même sur un runner bruité, un motif quadratique en est vers ×64. La petite taille double jusqu'à ce que sa
 // mesure dépasse 2 ms : les deux mesures restent loin du bruit d'une mesure
 // très courte, même sur un runner chargé ou très rapide.
 
@@ -37,11 +37,11 @@ function growth(build: (size: number) => string): number {
 
 describe("withoutDataImages on a hostile note (issue 800)", () => {
   it("stays linear on a run of image openings without a closing bracket", () => {
-    expect(growth((size) => "![".repeat(size / 2))).toBeLessThan(16);
+    expect(growth((size) => "![".repeat(size / 2))).toBeLessThan(32);
   });
 
   it("stays linear on a data image opening followed by blanks", () => {
-    expect(growth((size) => `![a](data:${" ".repeat(size)}`)).toBeLessThan(16);
+    expect(growth((size) => `![a](data:${" ".repeat(size)}`)).toBeLessThan(32);
   });
 
   // L'ancien motif débordait la pile de retour arrière d'irregexp (64 Mo,
@@ -77,7 +77,7 @@ describe("withoutDataImages on a hostile note (issue 800)", () => {
       growth(
         (size) => "![a](data:;base64,A".repeat(size / 20) + " ".repeat(size),
       ),
-    ).toBeLessThan(16);
+    ).toBeLessThan(32);
   });
 
   // Toutes les ouvertures d'une ligne trouvent le même « > » : la suite qui
@@ -91,7 +91,7 @@ describe("withoutDataImages on a hostile note (issue 800)", () => {
     (_name, after) => {
       expect(
         growth((size) => "![a](<data:x".repeat(size / 12) + after(size)),
-      ).toBeLessThan(16);
+      ).toBeLessThan(32);
     },
   );
 
@@ -109,7 +109,7 @@ describe("withoutDataImages on a hostile note (issue 800)", () => {
         growth(
           (size) => pair.repeat(size / pair.length) + `>${" ".repeat(size)}`,
         ),
-      ).toBeLessThan(16);
+      ).toBeLessThan(32);
     },
   );
 

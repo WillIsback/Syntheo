@@ -339,6 +339,23 @@ describe("planSummaryCorrections and attached images", () => {
     expect(plan(source, oldText, newText)).toEqual(REFUSED_BY_NOTE);
   });
 
+  // Note sans repère, image jointe : les repères ne viennent que de la
+  // correction. Refus de la correction, pas de la note : le modèle peut
+  // réessayer avec un autre texte.
+  it("refuses reserved characters of the new text only, not the note", () => {
+    const source = note([
+      paragraph("Avant fin."),
+      image({ attachmentId: "a.png", alt: "a", editorWidth: 40 }),
+    ]);
+
+    expect(plan(source, "fin", RESERVED_RUN)).toEqual(REFUSED);
+    // Ancien texte porteur des repères : absent de la note, introuvable.
+    expect(plan(source, `fin${RESERVED_RUN}`, "suite")).toEqual({
+      changes: [],
+      updates: [],
+    });
+  });
+
   // Une correction qui casse la syntaxe d'une image de la note (crochet, saut
   // de ligne, bloc de code, « ! » retiré) écrirait son adresse ou son base64
   // dans le texte : elle est refusée (issue 800).
