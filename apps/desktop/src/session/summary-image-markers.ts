@@ -30,13 +30,41 @@ import type { JSONContent } from "@syntheo/editor/markdown";
 // lu : un rang hors bornes passe par le retrait du repère inutilisable.
 const MARKER_TEXT = /^\[\s*image(?:\s+(\d+))?\s*\]$/i;
 const MARKER_LINE = /^ *\\?\[\s*image(?:\s+\d+)?\s*\\?\]\s*$/i;
-const FENCE = /^( *)(`{3,}|~{3,})(.*)$/;
-// Préfixe de citation (« > », « > > », « > » dans un élément de liste).
-const QUOTE_PREFIX = /^((?: {0,3}> ?)*)(.*)$/;
+// La queue `[\s\S]*` lit tout, retour chariot et U+2028 compris : le motif
+// ne peut pas échouer après coup et réessayer (issue 804).
+const FENCE = /^( *)(`{3,}|~{3,})([\s\S]*)$/;
 const LIST_ITEM = /^( *)([-*+]|\d{1,9}[.)])( +|$)/;
 // Filet (« - - - », « * * * », « ___ ») : jamais un élément de liste ; à la
 // marge, il ferme les listes ouvertes.
 const THEMATIC_BREAK = /^ {0,3}([-*_])(?: *\1){2,} *$/;
+
+/**
+ * Sépare le préfixe de citation (« > », « > > », « > » dans un élément de
+ * liste) du reste de la ligne. Lecture caractère par caractère, sans motif :
+ * l'ancien motif lisait de deux façons l'espace entre deux « > » et
+ * réessayait toutes les combinaisons sur une ligne finissant par un
+ * caractère que « . » ne lit pas (2^n essais pour n citations imbriquées).
+ */
+function splitQuotePrefix(line: string): {
+  prefix: string;
+  rest: string;
+  depth: number;
+} {
+  let end = 0;
+  let depth = 0;
+  for (;;) {
+    let cursor = end;
+    while (cursor < line.length && cursor - end < 3 && line[cursor] === " ") {
+      cursor++;
+    }
+    if (line[cursor] !== ">") break;
+    cursor++;
+    if (line[cursor] === " ") cursor++;
+    end = cursor;
+    depth++;
+  }
+  return { prefix: line.slice(0, end), rest: line.slice(end), depth };
+}
 
 /** Nombre d'espaces en tête de ligne. */
 function indentation(text: string): number {
@@ -54,11 +82,21 @@ function indentation(text: string): number {
  * marge, hors liste) font un bloc de code indenté en CommonMark : ces
  * lignes ne sont jamais touchées, pas plus que celles d'un bloc délimité.
  */
-export function isolateImageMarkers(markdown: string): string {
+export function isolateImageMarkers(input: string): string {
+  // Fins de ligne CRLF ou CR : markdown-it les ramène à « \n », la prépasse
+  // doit lire les mêmes lignes que lui.
+  const markdown = input.replace(/\r\n?/g, "\n");
   if (!/\[\s*image/i.test(markdown)) return markdown;
 
   const out: string[] = [];
-  let fence: { char: string; length: number; depth: number } | null = null;
+  // `column` : colonne du contenu du conteneur à l'ouverture ; la clôture
+  // n'a pas plus de trois espaces de retrait au-delà (markdown-it).
+  let fence: {
+    char: string;
+    length: number;
+    depth: number;
+    column: number;
+  } | null = null;
   // Colonnes du contenu des éléments de liste ouverts, du plus externe au
   // plus interne, pour la profondeur de citation `depth`.
   let items: number[] = [];
@@ -66,12 +104,10 @@ export function isolateImageMarkers(markdown: string): string {
   let previousBlank = true;
   let separatorAfter: string | null = null;
 
-  const isBlank = (line: string) =>
-    (QUOTE_PREFIX.exec(line)?.[2] ?? line).trim() === "";
+  const isBlank = (line: string) => splitQuotePrefix(line).rest.trim() === "";
 
   for (const line of markdown.split("\n")) {
-    const [, prefix = "", rest = ""] = QUOTE_PREFIX.exec(line) ?? [];
-    const lineDepth = (prefix.match(/>/g) ?? []).length;
+    const { prefix, rest, depth: lineDepth } = splitQuotePrefix(line);
     const blank = rest.trim() === "";
     if (separatorAfter !== null && !blank) out.push(separatorAfter);
     separatorAfter = null;
@@ -106,6 +142,7 @@ export function isolateImageMarkers(markdown: string): string {
     if (fence) {
       if (
         fenceMatch &&
+        indent - fence.column <= 3 &&
         fenceMatch[2][0] === fence.char &&
         fenceMatch[2].length >= fence.length &&
         fenceMatch[3].trim() === ""
@@ -124,6 +161,7 @@ export function isolateImageMarkers(markdown: string): string {
         char: fenceMatch[2][0],
         length: fenceMatch[2].length,
         depth: lineDepth,
+        column,
       };
       out.push(line);
       continue;

@@ -195,6 +195,14 @@ it("keeps the attachment identifier on the application side only", async () => {
     expect(Object.keys(part).sort()).toEqual(["data", "mediaType", "type"]);
   }
   expect(JSON.stringify(request)).not.toContain("schema-1");
+  // Les mémos passés au rendu du prompt ne portent que le repère.
+  const userRender = mocks.render.mock.calls
+    .map(([input]) => input)
+    .find((input) => input.enhanceUser)?.enhanceUser;
+  expect(userRender.postMeetingMemo).toContain("[Image 1]");
+  expect(userRender.postMeetingMemo).not.toContain("schema-1");
+  expect(userRender.preMeetingMemo ?? "").not.toContain("schema-1");
+  expect(JSON.stringify(mocks.render.mock.calls)).not.toContain("schema-1");
   expect(parts[0].text).toContain(
     "write its [Image N] marker alone on its own line",
   );
