@@ -16,11 +16,9 @@ import {
   useEnhancedViewTitle,
   useSummaryTemplateSelection,
 } from "~/session/components/note-input/header-enhanced";
-import {
-  copyTextToClipboard,
-  getStoredNoteMarkdown,
-} from "~/session/components/note-input/header-shared";
+import { getStoredNoteMarkdown } from "~/session/components/note-input/header-shared";
 import { TemplatePickerPopover } from "~/session/components/note-input/template-picker";
+import { copyNoteToClipboard } from "~/session/note-clipboard";
 import {
   deleteEnhancedNote,
   useEnhancedNote,
@@ -204,10 +202,14 @@ function SummarySwitcherForNote({
                   }
             }
             onCopy={() => {
-              void copyTextToClipboard(noteMarkdown, {
-                success: t`Copied to clipboard`,
-                error: t`Failed to copy`,
-              }).then((copied) => {
+              // Copie riche (issue 807) : sans attente avant l'écriture.
+              void copyNoteToClipboard(
+                { content: note?.content, sessionId },
+                {
+                  success: t`Copied to clipboard`,
+                  error: t`Failed to copy`,
+                },
+              ).then((copied) => {
                 // Bêta (issue 672) : partage de la synthèse, pour l'abandon.
                 if (copied) {
                   void recordSummaryEvent("shared", currentNoteId);

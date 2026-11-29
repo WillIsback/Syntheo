@@ -38,7 +38,7 @@ const mocks = vi.hoisted(() => ({
   isMainWebviewWindow: true,
   sendChatEvent: vi.fn(),
   leaveOverlayTab: vi.fn(),
-  copyTextToClipboard: vi.fn(async () => true),
+  copyNoteToClipboard: vi.fn(async () => true),
   recordSummaryEvent: vi.fn(),
   rawMd: "",
   enhancedContent: undefined as string | undefined,
@@ -141,8 +141,11 @@ vi.mock("~/session/hooks/useEnhancedNotes", () => ({
 }));
 
 vi.mock("~/session/components/note-input/header-shared", () => ({
-  copyTextToClipboard: mocks.copyTextToClipboard,
   getStoredNoteMarkdown: (content: string | undefined) => content ?? "",
+}));
+
+vi.mock("~/session/note-clipboard", () => ({
+  copyNoteToClipboard: mocks.copyNoteToClipboard,
 }));
 
 vi.mock("~/mesure/beta", () => ({
@@ -462,14 +465,30 @@ describe("SessionCapsule", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
 
-    expect(mocks.copyTextToClipboard).toHaveBeenCalledWith(
-      "## Décisions",
+    // Copie riche (issue 807) : appelée pendant le clic, avec le contenu
+    // enregistré et la session qui porte ses images.
+    expect(mocks.copyNoteToClipboard).toHaveBeenCalledWith(
+      { content: "## Décisions", sessionId: "session-1" },
       expect.any(Object),
     );
     // Bêta (issue 672) : la copie d'une synthèse compte comme partage.
     await waitFor(() =>
       expect(mocks.recordSummaryEvent).toHaveBeenCalledWith("shared", "note-1"),
     );
+  });
+
+  it("copies the memo, without counting a summary share", async () => {
+    mocks.rawMd = "mes notes";
+    renderCapsule({ stage: "synthesis" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+
+    expect(mocks.copyNoteToClipboard).toHaveBeenCalledWith(
+      { content: "mes notes", sessionId: "session-1" },
+      expect.any(Object),
+    );
+    await Promise.resolve();
+    expect(mocks.recordSummaryEvent).not.toHaveBeenCalled();
   });
 
   it("disables Copy when the note is empty", () => {
