@@ -7134,15 +7134,15 @@ msgstr "Connexion non chiffrée vers {host}"
 
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Unencrypted connection to the language model server {host}: your notes and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
-msgstr "Connexion non chiffrée vers le serveur du modèle de langage {host} : vos notes et la clé d'API passent en clair sur le réseau. Gardez cette adresse, ou passez le serveur en HTTPS."
+msgstr "Connexion non chiffrée vers le serveur du modèle de langage {host} : vos notes et la clé d'API passent en clair sur le réseau. Gardez cette adresse, ou passez le serveur en HTTPS."
 
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Unencrypted connection to the transcription server {host}: the audio and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
-msgstr "Connexion non chiffrée vers le serveur de transcription {host} : l'audio et la clé d'API passent en clair sur le réseau. Gardez cette adresse, ou passez le serveur en HTTPS."
+msgstr "Connexion non chiffrée vers le serveur de transcription {host} : l'audio et la clé d'API passent en clair sur le réseau. Gardez cette adresse, ou passez le serveur en HTTPS."
 
 #: src/stt/useStartListening.ts
 msgid "Unencrypted connection to the transcription server {host}: the meeting audio travels in clear text on the network."
-msgstr "Connexion non chiffrée vers le serveur de transcription {host} : l'audio de la réunion passe en clair sur le réseau."
+msgstr "Connexion non chiffrée vers le serveur de transcription {host} : l'audio de la réunion passe en clair sur le réseau."
 
 #: src/settings/ai/shared/cleartext-warning.tsx
 msgid "Unencrypted connection: the audio, your notes and the API key travel in clear text on the network."
