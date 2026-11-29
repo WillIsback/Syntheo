@@ -12,6 +12,7 @@ import {
   PIXEL,
   plan,
   REFUSED,
+  REFUSED_BY_NOTE,
 } from "./session-correction-test-helpers";
 
 // Correction de mot par le chat (issue 800) : la synthèse est relue en
@@ -321,7 +322,7 @@ describe("planSummaryCorrections and attached images", () => {
   ])(
     "refuses a note whose text holds reserved characters, with %s",
     (_, source, oldText) => {
-      expect(plan(source, oldText, "suite")).toEqual(REFUSED);
+      expect(plan(source, oldText, "suite")).toEqual(REFUSED_BY_NOTE);
     },
   );
 
@@ -334,7 +335,8 @@ describe("planSummaryCorrections and attached images", () => {
       image({ src: PIXEL, alt: "" }),
     ]);
 
-    expect(plan(source, oldText, newText)).toEqual(REFUSED);
+    // La note porte aussi les repères : refus dû à la note.
+    expect(plan(source, oldText, newText)).toEqual(REFUSED_BY_NOTE);
   });
 
   // Une correction qui casse la syntaxe d'une image de la note (crochet, saut

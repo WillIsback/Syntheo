@@ -28,6 +28,9 @@ const SUMMARY = note([
   image({ attachmentId: "a.png", alt: "chat", editorWidth: 40 }),
 ]);
 
+const PARTIAL_MESSAGE =
+  "Applied correction where matched, but a summary containing this text was not corrected: the correction would have damaged its images.";
+
 function snapshot(memo = "") {
   return {
     sessionId: "session-1",
@@ -36,7 +39,7 @@ function snapshot(memo = "") {
     event: null,
     eventId: null,
     rawMarkdown: "",
-    enhancedNotes: [SUMMARY],
+    enhancedNotes: [SUMMARY] as Array<ReturnType<typeof note>>,
     transcripts: memo
       ? [
           {
@@ -132,8 +135,7 @@ describe("session correction refused for the summary images", () => {
 
     expect(result).toMatchObject({
       status: "partial",
-      message:
-        "Applied correction where matched, but the summary was not corrected: the correction would have damaged its images.",
+      message: PARTIAL_MESSAGE,
       summaryChanges: [],
     });
     expect(result.titleChange).toBeTruthy();
@@ -148,8 +150,7 @@ describe("session correction refused for the summary images", () => {
 
     expect(result).toMatchObject({
       status: "partial",
-      message:
-        "Applied correction where matched, but the summary was not corrected: the correction would have damaged its images.",
+      message: PARTIAL_MESSAGE,
       summaryChanges: [],
       transcriptChanges: [
         { transcriptId: "transcript-1", wordReplacements: 0 },
@@ -158,5 +159,54 @@ describe("session correction refused for the summary images", () => {
     expect(
       mocks.applySessionContentCorrections.mock.calls[0]?.[0].summaries,
     ).toEqual([]);
+  });
+
+  it("says a summary was refused when another one is corrected", async () => {
+    mocks.loadSessionContentSnapshot.mockResolvedValue({
+      ...snapshot(),
+      enhancedNotes: [SUMMARY, { ...note([paragraph("Voir")]), id: "note-2" }],
+    });
+
+    const result = await execute({
+      target: "summary",
+      oldText: "Voir",
+      newText: "```\nVoir",
+    });
+
+    expect(result).toMatchObject({
+      status: "partial",
+      message: PARTIAL_MESSAGE,
+      summaryChanges: [{ enhancedNoteId: "note-2", replacements: 1 }],
+    });
+  });
+
+  // Refus dû à la note elle-même : aucune autre forme de la correction ne
+  // passerait, le modèle ne doit pas réessayer.
+  it("does not ask to retry when the summary itself cannot be corrected", async () => {
+    mocks.loadSessionContentSnapshot.mockResolvedValue({
+      ...snapshot(),
+      enhancedNotes: [
+        note([
+          paragraph("Code <!-- fin"),
+          image({ attachmentId: "a.png", alt: "a", editorWidth: 40 }),
+          paragraph("Avec Lumen."),
+        ]),
+      ],
+    });
+
+    const result = await execute({
+      target: "summary",
+      oldText: "Lumen",
+      newText: "Lumière",
+    });
+
+    expect(result).toEqual({
+      status: "error",
+      code: "summary_correction_refused",
+      message:
+        "The summary contains this text, but it cannot be corrected automatically: its own content (an unclosed HTML comment before an image, or a reserved private use character) would lose its images. Nothing was changed. Do not retry; ask the user to edit the summary by hand.",
+      sessionId: "session-1",
+    });
+    expect(mocks.applySessionContentCorrections).not.toHaveBeenCalled();
   });
 });

@@ -58,6 +58,11 @@ export type SummaryCorrectionPlan = {
    * pour garder leurs images (issue 800). Absent quand aucune ne l'est.
    */
   refusedNoteIds?: string[];
+  /**
+   * Parmi elles, celles dont le refus vient de la note elle-même : aucune
+   * autre forme de la correction ne passerait. Absent quand aucune ne l'est.
+   */
+  unsupportedNoteIds?: string[];
 };
 
 export type TranscriptCorrectionPlan = {
@@ -125,12 +130,14 @@ export function planSummaryCorrections({
   const changes: SummaryChange[] = [];
   const updates: SummaryContentCorrection[] = [];
   const refusedNoteIds: string[] = [];
+  const unsupportedNoteIds: string[] = [];
 
   for (const note of candidates) {
     // Images jointes de la synthèse gardées (issue 800).
     const corrected = correctSummaryBody(note, oldText, newText, replaceExact);
-    if (corrected === "refused") {
+    if (corrected === "refused" || corrected === "unsupported") {
       refusedNoteIds.push(note.id);
+      if (corrected === "unsupported") unsupportedNoteIds.push(note.id);
       continue;
     }
     if (corrected === "not_found") {
@@ -150,9 +157,10 @@ export function planSummaryCorrections({
     });
   }
 
-  return refusedNoteIds.length > 0
-    ? { changes, updates, refusedNoteIds }
-    : { changes, updates };
+  if (refusedNoteIds.length === 0) return { changes, updates };
+  return unsupportedNoteIds.length > 0
+    ? { changes, updates, refusedNoteIds, unsupportedNoteIds }
+    : { changes, updates, refusedNoteIds };
 }
 
 const TOKEN_CHAR_PATTERN = /[\p{L}\p{N}]/u;

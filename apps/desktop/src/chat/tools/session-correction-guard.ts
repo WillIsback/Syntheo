@@ -1,4 +1,9 @@
-import { bodyImageId, bodyImages } from "~/session/attachment-ids";
+import {
+  type BodyImage,
+  bodyImageId,
+  bodyImages,
+} from "~/session/attachment-ids";
+import { DATA_IMAGE } from "~/session/proposal-attachment-images";
 
 // Garde finale d'une correction de synthèse (issue 800). Elle juge le
 // document écrit, pas le Markdown : quelle que soit la forme qui a trompé le
@@ -18,10 +23,21 @@ type JsonNode = {
   content?: unknown;
 };
 
+// Image qu'une correction garde : pièce jointe (identifiant), ou image `data:`
+// d'un format admis, déjà dans la note. Une autre image sans identifiant
+// (adresse distante collée en HTML, `data:image/svg+xml` d'un corps hérité)
+// est réduite à son texte alternatif par stripRemoteImages, comme avant la
+// garde : elle n'est pas attendue dans le document écrit, sans quoi toute
+// correction de la synthèse serait refusée.
+function isKeptImage(image: BodyImage): boolean {
+  return bodyImageId(image) !== null || DATA_IMAGE.test(image.src ?? "");
+}
+
 // Image désignée par son identifiant (partagé et local), sinon par son
 // adresse.
-function imageKeys(doc: unknown): string[] {
-  return bodyImages(JSON.stringify(doc)).map((image) =>
+function imageKeys(doc: unknown, keptOnly = false): string[] {
+  const all = bodyImages(JSON.stringify(doc));
+  return (keptOnly ? all.filter(isKeptImage) : all).map((image) =>
     bodyImageId(image) === null
       ? `src:${image.src ?? ""}`
       : `id:${image.sharedAttachmentId ?? ""}|${image.attachmentId ?? ""}`,
@@ -31,7 +47,9 @@ function imageKeys(doc: unknown): string[] {
 // Nombre d'adresses de chaque forme dans les nœuds de texte, code compris,
 // et dans les attributs de leurs marques (adresse d'un lien : une copie de
 // l'adresse d'une image de la note n'y entre pas plus que dans le texte).
-function addressCounts(doc: unknown): number[] {
+// Avec `droppedAlts`, le texte alternatif d'une image qui ne sera pas gardée
+// compte aussi : il devient du texte dans le document écrit.
+function addressCounts(doc: unknown, droppedAlts = false): number[] {
   const counts = ADDRESS_PATTERNS.map(() => 0);
   const count = (text: string) => {
     ADDRESS_PATTERNS.forEach((pattern, index) => {
@@ -52,6 +70,10 @@ function addressCounts(doc: unknown): number[] {
         }
       }
     }
+    if (droppedAlts && node.type === "image") {
+      const [image] = bodyImages(JSON.stringify(node));
+      if (image && !isKeptImage(image)) count(image.alt);
+    }
     if (Array.isArray(node.content)) node.content.forEach(visit);
   };
   visit(doc);
@@ -59,13 +81,14 @@ function addressCounts(doc: unknown): number[] {
 }
 
 /**
- * Vrai si le document corrigé porte exactement les images de la note
- * (identifiant ou adresse, dans l'ordre, avec leur nombre) et si aucune
+ * Vrai si le document corrigé porte exactement les images gardées de la note
+ * (identifiant ou adresse, dans l'ordre, avec leur nombre ; voir
+ * `isKeptImage`) et si aucune
  * adresse `attachment://` ou `data:image/` n'est entrée dans son texte, son
  * code ou l'adresse d'un lien. Sinon la correction est refusée et rien n'est écrit.
  */
 export function keepsNoteImages(before: unknown, after: unknown): boolean {
-  const expected = imageKeys(before);
+  const expected = imageKeys(before, true);
   const actual = imageKeys(after);
   if (
     expected.length !== actual.length ||
@@ -73,6 +96,6 @@ export function keepsNoteImages(before: unknown, after: unknown): boolean {
   ) {
     return false;
   }
-  const previous = addressCounts(before);
+  const previous = addressCounts(before, true);
   return addressCounts(after).every((count, index) => count <= previous[index]);
 }

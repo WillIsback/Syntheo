@@ -11,6 +11,7 @@ import {
   PIXEL,
   plan,
   REFUSED,
+  REFUSED_BY_NOTE,
 } from "./session-correction-test-helpers";
 
 // Garde finale de la correction d'une synthèse avec images (issue 800) : le
@@ -117,7 +118,7 @@ describe("correctSummaryBody final guard", () => {
       paragraph("Avec Lumen."),
     ]);
 
-    expect(plan(source, "Lumen", "Lumière")).toEqual(REFUSED);
+    expect(plan(source, "Lumen", "Lumière")).toEqual(REFUSED_BY_NOTE);
   });
 
   it("tells a missing text apart from a refusal", () => {

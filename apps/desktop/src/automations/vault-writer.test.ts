@@ -115,6 +115,47 @@ describe("writeVaultNote append", () => {
     ]);
   });
 
+  // Image imbriquée (élément de liste, cellule de tableau) : la note passe
+  // aussi par le chemin des blocs, sans quoi la fusion en Markdown réduirait
+  // son image jointe.
+  it.each([
+    [
+      "a list item",
+      (node: JSONContent) => ({
+        type: "bulletList",
+        content: [{ type: "listItem", content: [paragraph("Lundi"), node] }],
+      }),
+    ],
+    [
+      "a table cell",
+      (node: JSONContent) => ({
+        type: "table",
+        content: [
+          {
+            type: "tableRow",
+            content: [
+              { type: "tableCell", content: [paragraph("Lundi"), node] },
+            ],
+          },
+        ],
+      }),
+    ],
+  ])("keeps an attached image nested in %s", async (_, wrap) => {
+    existingNote([
+      wrap({
+        type: "image",
+        attrs: { attachmentId: "capture.png", alt: "", editorWidth: 40 },
+      }),
+    ]);
+
+    const doc = await append("Mardi");
+
+    expect(json2md(doc as never)).toContain("Mardi");
+    expect(images(doc)).toEqual([
+      expect.objectContaining({ attachmentId: "capture.png", editorWidth: 40 }),
+    ]);
+  });
+
   it("still filters images of the added content only", async () => {
     existingNote([
       paragraph("Lundi"),

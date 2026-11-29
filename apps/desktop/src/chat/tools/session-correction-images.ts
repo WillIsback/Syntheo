@@ -5,7 +5,6 @@ import { bodyImages, knownAttachmentIds } from "~/session/attachment-ids";
 import {
   type ProposalImageContext,
   proposalDocument,
-  proposalMarkdownToApply,
   withProposalAttachmentImages,
 } from "~/session/proposal-attachment-images";
 import {
@@ -30,7 +29,10 @@ import {
 //   plutôt qu'une adresse ou un base64 écrits dans son texte ;
 // - une garde finale unique (session-correction-guard.ts) compare le
 //   document écrit à la note : mêmes images, dans le même ordre, et aucune
-//   adresse d'image entrée dans le texte ou le code. Une correction qui casse
+//   adresse d'image entrée dans le texte ou le code. Une image sans
+//   identifiant ni adresse `data:` admise (image distante collée) est réduite
+//   à son texte alternatif, comme avant, sans bloquer la correction ; elle
+//   n'est jamais rapprochée d'une image jointe. Une correction qui casse
 //   la syntaxe d'une image (crochet, saut de ligne, bloc de code, indentation,
 //   « ! » retiré, commentaire HTML) ou qui en copie une est refusée là, quelle
 //   que soit la forme que le découpage du Markdown ne voit pas.
@@ -46,9 +48,15 @@ export type CorrectedSummary = { content: string; count: number };
 /**
  * Corps corrigé, `"not_found"` si le texte n'y figure pas, `"refused"` si la
  * correction perdrait, déplacerait ou copierait une image, ou écrirait une
- * adresse d'image dans le texte : rien n'est écrit dans les deux derniers cas.
+ * adresse d'image dans le texte, `"unsupported"` si la note elle-même empêche
+ * toute correction (commentaire HTML ouvert avant une image, caractère des
+ * repères) : rien n'est écrit dans les trois derniers cas.
  */
-export type SummaryCorrection = CorrectedSummary | "not_found" | "refused";
+export type SummaryCorrection =
+  | CorrectedSummary
+  | "not_found"
+  | "refused"
+  | "unsupported";
 
 // Repères de masquage, en zone d'usage privé : absents d'une note réelle.
 // Le rang de l'image est écrit en chiffres d'usage privé (U+E010 à U+E019),
@@ -115,6 +123,24 @@ function withoutNewImages(markdown: string): string {
     .join("");
 }
 
+// Markdown final d'une correction : celui de `proposalMarkdownToApply`, mais
+// une image qui porte une adresse autre que `attachment://` (distante collée)
+// n'est jamais rapprochée d'une image jointe. Sinon, à texte alternatif égal
+// (vide le plus souvent), elle prenait l'identifiant et la largeur de l'image
+// jointe, qui remontait au-dessus du texte qui la précède sans que la garde,
+// qui ne compare que les images gardées, le voie (issue 800).
+function correctionMarkdownToApply(
+  markdown: string,
+  context: ProposalImageContext,
+): string {
+  return withProposalAttachmentImages(markdown, context.body, {
+    knownIds: context.knownIds,
+    restoreWidths: true,
+    reduceUnmatched: true,
+    addresslessOnly: true,
+  });
+}
+
 /**
  * Corps corrigé d'une synthèse (voir `SummaryCorrection`). Une note sans
  * image dans son corps ProseMirror (y compris une synthèse au format Markdown
@@ -149,13 +175,15 @@ export function correctSummaryBody(
   };
   const explicit = withProposalAttachmentImages(note.markdown, note.content, {
     knownIds: context.knownIds,
+    addresslessOnly: true,
   });
   // Un repère de masquage déjà présent (note, ancien ou nouveau texte) serait
   // remplacé par une adresse d'image au rétablissement : refus (issue 800).
   if ([explicit, oldText, newText].some((value) => RESERVED.test(value))) {
-    return replace(note.markdown, oldText, newText).count === 0
-      ? "not_found"
-      : "refused";
+    if (replace(note.markdown, oldText, newText).count === 0) {
+      return "not_found";
+    }
+    return RESERVED.test(explicit) ? "unsupported" : "refused";
   }
   const masked = maskImageAddresses(explicit);
   const replaced = replace(masked.text, oldText, newText);
@@ -165,9 +193,20 @@ export function correctSummaryBody(
     (token, index: string) => masked.addresses[decodeIndex(index)] ?? token,
   );
   const doc = proposalDocument(
-    proposalMarkdownToApply(restored, context),
+    correctionMarkdownToApply(restored, context),
     context,
   );
-  if (!keepsNoteImages(JSON.parse(note.content), doc)) return "refused";
+  const noteDoc: unknown = JSON.parse(note.content);
+  if (!keepsNoteImages(noteDoc, doc)) {
+    // Le refus vient de la note si elle ne passe pas la garde sans correction
+    // (commentaire HTML ouvert avant une image, par exemple). Ce second
+    // passage ne sert qu'à choisir le message : il n'accepte jamais une
+    // correction (issue 800).
+    const unchanged = proposalDocument(
+      correctionMarkdownToApply(explicit, context),
+      context,
+    );
+    return keepsNoteImages(noteDoc, unchanged) ? "refused" : "unsupported";
+  }
   return { content: JSON.stringify(doc), count: replaced.count };
 }

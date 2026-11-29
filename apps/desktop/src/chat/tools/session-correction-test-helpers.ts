@@ -60,6 +60,13 @@ export const REFUSED = {
   refusedNoteIds: ["note-1"],
 };
 
+// Refus dû à la note elle-même (commentaire HTML ouvert avant une image,
+// caractère des repères) : aucune correction ne peut passer.
+export const REFUSED_BY_NOTE = {
+  ...REFUSED,
+  unsupportedNoteIds: ["note-1"],
+};
+
 export function nextDoc(result: ReturnType<typeof plan>) {
   const content = result.updates[0]?.nextContent;
   expect(content).toBeDefined();
