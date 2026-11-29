@@ -31,6 +31,7 @@ import {
   type TrueClass,
   weightedAgreementPercent,
 } from "./calibration";
+import { pastedHtmlForMeasure } from "./pasted-html";
 import { saveCalibration, saveMeasurement } from "./storage";
 
 import { liveQueryClient } from "~/db";
@@ -132,7 +133,7 @@ async function generatedVersion(
 function sentInput(source: Source): SentInput {
   if (source.kind === "file") return source.input;
   return source.html
-    ? { kind: "text", text: source.html, format: "html" }
+    ? { kind: "text", text: pastedHtmlForMeasure(source.html), format: "html" }
     : { kind: "text", text: source.text, format: "markdown" };
 }
 
