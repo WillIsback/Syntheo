@@ -23,6 +23,8 @@ mod block_image_list_rules_tests;
 mod block_image_list_tests;
 #[cfg(test)]
 mod block_image_tests;
+#[cfg(test)]
+mod inline_code_tests;
 pub mod merge;
 #[cfg(test)]
 mod strike_tests;
