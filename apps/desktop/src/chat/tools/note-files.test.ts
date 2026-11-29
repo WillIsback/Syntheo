@@ -98,6 +98,29 @@ describe("note file chat tools", () => {
     ]);
   });
 
+  // Issue 800 : le contenu en base64 d'une image collée sans pièce jointe ne
+  // part pas vers le modèle ; seul son texte alternatif reste cherchable.
+  it("keeps only the alt text of data images in note sections", () => {
+    const pixel = `data:image/png;base64,iVBORw0KGgo${"AAAA".repeat(100)}=`;
+    const sections = noteFileTestInternals.buildNoteSections({
+      rawMarkdown: `Mémo ![Pixel](${pixel})`,
+      enhancedNotes: [
+        {
+          id: "summary-1",
+          title: "Summary",
+          markdown: `Synthèse\n\n![Schéma](<${pixel}> "char-editor-width=40")`,
+          position: 1,
+        },
+      ],
+      transcripts: [],
+    } as any);
+
+    expect(sections).toEqual([
+      { title: "Raw note", text: "Mémo Pixel" },
+      { title: "Summary", text: "Synthèse\n\nSchéma" },
+    ]);
+  });
+
   it("searches content that appears only in captured meeting chat", async () => {
     mocks.loadMeetingChatRecords.mockResolvedValue([
       { text: "Use the canary rollout phrase" },

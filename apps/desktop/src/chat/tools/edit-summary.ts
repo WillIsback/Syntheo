@@ -51,7 +51,7 @@ export const buildEditSummaryTool = (
 ) =>
   tool({
     description:
-      "Propose a complete replacement for an existing session summary and open a diff review where the user can apply or cancel it. Use this for broad rewrites such as refocusing, shortening, or restructuring a summary. The content must be the full replacement markdown, not instructions or a partial patch.",
+      "Propose a complete replacement for an existing session summary and open a diff review where the user can apply or cancel it. Use this for broad rewrites such as refocusing, shortening, or restructuring a summary. The content must be the full replacement markdown, not instructions or a partial patch. To keep an image, copy its image line unchanged; remove the line to delete the image; never invent an image address.",
     inputSchema: z.object({
       sessionId: z
         .string()

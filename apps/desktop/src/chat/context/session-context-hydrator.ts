@@ -1,6 +1,8 @@
 import type { SessionContext, Transcript } from "@syntheo/plugin-template";
 import { commands as transcriptionCommands } from "@syntheo/plugin-transcription";
 
+import { noteMarkdownForChat } from "./chat-note-markdown";
+
 import { loadSessionContentSnapshot } from "~/session/content-queries";
 import { listenerStore } from "~/store/zustand/listener/instance";
 import {
@@ -62,7 +64,11 @@ export async function hydrateSessionContext(
   );
 
   const enhancedContent = snapshot.enhancedNotes
-    .map((note) => note.markdown || null)
+    .map(
+      (note) =>
+        noteMarkdownForChat(note.content, note.contentFormat, note.markdown) ||
+        null,
+    )
     .filter((note): note is string => Boolean(note))
     .join("\n\n---\n\n");
 
@@ -75,7 +81,12 @@ export async function hydrateSessionContext(
     sessionId,
     title: snapshot.title || null,
     date: snapshot.createdAt || null,
-    rawContent: snapshot.rawMarkdown || null,
+    rawContent:
+      noteMarkdownForChat(
+        snapshot.rawContent,
+        snapshot.rawContentFormat,
+        snapshot.rawMarkdown,
+      ) || null,
     enhancedContent: enhancedContent || null,
     meetingChat: meetingChat || null,
     transcript,
