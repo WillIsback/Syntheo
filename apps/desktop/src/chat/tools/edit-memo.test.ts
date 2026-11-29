@@ -75,6 +75,54 @@ describe("edit memo chat tool", () => {
     expect(mocks.applySessionProposal).toHaveBeenCalledWith("request-1");
   });
 
+  // Issue 800 : la relecture et l'instantané désignent une image jointe du
+  // mémo par son adresse `attachment://`, comme pour une synthèse.
+  it("keeps attached images by attachment address in the reviewed memo", async () => {
+    mocks.loadSessionContentSnapshot.mockResolvedValue({
+      rawNoteId: "session-1",
+      rawContent: JSON.stringify({
+        type: "doc",
+        content: [
+          {
+            type: "image",
+            attrs: { attachmentId: "capture 1.png", alt: "Tableau" },
+          },
+        ],
+      }),
+      rawContentFormat: "json",
+      rawMarkdown: "![Tableau]()",
+    });
+    const openEditTab = vi.fn((requestId: string) => {
+      expect(
+        usePendingEditStore.getState().edits.get(requestId)?.currentContent,
+      ).toContain("![Tableau](attachment://capture%201.png");
+      usePendingEditStore.getState().resolveEdit(requestId, true);
+    });
+    const editTool = buildEditMemoTool({
+      getSessionId: () => "session-1",
+      openEditTab,
+    });
+
+    await (editTool as any).execute(
+      { content: "Remplacement" },
+      { toolCallId: "request-1", messages: [] },
+    );
+
+    expect(openEditTab).toHaveBeenCalled();
+    expect(
+      mocks.persistChatSessionProposal.mock.calls[0][0].currentMarkdown,
+    ).toContain("![Tableau](attachment://capture%201.png");
+  });
+
+  it("tells the model how to keep or remove an image", () => {
+    const editTool = buildEditMemoTool({
+      getSessionId: () => "session-1",
+      openEditTab: vi.fn(),
+    });
+    expect(editTool.description).toContain("copy its image line unchanged");
+    expect(editTool.description).toContain("never invent an image address");
+  });
+
   it("does not overwrite the memo when the review is declined", async () => {
     const editTool = buildEditMemoTool({
       getSessionId: () => "session-1",
