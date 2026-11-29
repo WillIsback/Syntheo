@@ -178,7 +178,12 @@ export function ExportModal({
 
       if (format === "pdf") {
         const exportContent = buildPdfContent();
-        const result = await exportCommands.export(path, exportContent);
+        // La session : le plugin y lit les images jointes (issue 807).
+        const result = await exportCommands.export(
+          path,
+          exportContent,
+          sessionId,
+        );
         if (result.status === "error") {
           throw new Error(result.error);
         }
@@ -216,7 +221,7 @@ export function ExportModal({
 
   // « Imprimer… » : toujours le PDF, quel que soit le format choisi.
   const printing = useMutation({
-    mutationFn: () => printPdf(buildPdfContent()),
+    mutationFn: () => printPdf(buildPdfContent(), sessionId),
     onSuccess: () => onOpenChange(false),
     onError: console.error,
   });

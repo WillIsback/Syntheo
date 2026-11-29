@@ -13,3 +13,6 @@ thiserror = { workspace = true }
 pulldown-cmark = { version = "0.13.0", default-features = false }
 typst = "0.14.2"
 typst-pdf = "0.14.2"
+
+[dev-dependencies]
+serde_json = { workspace = true }
