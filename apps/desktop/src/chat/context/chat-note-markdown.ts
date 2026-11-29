@@ -86,6 +86,22 @@ function dataImageScanner(text: string) {
     return index;
   }
 
+  // Dernier « > » d'une adresse entre chevrons et la fin qui le suit : les
+  // ouvertures entre chevrons d'une même ligne partagent le même « > » (des
+  // « > » croissants avec l'ouverture) ; la suite de blancs qui le suit n'est
+  // pas relue à chaque ouverture. Cache propre à ce chemin : une ouverture
+  // nue intercalée lit d'autres fins sans l'écraser.
+  let lastAngleClose = -1;
+  let lastAngleEnd = -1;
+
+  function angleTail(close: number): number {
+    if (close !== lastAngleClose) {
+      lastAngleClose = close;
+      lastAngleEnd = tail(close + 1);
+    }
+    return lastAngleEnd;
+  }
+
   // Fin (exclue) de `\s+TITRE` facultatif puis `\s*)` à partir de `from`.
   function tail(from: number): number {
     const next = skipSpaces(from);
@@ -132,6 +148,8 @@ function dataImageScanner(text: string) {
   }
 
   return {
+    /** Vrai si le caractère en `index` est échappé (barres impaires devant). */
+    escaped: (index: number) => !unescaped(index),
     /** Premier « ] » non échappé à partir de `from`. */
     altEnd,
     /** Début de la première ligne vide à partir de `from`. */
@@ -147,7 +165,7 @@ function dataImageScanner(text: string) {
       const start = skipSpaces(close + 2);
       if (text[start] === "<" && startsWithData(start + 1)) {
         const end = angleEnd(start + 6);
-        return text[end] === ">" ? tail(end + 1) : -1;
+        return text[end] === ">" ? angleTail(end) : -1;
       }
       return startsWithData(start) ? bareEnd(start + 5) : -1;
     },
@@ -156,9 +174,16 @@ function dataImageScanner(text: string) {
 
 /**
  * Markdown sans le contenu des images `data:` (image collée sans pièce
- * jointe) : chaque image en ligne fermée n'y laisse que son texte
- * alternatif, brut (une image non fermée, en référence ou en balise HTML
- * reste telle quelle). Couvre le contexte de session hydraté et les sections
+ * jointe) : chaque image en ligne fermée telle que json2md l'écrit n'y laisse
+ * que son texte alternatif, brut. Restent telles quelles, base64 compris :
+ * une image non fermée, en référence ou en balise HTML, une image au « ! »
+ * échappé (du texte) ; des formes que json2md n'écrit pas, possibles dans un
+ * corps rendu brut (Markdown hérité, corps JSON illisible) : crochets
+ * appariés dans le texte alternatif, titre entre parenthèses, parenthèses
+ * appariées dans l'adresse ; et un blanc dans une adresse base64 ou une ligne
+ * vide dans le texte alternatif, que json2md recopie d'une balise `<img>`
+ * collée dont l'attribut en contient (garantie bornée figée par les tests).
+ * Couvre le contexte de session hydraté et les sections
  * de `note-files-search` ; l'outil `get_meeting` du chat (`tools/meetings.ts`,
  * lu côté Rust par `get_meeting_for_chat`) renvoie encore l'adresse `data:`
  * entière : exception connue, hors de ce retrait (issue 800).
@@ -174,6 +199,11 @@ export function withoutDataImages(markdown: string): string {
     start >= 0;
     start = markdown.indexOf("![", index)
   ) {
+    // « \![ » est du texte suivi d'un lien (issue 800).
+    if (scan.escaped(start)) {
+      index = start + 1;
+      continue;
+    }
     const close = scan.altEnd(start + 2);
     if (close >= markdown.length) break;
     // Première ligne vide après l'ouverture : `start` ne fait qu'avancer.

@@ -262,7 +262,9 @@ describe("chat image round trip", () => {
   it("keeps a memo image whose line the model copied, with its width", async () => {
     const context = await hydrateSessionContext("session-1");
     const line = imageLine(context?.rawContent);
-    expect(line).toContain("attachment://capture%201.png");
+    expect(line).toBe(
+      '![Tableau](attachment://capture%201.png "char-editor-width=60")',
+    );
 
     await expect(
       memoTool().execute(
@@ -274,7 +276,7 @@ describe("chat image round trip", () => {
     expect(mocks.persisted[0]).toMatchObject({ kind: "memo_replace" });
     // Côté actuel de la relecture : la même adresse que le contexte, pas
     // l'instantané Markdown sans identifiant.
-    expect(mocks.persisted[0].current_markdown).toContain(line);
+    expect(imageLine(mocks.persisted[0].current_markdown)).toBe(line);
     expect(writtenImages()).toEqual([
       expect.objectContaining({
         attachmentId: "capture 1.png",
