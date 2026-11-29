@@ -6,6 +6,7 @@ use crate::{
     association::Association,
     construct_name::ConstructName,
     handle::{
+        // Local patch (issue 830) : `delete::peek_delete`.
         delete::peek_delete, emphasis::peek_emphasis, html::peek_html, image::peek_image,
         image_reference::peek_image_reference, inline_code::peek_inline_code,
         inline_math::peek_inline_math, link::peek_link, link_reference::peek_link_reference,
@@ -21,15 +22,13 @@ use crate::{
     Options,
 };
 use alloc::{
+    boxed::Box,
     collections::BTreeMap,
     format,
     string::{String, ToString},
     vec::Vec,
 };
-use markdown::{
-    mdast::{Node, Text},
-    message::Message,
-};
+use markdown::{mdast::Node, message::Message};
 use regex::{Captures, Regex, RegexBuilder};
 
 pub struct Info<'a> {
@@ -308,6 +307,7 @@ impl<'a> State<'a> {
             Node::Blockquote(block_quote) => block_quote.handle(self, info, parent, node),
             Node::Code(code) => code.handle(self, info, parent, node),
             Node::Definition(definition) => definition.handle(self, info, parent, node),
+            // Local patch (issue 830) : nœud `Delete` (texte barré).
             Node::Delete(delete) => delete.handle(self, info, parent, node),
             Node::Emphasis(emphasis) => emphasis.handle(self, info, parent, node),
             Node::Heading(heading) => heading.handle(self, info, parent, node),
@@ -328,14 +328,12 @@ impl<'a> State<'a> {
             Node::ThematicBreak(thematic_break) => thematic_break.handle(self, info, parent, node),
             Node::Math(math) => math.handle(self, info, parent, node),
             Node::InlineMath(inline_math) => inline_math.handle(self, info, parent, node),
-            // Ajout Syntheo (issue 830) : un nœud inconnu (tableau, note de bas
-            // de page…) sort réduit à son texte au lieu de faire échouer toute
-            // la note, que l'appelant remplaçait alors par son JSON brut.
-            _ => Text {
-                value: node.to_string(),
-                position: None,
-            }
-            .handle(self, info, parent, node),
+            _ => Err(Message {
+                place: None,
+                reason: format!("Unexpected node type `{:?}`", node),
+                rule_id: Box::new("unexpected-node".into()),
+                source: Box::new("mdast-util-to-markdown".into()),
+            }),
         }
     }
 
@@ -424,6 +422,7 @@ impl<'a> State<'a> {
     /// No JS equivalent.
     fn peek_node(&self, node: &Node) -> Option<char> {
         match node {
+            // Local patch (issue 830).
             Node::Delete(_) => Some(peek_delete()),
             Node::Emphasis(_) => Some(peek_emphasis(self)),
             Node::Html(_) => Some(peek_html()),
@@ -503,6 +502,11 @@ impl<'a> State<'a> {
                 && !infos[&(position + 1)].before
                 && !infos[&(position + 1)].after
                 || index > 0
+                    // Local patch (issue 830) : le caractère précédent doit être
+                    // dans le texte écrit ici, comme le suivant (`position + 1 <
+                    // end`). Un `[` de contexte (lien) n'est pas réécrit, donc
+                    // n'échappe rien : « [~~ » laissait le premier « ~ » tel quel.
+                    && *position > config.before.len()
                     && positions[index - 1] == position - 1
                     && infos[position].before
                     && !infos[&(position - 1)].before

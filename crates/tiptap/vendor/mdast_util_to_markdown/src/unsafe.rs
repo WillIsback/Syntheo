@@ -310,6 +310,62 @@ impl<'a> Unsafe<'a> {
                 false,
             ),
             Self::new('~', None, None, vec![], vec![], true),
+            // Local patch (issue 830) : les « ~ » d'une suite de deux ou plus
+            // sont échappés. Sinon un texte voisin d'un barré allonge son
+            // marqueur (« x~ » + « ~~a~~ » donnait « x~~~a~~ », relu sans
+            // barré), et un « ~ » laissé seul dans la suite forme un barré à
+            // un seul « ~ » avec un autre (« x \~~b~ » barrait « b »). Les
+            // « ~ » isolés restent tels quels (« ~10 min »).
+            // Chaque motif parcourt le texte sans chevauchement et consomme
+            // son contexte, d'où plusieurs motifs : précédé de « ~ », de
+            // « ~~ » ou de « ~+ » (le dernier de la suite) pour les suivants ;
+            // suivi de « ~ » pour le premier, sauf collé derrière une lettre
+            // ou un chiffre. Là, la barre oblique, ponctuation, empêcherait un
+            // italique ouvert contre le mot de s'ouvrir (« a*\~~* », le `*`
+            // n'étant pas dans le contexte vu ici) ; « a~\~b » se relit déjà
+            // sans barré. Ce premier « ~ » reste échappé quand la suite touche
+            // la fin du contexte, c'est-à-dire un marqueur de barré qui suit.
+            // Au-delà de cinq « ~ », un « ~ » du milieu peut rester tel quel.
+            Self::new(
+                '~',
+                "^|\\W".into(),
+                "~".into(),
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
+            Self::new(
+                '~',
+                None,
+                "~$".into(),
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
+            Self::new(
+                '~',
+                "~".into(),
+                None,
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
+            Self::new(
+                '~',
+                "~~".into(),
+                None,
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
+            Self::new(
+                '~',
+                "~+".into(),
+                None,
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
             Self::new(
                 '$',
                 None,

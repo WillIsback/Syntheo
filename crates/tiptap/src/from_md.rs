@@ -245,11 +245,13 @@ fn text_node(text: String, marks: Vec<Value>) -> Value {
 
 /// Découpe un passage marqué en morceaux de texte, chacun avec ses propres
 /// marques (issue 830) : dans « **voir [doc](u) maintenant** », seul « doc »
-/// porte le lien. Fusionner tous les enfants en un seul nœud étendait le lien
-/// (ou l'italique, le code…) à tout le passage et pouvait empiler deux marques
-/// `link`, que TipTap refuse. Les marques intérieures précèdent la marque
-/// extérieure, comme avant. Les nœuds non textuels d'un passage marqué
-/// (image, saut de ligne) restent ignorés, comme avant.
+/// porte le lien. L'ancien code fusionnait tous les enfants en un seul nœud :
+/// une marque intérieure (gras, italique, barré, code) s'étendait à tout le
+/// passage (« [voir **gras** ici](u) » mettait tout le lien en gras) et un
+/// lien intérieur disparaissait (« **voir [doc](u)** » perdait le lien). Les
+/// marques vont de la plus intérieure à la plus extérieure. Les nœuds non
+/// textuels d'un passage marqué (image, saut de ligne) restent ignorés, comme
+/// avant.
 fn marked_runs(node: &mdast::Node) -> Vec<(String, Vec<Value>)> {
     let (children, mark) = match node {
         mdast::Node::Text(t) => return text_run(&t.value, Vec::new()),
