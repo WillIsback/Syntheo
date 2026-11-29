@@ -11,6 +11,7 @@ import { getEnhancerService } from "~/services/enhancer";
 import { useSession } from "~/session/queries";
 import {
   AGENT_IMPORT_FAILED_CODE,
+  AGENT_IMPORT_INTERRUPTED_MESSAGE,
   agentImportInterruptedFailureStatement,
   recordTranscriptionFailure,
 } from "~/session/transcription-failure";
@@ -19,6 +20,7 @@ import { useSettingsReady } from "~/settings/queries";
 import { errorText, sanitizeErrorText } from "~/shared/service-error";
 import { discardAudioUpload } from "~/stt/audio-upload-stream";
 import { isNoSpeechDetectedError } from "~/stt/no-speech-error";
+import { waitForResumedTranscription } from "~/stt/resumed-transcriptions";
 import { useRunBatch } from "~/stt/useRunBatch";
 import { useSTTConnection } from "~/stt/useSTTConnection";
 
@@ -46,7 +48,7 @@ const WORKER_ID_STORAGE_KEY = "syntheo.recording-import.worker-id";
  * - LaunchLockState::Unavailable et ChannelLockState::Unavailable démarrent
  *   sans verrou.
  * Deux workers vivants se déclarent alors interrompus l'un l'autre au premier
- * battement. Ce cas n'est pas pris en charge (suite en issue 817, v0.8.4). */
+ * battement. Ce cas n'est pas pris en charge. */
 function stableWorkerId(): string {
   try {
     const saved = sessionStorage.getItem(WORKER_ID_STORAGE_KEY);
@@ -74,6 +76,9 @@ type ImportJob = { id: string; meeting_id: string; file_path: string };
 const IMPORT_CANDIDATES_LIMIT = 8;
 // Jobs processed by this load of the interface (not by a previous one).
 const runningImports = new Set<string>();
+// Issue 817 : tâches déjà prises par ce chargement (traitées ou adoptées),
+// gardées jusqu'au rechargement suivant pour ne jamais les reprendre deux fois.
+const handledImports = new Set<string>();
 
 /** Formats acceptés pour un import demandé par un agent (même liste que la
  * CLI, crates/agent-access/src/recording_import.rs). */
@@ -163,10 +168,11 @@ export function RecordingImportWorker() {
 /** Choisit la tâche à porter : celle en cours dans ce chargement de
  * l'interface (elle reste montée, sans traitement en parallèle), sinon la
  * première en file. Issue 816 : l'identifiant survit à location.reload(), donc
- * une tâche en cours du worker courant absente de runningImports a été
- * abandonnée par le chargement précédent. Elle est ignorée ici, sinon elle
- * bloquerait la file jusqu'à sa péremption (~150 s), et laissée au battement
- * (échec à +120 s, en attendant l'issue 817). */
+ * une tâche en cours du worker courant jamais prise par ce chargement a été
+ * abandonnée par le précédent. Issue 817 : elle passe en premier et est
+ * adoptée selon sa phase (voir takeImport) ; la file attend sa fin réelle.
+ * Une tâche déjà prise et terminée ici, mais restée en cours (écriture finale
+ * en échec), est laissée au battement. */
 export async function nextImportJob(): Promise<ImportJob[]> {
   const rows = await liveQueryClient.execute<
     ImportJob & { processing_status: string }
@@ -177,7 +183,10 @@ export async function nextImportJob(): Promise<ImportJob[]> {
     [workerId, IMPORT_CANDIDATES_LIMIT],
   );
   const next = rows.find(
-    (row) => row.processing_status === "queued" || runningImports.has(row.id),
+    (row) =>
+      row.processing_status === "queued" ||
+      runningImports.has(row.id) ||
+      !handledImports.has(row.id),
   );
   // Same shape as before: the status stays out so the job keeps its identity
   // when it goes from queued to importing.
@@ -214,6 +223,7 @@ function RunImport({ job }: { job: ImportJob }) {
     const start = setTimeout(() => {
       if (runningImports.has(job.id)) return;
       runningImports.add(job.id);
+      handledImports.add(job.id);
       void processImport(job, (...args) => runBatchRef.current(...args))
         .catch(console.error)
         .finally(() => runningImports.delete(job.id));
@@ -243,13 +253,8 @@ async function processImport(
       },
     ]);
   };
-  const claimed = await liveQueryClient.execute<{ id: string }>(
-    `UPDATE local_recording_import_jobs SET worker_id = ?, processing_status = 'importing', updated_at = unixepoch()
-     WHERE id = ? AND processing_status = 'queued'
-     AND NOT EXISTS (SELECT 1 FROM managed_app_settings WHERE id = 'intelligence_disabled' AND value_json = 'true') RETURNING id`,
-    [workerId, job.id],
-  );
-  if (!claimed.length) return;
+  const taken = await takeImport(job);
+  if (!taken) return;
   const timer = setInterval(() => {
     void executeTransaction([
       {
@@ -258,38 +263,51 @@ async function processImport(
       },
     ]).catch(console.error);
   }, 10000);
-  let phase = "importing";
+  let phase = taken === "queued" ? "importing" : taken;
   let uploadId: string | null = null;
   try {
-    const imported = await fsSyncCommands.audioImport(
-      job.meeting_id,
-      job.file_path,
-    );
-    if (imported.status === "error") throw new Error(imported.error);
-    // Issue 657 : le fichier réellement lu (lien symbolique résolu) doit
-    // encore être un enregistrement, comme vérifié par la CLI à la demande.
-    if (!isAgentRecordingPath(imported.data)) {
-      throw new Error("Unsupported recording format");
+    if (taken === "importing") {
+      // Issue 817 : le fichier lu par le chargement précédent est perdu avec
+      // lui ; l'import échoue une fois, avec l'avis habituel.
+      throw new Error(AGENT_IMPORT_INTERRUPTED_MESSAGE);
     }
-    // Issue 744 : le fichier est ouvert une seule fois côté Rust ; la
-    // validation porte sur le descripteur ouvert, qui est lu en mémoire. La
-    // transcription reprend ce contenu et ne relit jamais le chemin, qui
-    // pourrait avoir été remplacé depuis la validation.
-    const opened = await transcriptionCommands.openRecordingImport(
-      imported.data,
-    );
-    if (opened.status === "error") throw new Error(opened.error);
-    uploadId = opened.data;
-    phase = "transcribing";
-    await update(phase);
-    await runBatch("", {
-      // Issue 793 : sans modèle par lot (serveur NVIDIA, NeMo-Speech.cpp),
-      // l'enregistrement passe par le flux temps réel, comme un fichier
-      // déposé dans une note.
-      allowRealtimeStream: true,
-      promotion: { scope: "whole_session" },
-      audioUploadId: uploadId,
-    });
+    if (taken === "transcribing") {
+      // Issue 817 : la transcription est reprise par
+      // BatchTranscriptionRecovery ; le worker attend son issue et lance
+      // lui-même la synthèse (la reprise ne la lance pas pour cette tâche).
+      await waitForResumedTranscription(job.meeting_id);
+    }
+    if (taken === "queued") {
+      const imported = await fsSyncCommands.audioImport(
+        job.meeting_id,
+        job.file_path,
+      );
+      if (imported.status === "error") throw new Error(imported.error);
+      // Issue 657 : le fichier réellement lu (lien symbolique résolu) doit
+      // encore être un enregistrement, comme vérifié par la CLI à la demande.
+      if (!isAgentRecordingPath(imported.data)) {
+        throw new Error("Unsupported recording format");
+      }
+      // Issue 744 : le fichier est ouvert une seule fois côté Rust ; la
+      // validation porte sur le descripteur ouvert, qui est lu en mémoire. La
+      // transcription reprend ce contenu et ne relit jamais le chemin, qui
+      // pourrait avoir été remplacé depuis la validation.
+      const opened = await transcriptionCommands.openRecordingImport(
+        imported.data,
+      );
+      if (opened.status === "error") throw new Error(opened.error);
+      uploadId = opened.data;
+      phase = "transcribing";
+      await update(phase);
+      await runBatch("", {
+        // Issue 793 : sans modèle par lot (serveur NVIDIA, NeMo-Speech.cpp),
+        // l'enregistrement passe par le flux temps réel, comme un fichier
+        // déposé dans une note.
+        allowRealtimeStream: true,
+        promotion: { scope: "whole_session" },
+        audioUploadId: uploadId,
+      });
+    }
     phase = "summarizing";
     await update(phase);
     const enhancer = getEnhancerService();
@@ -331,4 +349,24 @@ async function processImport(
     // Sans effet si le batch a déjà repris le contenu.
     if (uploadId) await discardAudioUpload(uploadId);
   }
+}
+
+/** Prend une tâche en file, ou adopte (issue 817) une tâche en cours de ce
+ * worker abandonnée par le chargement précédent de l'interface. Rend la
+ * phase de départ, ou null si la tâche n'est pas à prendre. */
+async function takeImport(job: ImportJob): Promise<string | null> {
+  const claimed = await liveQueryClient.execute<{ id: string }>(
+    `UPDATE local_recording_import_jobs SET worker_id = ?, processing_status = 'importing', updated_at = unixepoch()
+     WHERE id = ? AND processing_status = 'queued'
+     AND NOT EXISTS (SELECT 1 FROM managed_app_settings WHERE id = 'intelligence_disabled' AND value_json = 'true') RETURNING id`,
+    [workerId, job.id],
+  );
+  if (claimed.length) return "queued";
+  const held = await liveQueryClient.execute<{ processing_status: string }>(
+    `UPDATE local_recording_import_jobs SET updated_at = unixepoch()
+     WHERE id = ? AND worker_id = ? AND processing_status IN ('importing', 'transcribing', 'summarizing')
+     RETURNING processing_status`,
+    [job.id, workerId],
+  );
+  return held[0]?.processing_status ?? null;
 }
