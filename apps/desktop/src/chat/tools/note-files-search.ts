@@ -68,8 +68,8 @@ export function buildNoteSections(
 ): NoteSection[] {
   const sections: NoteSection[] = [];
 
-  // Une image collée sans pièce jointe n'y laisse que son texte alternatif,
-  // jamais son contenu en base64 (issue 800).
+  // Une image `data:` collée sans pièce jointe (image en ligne fermée) n'y
+  // laisse que son texte alternatif, sans son contenu en base64 (issue 800).
   const rawText = withoutDataImages(snapshot.rawMarkdown).trim();
   if (rawText) {
     sections.push({

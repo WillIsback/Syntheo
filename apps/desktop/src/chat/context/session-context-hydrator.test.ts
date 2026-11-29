@@ -150,9 +150,10 @@ describe("session chat context hydration", () => {
     expect(result?.transcript).toBeNull();
   });
 
-  // Issue 800 : le chat voit l'adresse `attachment://<nom du fichier>` d'une
-  // image jointe et peut la recopier ; une image `data:` sans pièce jointe
-  // n'y laisse que son texte alternatif, jamais son contenu en base64.
+  // Issue 800 : le contexte hydraté montre l'adresse `attachment://<nom du
+  // fichier>` d'une image jointe, que le chat peut recopier ; une image
+  // `data:` sans pièce jointe, écrite en ligne et fermée, n'y laisse que son
+  // texte alternatif (l'outil get_meeting reste une exception connue).
   it("shows attached images by address and data images by alt text only", async () => {
     const body = JSON.stringify({
       type: "doc",

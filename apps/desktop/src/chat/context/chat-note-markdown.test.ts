@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { noteMarkdownForChat, withoutDataImages } from "./chat-note-markdown";
 
@@ -35,6 +35,28 @@ describe("chat note Markdown without data images (issue 800)", () => {
     );
   });
 
+  // Comportements fixés (issue 800) : le retrait ne lit pas le Markdown en
+  // entier, il ne distingue donc pas le code du texte ; le texte alternatif
+  // est rendu brut (il peut devenir une structure de bloc) ; une image sans
+  // texte alternatif disparaît sans trace.
+  it("strips a data image written inside inline code too", () => {
+    expect(
+      withoutDataImages("Exemple `![Pixel](data:image/png;base64,AAAA)`"),
+    ).toBe("Exemple `Pixel`");
+  });
+
+  it("returns the raw alt text, which may read as a block structure", () => {
+    expect(
+      withoutDataImages("![# Titre \\]](data:image/png;base64,AAAA)"),
+    ).toBe("# Titre \\]");
+  });
+
+  it("leaves no trace of a data image without alt text", () => {
+    expect(
+      withoutDataImages("Avant ![](data:image/png;base64,AAAA) après"),
+    ).toBe("Avant  après");
+  });
+
   it("removes a spaced data address from a ProseMirror summary body", () => {
     const body = JSON.stringify({
       type: "doc",
@@ -49,5 +71,25 @@ describe("chat note Markdown without data images (issue 800)", () => {
     expect(result).toContain("Schéma");
     expect(result).not.toContain("data:");
     expect(result).not.toContain("<svg");
+  });
+
+  // Atteint à chaque message du chat pour un corps illisible : l'erreur de
+  // JSON.parse de V8 cite le début du corps, le journal n'en garde que le nom.
+  it("falls back on an unreadable body without logging its content", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = noteMarkdownForChat(
+      "Rendez-vous confidentiel",
+      "json",
+      "Instantané",
+    );
+
+    expect(result).toBe("Instantané");
+    expect(log).toHaveBeenCalledWith(
+      "[session] failed to read a summary body",
+      "SyntaxError",
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toContain("Rendez");
+    log.mockRestore();
   });
 });
