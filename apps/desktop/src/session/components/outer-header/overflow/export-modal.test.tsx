@@ -354,6 +354,47 @@ describe("ExportModal : contenu par défaut (issue 615)", () => {
     expect(await exportMarkdown()).toContain("Second summary");
   });
 
+  // Issue 807 : une image jointe n'est enregistrée que par son identifiant ;
+  // l'export la désigne par attachment://, jamais par « ![]() ».
+  it("exports an attached image as attachment://, never as an empty image", async () => {
+    mocks.summaries = [
+      {
+        content: JSON.stringify({
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Ventes" }] },
+            {
+              type: "image",
+              attrs: { alt: "Graphique", attachmentId: "graphique 1.png" },
+            },
+          ],
+        }),
+      },
+    ];
+    renderModal();
+
+    const content = await exportMarkdown();
+    expect(content).toContain("![Graphique](attachment://graphique%201.png");
+    expect(content).not.toContain("![]()");
+    expect(content).not.toMatch(/\]\(\s*"/);
+  });
+
+  // Issue 807 : un mémo enregistré en Markdown (pas en JSON) était exporté
+  // vide ; il est désormais exporté tel quel.
+  it("exports a memo that is not JSON as it is", async () => {
+    mocks.summaries = [];
+    mocks.session = {
+      title: "Project review",
+      raw_md: "# Ancien mémo\n\n- Point à revoir",
+    };
+    renderModal();
+
+    expect(box("Memo").checked).toBe(true);
+    expect(await exportMarkdown()).toContain(
+      "# Ancien mémo\n\n- Point à revoir",
+    );
+  });
+
   it("keeps an explicit choice", async () => {
     mocks.session = { title: "Project review", raw_md: doc("Memo body") };
     renderModal();

@@ -63,6 +63,75 @@ export function summaryBodyToMarkdown(body: string, format: string): string {
   }
 }
 
+// Image restée sans adresse après `withAttachmentImageSources` (ni pièce
+// jointe, ni `src`) : json2md l'écrirait « ![alt]() ». Elle est réduite à son
+// texte alternatif, ou retirée s'il est vide (issue 807). Une image à la racine
+// du document garde un paragraphe autour de son texte.
+function withoutEmptyImages(value: unknown, atRoot: boolean): unknown[] {
+  if (!value || typeof value !== "object") return [value];
+  const node = value as JsonNode;
+  if (node.type === "image") {
+    const src = node.attrs?.src;
+    if (typeof src === "string" && src.length > 0) return [node];
+    const alt = node.attrs?.alt;
+    if (typeof alt !== "string" || alt.length === 0) return [];
+    const text = { type: "text", text: alt };
+    return [atRoot ? { type: "paragraph", content: [text] } : text];
+  }
+  if (!Array.isArray(node.content)) return [node];
+  const isDoc = node.type === "doc";
+  return [
+    {
+      ...node,
+      content: node.content.flatMap((child) =>
+        withoutEmptyImages(child, isDoc),
+      ),
+    },
+  ];
+}
+
+// Image sans adresse dans un contenu resté en Markdown (`![alt]()`,
+// `![alt](<>)`, avec ou sans titre) : réduite à son texte alternatif, comme
+// pour un document JSON (issue 807).
+const EMPTY_MARKDOWN_IMAGE =
+  /!\[((?:\\.|[^\\\]])*)\]\(\s*(?:<\s*>)?(?:\s*(?:"(?:\\.|[^\\"])*"|'(?:\\.|[^\\'])*'))?\s*\)/g;
+
+function withoutEmptyMarkdownImages(markdown: string): string {
+  return markdown.replace(EMPTY_MARKDOWN_IMAGE, (_match, alt: string) =>
+    unescapeMarkdown(alt),
+  );
+}
+
+/**
+ * Markdown d'un contenu de note (mémo ou synthèse) pour les sorties texte :
+ * export Markdown, texte, Org et PDF (issue 807). Comme `summaryBodyToMarkdown`,
+ * une image jointe y est désignée par `attachment://<id>` ; une image sans
+ * adresse ni pièce jointe devient son texte alternatif, jamais « ![]() ».
+ * Un contenu qui n'est pas du JSON (mémo resté en Markdown) est rendu tel
+ * quel, sauf ses images sans adresse, réduites à leur texte alternatif ; il
+ * donnait auparavant une chaîne vide.
+ *
+ * Hors périmètre : le nœud `fileAttachment` (même pour une image) reste un lien
+ * vers sa pièce jointe, avec sa propre règle d'identifiant.
+ */
+export function noteContentToPortableMarkdown(
+  content: string | null | undefined,
+): string {
+  if (!content) return "";
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return withoutEmptyMarkdownImages(content);
+  }
+  // `null` enregistré n'est pas un texte. Un texte qui se lit aussi comme du
+  // JSON (« 42 », « true ») n'est pas un document : il est rendu tel quel.
+  if (parsed === null) return "";
+  if (typeof parsed !== "object") return content;
+  const [doc] = withoutEmptyImages(withAttachmentImageSources(parsed), false);
+  return json2md(doc as Parameters<typeof json2md>[0]);
+}
+
 type NoteImage = { alt: string; attachmentId: string | null };
 
 function collectNoteImages(value: unknown, images: NoteImage[]): void {

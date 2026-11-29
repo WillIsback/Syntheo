@@ -3,7 +3,6 @@ import { useMutation } from "@tanstack/react-query";
 import { join } from "@tauri-apps/api/path";
 import { useMemo, useRef, useState } from "react";
 
-import { json2md } from "@syntheo/editor/markdown";
 import { commands as exportCommands } from "@syntheo/plugin-export";
 import { commands as openerCommands } from "@syntheo/plugin-opener2";
 import {
@@ -37,20 +36,12 @@ import {
   useSession,
   useSessionParticipants,
 } from "~/session/queries";
+import { noteContentToPortableMarkdown } from "~/session/summary-markdown";
 import type { EditorView } from "~/store/zustand/tabs/schema";
 import { useSessionTranscriptMetadata } from "~/stt/queries";
 
 type FileFormat = "pdf" | "txt" | "md" | "org";
 type ExportSection = "memo" | "summary" | "transcript";
-
-function markdownFromJson(content: string | null | undefined): string {
-  if (!content) return "";
-  try {
-    return json2md(JSON.parse(content));
-  } catch {
-    return "";
-  }
-}
 
 export function ExportModal({
   sessionId,
@@ -123,9 +114,11 @@ export function ExportModal({
     return null;
   }, [transcripts]);
 
-  const memoMd = useMemo(() => markdownFromJson(rawMd), [rawMd]);
+  // Markdown portable (issue 807) : une image jointe y est désignée par
+  // `attachment://<id>`, un contenu resté en Markdown est exporté tel quel.
+  const memoMd = useMemo(() => noteContentToPortableMarkdown(rawMd), [rawMd]);
   const summaryMd = useMemo(
-    () => markdownFromJson(summaryContent),
+    () => noteContentToPortableMarkdown(summaryContent),
     [summaryContent],
   );
   const available: Record<ExportSection, boolean> = {
