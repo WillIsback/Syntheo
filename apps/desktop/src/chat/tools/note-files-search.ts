@@ -1,3 +1,4 @@
+import { withoutDataImages } from "~/chat/context/chat-note-markdown";
 import {
   loadActiveSessionIds,
   loadSessionContentSnapshot,
@@ -67,10 +68,13 @@ export function buildNoteSections(
 ): NoteSection[] {
   const sections: NoteSection[] = [];
 
-  if (snapshot.rawMarkdown.trim()) {
+  // Une image `data:` collée sans pièce jointe (image en ligne fermée) n'y
+  // laisse que son texte alternatif, sans son contenu en base64 (issue 800).
+  const rawText = withoutDataImages(snapshot.rawMarkdown).trim();
+  if (rawText) {
     sections.push({
       title: "Raw note",
-      text: snapshot.rawMarkdown.trim(),
+      text: rawText,
     });
   }
 
@@ -82,13 +86,14 @@ export function buildNoteSections(
   }
 
   for (const note of snapshot.enhancedNotes) {
-    if (!note.markdown.trim()) {
+    const text = withoutDataImages(note.markdown).trim();
+    if (!text) {
       continue;
     }
 
     sections.push({
       title: note.title.trim() || "Enhanced note",
-      text: note.markdown.trim(),
+      text,
     });
   }
 
