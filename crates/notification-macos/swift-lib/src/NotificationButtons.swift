@@ -420,6 +420,14 @@ class CompactActionButton: ActionButton {
     progressLayer.backgroundColor = progressFillColor
   }
 
+  // « Oui » en couleur principale à côté de « Non » (issue 809) : la jauge du
+  // délai garde les deux verts, pour que le texte blanc reste lisible.
+  func configurePrimaryCountdownStyle() {
+    progressBaseBackgroundColor = Colors.actionButtonPrimaryPressedBg
+    progressFillColor = Colors.actionButtonPrimaryBg
+    progressLayer.backgroundColor = progressFillColor
+  }
+
   private func syncProgressLayerFrame() {
     let width = isPaused ? progressLayerFullWidth * progressRatio : progressLayerFullWidth
     progressLayer.frame = CGRect(x: 0, y: 0, width: width, height: bounds.height)

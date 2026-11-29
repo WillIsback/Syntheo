@@ -272,7 +272,7 @@ impl NotificationManager {
         let target = instance.layout.window_hit(&instance.payload, x, y);
         let key = instance.key.clone();
         match target {
-            HitTarget::Outside => {}
+            HitTarget::Outside | HitTarget::ButtonGap => {}
             // « Non » (issue 809) ferme comme la croix : même rappel `dismiss`.
             HitTarget::Close | HitTarget::SecondaryAction => {
                 self.dismiss(&key, DismissReason::User)

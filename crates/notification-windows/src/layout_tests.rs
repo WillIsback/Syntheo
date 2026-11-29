@@ -429,9 +429,20 @@ fn no_button_dismisses_and_yes_still_accepts() {
         layout.action_hit(&notification, no.right() - 1, no.bottom() - 1),
         HitTarget::SecondaryAction
     );
-    // L'écart entre les deux boutons reste du corps de la carte.
+    // L'écart entre les deux boutons ne fait rien : un clic manqué sur « Non »
+    // ne doit pas démarrer l'écoute comme le corps de la carte.
+    for x in no.right()..yes.x {
+        for y in [yes.y, yes.y + yes.height / 2, yes.bottom() - 1] {
+            assert_eq!(layout.action_hit(&notification, x, y), HitTarget::ButtonGap);
+        }
+    }
+    // Au-dessus et au-dessous de l'écart, le reste du corps est inchangé.
     assert_eq!(
-        layout.action_hit(&notification, no.right(), no.y + 2),
+        layout.action_hit(&notification, no.right() + 1, yes.y - 1),
+        HitTarget::Body
+    );
+    assert_eq!(
+        layout.action_hit(&notification, no.right() + 1, yes.bottom()),
         HitTarget::Body
     );
     assert_eq!(
@@ -456,6 +467,12 @@ fn meeting_question_buttons_scale_with_dpi() {
         assert_eq!(
             layout.window_hit(&notification, card_x + no.x + 1, card_y + no.y + 1),
             HitTarget::SecondaryAction,
+            "{dpi} ppp"
+        );
+        let gap_x = (no.right() + yes.x) / 2;
+        assert_eq!(
+            layout.window_hit(&notification, card_x + gap_x, card_y + yes.y + 1),
+            HitTarget::ButtonGap,
             "{dpi} ppp"
         );
     }

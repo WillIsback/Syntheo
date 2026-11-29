@@ -123,6 +123,15 @@ final class NotificationManagerTests: XCTestCase {
         .visibleSecondaryActionLabel)
   }
 
+  // Issue 809 : « Oui » vert à côté de « Non » garde une jauge verte pendant
+  // le délai, pour que son texte blanc reste lisible.
+  func testPrimaryCountdownStyleKeepsTheGaugeGreen() {
+    let button = CompactActionButton()
+    XCTAssertEqual(button.progressLayer.backgroundColor, Colors.compactActionButtonRemainingBg)
+    button.configurePrimaryCountdownStyle()
+    XCTAssertEqual(button.progressLayer.backgroundColor, Colors.actionButtonPrimaryBg)
+  }
+
   private func makeNotification(index: Int, key: String? = nil) -> NotificationInstance {
     let payload = NotificationPayload(
       key: key ?? "notification-\(index)",

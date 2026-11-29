@@ -27,6 +27,7 @@ extension NotificationManager {
           pressed: Colors.actionButtonPrimaryPressedBg
         )
         actionButton.layer?.borderColor = NSColor.clear.cgColor
+        actionButton.configurePrimaryCountdownStyle()
       }
     }
     actionButton.notification = notification

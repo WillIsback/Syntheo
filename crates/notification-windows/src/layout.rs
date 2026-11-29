@@ -116,6 +116,9 @@ pub enum HitTarget {
     Action,
     /// Bouton secondaire (« Non ») : ferme comme la croix.
     SecondaryAction,
+    /// Écart entre « Non » et « Oui » : le clic est ignoré, pour qu'un clic
+    /// manqué sur « Non » ne démarre pas l'écoute comme le corps de la carte.
+    ButtonGap,
     Options,
     Footer,
     Collapse,
@@ -391,6 +394,16 @@ impl NotificationLayout {
             .is_some_and(|rect| rect.contains(x, y))
         {
             return HitTarget::SecondaryAction;
+        }
+        if let (Some(secondary), Some(action)) = (self.secondary_action, self.action) {
+            let gap = Rect {
+                x: secondary.right(),
+                width: action.x - secondary.right(),
+                ..action
+            };
+            if gap.contains(x, y) {
+                return HitTarget::ButtonGap;
+            }
         }
         if self.footer_action.is_some_and(|rect| rect.contains(x, y)) {
             return HitTarget::Footer;
