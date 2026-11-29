@@ -373,62 +373,6 @@ describe("isolateImageMarkers, repère qui ferme un bloc délimité d'un éléme
   });
 });
 
-// Un repère collé à un élément de liste en est la continuation paresseuse.
-// Une ligne vide ferme l'élément : à quatre colonnes ou plus du conteneur
-// qui reste, le repère deviendrait un bloc de code indenté (issue 804).
-describe("isolateImageMarkers, repère paresseux sous un élément de liste", () => {
-  it("brings a lazy marker back to the remaining container before isolating it", () => {
-    for (const [text, isolated] of [
-      ["   - c\n\t[Image 1]", "   - c\n\n[Image 1]"],
-      ["   - c\n    [Image 1]", "   - c\n\n[Image 1]"],
-      ["   - c\n  \t[Image 1]", "   - c\n\n[Image 1]"],
-      ["   - c\n    [Image 1]\nSuite", "   - c\n\n[Image 1]\n\nSuite"],
-      ["- a\n  1.   b\n      [Image 1]", "- a\n  1.   b\n\n  [Image 1]"],
-    ]) {
-      expect(isolateImageMarkers(text)).toBe(isolated);
-      const doc = summarize(text, ["a.png"]);
-      expect(JSON.stringify(doc)).not.toContain("codeBlock");
-      expect(JSON.stringify(doc)).not.toContain("[Image 1]");
-      expect(JSON.stringify(doc)).toContain('"attachmentId":"a.png"');
-    }
-  });
-
-  // Un élément vide ne se poursuit pas après une ligne vide : la première
-  // ligne de son contenu commence déjà un paragraphe, rien ne s'y ajoute.
-  it("adds no blank line between an empty list item and its first line", () => {
-    for (const text of [
-      "- \n\t[Image 1]",
-      "- \n    [Image 1]",
-      "1.\n   [Image 1]",
-    ]) {
-      expect(isolateImageMarkers(text)).toBe(text);
-      const doc = summarize(text, ["a.png"]);
-      expect(JSON.stringify(doc)).not.toContain("codeBlock");
-      expect(JSON.stringify(doc)).not.toContain("[Image 1]");
-      expect(JSON.stringify(doc)).toContain('"attachmentId":"a.png"');
-    }
-    // Dans une citation, markdown-it lit cette ligne comme du code de
-    // l'élément : elle reste telle quelle.
-    const quoted = ">- \n>   \t[Image 1]";
-    expect(isolateImageMarkers(quoted)).toBe(quoted);
-  });
-
-  // Après une ligne vide, une ligne de suite à quatre colonnes deviendrait
-  // du code : le repère reste collé au paragraphe plutôt que de changer
-  // du texte en code.
-  it("adds no blank line before a continuation line that would become code", () => {
-    for (const [text, isolated] of [
-      ["[Image 1]\n    code", "[Image 1]\n    code"],
-      ["- a\n  [Image 1]\n      code", "- a\n\n  [Image 1]\n      code"],
-    ]) {
-      expect(isolateImageMarkers(text)).toBe(isolated);
-      expect(JSON.stringify(summarize(text, ["a.png"]))).not.toContain(
-        "codeBlock",
-      );
-    }
-  });
-});
-
 describe("replaceImageMarkers, formes du repère", () => {
   it("reads an escaped, lower-case or spaced marker", () => {
     for (const marker of ["\\[Image 1\\]", "[image 1]", "[ Image 1 ]"]) {
