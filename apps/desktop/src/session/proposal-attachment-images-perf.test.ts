@@ -125,3 +125,80 @@ describe("withProposalAttachmentImages sur une entrée hostile", () => {
     }
   });
 });
+
+// Barres obliques inverses devant « ![ » (issue 800). Mesure du lead sous
+// JavaScriptCore (binaire jsc de WebKitGTK 2.54 et WebView WebKitGTK 2.52.6
+// de l'image de build de l'AppImage) : l'ancien lookbehind
+// `(?<=(?:^|[^\\])(?:\\\\)*)` des motifs d'image était quadratique sur une
+// suite de barres (1 000 barres puis une image : 11-12 ms ; 2 000 : 46-48 ms),
+// puis, à partir d'environ 5 000 barres, JavaScriptCore abandonnait et
+// rendait « aucune correspondance » (≈ 92-99 ms), là où V8 trouve l'image en
+// moins d'une milliseconde. Ces cas passent sous V8 dans les deux versions :
+// ils gardent la parité (résultat) et la durée sur le moteur des tests.
+describe("withProposalAttachmentImages après des barres obliques inverses", () => {
+  const rewritten = '![a](attachment://a.png "char-editor-width=40")';
+
+  it("handles 100 000 backslashes", () => {
+    const markdown = "\\".repeat(100000);
+    const { result, ms } = timed(markdown);
+    expect(result).toBe(markdown);
+    expect(ms).toBeLessThan(1000);
+  });
+
+  it("handles blocks of 200 backslashes followed by an image opening", () => {
+    const block = `${"\\".repeat(200)}![`;
+    const markdown = block.repeat(Math.ceil(200000 / block.length));
+    const { result, ms } = timed(markdown);
+    expect(result).toBe(markdown);
+    expect(ms).toBeLessThan(1000);
+  });
+
+  it.each([2000, 5000, 100000])(
+    "reads an image after %i backslashes (even count)",
+    (count) => {
+      const prefix = "\\".repeat(count);
+      const { result, ms } = timed(`${prefix}![a](attachment://x)`);
+      expect(result).toBe(`${prefix}${rewritten}`);
+      expect(ms).toBeLessThan(1000);
+    },
+  );
+
+  it.each([2001, 5001, 100001])(
+    "keeps an escaped image after %i backslashes as text (odd count)",
+    (count) => {
+      const markdown = `${"\\".repeat(count)}![a](attachment://x)`;
+      const { result, ms } = timed(markdown);
+      expect(result).toBe(markdown);
+      expect(ms).toBeLessThan(1000);
+    },
+  );
+
+  it("reads every unescaped image among escaped ones", () => {
+    const markdown = "\\![a](x) \\\\![a](x) \\\\\\![a](x) ![a](x)";
+    const { result } = timed(markdown);
+    // Seule la deuxième image (deux barres) prend la pièce jointe de la note :
+    // la quatrième n'a plus de candidate et garde son adresse.
+    expect(result).toBe(`\\![a](x) \\\\${rewritten} \\\\\\![a](x) ![a](x)`);
+  });
+
+  it("handles repeated image openings after backslashes when reducing", () => {
+    for (const markdown of [
+      "\\![".repeat(50000),
+      "\\\\![a](".repeat(30000),
+      "\\![[".repeat(50000),
+      "![".repeat(50000),
+      "![a](".repeat(30000),
+      "![[".repeat(50000),
+      `${"\\".repeat(100000)}![a][b]\n\n[b]: x`,
+      `${"\\".repeat(5000)}![a](attachment://a.png) \`x\``,
+    ]) {
+      const start = performance.now();
+      withProposalAttachmentImages(markdown, note, {
+        knownIds: new Set(["a.png"]),
+        restoreWidths: true,
+        reduceUnmatched: true,
+      });
+      expect(performance.now() - start).toBeLessThan(1000);
+    }
+  });
+});

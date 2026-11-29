@@ -21,6 +21,8 @@ syntheo --json proposals decline PROPOSAL_ID
 
 `proposals create` stages a pending edit. Do not claim the meeting changed. A human applies or declines it in the Syntheo desktop app.
 
+In notes and summaries, an attached image appears as `![alt](attachment://<identifier>)`, where the identifier is the image's percent-encoded file name. To keep it, copy that line unchanged into the `--content` of the proposal. An image with an unknown identifier or a remote or local address is never added as is.
+
 Meeting commands accept `--source` before their subcommand (or `SYNTHEO_SOURCE`). `local` is the default; `auto` is kept as an alias of `local`. There is no other source. Meetings include `folder_path`, or `null` outside a folder.
 
 `doctor` exits with status 1 when its response contains `ready: false`.

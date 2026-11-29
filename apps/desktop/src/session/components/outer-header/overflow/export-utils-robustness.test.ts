@@ -46,6 +46,18 @@ describe("markdownToText et markdownToOrg : durée linéaire", () => {
     ["blancs au milieu de l'adresse", (n) => `![a](x${" ".repeat(n)}y)`, 2_000],
     ["« ![ » répété", (n) => "![".repeat(n / 2), 2_000],
     ["« ![a](< » répété", (n) => "![a](<".repeat(n / 6), 2_000],
+    // Chevron fermé loin, sans titre ni « ) » derrière : chaque image ouverte
+    // avant lui relisait la suite jusqu'à lui.
+    [
+      "« ![a](< » répété puis « >x) »",
+      (n) => `${"![a](<".repeat(n / 6)}>x)`,
+      2_000,
+    ],
+    [
+      "« ![a](< » répété puis « >x »",
+      (n) => `${"![a](<".repeat(n / 6)}>x`,
+      2_000,
+    ],
     ["titre ouvert répété", (n) => '![a](x "'.repeat(n / 8), 2_000],
     ["« [ » répété (règle des liens)", (n) => "[".repeat(n), 2_000],
     [
@@ -53,9 +65,31 @@ describe("markdownToText et markdownToOrg : durée linéaire", () => {
       (n) => "[a](x".repeat(n / 5),
       2_000,
     ],
-    // Les règles de puces et de numéros partent de chaque début de ligne : une
-    // longue suite de lignes vides (paragraphes vides, bloc de code) ne doit
-    // pas être relue depuis chacune d'elles.
+    // Adresse de lien et balise de mention sautées par le repérage du code.
+    ["« ]( » répété sans « ) »", (n) => "](x`".repeat(n / 4), 2_000],
+    ["« ]( » répété puis « ) »", (n) => `${"](x`".repeat(n / 4)})`, 2_000],
+    [
+      "mention ouverte répétée",
+      (n) => '<mention data-id="`'.repeat(n / 19),
+      2_000,
+    ],
+    // Code en ligne non fermé, de longueurs variées : la recherche de sa
+    // fermeture ne relit pas la suite depuis chaque ouverture.
+    [
+      "accents graves de longueurs variées",
+      (n) =>
+        Array.from(
+          { length: n / 4 },
+          (_, index) => `${"`".repeat((index % 50) + 1)} \\*`,
+        ).join(""),
+      2_000,
+    ],
+  ];
+
+  // Les règles de puces et de numéros, propres au .txt, partent de chaque
+  // début de ligne : une longue suite de lignes vides (paragraphes vides, bloc
+  // de code) ne doit pas être relue depuis chacune d'elles.
+  const textCases: [string, (n: number) => string, number][] = [
     ["lignes vides", (n) => `a${"\n".repeat(n)}`, 2_000],
     ["lignes de blancs", (n) => " \n".repeat(n / 2), 2_000],
     [
@@ -72,6 +106,12 @@ describe("markdownToText et markdownToOrg : durée linéaire", () => {
 
     it(`Org : ${label}`, () => {
       expect(growth(markdownToOrg, input, n)).toBeLessThan(10);
+    });
+  }
+
+  for (const [label, input, n] of textCases) {
+    it(`texte : ${label}`, () => {
+      expect(growth(markdownToText, input, n)).toBeLessThan(10);
     });
   }
 });

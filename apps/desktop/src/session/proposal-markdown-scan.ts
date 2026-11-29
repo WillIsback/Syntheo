@@ -18,19 +18,90 @@
 // niveau de crochets appariés, comme markdown-it : une tentative s'arrête au
 // deuxième crochet ouvrant non apparié, un caractère n'est lu que par deux
 // tentatives au plus. Un « ! » précédé d'un nombre impair de barres obliques
-// est échappé : ce n'est pas une image.
+// est échappé : ce n'est pas une image. Cet échappement est lu hors de
+// l'expression régulière (`unescapedMatches`), pas par un lookbehind : sous
+// JavaScriptCore (binaire jsc de WebKitGTK 2.54, WebView WebKitGTK 2.52.6 de
+// l'image de build de l'AppImage), le lookbehind `(?<=(?:^|[^\\])(?:\\\\)*)`
+// était quadratique sur une suite de barres obliques inverses avant « ![ »
+// (1 000 barres : 11-12 ms ; 2 000 : 46-48 ms), et à partir d'environ 5 000
+// barres JavaScriptCore abandonnait et rendait « aucune correspondance »
+// (≈ 92-99 ms), alors que V8 trouve l'image en moins d'une milliseconde.
+// Résultat faux, pas seulement lent (mesure du lead, issue 800).
 const ESCAPE = String.raw`\\[^\n]`;
 const SPACES = String.raw`[ \t]*(?:\n[ \t]*)?`;
 const SEPARATOR = String.raw`(?:[ \t]+(?:\n[ \t]*)?|\n[ \t]*)`;
 const ALT = String.raw`((?:${ESCAPE}|\[(?:${ESCAPE}|[^\\[\]\n])*\]|[^\\[\]\n])*)`;
 const DESTINATION = String.raw`(<(?:${ESCAPE}|[^\\<>\n])*>|(?:${ESCAPE}|[^\s()"'\\<])(?:${ESCAPE}|[^\s()\\])*)`;
 const TITLE = String.raw`(?:"(?:${ESCAPE}|[^\\"\n])*"|'(?:${ESCAPE}|[^\\'\n])*')`;
-const IMAGE_SOURCE = String.raw`(?<=(?:^|[^\\])(?:\\\\)*)!\[${ALT}\]\(${SPACES}(?:${DESTINATION}(${SEPARATOR}${TITLE})?${SPACES}|(${TITLE})${SPACES})?\)`;
+const IMAGE_SOURCE = String.raw`!\[${ALT}\]\(${SPACES}(?:${DESTINATION}(${SEPARATOR}${TITLE})?${SPACES}|(${TITLE})${SPACES})?\)`;
 
-export const MARKDOWN_IMAGE = new RegExp(IMAGE_SOURCE, "g");
+const MARKDOWN_IMAGE = new RegExp(IMAGE_SOURCE, "g");
 
 // Même motif, ancré à une position (découpage du code en ligne).
 const IMAGE_AT = new RegExp(IMAGE_SOURCE, "y");
+
+// Nombre de barres obliques inverses juste avant chaque position du texte
+// (`runs[i]` : suite qui se termine en `i - 1`), calculé en un passage.
+export function backslashRuns(text: string): Uint32Array {
+  const runs = new Uint32Array(text.length + 1);
+  for (let index = 0; index < text.length; index += 1) {
+    runs[index + 1] = text.charCodeAt(index) === 92 ? runs[index] + 1 : 0;
+  }
+  return runs;
+}
+
+// Correspondances d'un motif qui commence par « ! », sauf celles dont le
+// « ! » est échappé (nombre impair de barres obliques inverses devant lui) :
+// la recherche reprend alors au caractère suivant. Linéaire dans tous les
+// moteurs : chaque position de départ n'est tentée qu'une fois, et le compte
+// des barres est lu dans le tableau, sans relecture en arrière.
+function* unescapedMatches(
+  pattern: RegExp,
+  text: string,
+): Generator<RegExpExecArray> {
+  const regex = new RegExp(pattern.source, "g");
+  let runs: Uint32Array | null = null;
+  for (let match = regex.exec(text); match; match = regex.exec(text)) {
+    if (match.index > 0 && text.charCodeAt(match.index - 1) === 92) {
+      runs ??= backslashRuns(text);
+      if (runs[match.index] % 2 === 1) {
+        regex.lastIndex = match.index + 1;
+        continue;
+      }
+    }
+    yield match;
+  }
+}
+
+function replaceUnescaped(
+  pattern: RegExp,
+  text: string,
+  replacer: (match: RegExpExecArray) => string,
+): string {
+  let result = "";
+  let position = 0;
+  for (const match of unescapedMatches(pattern, text)) {
+    result += text.slice(position, match.index) + replacer(match);
+    position = match.index + match[0].length;
+  }
+  return position === 0 ? text : result + text.slice(position);
+}
+
+/** Images en ligne `![alt](…)` non échappées d'un texte hors code. */
+export function markdownImages(text: string): Generator<RegExpExecArray> {
+  return unescapedMatches(MARKDOWN_IMAGE, text);
+}
+
+/**
+ * Images en ligne non échappées d'un texte hors code remplacées par
+ * `replacer` (groupes de `imageMatch` dans `match.slice(1)`).
+ */
+export function replaceMarkdownImages(
+  text: string,
+  replacer: (match: RegExpExecArray) => string,
+): string {
+  return replaceUnescaped(MARKDOWN_IMAGE, text, replacer);
+}
 
 export type ImageMatch = {
   rawAlt: string;
@@ -108,13 +179,15 @@ function splitInlineCode(text: string, segments: MarkdownSegment[]): void {
     if (part) segments.push({ text: part, code });
   };
   const backticks = backtickIndex(text);
+  const runs = backslashRuns(text);
   let start = 0;
   let index = 0;
   while (index < text.length) {
     // Une image entière reste de la prose, même si son texte alternatif
     // contient du code en ligne (« ![a `b` c]() ») : md2json la lit comme
     // une image.
-    if (text.startsWith("![", index)) {
+    // Un « ! » échappé n'ouvre pas d'image.
+    if (text.startsWith("![", index) && runs[index] % 2 === 0) {
       IMAGE_AT.lastIndex = index;
       const image = IMAGE_AT.exec(text);
       if (image) {
@@ -127,9 +200,7 @@ function splitInlineCode(text: string, segments: MarkdownSegment[]): void {
       continue;
     }
     // Accent grave échappé (« \` ») : texte, il n'ouvre pas de code.
-    let backslashes = 0;
-    while (text[index - 1 - backslashes] === "\\") backslashes += 1;
-    if (backslashes % 2 === 1) {
+    if (runs[index] % 2 === 1) {
       index += 1;
       continue;
     }
@@ -229,8 +300,10 @@ export function reduceRawHtmlImages(text: string): string {
 // non suivi d'une parenthèse ni d'un crochet (la forme en ligne est lue par
 // MARKDOWN_IMAGE). Même texte alternatif borné que la forme en ligne.
 const LABEL = String.raw`(?:${ESCAPE}|[^\\[\]\n]){0,999}`;
+// Échappement du « ! » lu par `unescapedMatches`, sans lookbehind (voir
+// MARKDOWN_IMAGE).
 const REFERENCE_IMAGE = new RegExp(
-  String.raw`(?<=(?:^|[^\\])(?:\\\\)*)!\[${ALT}\](?:\[(${LABEL})\]|(?![(\[]))`,
+  String.raw`!\[${ALT}\](?:\[(${LABEL})\]|(?![(\[]))`,
   "g",
 );
 
@@ -271,9 +344,10 @@ export function reduceReferenceImages(
   labels: ReadonlySet<string>,
 ): string {
   if (labels.size === 0) return text;
-  return text.replace(
-    REFERENCE_IMAGE,
-    (token, rawAlt: string, label: string | undefined) =>
-      labels.has(normalizeLabel(label || rawAlt)) ? altAsText(rawAlt) : token,
-  );
+  return replaceUnescaped(REFERENCE_IMAGE, text, (match) => {
+    const [token, rawAlt = "", label] = match;
+    return labels.has(normalizeLabel(label || rawAlt))
+      ? altAsText(rawAlt)
+      : token;
+  });
 }

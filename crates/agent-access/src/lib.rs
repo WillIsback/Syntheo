@@ -409,6 +409,23 @@ pub async fn list_folders(pool: &SqlitePool, input: ListFoldersInput) -> Result<
 }
 
 pub async fn get_meeting(pool: &SqlitePool, input: GetMeetingInput) -> Result<Meeting> {
+    load_meeting(pool, input, ImageSources::Attachment).await
+}
+
+/// Lecture d'une réunion pour le chat intégré (`plugins/db` `get_meeting`,
+/// issue 800). Les images gardent la source enregistrée dans le corps, sans
+/// réécriture `attachment://` ; pour une image jointe, cette source est le
+/// plus souvent vide (`![alt]()`). Le chat n'affiche que les images
+/// `data:image/`. Toutes les autres sorties passent par [`get_meeting`].
+pub async fn get_meeting_for_chat(pool: &SqlitePool, input: GetMeetingInput) -> Result<Meeting> {
+    load_meeting(pool, input, ImageSources::Stored).await
+}
+
+async fn load_meeting(
+    pool: &SqlitePool,
+    input: GetMeetingInput,
+    images: ImageSources,
+) -> Result<Meeting> {
     let meeting_id = input.meeting_id;
     let (session, note, documents, participants, action_items) = tokio::try_join!(
         syntheo_db_app::get_session(pool, &meeting_id),
@@ -426,7 +443,7 @@ pub async fn get_meeting(pool: &SqlitePool, input: GetMeetingInput) -> Result<Me
     let summaries = documents
         .into_iter()
         .filter(|document| matches!(document.kind.as_str(), "summary" | "template_output"))
-        .map(Document::from)
+        .map(|row| Document::from_row(row, images))
         .collect();
 
     Ok(Meeting {
@@ -442,7 +459,7 @@ pub async fn get_meeting(pool: &SqlitePool, input: GetMeetingInput) -> Result<Me
         language: session.language,
         series_id: session.series_id,
         folder_path: stored_folder_path(session.folder_path),
-        note: note.map(Document::from),
+        note: note.map(|row| Document::from_row(row, images)),
         summaries,
         participants: participants.into_iter().map(Participant::from).collect(),
         action_items: action_items.into_iter().map(ActionItem::from).collect(),
@@ -830,14 +847,14 @@ fn normalize_folder_path(path: &str) -> Option<String> {
     Some(path.to_string())
 }
 
-impl From<syntheo_db_app::SessionDocumentRow> for Document {
-    fn from(value: syntheo_db_app::SessionDocumentRow) -> Self {
+impl Document {
+    fn from_row(value: syntheo_db_app::SessionDocumentRow, images: ImageSources) -> Self {
         Self {
             id: value.id,
             kind: value.kind,
             template_id: value.template_id,
             title: value.title,
-            markdown: body_to_markdown(&value.body, &value.body_format),
+            markdown: render_body_markdown(&value.body, &value.body_format, images),
             sort_order: value.sort_order,
             created_at: value.created_at,
             updated_at: value.updated_at,
@@ -954,15 +971,78 @@ pub fn paginate_transcripts(
     }
 }
 
-fn body_to_markdown(body: &str, format: &str) -> String {
+/// Rendu des images jointes dans `Document.markdown` (issue 800).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ImageSources {
+    /// `![alt](attachment://<identifiant>)` : agents, CLI, MCP, propositions,
+    /// webhook, `Meeting::to_markdown` et export dossier.
+    Attachment,
+    /// Source enregistrée dans le corps, sans réécriture, le plus souvent vide
+    /// pour une image jointe : contexte du chat intégré.
+    Stored,
+}
+
+fn render_body_markdown(body: &str, format: &str, images: ImageSources) -> String {
     if format != "prosemirror_json" {
         return body.to_string();
     }
     serde_json::from_str(body)
         .ok()
+        .map(|mut value| {
+            if images == ImageSources::Attachment {
+                point_images_to_attachments(&mut value);
+            }
+            value
+        })
         .and_then(|value| syntheo_tiptap::tiptap_json_to_md(&value).ok())
         .map(|markdown| markdown.trim_end().to_string())
         .unwrap_or_else(|| body.to_string())
+}
+
+/// Une image jointe sort en `![alt](attachment://<identifiant encodé>)` dans
+/// les sorties de `Document.markdown` (agents, CLI, MCP, webhook, export
+/// dossier ; issue 800), sauf le contexte du chat (`ImageSources::Stored`),
+/// pour qu'un agent puisse la recopier dans une proposition. Dès qu'un nœud
+/// `image` porte un identifiant, son `src` est remplacé sans condition : une
+/// adresse locale restée dans un corps ancien ne sort jamais. Même ordre que
+/// l'affichage de la note : `sharedAttachmentId`, puis `attachmentId`. Une
+/// image sans identifiant reste telle quelle.
+fn point_images_to_attachments(node: &mut Value) {
+    let Some(object) = node.as_object_mut() else {
+        return;
+    };
+    if object.get("type").and_then(Value::as_str) == Some("image")
+        && let Some(attrs) = object.get_mut("attrs").and_then(Value::as_object_mut)
+    {
+        let attachment_id = ["sharedAttachmentId", "attachmentId"]
+            .into_iter()
+            .filter_map(|key| attrs.get(key).and_then(Value::as_str))
+            .find(|id| !id.is_empty())
+            .map(attachment_image_src);
+        if let Some(src) = attachment_id {
+            attrs.insert("src".to_string(), Value::String(src));
+        }
+    }
+    if let Some(children) = object.get_mut("content").and_then(Value::as_array_mut) {
+        children.iter_mut().for_each(point_images_to_attachments);
+    }
+}
+
+/// Adresse `attachment://` d'une image jointe (issue 800) : l'identifiant est
+/// le nom du fichier dans `attachments/`, encodé en pourcentage sur ses octets
+/// UTF-8. Seuls A-Z, a-z, 0-9 et `-_.~` restent en clair, comme
+/// `attachmentImageSrc` côté TypeScript (table de cas commune
+/// `packages/editor/src/attachment-image-cases.json`).
+fn attachment_image_src(attachment_id: &str) -> String {
+    let mut src = String::from("attachment://");
+    for byte in attachment_id.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            src.push(char::from(byte));
+        } else {
+            src.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    src
 }
 
 fn json_array(value: &str) -> Vec<Value> {
@@ -1030,8 +1110,15 @@ pub(crate) fn pagination(
 }
 
 #[cfg(test)]
+mod image_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    fn body_to_markdown(body: &str, format: &str) -> String {
+        render_body_markdown(body, format, ImageSources::Attachment)
+    }
 
     async fn test_db() -> syntheo_db_core::Db {
         let db = syntheo_db_core::Db::connect_memory_plain().await.unwrap();

@@ -23,7 +23,9 @@ import {
 } from "../context/refs";
 import { CONTEXT_TEXT_FIELD } from "../tools/context-text";
 import type { ChatToolContext } from "../tools/current-session";
+import { FolderImageStore } from "../tools/folder-image-store";
 import type { ChatScope, SyntheoUIMessage } from "../types";
+import { attachFolderImages } from "./folder-images";
 import {
   getMeetingIdsFromSearchOutput,
   hasContextText,
@@ -284,9 +286,15 @@ export class CustomChatTransport implements ChatTransport<SyntheoUIMessage> {
     // AI SDK 7 transmet à chaque outil son entrée de `toolsContext` : tous
     // les outils du tour reçoivent le même contexte (note courante, dossiers
     // mentionnés), lu par current-session.ts.
+    // Magasin des images du dossier (issue 806) : un par tour, toujours
+    // fourni, même quand le modèle ne lit pas les images (sans magasin,
+    // l'outil ne dirait jamais que c'est le réglage qui bloque). Il disparaît
+    // avec le tour : l'image n'est jamais renvoyée aux tours suivants.
+    const folderImages = new FolderImageStore();
     const toolContext: ChatToolContext = {
       currentSessionId,
       mentionedFolderPaths,
+      folderImages,
     };
     const agent = new ToolLoopAgent<
       never,
@@ -317,6 +325,9 @@ export class CustomChatTransport implements ChatTransport<SyntheoUIMessage> {
             }
           : {};
 
+        // Fenêtre calculée sur les messages sans image : le dernier message
+        // de l'utilisateur (la demande du tour) y reste toujours.
+        let windowed = messages;
         if (messages.length > MESSAGE_WINDOW_THRESHOLD) {
           const lastUserIndex = messages
             .map((message) => message.role)
@@ -326,10 +337,16 @@ export class CustomChatTransport implements ChatTransport<SyntheoUIMessage> {
             lastUserIndex < 0
               ? 0
               : Math.min(lastUserIndex, messages.length - MESSAGE_WINDOW_SIZE);
-          return Promise.resolve({
-            ...progressReport,
-            messages: messages.slice(start),
-          });
+          windowed = messages.slice(start);
+        }
+        // Images du dossier lues pendant le tour, jointes au dernier message
+        // de l'utilisateur (issue 806) ; reconstruites à chaque étape depuis
+        // le magasin, donc jamais en double. Sans image, les formes restent
+        // celles d'avant : `{}` (ou le bilan) sous le seuil, `{ messages }`
+        // au-dessus.
+        const withImages = attachFolderImages(windowed, folderImages);
+        if (withImages !== messages) {
+          return Promise.resolve({ ...progressReport, messages: withImages });
         }
         return Promise.resolve(progressReport);
       },

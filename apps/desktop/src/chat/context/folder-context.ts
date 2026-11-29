@@ -1,3 +1,4 @@
+import { looksLikeImage } from "~/ai/image-budget";
 import { loadFolderMaterials } from "~/session/folder-attachments";
 import { loadFolderInstructions } from "~/session/folder-catalog";
 import { loadSessionSummariesByFolder } from "~/session/queries";
@@ -14,7 +15,7 @@ export async function renderFolderContext(
   const lines = [
     `Folder context: ${label} (${sessions.length} ${sessions.length === 1 ? "note" : "notes"})`,
     folderId
-      ? "Answer from notes in this folder. Use get_meeting or search_meetings with the listed IDs when you need full notes or transcripts. Use list_meetings with this folder_path to enumerate every note. Use read_folder_material with a listed material ID to read a syllabus or other folder file."
+      ? "Answer from notes in this folder. Use get_meeting or search_meetings with the listed IDs when you need full notes or transcripts. Use list_meetings with this folder_path to enumerate every note. Use read_folder_material with a listed material ID to read a syllabus or other folder file. Materials marked (image) are images: when the selected model reads images, read_folder_material attaches the image to the user's message for the current turn only. Refer to an image by its filename; never write a link or a path to it."
       : "Answer from these unfiled notes. Use get_meeting or search_meetings with the listed IDs when you need full notes or transcripts.",
   ];
 
@@ -28,7 +29,12 @@ export async function renderFolderContext(
     lines.push("");
     lines.push("Folder materials:");
     for (const material of materials) {
-      lines.push(`- ${material.filename} [${material.id}]`);
+      // Suffixe après l'identifiant (issue 806), pour que « nom [id] » reste
+      // tel quel ; formats non gérés compris, l'outil dit alors pourquoi.
+      const image = looksLikeImage(material.contentType, material.filename)
+        ? " (image)"
+        : "";
+      lines.push(`- ${material.filename} [${material.id}]${image}`);
     }
   }
 

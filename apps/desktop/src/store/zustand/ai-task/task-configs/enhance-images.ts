@@ -37,19 +37,28 @@ export async function collectEnhanceImageContext(
   return images.map(({ image }) => image);
 }
 
+type CollectedImage = {
+  /** Indices de toutes les références qui désignent cette image. */
+  indexes: number[];
+  image: EnhanceImageContext;
+};
+
 /**
  * Images jointes à la requête, dans l'ordre des références, chacune avec
  * l'indice de sa référence : l'appelant numérote ainsi, dans le texte, les
- * images réellement jointes (issue 750).
+ * images réellement jointes (issue 750). Une pièce jointe citée deux fois
+ * (mémo du transcript et note, issue 804) n'est jointe qu'une fois ; `indexes`
+ * porte les deux références, pour que chacune reçoive son rang.
  */
 export async function collectEnhanceImages(
   sessionId: string,
   references: ImageReference[],
-): Promise<Array<{ index: number; image: EnhanceImageContext }>> {
+): Promise<CollectedImage[]> {
   const candidateRefs = getCandidateImageReferences(references);
-  const images: Array<{ index: number; image: EnhanceImageContext }> = [];
+  const images: CollectedImage[] = [];
   let totalImageBytes = 0;
   const seen = new Set<string>();
+  const attachedById = new Map<string, CollectedImage>();
   let attachmentLookup:
     | {
         byId: Map<string, AttachmentInfo>;
@@ -92,8 +101,15 @@ export async function collectEnhanceImages(
 
   for (const ref of prioritizeImageReferences(candidateRefs)) {
     let sourceImage: EnhanceImageContext | null = null;
+    let attachmentKey: string | undefined;
+    // Plafond atteint : plus rien n'est joint, mais les références suivantes
+    // peuvent encore désigner une image déjà jointe (issue 804).
+    const full = images.length >= MAX_IMAGE_COUNT;
 
     if (ref.dataUrl) {
+      if (full) {
+        continue;
+      }
       // Image gardée en data URL mais rattachée à une pièce jointe : la
       // synthèse la désigne par cet identifiant (issue 804), seulement si la
       // session liste cette pièce jointe. Sinon l'image part sans identifiant
@@ -110,11 +126,19 @@ export async function collectEnhanceImages(
         (ref.filename ? lookup?.byId.get(ref.filename) : undefined) ??
         (ref.filename ? lookup?.byFilename.get(ref.filename) : undefined);
 
-      if (!attachment || seen.has(attachment.attachmentId)) {
+      if (!attachment) {
+        continue;
+      }
+      if (seen.has(attachment.attachmentId)) {
+        attachedById.get(attachment.attachmentId)?.indexes.push(ref.index);
+        continue;
+      }
+      if (full) {
         continue;
       }
 
       seen.add(attachment.attachmentId);
+      attachmentKey = attachment.attachmentId;
       sourceImage = await readImageAttachment(sessionId, attachment);
     }
 
@@ -131,11 +155,15 @@ export async function collectEnhanceImages(
     }
 
     const imageBytes = getBase64ByteLength(budgetedImage.base64);
-    images.push({ index: ref.index, image: budgetedImage });
-    totalImageBytes += imageBytes;
-    if (images.length >= MAX_IMAGE_COUNT) {
-      return sortImageContexts(images);
+    const collected = {
+      indexes: [ref.index],
+      image: budgetedImage,
+    };
+    images.push(collected);
+    if (attachmentKey) {
+      attachedById.set(attachmentKey, collected);
     }
+    totalImageBytes += imageBytes;
   }
 
   return sortImageContexts(images);
@@ -170,10 +198,10 @@ function prioritizeImageReferences(
   return [...sampled, ...remaining];
 }
 
-function sortImageContexts(
-  images: Array<{ index: number; image: EnhanceImageContext }>,
-): Array<{ index: number; image: EnhanceImageContext }> {
-  return images.sort((a, b) => a.index - b.index);
+/** Ordre de la première référence de chaque image, alias compris. */
+function sortImageContexts(images: CollectedImage[]): CollectedImage[] {
+  const first = (image: CollectedImage) => Math.min(...image.indexes);
+  return images.sort((a, b) => first(a) - first(b));
 }
 
 async function readImageAttachment(

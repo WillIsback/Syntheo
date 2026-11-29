@@ -86,6 +86,27 @@ describe("noteContentToPortableMarkdown : structure autour d'une image sans adre
     expect(markdown).toBe("- Schéma");
   });
 
+  it("garde le texte, le tableau et l'en-tête autour d'une image d'en-tête", () => {
+    const markdown = noteContentToPortableMarkdown(
+      note(
+        table(
+          tableRow(tableHeader(lostImage("Schéma")), tableHeader(paragraph())),
+          tableRow(tableCell(paragraph(text("A"))), tableCell(paragraph())),
+        ),
+      ),
+    );
+
+    expect(markdown).toBe("| Schéma |  |\n| --- | --- |\n| A |  |");
+  });
+
+  it("met le texte dans le paragraphe de tête vide d'une tâche", () => {
+    const markdown = noteContentToPortableMarkdown(
+      note(taskList(taskItem(paragraph(), lostImage("Schéma")))),
+    );
+
+    expect(markdown).toBe("- [ ] Schéma");
+  });
+
   it("échappe en début de ligne le texte alternatif d'une image de citation", () => {
     const markdown = noteContentToPortableMarkdown(
       note(blockquote(lostImage("# Organigramme"), paragraph(text("Légende")))),
