@@ -4488,6 +4488,10 @@ msgstr "received"
 msgid "Recent"
 msgstr "Recent"
 
+#: src/chat/components/toolbar-controls.tsx
+msgid "Recent chats"
+msgstr "Recent chats"
+
 #: src/settings/general/permissions.tsx
 msgid "Record other participants in meetings."
 msgstr "Record other participants in meetings."
