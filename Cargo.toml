@@ -222,7 +222,7 @@ askama_parser = "0.16"
 markdown = "1"
 # Vendored 0.0.2 with byte-indexed Unicode escaping fixed; upstream still uses chars().nth(byte_offset).
 mdast_util_to_markdown = { path = "crates/tiptap/vendor/mdast_util_to_markdown" }
-minijinja = "2.7.0"
+minijinja = "3.1.0"
 minisign-verify = "0.3"
 
 env_logger = "0.11.8"
