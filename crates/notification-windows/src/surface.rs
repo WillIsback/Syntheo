@@ -11,6 +11,8 @@ use crate::theme::{ActionStyle, Palette};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SurfaceState {
     pub action: Option<ActionStyle>,
+    /// Bouton secondaire (« Non », issue 809) à côté de l'action.
+    pub secondary_action: bool,
     pub collapse: bool,
     pub footer: bool,
     pub hovered: bool,
@@ -66,6 +68,19 @@ pub fn paint_surface(
             }
             None => canvas.fill_rounded_rect(rect, button_radius, style.fill(palette), 1.0),
         }
+    }
+
+    if state.secondary_action
+        && let Some(secondary) = layout.secondary_action
+    {
+        let style = ActionStyle::Secondary;
+        canvas.fill_bordered_rect(
+            place(secondary),
+            layout.button_radius(),
+            style.fill(palette),
+            style.outline(palette).unwrap_or(palette.control_border),
+            border,
+        );
     }
 
     if state.collapse
@@ -130,6 +145,7 @@ mod tests {
     fn state() -> SurfaceState {
         SurfaceState {
             action: Some(ActionStyle::Primary),
+            secondary_action: false,
             collapse: false,
             footer: false,
             hovered: false,
@@ -190,6 +206,49 @@ mod tests {
             destructive.pixel(action.x + 20, action.y + action.height / 2),
             argb(255, palette.destructive)
         );
+    }
+
+    // Issue 809 : « Non » neutre et bordé, « Oui » plein, côte à côte.
+    #[test]
+    fn secondary_button_is_neutral_and_bordered_next_to_the_primary_one() {
+        let notification = Notification::builder()
+            .title("Êtes-vous en réunion ?")
+            .message("")
+            .action_label("Oui")
+            .secondary_action_label("Non")
+            .build();
+        for (dpi, palette) in [(96, Palette::LIGHT), (144, Palette::DARK)] {
+            let layout = NotificationLayout::compact(&notification).at_dpi(dpi);
+            let (dx, dy) = layout.card_origin();
+            let no = layout.secondary_action.unwrap().offset(dx, dy);
+            let yes = layout.action.unwrap().offset(dx, dy);
+            let center = |rect: Rect| (rect.x + rect.width / 2, rect.y + rect.height / 2);
+
+            let idle = paint_surface(&layout, &palette, &state());
+            let (x, y) = center(no);
+            assert_eq!(idle.pixel(x, y), argb(255, palette.surface), "{dpi} ppp");
+
+            let canvas = paint_surface(
+                &layout,
+                &palette,
+                &SurfaceState {
+                    secondary_action: true,
+                    ..state()
+                },
+            );
+            assert_eq!(
+                canvas.pixel(x, y),
+                argb(255, palette.secondary),
+                "{dpi} ppp"
+            );
+            assert_eq!(
+                canvas.pixel(no.x + no.width / 2, no.y),
+                argb(255, palette.control_border),
+                "{dpi} ppp"
+            );
+            let (x, y) = center(yes);
+            assert_eq!(canvas.pixel(x, y), argb(255, palette.primary), "{dpi} ppp");
+        }
     }
 
     #[test]

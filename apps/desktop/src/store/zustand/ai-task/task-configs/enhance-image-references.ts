@@ -1,8 +1,16 @@
-export type EnhanceImageContext = {
-  base64: string;
-  mimeType: string;
-  filename?: string;
-};
+import {
+  type EnhanceImageContext,
+  MAX_SOURCE_IMAGE_BYTES,
+  getBase64ByteLength,
+  getImageMimeType,
+} from "~/ai/image-budget";
+
+export {
+  type EnhanceImageContext,
+  MAX_SOURCE_IMAGE_BYTES,
+  getBase64ByteLength,
+  getImageMimeType,
+} from "~/ai/image-budget";
 
 export type ImageReference = {
   attachmentId?: string;
@@ -12,15 +20,6 @@ export type ImageReference = {
 
 export type IndexedImageReference = ImageReference & {
   index: number;
-};
-
-export const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
-const EXTENSION_TO_MIME: Record<string, string> = {
-  gif: "image/gif",
-  jpeg: "image/jpeg",
-  jpg: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
 };
 
 const MARKDOWN_IMAGE_RE = /!\[[^\]]*]\((<[^>]+>|[^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -189,14 +188,6 @@ function unwrapMarkdownUrl(src: string): string {
   return unwrapped.replace(/\\([()])/g, "$1");
 }
 
-export function getImageMimeType(extension: string | undefined): string | null {
-  if (!extension) {
-    return null;
-  }
-
-  return EXTENSION_TO_MIME[extension.toLowerCase()] ?? null;
-}
-
 function getPathExtension(path: string): string | undefined {
   const filename = getPathFilename(path);
   const dotIndex = filename?.lastIndexOf(".") ?? -1;
@@ -257,14 +248,4 @@ function decodePathPart(value: string): string {
   } catch {
     return value;
   }
-}
-
-export function getBase64ByteLength(base64: string): number {
-  const normalized = base64.replace(/\s/g, "");
-  const padding = normalized.endsWith("==")
-    ? 2
-    : normalized.endsWith("=")
-      ? 1
-      : 0;
-  return Math.floor((normalized.length * 3) / 4) - padding;
 }

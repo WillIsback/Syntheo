@@ -9,7 +9,8 @@ import { messages as englishMessages } from "~/i18n/locales/en/messages";
 import { messages as frenchMessages } from "~/i18n/locales/fr/messages";
 
 // Issue 802 : l'historique des discussions affichait « about 3 hours ago »
-// dans une interface en français. Vrai Lingui, vrais catalogues.
+// dans une interface en français. Issue 811 : son titre « Recent Chats »
+// restait en anglais. Vrai Lingui, vrais catalogues.
 vi.unmock("@lingui/react");
 vi.unmock("@lingui/react/macro");
 
@@ -89,5 +90,28 @@ describe("ChatToolbarControls relative time", () => {
   it("follows an English interface", () => {
     renderInLocale("en");
     expect(screen.getByText("3 hours ago")).toBeTruthy();
+  });
+});
+
+describe("ChatToolbarControls recent chats list labels", () => {
+  afterEach(() => {
+    cleanup();
+    i18n.activate("en");
+  });
+
+  it("titles the list and its empty state in French", () => {
+    mocks.useRecentChatGroups.mockReturnValue([]);
+    renderInLocale("fr");
+    expect(screen.getByText("Discussions récentes")).toBeTruthy();
+    expect(screen.getByText("Aucune discussion récente")).toBeTruthy();
+    expect(screen.getByLabelText("Historique de chat")).toBeTruthy();
+    expect(screen.queryByText(/recent chats/i)).toBeNull();
+  });
+
+  it("titles the list in English", () => {
+    mocks.useRecentChatGroups.mockReturnValue([]);
+    renderInLocale("en");
+    expect(screen.getByText("Recent chats")).toBeTruthy();
+    expect(screen.getByText("No recent chats")).toBeTruthy();
   });
 });

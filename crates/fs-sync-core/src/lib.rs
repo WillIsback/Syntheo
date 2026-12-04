@@ -1,3 +1,4 @@
+mod attachment_read;
 mod mark_of_the_web;
 #[cfg(test)]
 mod test_fixtures;

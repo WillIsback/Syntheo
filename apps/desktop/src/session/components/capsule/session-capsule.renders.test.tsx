@@ -42,8 +42,10 @@ vi.mock("~/session/hooks/useEnhancedNotes", () => ({
   useIsSessionEnhancing: () => false,
 }));
 vi.mock("~/session/components/note-input/header-shared", () => ({
-  copyTextToClipboard: vi.fn(async () => true),
   getStoredNoteMarkdown: (content: string | undefined) => content ?? "",
+}));
+vi.mock("~/session/note-clipboard", () => ({
+  copyNoteToClipboard: vi.fn(async () => true),
 }));
 vi.mock("~/session/components/outer-header/overflow/export-modal", () => ({
   ExportModal: () => null,

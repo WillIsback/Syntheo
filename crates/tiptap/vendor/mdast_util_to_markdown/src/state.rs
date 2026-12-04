@@ -6,12 +6,21 @@ use crate::{
     association::Association,
     construct_name::ConstructName,
     handle::{
-        emphasis::peek_emphasis, html::peek_html, image::peek_image,
-        image_reference::peek_image_reference, inline_code::peek_inline_code,
-        inline_math::peek_inline_math, link::peek_link, link_reference::peek_link_reference,
-        strong::peek_strong, Handle,
+        // Local patch (issue 830) : `delete::peek_delete`.
+        delete::peek_delete,
+        emphasis::peek_emphasis,
+        html::peek_html,
+        image::peek_image,
+        image_reference::peek_image_reference,
+        inline_code::peek_inline_code,
+        inline_math::peek_inline_math,
+        link::peek_link,
+        link_reference::peek_link_reference,
+        strong::peek_strong,
+        Handle,
     },
-    r#unsafe::Unsafe,
+    // Local patch (issue 830) : `TILDE_AFTER_WORD` et `TILDE_IN_RUN`.
+    r#unsafe::{Unsafe, TILDE_AFTER_WORD, TILDE_IN_RUN},
     util::{
         format_code_as_indented::format_code_as_indented,
         format_heading_as_setext::format_heading_as_setext,
@@ -306,6 +315,8 @@ impl<'a> State<'a> {
             Node::Blockquote(block_quote) => block_quote.handle(self, info, parent, node),
             Node::Code(code) => code.handle(self, info, parent, node),
             Node::Definition(definition) => definition.handle(self, info, parent, node),
+            // Local patch (issue 830) : nœud `Delete` (texte barré).
+            Node::Delete(delete) => delete.handle(self, info, parent, node),
             Node::Emphasis(emphasis) => emphasis.handle(self, info, parent, node),
             Node::Heading(heading) => heading.handle(self, info, parent, node),
             Node::Html(html) => html.handle(self, info, parent, node),
@@ -419,6 +430,8 @@ impl<'a> State<'a> {
     /// No JS equivalent.
     fn peek_node(&self, node: &Node) -> Option<char> {
         match node {
+            // Local patch (issue 830).
+            Node::Delete(_) => Some(peek_delete()),
             Node::Emphasis(_) => Some(peek_emphasis(self)),
             Node::Html(_) => Some(peek_html()),
             Node::ImageReference(_) => Some(peek_image_reference()),
@@ -444,6 +457,32 @@ impl<'a> State<'a> {
                 continue;
             }
 
+            // Local patch (issue 830) : passage direct, sans regex, pour
+            // chaque « ~ » qui suit un « ~ » (voir TILDE_IN_RUN). Même
+            // effet qu'une correspondance du motif « (~)~ », sur tous les
+            // « ~ » d'une suite au lieu d'un sur deux.
+            if pattern.character == '~' && pattern.before == Some(TILDE_IN_RUN) {
+                for (index, pair) in value.as_bytes().windows(2).enumerate() {
+                    if pair == b"~~" {
+                        let position = index + 1;
+                        match infos.get_mut(&position) {
+                            Some(entry) => entry.after = false,
+                            None => {
+                                infos.insert(
+                                    position,
+                                    EscapeInfos {
+                                        after: false,
+                                        before: true,
+                                    },
+                                );
+                                positions.push(position);
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
             Self::compile_pattern(pattern);
 
             if let Some(regex) = &pattern.compiled {
@@ -456,6 +495,11 @@ impl<'a> State<'a> {
                     let before = pattern.before.is_some() || pattern.at_break;
                     let after = pattern.after.is_some();
                     let position = full_match.start() + if before { captured_group_len } else { 0 };
+
+                    // Local patch (issue 830) : voir TILDE_AFTER_WORD.
+                    if pattern.before == Some(TILDE_AFTER_WORD) && position == config.before.len() {
+                        continue;
+                    }
 
                     if positions.contains(&position) {
                         if let Some(entry) = infos.get_mut(&position) {
@@ -497,6 +541,13 @@ impl<'a> State<'a> {
                 && !infos[&(position + 1)].before
                 && !infos[&(position + 1)].after
                 || index > 0
+                    // Local patch (issue 830) : le caractère précédent doit être
+                    // dans le texte écrit ici, comme le suivant (`position + 1 <
+                    // end`). Un `[` de contexte (lien) n'est pas réécrit, donc
+                    // n'échappe rien : « [~~ » laissait le premier « ~ » tel quel.
+                    // Restreint au « ~ » : les autres caractères gardent la
+                    // sortie d'origine (titre de lien commençant par « = »).
+                    && (*position > config.before.len() || !value[*position..].starts_with('~'))
                     && positions[index - 1] == position - 1
                     && infos[position].before
                     && !infos[&(position - 1)].before

@@ -210,6 +210,34 @@ describe("UpdateSection", () => {
     );
   });
 
+  // Issue 810 : même durcissement que le chat et la synthèse. Une image ou un
+  // lien refusé ne laisse que son texte, sans « [Image blocked: …] » ni
+  // « [blocked] » en anglais.
+  it("keeps only the text of a blocked image or link, with no English label", () => {
+    render(<UpdateSection version="0.7.3" />);
+    setUpdater({
+      phase: "available",
+      update: {
+        ...UPDATE,
+        notes: [
+          "![Capture du réglage](javascript:alert(1))",
+          "",
+          "[Le guide](javascript:alert(1)) en ligne",
+          "",
+          "![](file:///etc/passwd)",
+        ].join("\n"),
+      },
+    });
+
+    const notes = screen.getByTestId("update-notes");
+    expect(notes.querySelector("img")).toBeNull();
+    expect(notes.querySelector("a")).toBeNull();
+    expect(notes.querySelector("[title]")).toBeNull();
+    expect(notes.textContent).not.toMatch(/blocked/i);
+    expect(notes.textContent).toContain("Capture du réglage");
+    expect(notes.textContent).toContain("Le guide en ligne");
+  });
+
   it("shows no notes block for empty or missing notes", () => {
     render(<UpdateSection version="0.7.3" />);
     for (const notes of [null, "", "  \n "]) {

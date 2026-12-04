@@ -3569,6 +3569,7 @@ msgid "Next view of the note"
 msgstr "Next view of the note"
 
 #: src/settings/ai/llm/image-input-setting.tsx
+#: src/stt/detect-events.ts
 msgid "No"
 msgstr "No"
 
@@ -4487,6 +4488,10 @@ msgstr "received"
 #: src/shared/open-note-dialog.tsx
 msgid "Recent"
 msgstr "Recent"
+
+#: src/chat/components/toolbar-controls.tsx
+msgid "Recent chats"
+msgstr "Recent chats"
 
 #: src/settings/general/permissions.tsx
 msgid "Record other participants in meetings."
@@ -7128,12 +7133,16 @@ msgid "Unencrypted connection to {host}"
 msgstr "Unencrypted connection to {host}"
 
 #: src/settings/ai/shared/cleartext-confirmations.ts
-msgid "Unencrypted connection to {host}: the audio, your notes and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
-msgstr "Unencrypted connection to {host}: the audio, your notes and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
+msgid "Unencrypted connection to the language model server {host}: your notes and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
+msgstr "Unencrypted connection to the language model server {host}: your notes and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
+
+#: src/settings/ai/shared/cleartext-confirmations.ts
+msgid "Unencrypted connection to the transcription server {host}: the audio and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
+msgstr "Unencrypted connection to the transcription server {host}: the audio and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
 
 #: src/stt/useStartListening.ts
-msgid "Unencrypted connection to {host}: the meeting audio travels in clear text on the network."
-msgstr "Unencrypted connection to {host}: the meeting audio travels in clear text on the network."
+msgid "Unencrypted connection to the transcription server {host}: the meeting audio travels in clear text on the network."
+msgstr "Unencrypted connection to the transcription server {host}: the meeting audio travels in clear text on the network."
 
 #: src/settings/ai/shared/cleartext-warning.tsx
 msgid "Unencrypted connection: the audio, your notes and the API key travel in clear text on the network."

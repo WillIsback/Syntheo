@@ -403,6 +403,9 @@ export const useHandleDetectEvents = (store: ListenerStore) => {
                 },
                 start_time: null,
                 action_label: t`Yes`,
+                // « Non » à côté de « Oui » (issue 809) : il ferme la
+                // notification, comme la croix, sans autre effet.
+                secondary_action_label: t`No`,
                 action_variant: null,
                 options: null,
                 // Une seule question : ignorer une application se fait dans

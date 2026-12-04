@@ -134,6 +134,65 @@ async fn tool_text_is_delimited_and_structured_content_is_unchanged() {
     assert_eq!(serde_json::from_str::<Value>(inner).unwrap(), structured);
 }
 
+// Issue 800 : une image jointe sort du MCP en `attachment://<identifiant>`,
+// seule sur sa ligne quand c'est une image de niveau bloc. Un appelant MCP
+// basculé à tort sur la lecture du chat (source enregistrée) échoue ici.
+#[tokio::test]
+async fn get_meeting_and_export_write_attachment_images() {
+    let db = syntheo_db_core::Db::connect_memory_plain().await.unwrap();
+    syntheo_db_app::prepare_schema(&db).await.unwrap();
+    sqlx::query(
+        "INSERT INTO sessions (id, title, started_at) VALUES ('m1', 'Revue', '2026-07-13')",
+    )
+    .execute(db.pool())
+    .await
+    .unwrap();
+    let body = serde_json::json!({
+        "type": "doc",
+        "content": [
+            {"type": "paragraph", "content": [{"type": "text", "text": "Avant"}]},
+            {"type": "image", "attrs": {
+                "src": "asset://localhost/tmp/capture.png",
+                "alt": "Tableau",
+                "attachmentId": "capture 1.png",
+            }},
+            {"type": "paragraph", "content": [{"type": "text", "text": "Après"}]},
+        ]
+    })
+    .to_string();
+    sqlx::query(
+        "INSERT INTO session_documents (id, session_id, kind, body_format, body, title)
+         VALUES ('m1', 'm1', 'note', 'prosemirror_json', ?, 'Notes')",
+    )
+    .bind(&body)
+    .execute(db.pool())
+    .await
+    .unwrap();
+    let server = SyntheoMcpServer::new(Arc::new(db));
+    let expected = "Avant\n\n![Tableau](attachment://capture%201.png)\n\nAprès";
+
+    let meeting = server
+        .get_meeting(Parameters(access::GetMeetingInput {
+            meeting_id: "m1".to_string(),
+        }))
+        .await
+        .unwrap();
+    assert_eq!(
+        meeting.structured_content.unwrap()["note"]["markdown"],
+        expected
+    );
+
+    let export = server
+        .export_meeting(Parameters(access::GetMeetingInput {
+            meeting_id: "m1".to_string(),
+        }))
+        .await
+        .unwrap();
+    let export = export.structured_content.unwrap();
+    assert_eq!(export["note"]["markdown"], expected);
+    assert!(!export.to_string().contains("asset://"));
+}
+
 #[tokio::test]
 async fn client_server_handshake_lists_tools_and_resources() {
     let db = syntheo_db_core::Db::connect_memory_plain().await.unwrap();

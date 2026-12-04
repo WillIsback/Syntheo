@@ -35,6 +35,9 @@ const mocks = vi.hoisted(() => ({
   setSessionProposalStatus: vi.fn(() =>
     Promise.resolve({ status: "ok", data: null }),
   ),
+  attachmentList: vi.fn((_sessionId: string): Promise<unknown> =>
+    Promise.resolve({ status: "ok", data: [] }),
+  ),
 }));
 
 vi.mock("@syntheo/plugin-session", () => ({
@@ -54,6 +57,7 @@ vi.mock("@syntheo/plugin-fs-sync", () => ({
     deleteSessionFolder: vi.fn(() =>
       Promise.resolve({ status: "ok", data: null }),
     ),
+    attachmentList: mocks.attachmentList,
   },
 }));
 

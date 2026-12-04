@@ -1,5 +1,4 @@
-import { md2json } from "@syntheo/editor/markdown";
-
+import { correctSummaryBody } from "~/chat/tools/session-correction-images";
 import {
   type SummaryContentCorrection,
   type TranscriptContentCorrection,
@@ -54,6 +53,16 @@ export type TitleChange = {
 export type SummaryCorrectionPlan = {
   changes: SummaryChange[];
   updates: SummaryContentCorrection[];
+  /**
+   * Synthèses qui contiennent le texte mais dont la correction est refusée
+   * pour garder leurs images (issue 800). Absent quand aucune ne l'est.
+   */
+  refusedNoteIds?: string[];
+  /**
+   * Parmi elles, celles dont le refus vient de la note elle-même : aucune
+   * autre forme de la correction ne passerait. Absent quand aucune ne l'est.
+   */
+  unsupportedNoteIds?: string[];
 };
 
 export type TranscriptCorrectionPlan = {
@@ -120,10 +129,18 @@ export function planSummaryCorrections({
     : notes;
   const changes: SummaryChange[] = [];
   const updates: SummaryContentCorrection[] = [];
+  const refusedNoteIds: string[] = [];
+  const unsupportedNoteIds: string[] = [];
 
   for (const note of candidates) {
-    const replaced = replaceExact(note.markdown, oldText, newText);
-    if (replaced.count === 0) {
+    // Images jointes de la synthèse gardées (issue 800).
+    const corrected = correctSummaryBody(note, oldText, newText, replaceExact);
+    if (corrected === "refused" || corrected === "unsupported") {
+      refusedNoteIds.push(note.id);
+      if (corrected === "unsupported") unsupportedNoteIds.push(note.id);
+      continue;
+    }
+    if (corrected === "not_found") {
       continue;
     }
 
@@ -131,18 +148,19 @@ export function planSummaryCorrections({
       id: note.id,
       currentContent: note.content,
       currentContentFormat: note.contentFormat,
-      nextContent: JSON.stringify(
-        md2json(replaced.text, { stripRemoteImages: true }),
-      ),
+      nextContent: corrected.content,
     });
     changes.push({
       enhancedNoteId: note.id,
       title: note.title.trim() || "Summary",
-      replacements: replaced.count,
+      replacements: corrected.count,
     });
   }
 
-  return { changes, updates };
+  if (refusedNoteIds.length === 0) return { changes, updates };
+  return unsupportedNoteIds.length > 0
+    ? { changes, updates, refusedNoteIds, unsupportedNoteIds }
+    : { changes, updates, refusedNoteIds };
 }
 
 const TOKEN_CHAR_PATTERN = /[\p{L}\p{N}]/u;

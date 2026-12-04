@@ -5,10 +5,10 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 
 /** Commands */
 export const commands = {
-	export: (path: string, input: ExportInput) => typedError<null, string>(__TAURI_INVOKE("plugin:export|export", { path, input })),
+	export: (path: string, input: ExportInput, sessionId: string | null) => typedError<null, string>(__TAURI_INVOKE("plugin:export|export", { path, input, sessionId })),
 	exportText: (path: string, content: string) => typedError<null, string>(__TAURI_INVOKE("plugin:export|export_text", { path, content })),
 	chooseExportPath: (defaultPath: string, extension: string) => typedError<string | null, string>(__TAURI_INVOKE("plugin:export|choose_export_path", { defaultPath, extension })),
-	printPdf: (input: ExportInput) => typedError<string, string>(__TAURI_INVOKE("plugin:export|print_pdf", { input })),
+	printPdf: (input: ExportInput, sessionId: string | null) => typedError<string, string>(__TAURI_INVOKE("plugin:export|print_pdf", { input, sessionId })),
 	cleanupPrintFiles: () => typedError<null, string>(__TAURI_INVOKE("plugin:export|cleanup_print_files")),
 };
 

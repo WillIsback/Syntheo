@@ -29,6 +29,8 @@ vi.mock("~/stt/meeting-chat-records", () => ({
 
 import { hydrateSessionContext } from "./session-context-hydrator";
 
+const PIXEL = `data:image/png;base64,iVBORw0KGgo${"AAAA".repeat(200)}=`;
+
 describe("session chat context hydration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -146,6 +148,76 @@ describe("session chat context hydration", () => {
     const result = await hydrateSessionContext("session-1", "user-1");
 
     expect(result?.transcript).toBeNull();
+  });
+
+  // Issue 800 : le contexte hydraté montre l'adresse `attachment://<nom du
+  // fichier>` d'une image jointe, que le chat peut recopier ; une image
+  // `data:` sans pièce jointe, écrite en ligne et fermée, n'y laisse que son
+  // texte alternatif (l'outil get_meeting reste une exception connue).
+  it("shows attached images by address and data images by alt text only", async () => {
+    const body = JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Avant" }] },
+        {
+          type: "image",
+          attrs: {
+            attachmentId: "capture 1.png",
+            alt: "Tableau",
+            editorWidth: 60,
+          },
+        },
+        { type: "image", attrs: { src: PIXEL, alt: "Pixel collé" } },
+      ],
+    });
+    mocks.loadSessionContentSnapshot.mockResolvedValueOnce({
+      sessionId: "session-1",
+      title: "Planning",
+      createdAt: "2026-07-10T09:00:00.000Z",
+      rawContent: body,
+      rawContentFormat: "json",
+      rawMarkdown: `Avant\n\n![Tableau]( "char-editor-width=60")\n\n![Pixel collé](${PIXEL})`,
+      enhancedNotes: [
+        {
+          id: "summary-1",
+          title: "Synthèse",
+          content: body,
+          contentFormat: "json",
+          markdown: `Avant\n\n![Tableau]( "char-editor-width=60")\n\n![Pixel collé](${PIXEL})`,
+          position: 1,
+        },
+      ],
+      participants: [],
+    });
+
+    const result = await hydrateSessionContext("session-1", "user-1");
+
+    for (const content of [result?.enhancedContent, result?.rawContent]) {
+      expect(content).toContain(
+        '![Tableau](attachment://capture%201.png "char-editor-width=60")',
+      );
+      expect(content).toContain("Pixel collé");
+      expect(content).not.toContain("data:");
+      expect(content).not.toContain("base64");
+      expect(content).not.toContain("iVBORw0KGgo");
+    }
+  });
+
+  it("drops data images from a legacy Markdown memo", async () => {
+    mocks.loadSessionContentSnapshot.mockResolvedValueOnce({
+      sessionId: "session-1",
+      title: "Planning",
+      createdAt: "2026-07-10T09:00:00.000Z",
+      rawContent: `Avant ![Pixel](<${PIXEL}> "char-editor-width=40") après`,
+      rawContentFormat: "markdown",
+      rawMarkdown: `Avant ![Pixel](<${PIXEL}> "char-editor-width=40") après`,
+      enhancedNotes: [],
+      participants: [],
+    });
+
+    const result = await hydrateSessionContext("session-1", "user-1");
+
+    expect(result?.rawContent).toBe("Avant Pixel après");
   });
 
   it("returns null when the canonical session is unavailable", async () => {

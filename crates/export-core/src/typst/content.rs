@@ -1,6 +1,6 @@
 use crate::{ExportInput, ExportLabels};
 
-use super::markdown::markdown_to_typst;
+use super::markdown::markdown_to_typst_with;
 use super::utils::{escape_typst_literal, escape_typst_string};
 
 // Palette inherited from the Syntheo brand (warm stone scale + brand yellow).
@@ -123,6 +123,17 @@ fn build_preamble() -> String {
   text(font: "DejaVu Sans Mono", size: 8.5pt, fill: ink, it),
 )
 
+// Image jointe (issue 807) : la largeur de l'éditeur, en part de la place
+// disponible, sans dépasser 20 cm de haut (une capture de téléphone tient
+// dans la page, Typst ne coupe pas une image).
+#let syntheo-image(path, width, alt) = layout(size => {
+  let natural = measure(image(path))
+  if natural.width > 0pt and natural.height > 0pt {
+    let scale = calc.min(size.width * width / natural.width, 20cm / natural.height)
+    image(path, width: natural.width * scale, alt: alt)
+  }
+})
+
 "##
     .to_string()
 }
@@ -235,6 +246,14 @@ fn section_heading(title: &str) -> String {
 }
 
 pub fn build_typst_content(input: &ExportInput) -> String {
+    build_typst_content_with(input, &|_| None)
+}
+
+// `resolve` : nom virtuel d'une image jointe, voir `markdown_to_typst_with`.
+pub fn build_typst_content_with(
+    input: &ExportInput,
+    resolve: &dyn Fn(&str) -> Option<String>,
+) -> String {
     let mut content = String::new();
     let labels = input.labels.clone().unwrap_or_default();
 
@@ -262,7 +281,7 @@ pub fn build_typst_content(input: &ExportInput) -> String {
     }
 
     if let Some(memo_md) = &input.memo_md {
-        let memo_content = markdown_to_typst(memo_md);
+        let memo_content = markdown_to_typst_with(memo_md, resolve);
         if !memo_content.trim().is_empty() {
             content.push_str(&section_heading(&labels.memo));
             content.push_str(&memo_content);
@@ -270,7 +289,7 @@ pub fn build_typst_content(input: &ExportInput) -> String {
         }
     }
 
-    let typst_content = markdown_to_typst(&input.enhanced_md);
+    let typst_content = markdown_to_typst_with(&input.enhanced_md, resolve);
     if !typst_content.trim().is_empty() {
         if input.memo_md.as_ref().is_some_and(|m| !m.trim().is_empty()) {
             content.push_str("\n#pagebreak()\n\n");

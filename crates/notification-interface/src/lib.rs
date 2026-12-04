@@ -162,6 +162,13 @@ pub struct Notification {
     pub start_time: Option<i64>,
     pub action_label: Option<String>,
     pub action_variant: Option<NotificationActionVariant>,
+    /// Bouton secondaire à côté de l'action (« Non » de la question « Êtes-vous
+    /// en réunion ? », issue 809) : il ferme la notification et émet le même
+    /// rappel que la croix (`dismiss`). Ignoré quand la notification propose
+    /// une liste d'options.
+    #[serde(default)]
+    #[specta(optional)]
+    pub secondary_action_label: Option<String>,
     pub options: Option<Vec<String>>,
     pub footer: Option<NotificationFooter>,
     pub icon: Option<NotificationIcon>,
@@ -221,6 +228,17 @@ impl Notification {
         self.action_label
             .as_deref()
             .unwrap_or(self.labels().accept.as_str())
+    }
+
+    /// Libellé du bouton secondaire, s'il doit s'afficher : non vide, et
+    /// seulement à côté d'une action simple (pas d'une liste d'options).
+    pub fn secondary_action_label(&self) -> Option<&str> {
+        if self.has_options() {
+            return None;
+        }
+        self.secondary_action_label
+            .as_deref()
+            .filter(|label| !label.trim().is_empty())
     }
 
     pub fn primary_action(&self) -> PrimaryAction<'_> {

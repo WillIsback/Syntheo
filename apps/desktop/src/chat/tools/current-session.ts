@@ -1,8 +1,12 @@
+import { FolderImageStore } from "./folder-image-store";
 import type { ToolDependencies } from "./types";
 
 export type ChatToolContext = {
   currentSessionId: string | undefined;
   mentionedFolderPaths: string[];
+  // Magasin des images du dossier lues pendant le tour (issue 806) : le
+  // transport du chat en fournit un à chaque tour ; absent hors du chat.
+  folderImages?: FolderImageStore;
 };
 
 function isChatToolContext(value: unknown): value is ChatToolContext {
@@ -27,8 +31,27 @@ function mentionedFolderPaths(context: ChatToolContext): string[] {
     : [];
 }
 
-// Contexte fourni par le transport du chat via `toolsContext` (AI SDK 7).
-export type ToolCallOptions = { context?: unknown };
+// Contexte fourni par le transport du chat via `toolsContext` (AI SDK 7) ;
+// `toolCallId` est passé par le SDK à chaque appel d'outil.
+export type ToolCallOptions = { context?: unknown; toolCallId?: string };
+
+// Magasin d'images du tour et identifiant de l'appel, ou `null` si l'un des
+// deux manque (outil appelé hors du transport du chat, ou sans magasin).
+export function resolveFolderImageTarget(
+  options: ToolCallOptions | undefined,
+): { store: FolderImageStore; toolCallId: string } | null {
+  const context = options?.context;
+  const toolCallId = options?.toolCallId;
+  if (
+    !isChatToolContext(context) ||
+    !(context.folderImages instanceof FolderImageStore) ||
+    typeof toolCallId !== "string" ||
+    toolCallId.length === 0
+  ) {
+    return null;
+  }
+  return { store: context.folderImages, toolCallId };
+}
 
 // Defaults to the note attached to the triggering user message.
 export function resolveCurrentSessionId(

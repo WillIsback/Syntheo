@@ -269,6 +269,14 @@ class ActionButton: NotificationButton {
   }
 }
 
+/// « Non » (issue 809) : ferme la notification comme la croix, avec le même
+/// rappel `dismiss`.
+class SecondaryActionButton: NotificationButton {
+  override func performAction() {
+    notification?.dismissWithUserAction()
+  }
+}
+
 final class InsetButtonCell: NSButtonCell {
   var trailingInset: CGFloat = 0
 
@@ -409,6 +417,14 @@ class CompactActionButton: ActionButton {
   func configureDestructiveCountdownStyle() {
     progressBaseBackgroundColor = Colors.actionButtonDestructivePressedBg
     progressFillColor = Colors.actionButtonDestructiveBg
+    progressLayer.backgroundColor = progressFillColor
+  }
+
+  // « Oui » en couleur principale à côté de « Non » (issue 809) : la jauge du
+  // délai garde les deux verts, pour que le texte blanc reste lisible.
+  func configurePrimaryCountdownStyle() {
+    progressBaseBackgroundColor = Colors.actionButtonPrimaryPressedBg
+    progressFillColor = Colors.actionButtonPrimaryBg
     progressLayer.backgroundColor = progressFillColor
   }
 

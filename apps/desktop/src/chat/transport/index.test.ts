@@ -24,6 +24,7 @@ vi.mock("ai", async (importOriginal) => ({
 }));
 
 import type { ContextRef } from "../context/entities";
+import { FolderImageStore } from "../tools/folder-image-store";
 import { MAX_TOOL_STEPS, MESSAGE_WINDOW_THRESHOLD } from "./helpers";
 import { CustomChatTransport } from "./index";
 
@@ -133,6 +134,150 @@ describe("CustomChatTransport", () => {
     ).resolves.toEqual({ messages: currentTurn });
   });
 
+  describe("folder images in prepareStep (issue 806)", () => {
+    const image = {
+      base64: "iVBORw0KGgo=",
+      mimeType: "image/png",
+      filename: "schema.png",
+      materialId: "mat-schema.png",
+    };
+
+    async function prepareStepWithImage() {
+      const transport = new CustomChatTransport({} as never, {
+        read_folder_material: {} as never,
+      });
+      await transport.sendMessages({
+        chatId: "chat-1",
+        abortSignal: undefined,
+        messageId: undefined,
+        messages: [
+          {
+            id: "user-1",
+            role: "user",
+            parts: [{ type: "text", text: "Que montre le schéma ?" }],
+          },
+        ],
+        trigger: "submit-message",
+      });
+      const { prepareStep, toolsContext } =
+        mocks.agentOptions.mock.calls[0]![0];
+      const store: FolderImageStore =
+        toolsContext.read_folder_material.folderImages;
+      const reserved = store.reserve(100);
+      if (!reserved.ok) throw new Error("reservation refused");
+      expect(store.commit(reserved.reservation, "call-img", image)).toBe(true);
+      return prepareStep;
+    }
+
+    const toolTurn = (toolCallId: string) => [
+      {
+        role: "assistant",
+        content: [
+          {
+            type: "tool-call",
+            toolCallId,
+            toolName: "read_folder_material",
+            input: {},
+          },
+        ],
+      },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId,
+            toolName: "read_folder_material",
+            output: { type: "json", value: { readable: true } },
+          },
+        ],
+      },
+    ];
+
+    it("attaches the image to the last user message under the threshold", async () => {
+      const prepareStep = await prepareStepWithImage();
+      const user = { role: "user", content: "Que montre le schéma ?" };
+      const result = await prepareStep({
+        stepNumber: 1,
+        initialMessages: [{ role: "user", content: "Avant" }, user],
+        responseMessages: toolTurn("call-img"),
+      });
+
+      expect(result).toEqual({
+        messages: [
+          { role: "user", content: "Avant" },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Que montre le schéma ?" },
+              {
+                type: "text",
+                text: "[Folder image: schema.png, materialId mat-schema.png]",
+              },
+              { type: "file", data: image.base64, mediaType: "image/png" },
+            ],
+          },
+          ...toolTurn("call-img"),
+        ],
+      });
+      // Le message d'origine reste intact pour les étapes suivantes.
+      expect(user.content).toBe("Que montre le schéma ?");
+    });
+
+    it("keeps today's shapes when no tool result of the turn has an image", async () => {
+      const prepareStep = await prepareStepWithImage();
+      // Résultat d'un tour précédent : avant le dernier message de
+      // l'utilisateur, il n'est pas du tour.
+      await expect(
+        prepareStep({
+          stepNumber: 1,
+          initialMessages: [
+            { role: "user", content: "Avant" },
+            ...toolTurn("call-img"),
+            { role: "user", content: "Et ensuite ?" },
+          ],
+          responseMessages: toolTurn("call-other"),
+        }),
+      ).resolves.toEqual({});
+    });
+
+    it("keeps the final report and the window with the image", async () => {
+      const prepareStep = await prepareStepWithImage();
+      const filler = Array.from(
+        { length: MESSAGE_WINDOW_THRESHOLD },
+        (_, index) => ({
+          role: index % 2 === 0 ? "assistant" : "tool",
+          content: `Batch ${index}`,
+        }),
+      );
+      const result = await prepareStep({
+        stepNumber: MAX_TOOL_STEPS - 1,
+        initialMessages: [
+          { role: "user", content: "Old conversation" },
+          { role: "user", content: "Que montre le schéma ?" },
+        ],
+        responseMessages: [...toolTurn("call-img"), ...filler],
+      });
+
+      expect(result).toMatchObject({
+        toolChoice: "none",
+        instructions: expect.stringContaining("next unprocessed offset"),
+      });
+      expect(result.messages[0]).toEqual({
+        role: "user",
+        content: [
+          { type: "text", text: "Que montre le schéma ?" },
+          {
+            type: "text",
+            text: "[Folder image: schema.png, materialId mat-schema.png]",
+          },
+          { type: "file", data: image.base64, mediaType: "image/png" },
+        ],
+      });
+      expect(result.messages).toHaveLength(1 + 2 + MESSAGE_WINDOW_THRESHOLD);
+    });
+  });
+
   it("keeps earlier notes, marks the note from the latest message as current, and pins tools to it", async () => {
     mocks.renderTemplate.mockResolvedValue({ status: "ok", data: "CONTEXT" });
     const resolveContextRef = vi.fn(async (ref: ContextRef) =>
@@ -212,13 +357,21 @@ describe("CustomChatTransport", () => {
         currentSessionId: "new",
       },
     });
+    // Magasin d'images du tour fourni sans condition, le même pour tous les
+    // outils (issue 806).
+    const pinned = {
+      currentSessionId: "new",
+      mentionedFolderPaths: [],
+      folderImages: expect.any(FolderImageStore),
+    };
     expect(mocks.agentOptions).toHaveBeenCalledWith(
       expect.objectContaining({
-        toolsContext: {
-          edit_memo: { currentSessionId: "new", mentionedFolderPaths: [] },
-          move_meetings: { currentSessionId: "new", mentionedFolderPaths: [] },
-        },
+        toolsContext: { edit_memo: pinned, move_meetings: pinned },
       }),
+    );
+    const { toolsContext } = mocks.agentOptions.mock.calls[0]![0];
+    expect(toolsContext.edit_memo.folderImages).toBe(
+      toolsContext.move_meetings.folderImages,
     );
   });
 
