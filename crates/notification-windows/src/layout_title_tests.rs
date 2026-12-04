@@ -12,9 +12,10 @@ use std::time::Duration;
 pub(crate) const MEETING_TITLES: [&str; 2] = ["Êtes-vous en réunion ?", "Are you in a meeting?"];
 
 /// Largeur du titre mesurée par la QA sous Windows (GDI, police et taille du
-/// titre de `render.rs`, alpha 0.8.4-1), en pixels logiques, dans l'ordre de
-/// [`MEETING_TITLES`].
-const QA_TITLE_WIDTHS: [i32; 2] = [187, 155];
+/// titre de `render.rs`), en pixels logiques, dans l'ordre de
+/// [`MEETING_TITLES`]. Mesure corrigée à la contre-passe de l'alpha 0.8.4-2 :
+/// les 187 px relevés sur la 0.8.4-1 venaient d'un script lu en ANSI.
+const QA_TITLE_WIDTHS: [i32; 2] = [162, 155];
 
 /// Marge exigée au-dessus de la mesure : 10 %, arrondie au pixel supérieur.
 /// La police de repli Segoe UI (Windows 10) n'a pas la même chasse.
