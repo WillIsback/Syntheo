@@ -48,10 +48,15 @@ pub const CLOSE_BUTTON_INSET: i32 = 4;
 pub const ICON_SIZE: i32 = 28;
 pub const ACTION_BUTTON_WIDTH: i32 = 112;
 pub const ACTION_BUTTON_HEIGHT: i32 = 32;
-/// Largeur de chacun des deux boutons « Non » et « Oui » (issue 809) : plus
-/// étroits que l'action seule, pour laisser au titre « Êtes-vous en réunion ? »
-/// la place de s'afficher en entier.
+/// Largeur de chacun des deux boutons « Non » et « Oui » (issue 809), plus
+/// étroits que l'action seule.
 pub const PAIRED_BUTTON_WIDTH: i32 = 60;
+/// Largeur de la carte compacte à deux boutons (issue 809). À 360, le titre
+/// n'avait que 154 px : « Êtes-vous en réunion ? » en demande 187 (155 en
+/// anglais) selon la mesure GDI de la QA. À 420, il dispose de 214 px, soit
+/// la mesure plus 14 % (marge pour la police de repli Segoe UI). Les autres
+/// cartes gardent [`NOTIFICATION_WIDTH`].
+pub const PAIRED_NOTIFICATION_WIDTH: i32 = 420;
 /// Écart entre les deux boutons.
 pub const PAIRED_BUTTON_GAP: i32 = 6;
 pub const EXPANDED_ACTION_HEIGHT: i32 = 36;
@@ -166,6 +171,11 @@ impl NotificationLayout {
             .map(|rect| rect.right() + CONTENT_GAP)
             .unwrap_or(COMPACT_PADDING);
         let paired = notification.secondary_action_label().is_some();
+        let width = if paired {
+            PAIRED_NOTIFICATION_WIDTH
+        } else {
+            NOTIFICATION_WIDTH
+        };
         let action_width = if paired {
             PAIRED_BUTTON_WIDTH
         } else {
@@ -173,7 +183,7 @@ impl NotificationLayout {
         };
         let action = match notification.primary_action() {
             PrimaryAction::Accept { .. } | PrimaryAction::Options(_) => Some(Rect {
-                x: NOTIFICATION_WIDTH - action_width - COMPACT_PADDING,
+                x: width - action_width - COMPACT_PADDING,
                 y: (COMPACT_HEIGHT - ACTION_BUTTON_HEIGHT) / 2,
                 width: action_width,
                 height: ACTION_BUTTON_HEIGHT,
@@ -188,10 +198,10 @@ impl NotificationLayout {
         let text_right = secondary_action
             .or(action)
             .map(|rect| rect.x - CONTENT_GAP)
-            .unwrap_or(NOTIFICATION_WIDTH - COMPACT_PADDING);
+            .unwrap_or(width - COMPACT_PADDING);
         let text_width = (text_right - text_x).max(48);
         let footer_action = has_footer.then_some(Rect {
-            x: NOTIFICATION_WIDTH - FOOTER_ACTION_WIDTH - COMPACT_PADDING,
+            x: width - FOOTER_ACTION_WIDTH - COMPACT_PADDING,
             y: COMPACT_HEIGHT + (COMPACT_FOOTER_HEIGHT - FOOTER_ACTION_HEIGHT) / 2,
             width: FOOTER_ACTION_WIDTH,
             height: FOOTER_ACTION_HEIGHT,
@@ -205,7 +215,7 @@ impl NotificationLayout {
 
         Self {
             dpi: 96,
-            width: NOTIFICATION_WIDTH,
+            width,
             height,
             close: close_button(),
             icon,
@@ -232,7 +242,7 @@ impl NotificationLayout {
                 .map(|_| Rect {
                     x: COMPACT_PADDING,
                     y: height - PROGRESS_HEIGHT - PROGRESS_BOTTOM_GAP,
-                    width: NOTIFICATION_WIDTH - 2 * COMPACT_PADDING,
+                    width: width - 2 * COMPACT_PADDING,
                     height: PROGRESS_HEIGHT,
                 }),
         }
@@ -505,3 +515,7 @@ pub fn stacked_origin(
 #[cfg(test)]
 #[path = "layout_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "layout_title_tests.rs"]
+pub(crate) mod title_tests;

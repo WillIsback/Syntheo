@@ -399,7 +399,8 @@ fn meeting_question_shows_no_left_of_yes_without_overlap() {
 
     assert_eq!(yes.width, PAIRED_BUTTON_WIDTH);
     assert_eq!(no.width, PAIRED_BUTTON_WIDTH);
-    assert_eq!(yes.right(), NOTIFICATION_WIDTH - COMPACT_PADDING);
+    assert_eq!(layout.width, PAIRED_NOTIFICATION_WIDTH);
+    assert_eq!(yes.right(), PAIRED_NOTIFICATION_WIDTH - COMPACT_PADDING);
     assert_eq!(no.right() + PAIRED_BUTTON_GAP, yes.x);
     assert_eq!((no.y, no.height), (yes.y, yes.height));
     assert!(!intersects(yes, no));
