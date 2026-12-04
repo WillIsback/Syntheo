@@ -52,10 +52,10 @@ pub const ACTION_BUTTON_HEIGHT: i32 = 32;
 /// étroits que l'action seule.
 pub const PAIRED_BUTTON_WIDTH: i32 = 60;
 /// Largeur de la carte compacte à deux boutons (issue 809). À 360, le titre
-/// n'avait que 154 px : « Êtes-vous en réunion ? » en demande 187 (155 en
-/// anglais) selon la mesure GDI de la QA. À 420, il dispose de 214 px, soit
-/// la mesure plus 14 % (marge pour la police de repli Segoe UI). Les autres
-/// cartes gardent [`NOTIFICATION_WIDTH`].
+/// n'avait que 154 px : « Êtes-vous en réunion ? » en demande 162 (155 en
+/// anglais) selon la mesure GDI corrigée de la QA. À 420, il dispose de
+/// 214 px, soit la mesure plus 32 % (marge pour la police de repli Segoe UI).
+/// Les autres cartes gardent [`NOTIFICATION_WIDTH`].
 pub const PAIRED_NOTIFICATION_WIDTH: i32 = 420;
 /// Écart entre les deux boutons.
 pub const PAIRED_BUTTON_GAP: i32 = 6;
