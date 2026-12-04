@@ -729,19 +729,25 @@ window.dark .notification-message {
     background-color: rgba(230, 230, 230, 0.9);
 }
 .primary-action-button {
+    background-image: none;
     background-color: rgba(49, 103, 69, 1.0);
     border-color: rgba(49, 103, 69, 1.0);
     color: rgba(251, 250, 245, 1.0);
 }
-.primary-action-button:hover {
+.primary-action-button:hover,
+.primary-action-button:active {
+    background-image: none;
     background-color: rgba(40, 86, 57, 1.0);
 }
 window.dark .primary-action-button {
+    background-image: none;
     background-color: rgba(125, 191, 149, 1.0);
     border-color: rgba(125, 191, 149, 1.0);
     color: rgba(19, 37, 26, 1.0);
 }
-window.dark .primary-action-button:hover {
+window.dark .primary-action-button:hover,
+window.dark .primary-action-button:active {
+    background-image: none;
     background-color: rgba(108, 172, 132, 1.0);
 }
 .destructive-action-button {
@@ -791,3 +797,7 @@ pub fn dismiss_all() {
         });
     });
 }
+
+#[cfg(test)]
+#[path = "css_tests.rs"]
+mod css_tests;
