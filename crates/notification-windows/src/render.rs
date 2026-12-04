@@ -425,3 +425,7 @@ fn read_apps_use_dark_theme() -> bool {
     };
     status == ERROR_SUCCESS && value == 0
 }
+
+#[cfg(test)]
+#[path = "render_tests.rs"]
+mod tests;
