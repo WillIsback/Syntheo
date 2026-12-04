@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { markdownToOrg, markdownToText } from "./export-utils";
 
 // Durée d'un appel : meilleure de plusieurs mesures, chacune répétée jusqu'à
-// dépasser quelques millisecondes pour rester au-dessus du bruit de l'horloge.
+// dépasser 10 ms pour rester au-dessus du bruit de l'horloge et d'un runner
+// partagé.
 function durationOf(run: () => void): number {
   let best = Number.POSITIVE_INFINITY;
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -14,7 +15,7 @@ function durationOf(run: () => void): number {
       run();
       calls++;
       elapsed = performance.now() - start;
-    } while (elapsed < 5);
+    } while (elapsed < 10);
     best = Math.min(best, elapsed / calls);
   }
   return best;
@@ -42,10 +43,12 @@ function growth(
 // sur une image mal fermée qu'un bloc de code ou du code en ligne peut contenir.
 describe("markdownToText et markdownToOrg : durée linéaire", () => {
   const cases: [string, (n: number) => string, number][] = [
+    // Taille de départ de 20 000 : à 500, un appel durait moins de 0,1 ms et le
+    // rapport mesuré sur un runner partagé est monté à 40 (CI, issue 807).
     [
       "blancs sans parenthèse fermante",
       (n) => `![a](${" \t".repeat(n / 2)}`,
-      500,
+      20_000,
     ],
     ["blancs au milieu de l'adresse", (n) => `![a](x${" ".repeat(n)}y)`, 2_000],
     ["« ![ » répété", (n) => "![".repeat(n / 2), 2_000],

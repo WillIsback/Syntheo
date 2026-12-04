@@ -20,15 +20,22 @@ const CONTAINER = /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?[ \t]*/;
 
 // Débuts de bloc HTML de CommonMark (types 1 à 5) et leur marque de fin,
 // cherchée sur la ligne de début comme sur les suivantes.
-const MARKED_BLOCKS: Array<{ start: RegExp; end: RegExp }> = [
+type LineEnd = (line: string) => boolean;
+const MARKED_BLOCKS: Array<{ start: RegExp; end: LineEnd }> = [
   {
     start: /^<(?:script|pre|style|textarea)(?:[\s>]|$)/i,
-    end: /<\/(?:script|pre|style|textarea)>/i,
+    end: (line) => /<\/(?:script|pre|style|textarea)>/i.test(line),
   },
-  { start: /^<!--/, end: /-->/ },
-  { start: /^<\?/, end: /\?>/ },
-  { start: /^<![A-Za-z]/, end: />/ },
-  { start: /^<!\[CDATA\[/, end: /\]\]>/ },
+  // Type 2 : CommonMark (et micromark, que suit la relecture) ne ferme un
+  // bloc de commentaire qu'à une ligne qui contient « --> ». « --!> », qui
+  // ferme un commentaire pour un navigateur, ne ferme pas le bloc : le
+  // texte qui suit reste du HTML montré en texte, et ses images doivent être
+  // réduites. Fin cherchée comme simple sous-chaîne, pas comme filtre de
+  // balise.
+  { start: /^<!--/, end: (line) => line.includes("-->") },
+  { start: /^<\?/, end: (line) => line.includes("?>") },
+  { start: /^<![A-Za-z]/, end: (line) => line.includes(">") },
+  { start: /^<!\[CDATA\[/, end: (line) => line.includes("]]>") },
 ];
 
 // Type 6 : balise de bloc connue, jusqu'à la ligne vide suivante.
@@ -48,7 +55,7 @@ function withoutImages(text: string): string {
 // Blocs HTML d'un texte sans bloc de code délimité, ligne à ligne. Un bloc
 // est réduit en entier, une image écrite sur deux lignes comprise.
 function reduceHtmlBlocks(text: string): string {
-  let end: RegExp | "blank" | null = null;
+  let end: LineEnd | "blank" | null = null;
   let previousBlank = true;
   let result = "";
   let block = "";
@@ -77,7 +84,7 @@ function reduceHtmlBlocks(text: string): string {
       continue;
     }
     block += line;
-    if (end !== "blank" && end.test(line)) close();
+    if (end !== "blank" && end(line)) close();
   }
   close();
   return result;

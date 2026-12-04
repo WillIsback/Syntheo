@@ -221,6 +221,18 @@ describe("proposalMarkdownToApply", () => {
     expect(images(proposalDocument(markdown, context))).toEqual([]);
   });
 
+  // Un bloc HTML de commentaire (type 2 de CommonMark) ne se termine qu'à une
+  // ligne qui contient « --> » : « --!> » ne le ferme pas, et l'image écrite
+  // après reste dans le bloc, montrée en texte par la relecture.
+  it("does not end an HTML comment block at --!>", () => {
+    const markdown = proposalMarkdownToApply(
+      "<!-- note --!>\n![Tableau](attachment://capture%201.png)\n-->",
+      context,
+    );
+    expect(markdown).not.toContain("![");
+    expect(images(proposalDocument(markdown, context))).toEqual([]);
+  });
+
   it("keeps an image after a closed HTML block or comment", () => {
     const markdown = proposalMarkdownToApply(
       "<div>\nBloc\n</div>\n\n<!-- note -->\n\n![Tableau](<>)",
