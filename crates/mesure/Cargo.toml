@@ -10,7 +10,7 @@ flate2 = "1.1"
 hmac = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 sha2 = { workspace = true }
-similar = "2.7"
+similar = "3.2"
 thiserror = { workspace = true }
 unicode-normalization = { workspace = true }
 
