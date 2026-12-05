@@ -27,6 +27,7 @@ export {
   resolveYouTubeClipUrl,
 } from "./clip-paste";
 export { type FileHandlerConfig, fileHandlerPlugin } from "./file-handler";
+export { pastedBlobImagesPlugin } from "./pasted-blob-images";
 export { findHashtags, hashtagPlugin, hashtagPluginKey } from "./hashtag";
 export {
   ensureImageTrailingParagraphs,
