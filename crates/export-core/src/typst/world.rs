@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use chrono::{Datelike, Timelike};
@@ -47,12 +48,22 @@ fn fonts() -> &'static (Vec<Font>, LazyHash<FontBook>) {
 
 pub struct TypstWorld {
     source: Source,
+    // Images jointes (issue 807), sous des noms plats générés par Syntheo
+    // (`syntheo-image-<n>.<ext>`). Typst bâtit le chemin virtuel avec le
+    // séparateur du système : un sous-dossier ne serait jamais trouvé sous
+    // Windows, d'où des noms sans dossier, comparés comme le logo.
+    files: HashMap<String, Bytes>,
 }
 
 impl TypstWorld {
+    #[cfg(test)]
     pub fn new(content: String) -> Self {
+        Self::with_files(content, HashMap::new())
+    }
+
+    pub fn with_files(content: String, files: HashMap<String, Bytes>) -> Self {
         let source = Source::detached(content);
-        Self { source }
+        Self { source, files }
     }
 }
 
@@ -78,10 +89,16 @@ impl World for TypstWorld {
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {
-        if id.vpath().as_rootless_path().as_os_str() == "syntheo-logo.svg" {
+        let path = id.vpath().as_rootless_path();
+        if path.as_os_str() == "syntheo-logo.svg" {
             return Ok(Bytes::new(WORDMARK));
         }
-        Err(FileError::NotFound(id.vpath().as_rootless_path().into()))
+        if id.package().is_none()
+            && let Some(bytes) = path.to_str().and_then(|name| self.files.get(name))
+        {
+            return Ok(bytes.clone());
+        }
+        Err(FileError::NotFound(path.into()))
     }
 
     fn font(&self, index: usize) -> Option<Font> {
@@ -106,6 +123,12 @@ mod tests {
     use std::collections::BTreeSet;
 
     use typst::layout::{Frame, FrameItem, PagedDocument};
+
+    use std::collections::HashMap;
+
+    use typst::World;
+    use typst::foundations::Bytes;
+    use typst::syntax::{FileId, VirtualPath};
 
     use super::TypstWorld;
     use crate::typst::build_typst_content;
@@ -161,5 +184,69 @@ mod tests {
                 "{family} missing from {families:?}"
             );
         }
+    }
+
+    fn collect_glyphs(frame: &Frame, glyphs: &mut Vec<(char, u16, String)>) {
+        for (_, item) in frame.items() {
+            match item {
+                FrameItem::Group(group) => collect_glyphs(&group.frame, glyphs),
+                FrameItem::Text(text) => {
+                    for glyph in &text.glyphs {
+                        let range = glyph.range.start as usize..glyph.range.end as usize;
+                        for c in text.text[range].chars() {
+                            glyphs.push((c, glyph.id, text.font.info().family.clone()));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // issue 835 : les cases de tâche (☑ et ☐) compilent et s'affichent avec un
+    // vrai glyphe (Pretendard ne les a pas, la police de repli DejaVu les a).
+    #[test]
+    fn task_checkboxes_render_real_glyphs() {
+        let input = ExportInput {
+            enhanced_md: "- [x] Envoyer le compte rendu\n- [ ] Planifier la revue\n".to_string(),
+            memo_md: None,
+            transcript: None,
+            metadata: None,
+            labels: None,
+        };
+        let world = TypstWorld::new(build_typst_content(&input));
+        let document = typst::compile::<PagedDocument>(&world)
+            .output
+            .expect("the export compiles");
+        let mut glyphs = Vec::new();
+        for page in &document.pages {
+            collect_glyphs(&page.frame, &mut glyphs);
+        }
+        for symbol in ['\u{2611}', '\u{2610}'] {
+            let found: Vec<_> = glyphs.iter().filter(|(c, _, _)| *c == symbol).collect();
+            assert!(!found.is_empty(), "{symbol} missing");
+            assert!(
+                found.iter().all(|(_, id, _)| *id != 0),
+                "{symbol} is notdef: {found:?}"
+            );
+        }
+    }
+
+    // Noms virtuels plats, comparés comme le logo : pas de sous-dossier, donc
+    // pas de séparateur propre à Windows.
+    #[test]
+    fn provided_file_is_served_and_others_are_not_found() {
+        let files = HashMap::from([(
+            "syntheo-image-1.png".to_string(),
+            Bytes::new(b"octets".to_vec()),
+        )]);
+        let world = TypstWorld::with_files(String::new(), files);
+        let file = |path: &str| world.file(FileId::new(None, VirtualPath::new(path)));
+        assert_eq!(file("syntheo-image-1.png").unwrap().as_slice(), b"octets");
+        assert_eq!(file("/syntheo-image-1.png").unwrap().as_slice(), b"octets");
+        assert!(file("syntheo-logo.svg").is_ok());
+        assert!(file("syntheo-image-2.png").is_err());
+        assert!(file("images/syntheo-image-1.png").is_err());
+        assert!(file("../syntheo-image-1.png").is_err());
     }
 }

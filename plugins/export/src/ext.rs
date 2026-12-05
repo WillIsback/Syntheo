@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
+use tauri_plugin_fs_sync::FsSyncPluginExt;
+
 use crate::destination::{self, ChosenExportPaths, Destination};
 use crate::print;
 
@@ -42,12 +44,31 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Export<'a, R, M> {
         destination::authorize(path, extensions, &folders, &chosen)
     }
 
+    // Images jointes du mémo et de la synthèse (issue 807) : voir
+    // `images::read_session_images`. À appeler juste avant le rendu, qui purge
+    // les décodages mis en cache par la sonde.
+    fn read_images(
+        &self,
+        input: &crate::ExportInput,
+        session_id: Option<&str>,
+    ) -> syntheo_export_core::ExportImages {
+        crate::images::read_session_images(input, session_id, |session, attachment, max_bytes| {
+            self.manager
+                .fs_sync()
+                .attachment_read_at_most(session, attachment, max_bytes)
+        })
+    }
+
     pub async fn export_pdf(
         &self,
         path: &Path,
         input: impl Into<crate::ExportInput>,
+        session_id: Option<&str>,
     ) -> Result<(), String> {
-        let pdf = syntheo_export_core::render_pdf(input).map_err(|e| e.to_string())?;
+        let input = input.into();
+        let images = self.read_images(&input, session_id);
+        let pdf = syntheo_export_core::render_pdf_with_images(input, &images)
+            .map_err(|e| e.to_string())?;
         let destination = self.authorize(path, destination::PDF_EXTENSIONS).await?;
         destination::write_export(path, destination, &pdf).map_err(|e| e.to_string())
     }
@@ -71,6 +92,7 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Export<'a, R, M> {
     pub fn export_print_pdf(
         &self,
         input: impl Into<crate::ExportInput>,
+        session_id: Option<&str>,
     ) -> Result<PathBuf, crate::Error> {
         let input = input.into();
         let dir = self.print_dir()?;
@@ -83,7 +105,10 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Export<'a, R, M> {
             .map(|metadata| metadata.title.as_str())
             .unwrap_or_default();
         let path = print::new_print_path(&dir, title);
-        syntheo_export_core::export_pdf(&path, input)?;
+        // Lecture après les étapes qui peuvent échouer : le rendu suit
+        // toujours la sonde et purge son cache.
+        let images = self.read_images(&input, session_id);
+        syntheo_export_core::export_pdf_with_images(&path, input, &images)?;
         Ok(path)
     }
 

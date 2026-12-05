@@ -46,7 +46,7 @@ const LEGACY_DEFAULT_SUMMARY_INSTRUCTION =
 
 // Synced rows sort after device rows so parseSettingRows' last-write-wins map
 // prefers the synced value when a key exists in both tables.
-const SETTING_ROWS_SQL = `
+export const SETTING_ROWS_SQL = `
   SELECT id, value_json, 0 AS source_rank FROM app_settings
   UNION ALL
   SELECT id, value_json, 1 AS source_rank FROM synced_preferences

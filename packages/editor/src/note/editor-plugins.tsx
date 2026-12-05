@@ -26,6 +26,7 @@ import {
   imageTrailingParagraphPlugin,
   linkBoundaryGuardPlugin,
   linkOpenPlugin,
+  pastedBlobImagesPlugin,
   placeholderPlugin,
   searchPlugin,
   taskIdentityPlugin,
@@ -328,6 +329,10 @@ export function buildNoteEditorPlugins({
       ? [createSessionMentionDropPlugin(sessionMentionDropConfig)]
       : []),
     ...(fileHandlerConfig ? [fileHandlerPlugin(fileHandlerConfig)] : []),
+    // Capture collée insérée en blob: par la WebView (issue 804).
+    ...(fileHandlerConfig?.onFileUpload
+      ? [pastedBlobImagesPlugin(fileHandlerConfig)]
+      : []),
     ...(extraPlugins ?? []),
   ];
 }

@@ -9,6 +9,7 @@ import {
 } from "./attachments";
 import { enqueueSessionAudioOperation } from "./audio-operations";
 import { loadSessionContentSnapshot } from "./content-queries";
+import { mergeNotes } from "./note-merge";
 
 import { liveQueryClient } from "~/db";
 import { enqueueDatabaseWrite } from "~/db/write-queue";
@@ -257,13 +258,7 @@ export async function moveSessionContents({
     const targetHasNotes = hasNoteContent(target.rawMarkdown);
     const nextTargetNote = sourceHasNotes
       ? targetHasNotes
-        ? JSON.stringify(
-            md2json(
-              [target.rawMarkdown.trim(), source.rawMarkdown.trim()].join(
-                "\n\n",
-              ),
-            ),
-          )
+        ? mergeNotes(target, source)
         : source.rawContentFormat === "prosemirror_json" && source.rawContent
           ? source.rawContent
           : JSON.stringify(md2json(source.rawMarkdown))

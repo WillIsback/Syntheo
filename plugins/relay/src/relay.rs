@@ -418,19 +418,14 @@ fn event_handler_id(args: &serde_json::Value) -> u64 {
         .unwrap_or(0)
 }
 
-async fn invoke<R: Runtime>(
-    app: &AppHandle<R>,
-    browser_id: u64,
-    internal_id: u64,
-    rx: tokio::sync::oneshot::Receiver<serde_json::Value>,
-    cmd: &str,
-    args: &serde_json::Value,
-    pending: &PendingResults,
-) -> InvokeResponse {
+/// Script évalué dans la fenêtre principale : la commande reçoit les
+/// arguments du navigateur tels quels (issue 807 : `sessionId` de
+/// `print_pdf` compris).
+pub(crate) fn invoke_script(cmd: &str, args: &serde_json::Value, internal_id: u64) -> String {
     let args_json = serde_json::to_string(args).unwrap_or("{}".into());
     let cmd_json = serde_json::to_string(cmd).unwrap_or("\"\"".into());
 
-    let js = format!(
+    format!(
         r#"(async function() {{
   try {{
     var r = await window.__TAURI_INTERNALS__.invoke({cmd_json}, {args_json});
@@ -443,7 +438,19 @@ async fn invoke<R: Runtime>(
     }});
   }}
 }})()"#,
-    );
+    )
+}
+
+async fn invoke<R: Runtime>(
+    app: &AppHandle<R>,
+    browser_id: u64,
+    internal_id: u64,
+    rx: tokio::sync::oneshot::Receiver<serde_json::Value>,
+    cmd: &str,
+    args: &serde_json::Value,
+    pending: &PendingResults,
+) -> InvokeResponse {
+    let js = invoke_script(cmd, args, internal_id);
 
     let webview = app
         .webview_windows()

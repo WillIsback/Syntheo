@@ -1,0 +1,79 @@
+[
+  {
+    "name": "espace",
+    "id": "capture 1.png",
+    "encoded": "attachment://capture%201.png"
+  },
+  {
+    "name": "accent et parenthèses",
+    "id": "schéma (v2).png",
+    "encoded": "attachment://sch%C3%A9ma%20%28v2%29.png"
+  },
+  {
+    "name": "apostrophe",
+    "id": "l'ordre du jour.png",
+    "encoded": "attachment://l%27ordre%20du%20jour.png"
+  },
+  {
+    "name": "tilde",
+    "id": "~brouillon.png",
+    "encoded": "attachment://~brouillon.png"
+  },
+  {
+    "name": "point initial",
+    "id": ".cache.png",
+    "encoded": "attachment://.cache.png"
+  },
+  {
+    "name": "majuscules",
+    "id": "Capture-Écran_2026.PNG",
+    "encoded": "attachment://Capture-%C3%89cran_2026.PNG"
+  },
+  {
+    "name": "caractères réservés",
+    "id": "a*b!c#d?e&f=g+h,i;j@k$l.png",
+    "encoded": "attachment://a%2Ab%21c%23d%3Fe%26f%3Dg%2Bh%2Ci%3Bj%40k%24l.png"
+  },
+  {
+    "name": "pourcentage littéral",
+    "id": "..%2Fsecret.png",
+    "encoded": "attachment://..%252Fsecret.png"
+  },
+  {
+    "name": "emoji",
+    "id": "réunion 😀.png",
+    "encoded": "attachment://r%C3%A9union%20%F0%9F%98%80.png"
+  },
+  {
+    "name": "nom de 200 caractères",
+    "id": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.png",
+    "encoded": "attachment://nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.png"
+  },
+  {
+    "name": "nom accentué de 200 caractères",
+    "id": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.png",
+    "encoded": "attachment://%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9.png"
+  },
+  {
+    "name": "barre oblique",
+    "id": "a/b.png",
+    "encoded": "attachment://a%2Fb.png",
+    "refusedByMd2json": true
+  },
+  {
+    "name": "barre oblique inverse",
+    "id": "a\\b.png",
+    "encoded": "attachment://a%5Cb.png",
+    "refusedByMd2json": true
+  },
+  {
+    "name": "ponctuation Markdown et HTML",
+    "id": "a\"b<c>d[e]f:g`h.png",
+    "encoded": "attachment://a%22b%3Cc%3Ed%5Be%5Df%3Ag%60h.png"
+  },
+  {
+    "name": "caractère de contrôle",
+    "id": "a\u0001b.png",
+    "encoded": "attachment://a%01b.png"
+  }
+]

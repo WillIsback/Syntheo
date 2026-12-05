@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
@@ -16,10 +20,15 @@ const mocks = vi.hoisted(() => ({
   tabs: [] as Array<Record<string, unknown>>,
   useSessionSummary: vi.fn(),
   useEnhancedNote: vi.fn(),
+  useProposalImageContext: vi.fn(),
+  diffFiles: [] as Array<{ oldFile: unknown; newFile: unknown }>,
 }));
 
 vi.mock("@pierre/diffs/react", () => ({
-  MultiFileDiff: () => <div data-testid="diff" />,
+  MultiFileDiff: (props: { oldFile: unknown; newFile: unknown }) => {
+    mocks.diffFiles.push(props);
+    return <div data-testid="diff" />;
+  },
 }));
 
 vi.mock("~/shared/main", () => ({
@@ -34,6 +43,7 @@ vi.mock("~/session/queries", () => ({
   declineSessionProposal: mocks.declineSessionProposal,
   useSessionSummary: mocks.useSessionSummary,
   useEnhancedNote: mocks.useEnhancedNote,
+  useProposalImageContext: mocks.useProposalImageContext,
 }));
 
 vi.mock("~/store/zustand/tabs", () => ({
@@ -78,6 +88,11 @@ describe("TabContentEdit", () => {
     mocks.declineSessionProposal.mockResolvedValue(undefined);
     mocks.useSessionSummary.mockReturnValue({ title: "Planning" });
     mocks.useEnhancedNote.mockReturnValue({ title: "Summary" });
+    mocks.useProposalImageContext.mockReturnValue({
+      body: null,
+      knownIds: new Set(),
+    });
+    mocks.diffFiles = [];
     mocks.loadSessionProposal.mockResolvedValue({
       id: "proposal-1",
       sessionId: "session-1",
@@ -131,5 +146,91 @@ describe("TabContentEdit", () => {
       ),
     ).toBeTruthy();
     expect(mocks.close).not.toHaveBeenCalled();
+  });
+
+  it("waits for the images of the note before showing the diff", async () => {
+    mocks.useProposalImageContext.mockReturnValue(undefined);
+    renderTab();
+
+    expect(await screen.findByText("Loading edit…")).toBeTruthy();
+    expect(screen.queryByTestId("diff")).toBeNull();
+  });
+
+  // Issue 800 : contexte d'images en échec (requête rejetée après les
+  // réessais) : l'onglet garde son en-tête et « Decline », seul « Apply »
+  // reste désactivé, comme dans la relecture de l'étape Synthèse.
+  it("keeps Decline when the images of the note cannot be loaded", async () => {
+    mocks.useProposalImageContext.mockImplementation(
+      () =>
+        useQuery({
+          queryKey: ["images-en-echec"],
+          queryFn: () => Promise.reject(new Error("lecture impossible")),
+          retry: false,
+        }).data,
+    );
+    renderTab();
+
+    const decline = await screen.findByRole("button", { name: "Decline" });
+    expect(screen.getByText("Planning")).toBeTruthy();
+    expect(screen.getByText("Loading edit…")).toBeTruthy();
+    expect(screen.queryByTestId("diff")).toBeNull();
+    const apply = screen.getByRole("button", { name: "Apply to summary" });
+    expect((apply as HTMLButtonElement).disabled).toBe(true);
+    expect((decline as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(apply);
+    fireEvent.click(decline);
+    // Jusqu'à la fermeture de l'onglet : le refus finit après son premier
+    // `await`, il ne doit pas déborder sur le test suivant (même requête).
+    await waitFor(() => expect(mocks.close).toHaveBeenCalledWith(tab));
+    expect(mocks.declineSessionProposal).toHaveBeenCalledWith("proposal-1");
+    expect(mocks.applySessionProposal).not.toHaveBeenCalled();
+  });
+
+  // Issue 800 : le diff brut du mémo montre le Markdown que l'application
+  // enregistre, images rapprochées comprises.
+  it("shows the memo images as applying writes them", async () => {
+    mocks.useProposalImageContext.mockReturnValue({
+      body: JSON.stringify({
+        type: "doc",
+        content: [
+          {
+            type: "image",
+            attrs: {
+              attachmentId: "capture 1.png",
+              alt: "Tableau",
+              editorWidth: 60,
+            },
+          },
+        ],
+      }),
+      knownIds: new Set(["capture 1.png"]),
+    });
+    usePendingEditStore.getState().addEdit({
+      requestId: "proposal-1",
+      sessionId: "session-1",
+      target: { kind: "memo" },
+      currentContent: '![Tableau]( "char-editor-width=60")',
+      proposedContent: 'Mémo\n\n![Tableau]( "char-editor-width=60")',
+      source: "chat",
+      resolve: vi.fn(),
+    });
+    renderTab();
+
+    await screen.findByTestId("diff");
+    const image =
+      '![Tableau](attachment://capture%201.png "char-editor-width=60")';
+    expect(mocks.diffFiles[mocks.diffFiles.length - 1]).toEqual({
+      oldFile: { name: "memo.md", contents: image },
+      newFile: { name: "memo.md", contents: `Mémo\n\n${image}` },
+      options: { diffStyle: "unified" },
+    });
+    // Le document du mémo est celui de la proposition enregistrée (rawNoteId
+    // quand le mémo n'a pas l'identifiant de la session), comme à l'application.
+    expect(mocks.useProposalImageContext).toHaveBeenLastCalledWith({
+      proposalId: "proposal-1",
+      sessionId: "session-1",
+      targetId: "",
+    });
   });
 });

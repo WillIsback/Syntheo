@@ -224,12 +224,28 @@ impl NotificationInstance {
                 Some(menu_button)
             }
             PrimaryAction::Accept { label, destructive } => {
+                // Issue 809 : « Non » à gauche de « Oui », de couleur neutre ;
+                // il ferme la notification comme la croix (rappel `dismiss`).
+                let secondary_label = payload.secondary_action_label();
+                if let Some(secondary_label) = secondary_label {
+                    let secondary_button = Button::with_label(secondary_label);
+                    secondary_button.style_context().add_class("action-button");
+                    let secondary_key = self.key.clone();
+                    secondary_button.connect_clicked(move |_| {
+                        NotificationManager::dismiss_global(&secondary_key, DismissReason::User);
+                    });
+                    main_box.pack_start(&secondary_button, false, false, 0);
+                }
                 let action_button = Button::with_label(label);
                 action_button.style_context().add_class("action-button");
                 if destructive {
                     action_button
                         .style_context()
                         .add_class("destructive-action-button");
+                } else if secondary_label.is_some() {
+                    action_button
+                        .style_context()
+                        .add_class("primary-action-button");
                 }
                 let action_key = self.key.clone();
                 action_button.connect_clicked(move |_| {
@@ -712,6 +728,28 @@ window.dark .notification-message {
 .action-button:hover {
     background-color: rgba(230, 230, 230, 0.9);
 }
+.primary-action-button {
+    background-image: none;
+    background-color: rgba(49, 103, 69, 1.0);
+    border-color: rgba(49, 103, 69, 1.0);
+    color: rgba(251, 250, 245, 1.0);
+}
+.primary-action-button:hover,
+.primary-action-button:active {
+    background-image: none;
+    background-color: rgba(40, 86, 57, 1.0);
+}
+window.dark .primary-action-button {
+    background-image: none;
+    background-color: rgba(125, 191, 149, 1.0);
+    border-color: rgba(125, 191, 149, 1.0);
+    color: rgba(19, 37, 26, 1.0);
+}
+window.dark .primary-action-button:hover,
+window.dark .primary-action-button:active {
+    background-image: none;
+    background-color: rgba(108, 172, 132, 1.0);
+}
 .destructive-action-button {
     background-color: rgba(196, 43, 28, 0.95);
     color: white;
@@ -759,3 +797,7 @@ pub fn dismiss_all() {
         });
     });
 }
+
+#[cfg(test)]
+#[path = "css_tests.rs"]
+mod css_tests;

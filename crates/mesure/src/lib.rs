@@ -37,7 +37,12 @@ use normalize::{Block, Token};
 ///   en forme ne porte ce libellé, et une seule fois, au rang du titre parmi
 ///   les lignes de même libellé : une copie identique dont le titre reprend
 ///   une ligne du corps ne compte plus de retouche (issue 767).
-pub const RULE_VERSION: u32 = 4;
+/// - 5 (0.8.4, 2026-11-29) : une image collée en HTML compte pour son texte
+///   alternatif, dans le corps comme dans une cellule, et une mention de
+///   l'éditeur (`<mention data-label="…">` du Markdown généré) pour son
+///   libellé ; une synthèse copiée par « Copier » puis recollée telle quelle
+///   ne compte aucune retouche (issue 807).
+pub const RULE_VERSION: u32 = 5;
 /// Version des garde-fous (statut et raisons, issue 733), à reporter avec
 /// chaque résultat. Régler un seuil change cette version, pas
 /// `RULE_VERSION` : les compteurs ne bougent pas.
@@ -1514,6 +1519,8 @@ fn proper_noun_or_acronym(token: &Token) -> bool {
     !token.sentence_start && token.text.chars().next().is_some_and(char::is_uppercase)
 }
 
+#[cfg(test)]
+mod clipboard_tests;
 #[cfg(test)]
 mod corpus_tests;
 #[cfg(test)]

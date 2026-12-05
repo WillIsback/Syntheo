@@ -214,40 +214,72 @@ fn convert_image(img: &mdast::Image) -> Value {
 }
 
 fn convert_inline_nodes(nodes: &[mdast::Node]) -> Vec<Value> {
-    nodes.iter().filter_map(convert_inline_node).collect()
+    nodes.iter().flat_map(convert_inline_node).collect()
 }
 
-fn convert_inline_node(node: &mdast::Node) -> Option<Value> {
+fn convert_inline_node(node: &mdast::Node) -> Vec<Value> {
     match node {
-        mdast::Node::Text(t) => Some(json!({ "type": "text", "text": t.value })),
-        mdast::Node::Strong(s) => Some(convert_marked_text(&s.children, "bold")),
-        mdast::Node::Emphasis(e) => Some(convert_marked_text(&e.children, "italic")),
-        mdast::Node::InlineCode(c) => Some(json!({
-            "type": "text",
-            "text": c.value,
-            "marks": [{ "type": "code" }]
-        })),
-        mdast::Node::Link(l) => Some(convert_link(l)),
-        mdast::Node::Delete(d) => Some(convert_marked_text(&d.children, "strike")),
-        mdast::Node::Break(_) => Some(json!({ "type": "hardBreak" })),
-        mdast::Node::Image(img) => Some(convert_image(img)),
-        mdast::Node::Html(h) => convert_html_mention(&h.value),
-        _ => None,
+        mdast::Node::Strong(_)
+        | mdast::Node::Emphasis(_)
+        | mdast::Node::InlineCode(_)
+        | mdast::Node::Link(_)
+        | mdast::Node::Delete(_) => marked_runs(node)
+            .into_iter()
+            .map(|(text, marks)| text_node(text, sanitize_marks(marks)))
+            .collect(),
+        mdast::Node::Text(t) => vec![json!({ "type": "text", "text": t.value })],
+        mdast::Node::Break(_) => vec![json!({ "type": "hardBreak" })],
+        mdast::Node::Image(img) => vec![convert_image(img)],
+        mdast::Node::Html(h) => convert_html_mention(&h.value).into_iter().collect(),
+        _ => Vec::new(),
     }
 }
 
-fn convert_marked_text(children: &[mdast::Node], mark_type: &str) -> Value {
-    let text = extract_text(children);
-    let mut marks = extract_marks(children);
-    marks.push(json!({ "type": mark_type }));
-
-    let marks = sanitize_marks(marks);
-
+fn text_node(text: String, marks: Vec<Value>) -> Value {
     json!({
         "type": "text",
         "text": text,
         "marks": marks
     })
+}
+
+/// Découpe un passage marqué en morceaux de texte, chacun avec ses propres
+/// marques (issue 830) : dans « **voir [doc](u) maintenant** », seul « doc »
+/// porte le lien. L'ancien code fusionnait tous les enfants en un seul nœud :
+/// une marque intérieure (gras, italique, barré, code) s'étendait à tout le
+/// passage (« [voir **gras** ici](u) » mettait tout le lien en gras) et un
+/// lien intérieur disparaissait (« **voir [doc](u)** » perdait le lien). Les
+/// marques vont de la plus intérieure à la plus extérieure. Les nœuds non
+/// textuels d'un passage marqué (image, saut de ligne) restent ignorés, comme
+/// avant.
+fn marked_runs(node: &mdast::Node) -> Vec<(String, Vec<Value>)> {
+    let (children, mark) = match node {
+        mdast::Node::Text(t) => return text_run(&t.value, Vec::new()),
+        mdast::Node::InlineCode(c) => return text_run(&c.value, vec![json!({ "type": "code" })]),
+        mdast::Node::Strong(s) => (&s.children, json!({ "type": "bold" })),
+        mdast::Node::Emphasis(e) => (&e.children, json!({ "type": "italic" })),
+        mdast::Node::Delete(d) => (&d.children, json!({ "type": "strike" })),
+        mdast::Node::Link(l) => (&l.children, link_mark(l)),
+        _ => return Vec::new(),
+    };
+    let mut runs: Vec<(String, Vec<Value>)> = children.iter().flat_map(marked_runs).collect();
+    for (_, marks) in runs.iter_mut() {
+        // Une marque déjà portée par l'intérieur n'est pas répétée : un lien
+        // dans un lien ou un gras dans un gras garde une seule marque.
+        if !marks.iter().any(|m| m["type"] == mark["type"]) {
+            marks.push(mark.clone());
+        }
+    }
+    runs
+}
+
+fn text_run(text: &str, marks: Vec<Value>) -> Vec<(String, Vec<Value>)> {
+    // ProseMirror refuse un nœud texte vide.
+    if text.is_empty() {
+        Vec::new()
+    } else {
+        vec![(text.to_string(), marks)]
+    }
 }
 
 /// The `code` mark has `excludes: "_"` in TipTap, meaning it excludes all other marks.
@@ -264,63 +296,12 @@ fn sanitize_marks(marks: Vec<Value>) -> Vec<Value> {
     }
 }
 
-fn convert_link(l: &mdast::Link) -> Value {
-    let text = extract_text(&l.children);
-    let mut marks = extract_marks(&l.children);
-
+fn link_mark(l: &mdast::Link) -> Value {
     let mut link_attrs = json!({ "href": l.url });
     if let Some(title) = &l.title {
         link_attrs["title"] = json!(title);
     }
-    marks.push(json!({ "type": "link", "attrs": link_attrs }));
-
-    let marks = sanitize_marks(marks);
-
-    json!({
-        "type": "text",
-        "text": text,
-        "marks": marks
-    })
-}
-
-fn extract_text(nodes: &[mdast::Node]) -> String {
-    nodes
-        .iter()
-        .map(|n| match n {
-            mdast::Node::Text(t) => t.value.clone(),
-            mdast::Node::Strong(s) => extract_text(&s.children),
-            mdast::Node::Emphasis(e) => extract_text(&e.children),
-            mdast::Node::InlineCode(c) => c.value.clone(),
-            mdast::Node::Link(l) => extract_text(&l.children),
-            mdast::Node::Delete(d) => extract_text(&d.children),
-            _ => String::new(),
-        })
-        .collect()
-}
-
-fn extract_marks(nodes: &[mdast::Node]) -> Vec<Value> {
-    let mut marks = Vec::new();
-    for node in nodes {
-        match node {
-            mdast::Node::Strong(s) => {
-                marks.push(json!({ "type": "bold" }));
-                marks.extend(extract_marks(&s.children));
-            }
-            mdast::Node::Emphasis(e) => {
-                marks.push(json!({ "type": "italic" }));
-                marks.extend(extract_marks(&e.children));
-            }
-            mdast::Node::Delete(d) => {
-                marks.push(json!({ "type": "strike" }));
-                marks.extend(extract_marks(&d.children));
-            }
-            mdast::Node::InlineCode(_) => {
-                marks.push(json!({ "type": "code" }));
-            }
-            _ => {}
-        }
-    }
-    marks
+    json!({ "type": "link", "attrs": link_attrs })
 }
 
 fn convert_html_mention(html: &str) -> Option<Value> {

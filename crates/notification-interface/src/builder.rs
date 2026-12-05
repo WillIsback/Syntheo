@@ -13,6 +13,7 @@ pub struct NotificationBuilder {
     start_time: Option<i64>,
     action_label: Option<String>,
     action_variant: Option<NotificationActionVariant>,
+    secondary_action_label: Option<String>,
     options: Option<Vec<String>>,
     footer: Option<NotificationFooter>,
     icon: Option<NotificationIcon>,
@@ -60,6 +61,11 @@ impl NotificationBuilder {
         self
     }
 
+    pub fn secondary_action_label(mut self, label: impl Into<String>) -> Self {
+        self.secondary_action_label = Some(label.into());
+        self
+    }
+
     pub fn options(mut self, options: Vec<String>) -> Self {
         self.options = Some(options);
         self
@@ -95,6 +101,7 @@ impl NotificationBuilder {
             start_time: self.start_time,
             action_label: self.action_label,
             action_variant: self.action_variant,
+            secondary_action_label: self.secondary_action_label,
             options: self.options,
             footer: self.footer,
             icon,

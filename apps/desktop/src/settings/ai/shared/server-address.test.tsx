@@ -16,6 +16,22 @@ const mocks = vi.hoisted(() => ({
   clear: vi.fn(async () => undefined),
   setSettingValues: vi.fn(async () => undefined),
   confirmCleartextUrl: vi.fn(async () => undefined),
+  sttOnDevice: false,
+  onDeviceAllowed: true as boolean | undefined,
+}));
+
+vi.mock("~/stt/on-device", () => ({
+  useOnDeviceStatus: () => ({
+    data:
+      mocks.onDeviceAllowed === undefined
+        ? undefined
+        : { allowed: mocks.onDeviceAllowed },
+  }),
+}));
+
+vi.mock("~/shared/config", () => ({
+  useConfigValue: (key: string) =>
+    key === "stt_on_device" ? mocks.sttOnDevice : undefined,
 }));
 
 vi.mock("./cleartext-confirmations", () => ({
@@ -50,20 +66,27 @@ vi.mock("@syntheo/plugin-opener2", () => ({
 
 import { ServerAddressForm } from "./server-address";
 
-function renderForm(managed?: boolean, selectionManaged?: boolean) {
+function renderForm(
+  managed?: boolean,
+  selectionManaged?: boolean,
+  {
+    kind = "stt",
+    isCurrentProvider = true,
+  }: { kind?: "stt" | "llm"; isCurrentProvider?: boolean } = {},
+) {
   const client = new QueryClient();
   const tree = () => (
     <QueryClientProvider client={client}>
       <ServerAddressForm
         managed={managed}
         selectionManaged={selectionManaged}
-        kind="stt"
+        kind={kind}
         providerId="openai"
         label="Server address"
         placeholder="http://localhost:8000/v1"
         testing={false}
         onTest={vi.fn()}
-        isCurrentProvider
+        isCurrentProvider={isCurrentProvider}
       />
     </QueryClientProvider>
   );
@@ -80,6 +103,7 @@ function typeAddress(value: string) {
 describe("ServerAddressForm, HTTP clair", () => {
   beforeEach(() => {
     mocks.saved = {};
+    mocks.sttOnDevice = false;
     mocks.mutateAsync.mockClear();
   });
   afterEach(cleanup);
@@ -147,6 +171,61 @@ describe("ServerAddressForm, HTTP clair", () => {
     expect(
       screen.queryByRole("button", { name: "Use unencrypted HTTP anyway" }),
     ).toBeNull();
+  });
+});
+
+// Issue 823 : le rappel permanent ne vaut que pour le serveur qui sert.
+describe("ServerAddressForm, rappel du serveur qui sert", () => {
+  beforeEach(() => {
+    mocks.sttOnDevice = false;
+    mocks.onDeviceAllowed = true;
+    mocks.saved = {
+      "stt:openai": { base_url: "http://192.168.1.87:8000/v1" },
+      "llm:openai": { base_url: "http://10.0.0.5:8080/v1" },
+    };
+  });
+  afterEach(cleanup);
+
+  it("shows no notice on the card of a provider not selected", () => {
+    renderForm(false, false, { isCurrentProvider: false });
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("shows no transcription notice while « On this computer » is chosen", () => {
+    mocks.sttOnDevice = true;
+    renderForm();
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("keeps the transcription notice when « On this computer » is forbidden", () => {
+    mocks.sttOnDevice = true;
+    mocks.onDeviceAllowed = false;
+    renderForm();
+    expect(screen.getByRole("note").textContent).toContain(
+      "Unencrypted connection",
+    );
+  });
+
+  it("keeps the language model notice when « On this computer » is chosen", () => {
+    mocks.sttOnDevice = true;
+    renderForm(false, false, { kind: "llm" });
+    expect(screen.getByRole("note").textContent).toContain(
+      "Unencrypted connection",
+    );
+  });
+
+  it("still asks before saving a new http address on any card", async () => {
+    mocks.saved = {};
+    renderForm(false, false, { isCurrentProvider: false });
+    typeAddress("http://192.168.1.90:8000/v1");
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: "Use unencrypted HTTP anyway" },
+        { timeout: 2000 },
+      ),
+    ).toBeTruthy();
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
   });
 });
 

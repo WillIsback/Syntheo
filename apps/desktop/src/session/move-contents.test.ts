@@ -49,6 +49,8 @@ vi.mock("~/store/zustand/listener/instance", () => ({
   },
 }));
 
+import { json2md, type JSONContent, md2json } from "@syntheo/editor/markdown";
+
 import { moveSessionContents } from "./move-contents";
 
 function snapshot({
@@ -241,6 +243,119 @@ describe("moveSessionContents", () => {
     expect(mocks.deleteSessionAudio).toHaveBeenCalledWith(
       "target",
       expect.any(Function),
+    );
+  });
+});
+
+// Fusion des notes quand la cible a déjà des notes : une pastille
+// d'application ou un lien de note ne doit pas être aplati en Markdown, ce qui
+// perdrait ses attributs (issue 839).
+describe("moveSessionContents note merge", () => {
+  function paragraph(text: string): JSONContent {
+    return { type: "paragraph", content: [{ type: "text", text }] };
+  }
+
+  const appLink: JSONContent = {
+    type: "appLink",
+    attrs: {
+      provider: "github",
+      kind: "issue",
+      url: "https://github.com/lumen-labs/atelier/issues/12",
+      owner: "lumen-labs",
+      repo: "atelier",
+      number: 12,
+    },
+  };
+  const session: JSONContent = {
+    type: "session",
+    attrs: { sessionId: "s2", status: "done", checked: null },
+    content: [paragraph("Revue du jeudi")],
+  };
+
+  function editorNote(sessionId: string, content: JSONContent[]) {
+    const doc = { type: "doc", content };
+    return snapshot({
+      sessionId,
+      title: sessionId,
+      rawContent: JSON.stringify(doc),
+      rawMarkdown: json2md(doc),
+    });
+  }
+
+  async function mergedTarget(
+    source: ReturnType<typeof snapshot>,
+    target: ReturnType<typeof snapshot>,
+  ): Promise<{ next: JSONContent; empty: string | null }> {
+    mocks.audioExist.mockResolvedValue({ status: "ok", data: false });
+    mocks.liveQueryExecute.mockResolvedValue([{ action_item_count: 0 }]);
+    mocks.loadSessionContentSnapshot.mockImplementation(
+      async (sessionId: string) => (sessionId === "source" ? source : target),
+    );
+    mocks.moveSessionContents.mockResolvedValue({ status: "ok", data: null });
+
+    await expect(
+      moveSessionContents({
+        sourceSessionId: "source",
+        targetSessionId: "target",
+      }),
+    ).resolves.toMatchObject({ status: "moved" });
+    const args = mocks.moveSessionContents.mock.calls[0]?.[0] as {
+      next_target_note: string;
+      empty_source_note: string | null;
+    };
+    return {
+      next: JSON.parse(args.next_target_note) as JSONContent,
+      empty: args.empty_source_note,
+    };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("keeps a session node of the source note", async () => {
+    const { next, empty } = await mergedTarget(
+      editorNote("source", [paragraph("Lundi"), session]),
+      editorNote("target", [paragraph("Ordre du jour")]),
+    );
+
+    expect(next).toEqual({
+      type: "doc",
+      content: [paragraph("Ordre du jour"), paragraph("Lundi"), session],
+    });
+    expect(empty).not.toBeNull();
+  });
+
+  it("keeps an appLink node of the target note", async () => {
+    const target = [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: "Voir " }, appLink],
+      },
+    ];
+    const { next } = await mergedTarget(
+      editorNote("source", [paragraph("Lundi")]),
+      editorNote("target", target),
+    );
+
+    expect(next).toEqual({
+      type: "doc",
+      content: [...target, paragraph("Lundi")],
+    });
+  });
+
+  it("still merges notes without those nodes as Markdown", async () => {
+    const source = editorNote("source", [
+      { type: "bulletList", content: [] },
+      paragraph("Lundi"),
+    ]);
+    const target = editorNote("target", [paragraph("Ordre du jour")]);
+    const { next } = await mergedTarget(source, target);
+
+    expect(next).toEqual(
+      md2json(
+        [target.rawMarkdown.trim(), source.rawMarkdown.trim()].join("\n\n"),
+      ),
     );
   });
 });

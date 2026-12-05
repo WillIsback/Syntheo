@@ -199,6 +199,7 @@ type LocalTools = {
       contentType?: string;
       sizeBytes?: number;
       readable?: boolean;
+      kind?: "image";
       truncated?: boolean;
       contextText?: string;
     };

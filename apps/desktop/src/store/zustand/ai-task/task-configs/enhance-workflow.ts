@@ -22,8 +22,10 @@ import { withEarlyValidationRetry } from "~/store/zustand/ai-task/shared/validat
 import { assertCanonicalTemplateSections } from "~/templates/codec";
 
 const AI_GENERATION_MAX_RETRIES = 4;
+// Issue 804 : le repère recopié seul sur sa ligne redevient l'image dans la
+// synthèse enregistrée (~/session/summary-image-markers.ts).
 const IMAGE_CONTEXT_NOTE =
-  "Attached note images are included as visual context, in order: [Image N] in the notes marks where image N appears. Use visible text, diagrams, screenshots, and other image content when it materially improves the summary.";
+  "Attached note images are included as visual context, in order: [Image N] in the notes marks where image N appears. Use visible text, diagrams, screenshots, and other image content when it materially improves the summary. To show image N in the summary, write its [Image N] marker alone on its own line, with a blank line before and after, where the image belongs; it is replaced by the image. Never write an image link, an image path, or Markdown image syntax, and never write a marker number that is not in the notes.";
 
 export const enhanceWorkflow: Pick<
   TaskConfig<"enhance">,

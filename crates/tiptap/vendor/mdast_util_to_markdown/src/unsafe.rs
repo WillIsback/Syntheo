@@ -7,6 +7,20 @@ use crate::{construct_name::ConstructName, Options};
 use alloc::{vec, vec::Vec};
 use regex::Regex;
 
+/// Local patch (issue 830) : condition du motif « ~ collé derrière un mot,
+/// précédé d'un autre ~ ». State::safe l'ignore au premier caractère du
+/// texte : le mot vu devant appartient alors au contexte, d'où le marqueur
+/// d'un gras ou d'un italique ouvrant est absent (« a*~~* »), et la barre
+/// oblique empêcherait ce marqueur de s'ouvrir.
+pub const TILDE_AFTER_WORD: &str = "~[^~]*\\w";
+
+/// Local patch (issue 830) : condition du motif « ~ précédé d'un ~ ».
+/// State::safe ne compile pas ce motif : il repère directement chaque « ~ »
+/// qui suit un « ~ », d'un seul passage. Des motifs regex consomment leur
+/// contexte et ne se chevauchent pas : avec « (~)~ », « (~~)~ » et
+/// « (~+)~ », un « ~ » sur six restait tel quel dans une suite de six ou plus.
+pub const TILDE_IN_RUN: &str = "~";
+
 #[derive(Default)]
 pub struct Unsafe<'a> {
     pub after: Option<&'a str>,
@@ -310,6 +324,60 @@ impl<'a> Unsafe<'a> {
                 false,
             ),
             Self::new('~', None, None, vec![], vec![], true),
+            // Local patch (issue 830) : les « ~ » d'une suite de deux ou plus
+            // sont échappés. Sinon un texte voisin d'un barré allonge son
+            // marqueur (« x~ » + « ~~a~~ » donnait « x~~~a~~ », relu sans
+            // barré), et un « ~ » laissé seul dans la suite forme un barré à
+            // un seul « ~ » avec un autre (« x \~~b~ » barrait « b »). Les
+            // « ~ » isolés restent tels quels (« ~10 min »).
+            // Les « ~ » qui suivent un « ~ » sont tous échappés, quelle que
+            // soit la longueur de la suite (TILDE_IN_RUN). Le premier l'est
+            // s'il est suivi de « ~ », sauf collé derrière une lettre
+            // ou un chiffre. Là, la barre oblique, ponctuation, empêcherait un
+            // italique ouvert contre le mot de s'ouvrir (« a*\~~* », le `*`
+            // n'étant pas dans le contexte vu ici) ; « a~\~b » se relit déjà
+            // sans barré. Ce premier « ~ » reste échappé quand la suite touche
+            // la fin du contexte, c'est-à-dire un marqueur de barré qui suit.
+            // Un « ~ » collé derrière un mot est pourtant échappé si un autre
+            // « ~ » le précède : laissé tel quel, il fermait un barré à un seul
+            // « ~ » ouvert par l'autre (« Env. ~3 h, voir A~~B » relu avec
+            // « 3 h, voir A » barré). Il n'a pas de condition sur le caractère
+            // suivant, qu'il consommerait : chaque correspondance repart du
+            // « ~ » d'après, d'une suite à la suivante. State::safe ne
+            // l'applique pas au premier caractère du texte (TILDE_AFTER_WORD).
+            Self::new(
+                '~',
+                TILDE_AFTER_WORD.into(),
+                None,
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
+            Self::new(
+                '~',
+                "^|\\W".into(),
+                "~".into(),
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
+            Self::new(
+                '~',
+                None,
+                "~$".into(),
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
+            Self::new(
+                '~',
+                TILDE_IN_RUN.into(),
+                None,
+                vec![ConstructName::Phrasing],
+                full_phrasing_spans.clone(),
+                false,
+            ),
+            // Fin du local patch (issue 830).
             Self::new(
                 '$',
                 None,

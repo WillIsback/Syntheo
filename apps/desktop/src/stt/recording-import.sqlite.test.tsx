@@ -214,9 +214,9 @@ describe("recording import heartbeat", () => {
   // Issue 817 : un rechargement de l'interface (location.reload) relit le
   // module. Le worker garde son identifiant pour toute la vie de la fenêtre,
   // sinon sa propre tâche en cours passerait pour celle d'un worker disparu.
-  // Base pour l'issue 817 : seul l'identifiant est vérifié ; la reprise de la
-  // tâche jusqu'à done n'est pas livrée.
-  it("keeps the same worker id and its running job after the interface reloads (base for issue 817)", async () => {
+  // La reprise de la tâche jusqu'à done est vérifiée dans
+  // recording-import-reload.sqlite.test.tsx.
+  it("keeps the same worker id and its running job after the interface reloads", async () => {
     await recordingImportHeartbeat();
     const [current] = workerIds();
     insertJob("job-5", "meeting-5", "transcribing", {
@@ -233,12 +233,11 @@ describe("recording import heartbeat", () => {
     expect(metadata("meeting-5")).toEqual({ welcome_note: "kept" });
   });
 
-  // Issue 816 : après un rechargement, l'identifiant est le même mais le
-  // nouveau chargement ne traite rien. La tâche en cours abandonnée par le
-  // chargement précédent ne doit pas bloquer la file jusqu'à sa péremption :
-  // la tâche en attente est prise tout de suite, l'abandonnée reste au
-  // battement.
-  it("picks a queued job at once when a reload abandoned a running job", async () => {
+  // Issue 816 : après un rechargement, l'identifiant est le même. Issue 817 :
+  // la tâche en cours abandonnée par le chargement précédent n'est plus
+  // laissée au battement ; elle est portée en premier pour être adoptée, et
+  // la tâche en attente attend sa fin réelle (une tâche à la fois).
+  it("takes up first the running job a reload abandoned, before a queued one", async () => {
     await recordingImportHeartbeat();
     const [current] = workerIds();
     insertJob("job-6", "meeting-6", "transcribing", {
@@ -252,8 +251,8 @@ describe("recording import heartbeat", () => {
 
     expect(await reloaded.nextImportJob()).toEqual([
       {
-        id: "job-7",
-        meeting_id: "meeting-7",
+        id: "job-6",
+        meeting_id: "meeting-6",
         file_path: "/recordings/call.wav",
       },
     ]);

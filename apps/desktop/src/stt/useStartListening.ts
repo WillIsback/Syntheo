@@ -62,7 +62,7 @@ export const getCleartextCaptureMessage = (baseUrl: string) => {
   } catch {
     // Adresse illisible : affichée telle quelle.
   }
-  return t`Unencrypted connection to ${host}: the meeting audio travels in clear text on the network.`;
+  return t`Unencrypted connection to the transcription server ${host}: the meeting audio travels in clear text on the network.`;
 };
 
 export const getNoTranscriptionProviderMessage = () =>

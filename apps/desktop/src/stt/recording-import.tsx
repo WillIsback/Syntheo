@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { commands as fsSyncCommands } from "@syntheo/plugin-fs-sync";
 import { commands as settingsCommands } from "@syntheo/plugin-settings";
@@ -7,10 +7,12 @@ import { commands as transcriptionCommands } from "@syntheo/plugin-transcription
 import { useMountEffect } from "@syntheo/ui/hooks/use-mount-effect";
 
 import { executeTransaction, liveQueryClient } from "~/db";
+import { retryDatabaseLock } from "~/db/retry";
 import { getEnhancerService } from "~/services/enhancer";
 import { useSession } from "~/session/queries";
 import {
   AGENT_IMPORT_FAILED_CODE,
+  AGENT_IMPORT_INTERRUPTED_MESSAGE,
   agentImportInterruptedFailureStatement,
   recordTranscriptionFailure,
 } from "~/session/transcription-failure";
@@ -19,6 +21,7 @@ import { useSettingsReady } from "~/settings/queries";
 import { errorText, sanitizeErrorText } from "~/shared/service-error";
 import { discardAudioUpload } from "~/stt/audio-upload-stream";
 import { isNoSpeechDetectedError } from "~/stt/no-speech-error";
+import { waitForResumedTranscription } from "~/stt/resumed-transcriptions";
 import { useRunBatch } from "~/stt/useRunBatch";
 import { useSTTConnection } from "~/stt/useSTTConnection";
 
@@ -46,7 +49,7 @@ const WORKER_ID_STORAGE_KEY = "syntheo.recording-import.worker-id";
  * - LaunchLockState::Unavailable et ChannelLockState::Unavailable démarrent
  *   sans verrou.
  * Deux workers vivants se déclarent alors interrompus l'un l'autre au premier
- * battement. Ce cas n'est pas pris en charge (suite en issue 817, v0.8.4). */
+ * battement. Ce cas n'est pas pris en charge. */
 function stableWorkerId(): string {
   try {
     const saved = sessionStorage.getItem(WORKER_ID_STORAGE_KEY);
@@ -70,10 +73,15 @@ const RECORDING_IMPORT_HEARTBEAT_MS = 30_000;
 // is interrupted on the first beat, without waiting for this delay.
 const STALE_JOB_SECONDS = 120;
 type ImportJob = { id: string; meeting_id: string; file_path: string };
+// Issue 817 : délai avant de retenter la prise d'une tâche (base occupée).
+const TAKE_RETRY_MS = 2000;
 // Bounded number of rows read by the job selection (see nextImportJob).
 const IMPORT_CANDIDATES_LIMIT = 8;
 // Jobs processed by this load of the interface (not by a previous one).
 const runningImports = new Set<string>();
+// Issue 817 : tâches déjà prises par ce chargement (traitées ou adoptées),
+// gardées jusqu'au rechargement suivant pour ne jamais les reprendre deux fois.
+const handledImports = new Set<string>();
 
 /** Formats acceptés pour un import demandé par un agent (même liste que la
  * CLI, crates/agent-access/src/recording_import.rs). */
@@ -163,21 +171,29 @@ export function RecordingImportWorker() {
 /** Choisit la tâche à porter : celle en cours dans ce chargement de
  * l'interface (elle reste montée, sans traitement en parallèle), sinon la
  * première en file. Issue 816 : l'identifiant survit à location.reload(), donc
- * une tâche en cours du worker courant absente de runningImports a été
- * abandonnée par le chargement précédent. Elle est ignorée ici, sinon elle
- * bloquerait la file jusqu'à sa péremption (~150 s), et laissée au battement
- * (échec à +120 s, en attendant l'issue 817). */
+ * une tâche en cours du worker courant jamais prise par ce chargement a été
+ * abandonnée par le précédent. Issue 817 : elle passe en premier et est
+ * adoptée selon sa phase (voir takeImport) ; la file attend sa fin réelle.
+ * Une tâche déjà prise et terminée ici, mais restée en cours (écriture finale
+ * en échec), est laissée au battement, comme une tâche abandonnée dont la
+ * réunion n'existe plus (absente ou supprimée) : ReadyImport ne la monterait
+ * jamais et elle retiendrait la file jusqu'à sa péremption. */
 export async function nextImportJob(): Promise<ImportJob[]> {
   const rows = await liveQueryClient.execute<
-    ImportJob & { processing_status: string }
+    ImportJob & { processing_status: string; meeting_live: number }
   >(
-    `SELECT id, meeting_id, file_path, processing_status FROM local_recording_import_jobs
+    `SELECT id, meeting_id, file_path, processing_status,
+       EXISTS (SELECT 1 FROM sessions WHERE sessions.id = meeting_id AND deleted_at IS NULL) AS meeting_live
+     FROM local_recording_import_jobs
      WHERE processing_status = 'queued' OR (worker_id = ? AND processing_status IN ('importing', 'transcribing', 'summarizing'))
      ORDER BY CASE WHEN processing_status = 'queued' THEN 1 ELSE 0 END, updated_at, id LIMIT ?`,
     [workerId, IMPORT_CANDIDATES_LIMIT],
   );
   const next = rows.find(
-    (row) => row.processing_status === "queued" || runningImports.has(row.id),
+    (row) =>
+      row.processing_status === "queued" ||
+      runningImports.has(row.id) ||
+      (!handledImports.has(row.id) && Boolean(row.meeting_live)),
   );
   // Same shape as before: the status stays out so the job keeps its identity
   // when it goes from queued to importing.
@@ -207,26 +223,49 @@ function RunImport({ job }: { job: ImportJob }) {
   useEffect(() => {
     runBatchRef.current = runBatch;
   }, [runBatch]);
+  // Issue 817 : une prise en échec est retentée ; la tâche reste montée avec
+  // la même identité, l'effet ne repartirait pas sans ce compteur.
+  const [takeAttempt, setTakeAttempt] = useState(0);
   useEffect(() => {
     if (connectionLoading) return;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     // Defer acquisition until after React's mount/cleanup probe. Once started,
     // processing outlives this component so navigation does not fail the job.
     const start = setTimeout(() => {
       if (runningImports.has(job.id)) return;
       runningImports.add(job.id);
-      void processImport(job, (...args) => runBatchRef.current(...args))
-        .catch(console.error)
+      void takeImport(job)
+        .then(
+          (taken) => {
+            if (!taken) return;
+            // Inscrite seulement une fois prise : une prise en échec ne
+            // laisse pas la tâche hors de la sélection jusqu'au battement.
+            handledImports.add(job.id);
+            return processImport(job, taken, (...args) =>
+              runBatchRef.current(...args),
+            ).catch(console.error);
+          },
+          (error: unknown) => {
+            console.error("[recording-import] failed to take job", error);
+            retry = setTimeout(
+              () => setTakeAttempt((attempt) => attempt + 1),
+              TAKE_RETRY_MS,
+            );
+          },
+        )
         .finally(() => runningImports.delete(job.id));
     }, 0);
     return () => {
       clearTimeout(start);
+      clearTimeout(retry);
     };
-  }, [connectionLoading, job]);
+  }, [connectionLoading, job, takeAttempt]);
   return null;
 }
 
 async function processImport(
   job: ImportJob,
+  taken: string,
   runBatch: ReturnType<typeof useRunBatch>,
 ) {
   const update = async (
@@ -243,13 +282,6 @@ async function processImport(
       },
     ]);
   };
-  const claimed = await liveQueryClient.execute<{ id: string }>(
-    `UPDATE local_recording_import_jobs SET worker_id = ?, processing_status = 'importing', updated_at = unixepoch()
-     WHERE id = ? AND processing_status = 'queued'
-     AND NOT EXISTS (SELECT 1 FROM managed_app_settings WHERE id = 'intelligence_disabled' AND value_json = 'true') RETURNING id`,
-    [workerId, job.id],
-  );
-  if (!claimed.length) return;
   const timer = setInterval(() => {
     void executeTransaction([
       {
@@ -258,38 +290,51 @@ async function processImport(
       },
     ]).catch(console.error);
   }, 10000);
-  let phase = "importing";
+  let phase = taken === "queued" ? "importing" : taken;
   let uploadId: string | null = null;
   try {
-    const imported = await fsSyncCommands.audioImport(
-      job.meeting_id,
-      job.file_path,
-    );
-    if (imported.status === "error") throw new Error(imported.error);
-    // Issue 657 : le fichier réellement lu (lien symbolique résolu) doit
-    // encore être un enregistrement, comme vérifié par la CLI à la demande.
-    if (!isAgentRecordingPath(imported.data)) {
-      throw new Error("Unsupported recording format");
+    if (taken === "importing") {
+      // Issue 817 : le fichier lu par le chargement précédent est perdu avec
+      // lui ; l'import échoue une fois, avec l'avis habituel.
+      throw new Error(AGENT_IMPORT_INTERRUPTED_MESSAGE);
     }
-    // Issue 744 : le fichier est ouvert une seule fois côté Rust ; la
-    // validation porte sur le descripteur ouvert, qui est lu en mémoire. La
-    // transcription reprend ce contenu et ne relit jamais le chemin, qui
-    // pourrait avoir été remplacé depuis la validation.
-    const opened = await transcriptionCommands.openRecordingImport(
-      imported.data,
-    );
-    if (opened.status === "error") throw new Error(opened.error);
-    uploadId = opened.data;
-    phase = "transcribing";
-    await update(phase);
-    await runBatch("", {
-      // Issue 793 : sans modèle par lot (serveur NVIDIA, NeMo-Speech.cpp),
-      // l'enregistrement passe par le flux temps réel, comme un fichier
-      // déposé dans une note.
-      allowRealtimeStream: true,
-      promotion: { scope: "whole_session" },
-      audioUploadId: uploadId,
-    });
+    if (taken === "transcribing") {
+      // Issue 817 : la transcription est reprise par
+      // BatchTranscriptionRecovery ; le worker attend son issue et lance
+      // lui-même la synthèse (la reprise ne la lance pas pour cette tâche).
+      await waitForResumedTranscription(job.meeting_id);
+    }
+    if (taken === "queued") {
+      const imported = await fsSyncCommands.audioImport(
+        job.meeting_id,
+        job.file_path,
+      );
+      if (imported.status === "error") throw new Error(imported.error);
+      // Issue 657 : le fichier réellement lu (lien symbolique résolu) doit
+      // encore être un enregistrement, comme vérifié par la CLI à la demande.
+      if (!isAgentRecordingPath(imported.data)) {
+        throw new Error("Unsupported recording format");
+      }
+      // Issue 744 : le fichier est ouvert une seule fois côté Rust ; la
+      // validation porte sur le descripteur ouvert, qui est lu en mémoire. La
+      // transcription reprend ce contenu et ne relit jamais le chemin, qui
+      // pourrait avoir été remplacé depuis la validation.
+      const opened = await transcriptionCommands.openRecordingImport(
+        imported.data,
+      );
+      if (opened.status === "error") throw new Error(opened.error);
+      uploadId = opened.data;
+      phase = "transcribing";
+      await update(phase);
+      await runBatch("", {
+        // Issue 793 : sans modèle par lot (serveur NVIDIA, NeMo-Speech.cpp),
+        // l'enregistrement passe par le flux temps réel, comme un fichier
+        // déposé dans une note.
+        allowRealtimeStream: true,
+        promotion: { scope: "whole_session" },
+        audioUploadId: uploadId,
+      });
+    }
     phase = "summarizing";
     await update(phase);
     const enhancer = getEnhancerService();
@@ -331,4 +376,28 @@ async function processImport(
     // Sans effet si le batch a déjà repris le contenu.
     if (uploadId) await discardAudioUpload(uploadId);
   }
+}
+
+/** Prend une tâche en file, ou adopte (issue 817) une tâche en cours de ce
+ * worker abandonnée par le chargement précédent de l'interface. Rend la
+ * phase de départ, ou null si la tâche n'est pas à prendre. */
+async function takeImport(job: ImportJob): Promise<string | null> {
+  const claimed = await retryDatabaseLock(() =>
+    liveQueryClient.execute<{ id: string }>(
+      `UPDATE local_recording_import_jobs SET worker_id = ?, processing_status = 'importing', updated_at = unixepoch()
+     WHERE id = ? AND processing_status = 'queued'
+     AND NOT EXISTS (SELECT 1 FROM managed_app_settings WHERE id = 'intelligence_disabled' AND value_json = 'true') RETURNING id`,
+      [workerId, job.id],
+    ),
+  );
+  if (claimed.length) return "queued";
+  const held = await retryDatabaseLock(() =>
+    liveQueryClient.execute<{ processing_status: string }>(
+      `UPDATE local_recording_import_jobs SET updated_at = unixepoch()
+     WHERE id = ? AND worker_id = ? AND processing_status IN ('importing', 'transcribing', 'summarizing')
+     RETURNING processing_status`,
+      [job.id, workerId],
+    ),
+  );
+  return held[0]?.processing_status ?? null;
 }

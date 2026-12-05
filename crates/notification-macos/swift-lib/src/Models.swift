@@ -234,6 +234,9 @@ struct NotificationPayload: Codable {
   let startTime: Int64?
   let actionLabel: String?
   let actionVariant: NotificationActionVariant?
+  // « Non » à côté de « Oui » (issue 809) : déjà filtré par Rust (vide, ou à
+  // côté d'une liste d'options, il n'est pas envoyé). Facultatif.
+  var secondaryActionLabel: String? = nil
   let options: [String]?
   let footer: NotificationFooter?
   let icon: NotificationIcon?
@@ -254,6 +257,14 @@ struct NotificationPayload: Codable {
 
   var showsStopCountdown: Bool {
     return isDestructiveAction && timeoutSeconds > 0
+  }
+
+  var visibleSecondaryActionLabel: String? {
+    guard !hasOptions,
+      let label = secondaryActionLabel?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !label.isEmpty
+    else { return nil }
+    return label
   }
 
   var hasOptions: Bool {
