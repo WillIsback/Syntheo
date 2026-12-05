@@ -7,6 +7,7 @@ import {
   commands as fsSyncCommands,
 } from "@syntheo/plugin-fs-sync";
 
+import { attachmentFilenameForUpload } from "~/ai/image-budget";
 import { catalogLocalNoteAttachment, sha256Hex } from "~/session/attachments";
 import { catalogLocalFolderMaterial } from "~/session/folder-attachments";
 import { sessionAttachmentPathsQueryKey } from "~/session/hooks/useAttachmentResolver";
@@ -21,7 +22,7 @@ export function useFileUpload(sessionId: string) {
   const queryClient = useQueryClient();
   return useCallback(
     async (file: File): Promise<FileUploadResult> => {
-      const filename = file.name;
+      const filename = attachmentFilenameForUpload(file.name, file.type);
       const { data, sha256, sizeBytes } = await prepareIpcAttachment(file);
 
       const result = await fsSyncCommands.attachmentSave(
@@ -72,7 +73,7 @@ export function useFileUpload(sessionId: string) {
 export function useFolderMaterialUpload(folderPath: string) {
   return useCallback(
     async (file: File): Promise<AttachmentSaveResult> => {
-      const filename = file.name;
+      const filename = attachmentFilenameForUpload(file.name, file.type);
       const { data, sha256, sizeBytes } = await prepareIpcAttachment(file);
 
       const result = await fsSyncCommands.folderAttachmentSave(

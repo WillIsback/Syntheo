@@ -90,6 +90,33 @@ export function imageMimeTypeForFile(
   return SUPPORTED_IMAGE_MIME_TYPES.has(normalized) ? normalized : null;
 }
 
+const MIME_TO_EXTENSION: Record<string, string> = {
+  "image/gif": "gif",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+/**
+ * Nom d'enregistrement d'un fichier joint (issue 804) : une image d'un
+ * format géré dont le nom n'a pas d'extension d'image (capture collée depuis
+ * le presse-papiers, nommée « image » ou sans nom) reçoit l'extension de son
+ * type. Sans elle, la pièce jointe n'est pas reconnue comme image : ni
+ * envoyée au modèle, ni reprise dans la synthèse. Tout autre nom est gardé.
+ */
+export function attachmentFilenameForUpload(
+  filename: string,
+  contentType: string | null | undefined,
+): string {
+  const extension = MIME_TO_EXTENSION[normalizeContentType(contentType)];
+  if (!extension) return filename;
+  const current = filenameExtension(filename);
+  if (getImageMimeType(current) || UNSUPPORTED_IMAGE_EXTENSIONS.has(current)) {
+    return filename;
+  }
+  return `${filename || "image"}.${extension}`;
+}
+
 /**
  * Signatures des formats envoyés au modèle (mêmes types que la table des
  * extensions) : octets attendus à partir d'une position, `null` pour un
