@@ -226,6 +226,87 @@ describe("useFileUpload", () => {
     });
   });
 
+  // Issue 804 : une capture collée depuis le presse-papiers peut arriver
+  // sans extension (« image ») ou sans nom. Sans extension d'image, la
+  // synthèse ne la reconnaît pas comme image et ne la reprend pas.
+  it.each([
+    ["image", "image/png", "image.png"],
+    ["", "image/png", "image.png"],
+    ["Capture d’écran", "image/jpeg", "Capture d’écran.jpg"],
+    ["capture.tmp", "image/gif", "capture.tmp.gif"],
+    ["collage", "image/webp; charset=binary", "collage.webp"],
+  ])(
+    "names a pasted %j image of type %s as %j",
+    async (name, type, expected) => {
+      const file = { ...uploadFile(), name, type } as unknown as File;
+      const { result } = renderHook(() => useFileUpload("session-1"), {
+        wrapper,
+      });
+
+      await act(async () => {
+        await result.current(file);
+      });
+
+      expect(mocks.attachmentSave).toHaveBeenCalledWith(
+        "session-1",
+        expect.any(Array),
+        expected,
+      );
+      expect(mocks.catalogLocalNoteAttachment).toHaveBeenCalledWith(
+        expect.objectContaining({ filename: expected, contentType: type }),
+      );
+    },
+  );
+
+  // Un nom qui porte déjà une extension d'image, ou un fichier qui n'est
+  // pas une image gérée, garde son nom.
+  it.each([
+    ["photo.JPEG", "image/png"],
+    ["schema.png", "image/png"],
+    ["notes", "text/plain"],
+    ["scan", "image/tiff"],
+    ["", ""],
+  ])("keeps the name %j of a file of type %j", async (name, type) => {
+    const file = { ...uploadFile(), name, type } as unknown as File;
+    const { result } = renderHook(() => useFileUpload("session-1"), {
+      wrapper,
+    });
+
+    await act(async () => {
+      await result.current(file);
+    });
+
+    expect(mocks.attachmentSave).toHaveBeenCalledWith(
+      "session-1",
+      expect.any(Array),
+      name,
+    );
+  });
+
+  it("names a pasted folder image without extension after its type", async () => {
+    const file = {
+      ...uploadFile(),
+      name: "image",
+      type: "image/png",
+    } as unknown as File;
+    const { result } = renderHook(() => useFolderMaterialUpload("CS 101"), {
+      wrapper,
+    });
+
+    await act(async () => {
+      await result.current(file);
+    });
+
+    expect(mocks.folderAttachmentSave).toHaveBeenCalledWith(
+      "CS 101",
+      expect.any(Array),
+      "image.png",
+    );
+    expect(mocks.catalogLocalFolderMaterial).toHaveBeenCalledWith(
+      expect.objectContaining({ filename: "image.png" }),
+    );
+  });
+
   it("removes a folder material file when catalog persistence fails", async () => {
     const catalogError = new Error("catalog unavailable");
     mocks.catalogLocalFolderMaterial.mockRejectedValue(catalogError);
