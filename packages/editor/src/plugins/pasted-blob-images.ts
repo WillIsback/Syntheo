@@ -2,23 +2,37 @@ import type { Node as ProseMirrorNode } from "prosemirror-model";
 import { Plugin, PluginKey } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
-import type { FileHandlerConfig } from "./file-handler";
+import type { FileHandlerConfig, FileUploadResult } from "./file-handler";
 
-// Issue 804 : sous WebKitGTK, une capture collée n'arrive pas dans
+// Issue 867 : sous WebKitGTK, une capture collée n'arrive pas dans
 // l'événement paste (aucun fichier, `handlePaste` du gestionnaire de
 // fichiers ne voit rien) ; la WebView insère elle-même une
 // <img src="blob:…">, que ProseMirror lit en nœud image sans pièce jointe.
-// Enregistrée telle quelle, cette adresse ne vit que le temps de la page, et
-// la synthèse ne voit pas l'image. Ce plugin lit le blob, l'enregistre par
-// `onFileUpload` et pointe le nœud sur la pièce jointe.
+// Enregistrée telle quelle, cette adresse ne vit que le temps de la page :
+// l'image disparaît au redémarrage et la synthèse ne la voit pas. Ce plugin
+// lit le blob, l'enregistre par `onFileUpload` et pointe le nœud sur la
+// pièce jointe.
 //
 // - Seules les adresses blob: sont lues, jamais http(s), file: ou data:.
 // - Formats PNG, JPEG, GIF et WebP seulement, nommés « image.<ext> ».
-// - Un autre format, un blob illisible ou un enregistrement en échec
-//   laissent l'image telle quelle et passent par `onFileUploadError`, une
-//   seule fois : un blob n'est traité qu'une fois, même revu.
-// - Une image blob: déjà présente à l'ouverture (adresse morte d'une note
-//   enregistrée avant ce correctif) n'est pas lue.
+// - Registre du module, partagé par les éditeurs de la WebView : un blob
+//   n'est enregistré qu'une fois. Un nœud qui revient (annuler, rétablir,
+//   éditeur rouvert) est pointé d'après le résultat, sans nouvel envoi.
+// - Pointage et retrait hors historique : Ctrl+Z ne ramène pas l'adresse.
+// - Échec d'une image collée (autre format, blob illisible, enregistrement
+//   refusé, par exemple plus de 4 Mio) : l'image est retirée, au lieu de
+//   rester en blob: puis d'être perdue au redémarrage, et
+//   `onFileUploadError` reçoit l'erreur, une seule fois.
+// - Blob trouvé à l'ouverture d'un éditeur et absent du registre : tenté
+//   sans message. Encore vivant, il est enregistré ; mort (note enregistrée
+//   avant ce correctif), il reste tel quel.
+
+type Outcome =
+  | { status: "saved"; saved: FileUploadResult }
+  | { status: "failed" }
+  | { status: "unreadable" };
+
+const outcomes = new Map<string, Promise<Outcome>>();
 
 const SAVED_IMAGE_EXTENSIONS: Record<string, string> = {
   "image/gif": "gif",
@@ -45,73 +59,104 @@ function unsavedBlobSources(doc: ProseMirrorNode): Set<string> {
   return sources;
 }
 
-async function readBlobImage(src: string): Promise<File | null> {
+async function readBlob(src: string): Promise<Blob | null> {
   try {
     const response = await fetch(src);
-    if (!response.ok) return null;
-    const blob = await response.blob();
-    const type = blob.type.split(";")[0]!.trim().toLowerCase();
-    const extension = SAVED_IMAGE_EXTENSIONS[type];
-    return new File([blob], `image.${extension ?? "bin"}`, { type });
-  } catch (error) {
-    console.error("Failed to read pasted image:", error);
+    return response.ok ? await response.blob() : null;
+  } catch {
     return null;
   }
 }
 
-/** Pointe chaque nœud encore sur `src` vers la pièce jointe enregistrée. */
-function pointAtAttachment(
-  view: EditorView,
-  src: string,
-  saved: { url: string; attachmentId: string },
-) {
-  if (view.isDestroyed) return;
-  const tr = view.state.tr;
-  view.state.doc.descendants((node, pos) => {
-    if (isUnsavedBlobImage(node) && node.attrs.src === src) {
-      tr.setNodeMarkup(pos, undefined, {
-        ...node.attrs,
-        src: saved.url,
-        attachmentId: saved.attachmentId,
-      });
-    }
-  });
-  if (tr.docChanged) view.dispatch(tr);
-}
-
-async function saveBlobImage(
-  view: EditorView,
+/**
+ * Lit et enregistre le blob. `silent` (blob trouvé à l'ouverture) : aucun
+ * message, et un blob illisible n'est pas retiré.
+ */
+async function saveBlob(
   src: string,
   config: FileHandlerConfig,
-) {
-  const file = await readBlobImage(src);
-  if (!file || !SAVED_IMAGE_EXTENSIONS[file.type]) {
-    config.onFileUploadError?.(undefined, file ?? new File([], "image"));
-    return;
+  silent: boolean,
+): Promise<Outcome> {
+  const blob = await readBlob(src);
+  const type = blob?.type.split(";")[0]!.trim().toLowerCase() ?? "";
+  const extension = SAVED_IMAGE_EXTENSIONS[type];
+  const file = new File(blob ? [blob] : [], `image.${extension ?? "bin"}`, {
+    type,
+  });
+  const fail = (outcome: Outcome, error: Error): Outcome => {
+    if (!silent) config.onFileUploadError?.(error, file);
+    return outcome;
+  };
+  if (!blob) {
+    return silent
+      ? { status: "unreadable" }
+      : fail({ status: "failed" }, new Error("Could not read pasted image"));
+  }
+  if (!extension) {
+    return fail(
+      { status: "failed" },
+      new Error(`Unsupported pasted image type: ${type || "unknown"}`),
+    );
   }
   try {
-    const saved = await config.onFileUpload!(file);
-    pointAtAttachment(view, src, saved);
+    return { status: "saved", saved: await config.onFileUpload!(file) };
   } catch (error) {
     console.error("Failed to upload pasted image:", error);
-    config.onFileUploadError?.(error, file);
+    if (!silent) config.onFileUploadError?.(error, file);
+    return { status: "failed" };
   }
+}
+
+/** Pointe ou retire, hors historique, chaque nœud encore sur `src`. */
+function applyOutcome(view: EditorView, src: string, outcome: Outcome) {
+  if (view.isDestroyed || outcome.status === "unreadable") return;
+  const tr = view.state.tr;
+  const positions: number[] = [];
+  view.state.doc.descendants((node, pos) => {
+    if (isUnsavedBlobImage(node) && node.attrs.src === src) {
+      positions.push(pos);
+    }
+  });
+  for (const pos of positions.reverse()) {
+    const node = view.state.doc.nodeAt(pos)!;
+    if (outcome.status === "saved") {
+      tr.setNodeMarkup(pos, undefined, {
+        ...node.attrs,
+        src: outcome.saved.url,
+        attachmentId: outcome.saved.attachmentId,
+      });
+    } else {
+      tr.delete(pos, pos + node.nodeSize);
+    }
+  }
+  if (tr.docChanged) view.dispatch(tr.setMeta("addToHistory", false));
 }
 
 export function pastedBlobImagesPlugin(config: FileHandlerConfig) {
   return new Plugin({
     key: new PluginKey("pastedBlobImages"),
     view(view) {
-      const seen = unsavedBlobSources(view.state.doc);
+      const waiting = new Set<string>();
+      const handle = (view: EditorView, silent: boolean) => {
+        for (const src of unsavedBlobSources(view.state.doc)) {
+          if (waiting.has(src)) continue;
+          let outcome = outcomes.get(src);
+          if (!outcome) {
+            outcome = saveBlob(src, config, silent);
+            outcomes.set(src, outcome);
+          }
+          waiting.add(src);
+          void outcome.then((result) => {
+            waiting.delete(src);
+            applyOutcome(view, src, result);
+          });
+        }
+      };
+      if (config.onFileUpload) handle(view, true);
       return {
         update(view, prevState) {
-          if (!config.onFileUpload || view.state.doc === prevState.doc) {
-            return;
-          }
-          for (const src of unsavedBlobSources(view.state.doc)) {
-            if (seen.has(src)) continue;
-            seen.add(src);
-            void saveBlobImage(view, src, config);
+          if (config.onFileUpload && view.state.doc !== prevState.doc) {
+            handle(view, false);
           }
         },
       };
