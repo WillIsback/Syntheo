@@ -14,7 +14,7 @@ Le taux d'erreur sur les mots (WER) compte les mots remplacés, oubliés ou ajou
 
 | Moteur de transcription | Modèle | WER | Intervalle à 95 % | Énoncés | Mots |
 | --- | --- | --- | --- | --- | --- |
-| [Sur ce poste](/fr/on-device-transcription) (`syntheo-speech`), Syntheo 0.8.0 à 0.8.3 | NVIDIA Nemotron 3.5 ASR Streaming 0.6B, int8 à plage réduite (modèles livrés) | 10,22 % | 8,72 à 11,83 % | 150 | 4 480 |
+| [Sur ce poste](/fr/on-device-transcription) (`syntheo-speech`), Syntheo 0.8.0 à 0.8.4 | NVIDIA Nemotron 3.5 ASR Streaming 0.6B, int8 à plage réduite (modèles livrés) | 10,22 % | 8,72 à 11,83 % | 150 | 4 480 |
 | Référence, non livrée | Même modèle, poids d'origine en FP32 | 10,42 % | 8,96 à 11,94 % | 150 | 4 480 |
 | [Service de transcription en local](/fr/local-transcription-service) (NVIDIA NeMo-Speech.cpp) | Nemotron 3.5 ASR Streaming 0.6B, quantifié `q8_0` | Non mesuré | — | — | — |
 | Serveur compatible OpenAI ([Configurer la transcription et l'IA](/fr/ai-setup)) | Le modèle que vous choisissez | Dépend du modèle choisi, non mesuré | — | — | — |
@@ -32,7 +32,7 @@ Par jeu de données :
 ## Conditions de la mesure
 
 - **Date** : FLEURS transcrit le 22 novembre 2026, MLS le 28 novembre 2026, avec les mêmes modèles et le même banc. Retranscrits le 28 novembre, 5 énoncés FLEURS redonnent un texte identique à celui du 22 novembre avec chaque modèle.
-- **Modèles** : les fichiers de `apps/speech/models/models.json`, identiques octet pour octet à ceux que Syntheo 0.8.0 à 0.8.3 téléchargent. Ils sont quantifiés depuis l'export ONNX `altunenes/parakeet-rs` (révision `26684938ff242cb4f7a65fad712476c6015a4477`) de `nvidia/nemotron-3.5-asr-streaming-0.6b` (révision `ea30d66debe3740a08b573244286791d423d6b3e`). La référence FP32 est ce même export, non quantifié.
+- **Modèles** : les fichiers de `apps/speech/models/models.json`, identiques octet pour octet à ceux que Syntheo 0.8.0 à 0.8.4 téléchargent. Ils sont quantifiés depuis l'export ONNX `altunenes/parakeet-rs` (révision `26684938ff242cb4f7a65fad712476c6015a4477`) de `nvidia/nemotron-3.5-asr-streaming-0.6b` (révision `ea30d66debe3740a08b573244286791d423d6b3e`). La référence FP32 est ce même export, non quantifié.
 - **Matériel** : AMD Ryzen 9 9950X (AVX-512 avec VNNI), limité à 4 cœurs, 4 fils ONNX Runtime 1.31.0.
 - **Exécution** : chaque fichier est transcrit en entier, hors temps réel, sans la chaîne de capture de l'application (micro, son du poste, annulation d'écho). La diarisation n'intervient pas dans le WER.
 - **Audio** : 29,6 min au total (FLEURS 17,5 min, MLS 12,1 min), WAV 16 kHz, mono, PCM 16 bits.
