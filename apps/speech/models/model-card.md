@@ -115,7 +115,7 @@ of the utterances. With this sample size, a degradation smaller than about 0.5
 point between int8 and FP32 cannot be detected, and spontaneous, noisy or
 far-field speech is not measured. FLEURS was transcribed on November 22, 2026,
 MLS on November 28, 2026 (ONNX Runtime 1.31.0), with the files listed in
-`models.json` (shipped with Syntheo 0.8.0 to 0.8.3).
+`models.json` (shipped with Syntheo 0.8.0 to 0.8.4).
 
 The list of utterances, their references and the script that rebuilds the
 sample are in
