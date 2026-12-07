@@ -20,6 +20,7 @@ mod listener2;
 mod live_journal;
 mod local_probe;
 mod on_device;
+mod on_device_commission;
 pub use on_device::SpeechBuild;
 mod session_transcript;
 mod stopped_captures;
@@ -197,10 +198,10 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             on_device::on_device_install_progress::<tauri::Wry>,
             on_device::on_device_cancel_install::<tauri::Wry>,
             on_device::on_device_remove_models::<tauri::Wry>,
-            on_device::on_device_commissioning::<tauri::Wry>,
-            on_device::on_device_commission::<tauri::Wry>,
-            on_device::on_device_load::<tauri::Wry>,
-            on_device::on_device_commission_progress::<tauri::Wry>,
+            on_device_commission::on_device_commissioning::<tauri::Wry>,
+            on_device_commission::on_device_commission::<tauri::Wry>,
+            on_device_commission::on_device_load::<tauri::Wry>,
+            on_device_commission::on_device_commission_progress::<tauri::Wry>,
         ])
         .events(tauri_specta::collect_events![
             CaptureLifecycleEvent,
