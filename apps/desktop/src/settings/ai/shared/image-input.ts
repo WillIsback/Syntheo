@@ -1,3 +1,9 @@
+import {
+  answerText,
+  bearerHeaders,
+  type Fetcher,
+  sendWithTimeout,
+} from "./chat-probe";
 import { modelSupportsImageInput } from "./model-capabilities";
 
 import { providerFetch } from "~/ai/provider-fetch";
@@ -134,8 +140,6 @@ export function decideImageInput(
   return { reads: modelSupportsImageInput("custom", model), basis: "name" };
 }
 
-type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
-
 type DetectOptions = {
   fetcher?: Fetcher;
   signal?: AbortSignal;
@@ -212,9 +216,7 @@ function prepare(
   }: DetectOptions,
 ) {
   const base = baseUrl.trim().replace(/\/+$/, "");
-  const headers: Record<string, string> = apiKey.trim()
-    ? { Authorization: `Bearer ${apiKey.trim()}` }
-    : {};
+  const headers = bearerHeaders(apiKey);
   const send = (url: string, init: RequestInit, timeoutMs: number) =>
     timedFetch(
       fetcher,
@@ -313,48 +315,11 @@ export async function probeImageInput(
       ? { status: "refused", detection: detection(false) }
       : { status: "unclear", reason: "error" };
   }
-  const answer = probeAnswerText(body);
+  const answer = answerText(body);
   if (!answer.trim()) return { status: "unclear", reason: "no-answer" };
   return PROBE_EXPECTED_RE.test(answer) && !PROBE_NO_IMAGE_RE.test(answer)
     ? { status: "reads", detection: detection(true) }
     : { status: "unclear", reason: "unrelated" };
-}
-
-/**
- * Texte de la réponse : le contenu du message. Le raisonnement que certains
- * serveurs renvoient à part (`reasoning_content`, `reasoning`) n'est lu que
- * si le contenu est vide, pour un modèle coupé avant sa réponse finale : un
- * raisonnement qui envisage « bleu » ne doit pas l'emporter sur une réponse
- * finale qui dit autre chose.
- */
-function probeAnswerText(body: string): string {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return "";
-  }
-  const message = (
-    parsed as { choices?: Array<{ message?: Record<string, unknown> }> } | null
-  )?.choices?.[0]?.message;
-  if (!message) return "";
-  const text = (value: unknown): string => {
-    if (typeof value === "string") return value;
-    if (!Array.isArray(value)) return "";
-    return value
-      .map((part) => (part as { text?: unknown } | null)?.text)
-      .filter((part): part is string => typeof part === "string")
-      .join("\n");
-  };
-  for (const field of [
-    message.content,
-    message.reasoning_content,
-    message.reasoning,
-  ]) {
-    const found = text(field);
-    if (found.trim()) return found;
-  }
-  return "";
 }
 
 /**
@@ -414,16 +379,6 @@ async function timedFetch(
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<Response | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const abort = () => controller.abort();
-  signal?.addEventListener("abort", abort, { once: true });
-  try {
-    return await fetcher(url, { ...init, signal: controller.signal });
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", abort);
-  }
+  const outcome = await sendWithTimeout(fetcher, url, init, timeoutMs, signal);
+  return outcome.kind === "response" ? outcome.response : null;
 }

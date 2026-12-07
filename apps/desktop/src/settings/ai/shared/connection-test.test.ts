@@ -47,6 +47,7 @@ describe("probeServer", () => {
       latencyMs: 42,
       protocol: "openai",
       models: ["qwen3", "mistral-small"],
+      entries: [{ id: "qwen3" }, { id: "mistral-small" }],
     });
     const init = fetcher.mock.calls[0]?.[1] ?? {};
     expect(new Headers(init.headers).get("Authorization")).toBe(
@@ -125,6 +126,9 @@ describe("probeServer", () => {
       latencyMs: 42,
       protocol: "nvidia",
       models: [NEMO_MODEL],
+      entries: [
+        { id: NEMO_MODEL, capability: "transcription", ownedBy: "local" },
+      ],
       speakerDiarization: true,
     });
   });
@@ -333,6 +337,7 @@ describe("probeServer", () => {
         latencyMs: 42,
         protocol: null,
         models: [],
+        entries: [],
       });
       // La clé est vérifiée sur la route qu'utilise la transcription.
       expect(fetcher.mock.calls.map(([url]) => url)).toContain(
@@ -443,5 +448,32 @@ describe("probeServer", () => {
       reason: "unreachable",
     });
     vi.useRealTimers();
+  });
+
+  test("rend les entrées brutes avec leurs métadonnées (synthèse)", async () => {
+    const fetcher = vi.fn(
+      routes({
+        "https://ia.example.org/v1/models": () =>
+          Response.json({
+            data: [
+              { id: "nemotron-3.5-asr-streaming", capability: "transcription" },
+              { id: "qwen4-35b-a3b" },
+            ],
+          }),
+      }),
+    );
+    const result = await probeServer(
+      { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "" },
+      { fetcher, now: clock() },
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      protocol: "openai",
+      models: ["nemotron-3.5-asr-streaming", "qwen4-35b-a3b"],
+      entries: [
+        { id: "nemotron-3.5-asr-streaming", capability: "transcription" },
+        { id: "qwen4-35b-a3b" },
+      ],
+    });
   });
 });

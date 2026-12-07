@@ -55,6 +55,7 @@ describe("removeNonStreamingModels", () => {
           "openai/gpt-5.5-pro": { input_modalities: ["text", "image"] },
           "openai/gpt-5.5": { input_modalities: ["text", "image"] },
         },
+        entries: [{ id: "openai/gpt-5.5-pro" }, { id: "openai/gpt-5.5" }],
       }),
     ).toEqual({
       models: ["openai/gpt-5.5"],
@@ -62,6 +63,7 @@ describe("removeNonStreamingModels", () => {
       metadata: {
         "openai/gpt-5.5": { input_modalities: ["text", "image"] },
       },
+      entries: [{ id: "openai/gpt-5.5" }],
     });
   });
 });
@@ -139,6 +141,22 @@ describe("isOldModel", () => {
 });
 
 describe("sortModelsByRecency", () => {
+  test("garde l'ordre du serveur pour les modèles inconnus", () => {
+    expect(
+      sortModelsByRecency([
+        "qwen4-35b-a3b",
+        "mistral-small-3.2",
+        "custom-model",
+      ]),
+    ).toEqual(["qwen4-35b-a3b", "mistral-small-3.2", "custom-model"]);
+  });
+
+  test("met les modèles connus en tête sans réordonner les autres", () => {
+    expect(
+      sortModelsByRecency(["zeta-local", "alpha-local", "openai/gpt-5.5"]),
+    ).toEqual(["openai/gpt-5.5", "zeta-local", "alpha-local"]);
+  });
+
   test("prioritizes current hosted models across provider-prefixed IDs", () => {
     expect(
       sortModelsByRecency([
