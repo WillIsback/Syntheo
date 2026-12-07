@@ -48,6 +48,7 @@ const COMMANDS: &[&str] = &[
     "discard_audio_upload",
     "open_recording_import",
     "probe_local_transcription",
+    "read_local_hardware",
     "on_device_status",
     "on_device_download_models",
     "on_device_install_models",

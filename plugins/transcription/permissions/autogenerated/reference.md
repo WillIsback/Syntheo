@@ -53,6 +53,7 @@ Default permissions for the plugin
 - `allow-discard-audio-upload`
 - `allow-open-recording-import`
 - `allow-probe-local-transcription`
+- `allow-read-local-hardware`
 - `allow-on-device-status`
 - `allow-on-device-download-models`
 - `allow-on-device-install-models`
@@ -1162,6 +1163,32 @@ Enables the probe_local_transcription command without any pre-configured scope.
 <td>
 
 Denies the probe_local_transcription command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`transcription:allow-read-local-hardware`
+
+</td>
+<td>
+
+Enables the read_local_hardware command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`transcription:deny-read-local-hardware`
+
+</td>
+<td>
+
+Denies the read_local_hardware command without any pre-configured scope.
 
 </td>
 </tr>

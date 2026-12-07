@@ -195,6 +195,7 @@ pub(crate) const ALLOWED_COMMANDS: &[&str] = &[
     "plugin:transcription|on_device_load",
     "plugin:transcription|on_device_status",
     "plugin:transcription|parse_subtitle",
+    "plugin:transcription|read_local_hardware",
     "plugin:transcription|reconcile_refined_speaker_clusters",
     "plugin:transcription|release_live_transcript",
     "plugin:transcription|render_session_transcript",
