@@ -50,6 +50,7 @@ permissions = [
     "allow-discard-audio-upload",
     "allow-open-recording-import",
   "allow-probe-local-transcription",
+  "allow-read-local-hardware",
   "allow-on-device-status",
   "allow-on-device-download-models",
   "allow-on-device-install-models",

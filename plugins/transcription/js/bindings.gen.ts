@@ -67,6 +67,12 @@ export const commands = {
 	openRecordingImport: (filePath: string) => typedError<string, string>(__TAURI_INVOKE("plugin:transcription|open_recording_import", { filePath })),
 	/**  Sonde le poste pour `engine`. */
 	probeLocalTranscription: (engine: Engine) => typedError<Probe, string>(__TAURI_INVOKE("plugin:transcription|probe_local_transcription", { engine })),
+	/**
+	 *  Lit le matériel du poste (batterie, carte graphique, mémoire), en
+	 *  quelques millisecondes : pas de micro-banc, pas de verrou de la sonde,
+	 *  autorisée pendant une écoute.
+	 */
+	readLocalHardware: () => typedError<Hardware, string>(__TAURI_INVOKE("plugin:transcription|read_local_hardware")),
 	/**  État de la source « Sur ce poste » : politique, compagnon et modèles. */
 	onDeviceStatus: () => typedError<OnDeviceStatus, string>(__TAURI_INVOKE("plugin:transcription|on_device_status")),
 	/**

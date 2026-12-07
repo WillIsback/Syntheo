@@ -69,14 +69,51 @@ pub async fn probe_local_transcription<R: tauri::Runtime>(
     .map_err(|_| "probe failed".to_owned())
 }
 
+/// Caractéristiques du poste, sans micro-banc : corps de
+/// `read_local_hardware`.
+fn read_hardware(data_dir: &std::path::Path) -> syntheo_speech_probe::Hardware {
+    syntheo_speech_probe::hardware::read(data_dir)
+}
+
+/// Lit le matériel du poste (batterie, carte graphique, mémoire), en
+/// quelques millisecondes : pas de micro-banc, pas de verrou de la sonde,
+/// autorisée pendant une écoute.
+#[tauri::command]
+#[specta::specta]
+pub async fn read_local_hardware<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<syntheo_speech_probe::Hardware, String> {
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || read_hardware(&data_dir))
+        .await
+        .map_err(|_| "hardware read failed".to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Les tests prennent le même verrou global : ils passent l'un après
+    // l'autre.
+    static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    // 0.9.0 : lire le matériel (batterie, carte graphique) ne lance pas le
+    // micro-banc et ne touche pas au verrou de la sonde.
+    #[test]
+    fn reading_the_hardware_never_takes_the_probe_lock() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        let guard = try_start().unwrap();
+        let hardware = read_hardware(&std::env::temp_dir());
+        assert!(try_start().is_none(), "the probe still holds the lock");
+        assert!(hardware.logical_cores >= 1);
+        drop(guard);
+    }
 
     // Revue 0.8.0 (sonde), constat 3 : une seule sonde à la fois, et une
     // écoute qui démarre lève le drapeau d'arrêt de la sonde en cours.
     #[test]
     fn one_probe_at_a_time_and_capture_interrupts_it() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let first = try_start().expect("first probe starts");
         assert!(try_start().is_none());
         assert!(!CANCEL.load(Ordering::SeqCst));
