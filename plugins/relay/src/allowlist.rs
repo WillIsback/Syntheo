@@ -340,6 +340,10 @@ pub(crate) const EXCLUDED_COMMANDS: &[(&str, &str)] = &[
         "plugin:transcription|on_device_commission",
         "occupe tous les cœurs (issue 686)",
     ),
+    (
+        "plugin:transcription|on_device_cancel_commission",
+        "décision locale (0.9.0)",
+    ),
 ];
 
 /// Raison de l'exclusion d'une commande de l'application, pour le journal.

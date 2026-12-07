@@ -112,6 +112,7 @@ fn only_listed_commands_pass_the_relay() {
         "install_agent_skill",
         "plugin:mesure|measure",
         "plugin:transcription|on_device_commission",
+        "plugin:transcription|on_device_cancel_commission",
         // Inconnues : jamais transmises.
         "plugin:shell|execute",
         "plugin:fs|write_file",

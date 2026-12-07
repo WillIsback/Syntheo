@@ -98,6 +98,11 @@ export const commands = {
 	 *  écoute et par le relay.
 	 */
 	onDeviceCommission: () => typedError<OnDeviceCommissioning, string>(__TAURI_INVOKE("plugin:transcription|on_device_commission")),
+	/**
+	 *  Annule la mise en service en cours : rien n'est enregistré, le profil
+	 *  précédent est gardé. Refusée par le relay.
+	 */
+	onDeviceCancelCommission: () => typedError<null, string>(__TAURI_INVOKE("plugin:transcription|on_device_cancel_commission")),
 	/**  Charge du module pendant une écoute ; vide hors écoute. */
 	onDeviceLoad: () => typedError<OnDeviceSessionLoad[], string>(__TAURI_INVOKE("plugin:transcription|on_device_load")),
 	/**  Profil en cours de mesure, pendant une mise en service. */

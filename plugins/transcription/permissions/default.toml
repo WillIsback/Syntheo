@@ -58,6 +58,7 @@ permissions = [
   "allow-on-device-remove-models",
   "allow-on-device-commissioning",
   "allow-on-device-commission",
+  "allow-on-device-cancel-commission",
   "allow-on-device-load",
   "allow-on-device-commission-progress",
 ]

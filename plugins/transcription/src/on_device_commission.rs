@@ -157,3 +157,14 @@ pub async fn on_device_load<R: tauri::Runtime>(
         })
         .unwrap_or_default())
 }
+
+/// Annule la mise en service en cours : rien n'est enregistré, le profil
+/// précédent est gardé. Refusée par le relay.
+#[tauri::command]
+#[specta::specta]
+pub async fn on_device_cancel_commission<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<(), String> {
+    host(&app)?.cancel_commission();
+    Ok(())
+}

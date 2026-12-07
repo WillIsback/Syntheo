@@ -200,6 +200,7 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             on_device::on_device_remove_models::<tauri::Wry>,
             on_device_commission::on_device_commissioning::<tauri::Wry>,
             on_device_commission::on_device_commission::<tauri::Wry>,
+            on_device_commission::on_device_cancel_commission::<tauri::Wry>,
             on_device_commission::on_device_load::<tauri::Wry>,
             on_device_commission::on_device_commission_progress::<tauri::Wry>,
         ])
