@@ -8,7 +8,7 @@ import { cn } from "@syntheo/utils";
 import { useConnectionHealth } from "./health";
 import { ImageInputSetting } from "./image-input-setting";
 import { connectedModelsLabel } from "./labels";
-import { getPreferredProviderModel } from "./selection";
+import { chooseWritingModel } from "./selection";
 import { LLM_BASE_URL_PLACEHOLDER } from "./shared";
 
 import {
@@ -18,6 +18,7 @@ import {
 import { imageInputKey } from "~/settings/ai/shared/image-input";
 import { removeNonStreamingModels } from "~/settings/ai/shared/list-common";
 import { listCustomModels } from "~/settings/ai/shared/list-openai";
+import { classifyModels } from "~/settings/ai/shared/model-capabilities";
 import { PersistAiSelection } from "~/settings/ai/shared/persist-selection";
 import { ServerAddressForm } from "~/settings/ai/shared/server-address";
 import {
@@ -28,6 +29,7 @@ import {
   ServerStatusChip,
 } from "~/settings/ai/shared/server-card";
 import { useServerConnection } from "~/settings/ai/shared/server-connection";
+import { useIsManagedSetting } from "~/settings/managed";
 import { setSettingValues, useSetSettingValue } from "~/settings/queries";
 import { useConfigValues } from "~/shared/config";
 
@@ -58,19 +60,26 @@ export function LlmServerCard() {
     retry: false,
     staleTime: 60_000,
   });
-  const models =
-    listed.data && listed.data.models.length > 0
-      ? listed.data.models
-      : state.status === "connected"
-        ? state.models
-        : [];
-  const defaultModel =
-    baseUrl && models.length > 0
-      ? getPreferredProviderModel(model || undefined, models)
-      : "";
+  // Issue 885 : le choix d'office ne part que de la liste chargée, avec ce
+  // que le serveur dit de chaque modèle. Tant qu'elle charge, rien n'est
+  // enregistré : le premier modèle annoncé peut être celui de transcription.
+  const entries = listed.data?.entries ?? [];
+  const classified = classifyModels(entries, "llm");
+  const choice =
+    baseUrl && listed.data
+      ? chooseWritingModel(model || undefined, classified)
+      : { model: "", replaceSaved: false };
+  const defaultModel = choice.model;
+  const modelManaged = useIsManagedSetting("current_llm_model");
   const persistDefault =
     !!defaultModel &&
-    (current_llm_provider !== PROVIDER_ID || (!model && !!defaultModel));
+    (current_llm_provider !== PROVIDER_ID || !model || choice.replaceSaved);
+  // Liste de choix : toutes les entrées, dans l'ordre du serveur.
+  const models = listed.data
+    ? entries.map((entry) => entry.id)
+    : state.status === "connected"
+      ? state.models
+      : [];
 
   const health = useConnectionHealth();
   // Demande de nouvelle détection des images, pour le serveur et le modèle
@@ -81,8 +90,8 @@ export function LlmServerCard() {
   } | null>(null);
   const imageKey = imageInputKey(baseUrl, model);
   const connectedLabel =
-    state.status === "connected" && models.length > 0
-      ? connectedModelsLabel(models.length)
+    state.status === "connected" && classified.usable.length > 0
+      ? connectedModelsLabel(classified.usable.length)
       : undefined;
 
   const chooseModel = (next: string) => {
@@ -109,7 +118,8 @@ export function LlmServerCard() {
           key={`llm:${defaultModel}`}
           type="llm"
           provider={PROVIDER_ID}
-          model={model || defaultModel}
+          // Un modèle imposé par l'administration n'est jamais écrit.
+          model={modelManaged ? undefined : defaultModel}
         />
       ) : null}
       {state.status === "failed" ? (
