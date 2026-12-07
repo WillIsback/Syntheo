@@ -142,6 +142,18 @@ export async function runOnDeviceCommissioning() {
   return result.data;
 }
 
+/** Annule la mesure en cours : rien n'est enregistré, le profil précédent est gardé. */
+export async function cancelOnDeviceCommissioning(): Promise<void> {
+  const result = await transcriptionCommands.onDeviceCancelCommission();
+  if (result.status === "error") throw new Error(result.error);
+}
+
+/** Une mesure du poste est en cours (l'hôte rapporte un profil mesuré). */
+export async function isOnDeviceMeasuring(): Promise<boolean> {
+  const result = await transcriptionCommands.onDeviceCommissionProgress();
+  return result.status === "ok" && result.data !== null;
+}
+
 export async function runOnDeviceProbe(): Promise<Probe> {
   const result =
     await transcriptionCommands.probeLocalTranscription(ON_DEVICE_ENGINE);

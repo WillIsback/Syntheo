@@ -56,6 +56,7 @@ const COMMANDS: &[&str] = &[
     "on_device_remove_models",
     "on_device_commissioning",
     "on_device_commission",
+    "on_device_cancel_commission",
     "on_device_load",
     "on_device_commission_progress",
 ];

@@ -383,6 +383,9 @@ pub struct SpeechHost {
     progress: Arc<std::sync::Mutex<Option<(u64, u64)>>>,
     /// Mesure de mise en service en cours : `target()` refuse aussitôt.
     measuring: std::sync::atomic::AtomicBool,
+    /// Demande d'annulation de la mesure en cours (« Annuler » pendant le
+    /// réglage du poste).
+    measure_cancel: Arc<std::sync::atomic::AtomicBool>,
     /// Profil en cours de mesure (1 à 4), 0 hors mesure.
     measuring_profile: std::sync::atomic::AtomicUsize,
     /// Mise en service du compagnon, lue une fois puis gardée.
@@ -446,6 +449,7 @@ impl SpeechHost {
             progress: Default::default(),
             commissioned: Default::default(),
             measuring: Default::default(),
+            measure_cancel: Default::default(),
             measuring_profile: Default::default(),
             load: LoadSlot::default(),
             windows_spawn_rules: cfg!(windows),
@@ -800,6 +804,16 @@ impl SpeechHost {
         }
     }
 
+    /// Demande l'annulation de la mesure de mise en service en cours : rien
+    /// n'est enregistré et le profil déjà retenu est gardé. Sans effet hors
+    /// mesure : une demande laissée en attente annulerait la suivante.
+    pub fn cancel_commission(&self) {
+        use std::sync::atomic::Ordering;
+        if self.measuring.load(Ordering::SeqCst) {
+            self.measure_cancel.store(true, Ordering::SeqCst);
+        }
+    }
+
     /// Avancement de l'installation en cours : `(écrits, à écrire)`.
     pub fn install_progress(&self) -> Option<(u64, u64)> {
         *self.progress.lock().unwrap_or_else(|e| e.into_inner())
@@ -891,6 +905,7 @@ impl SpeechHost {
             return Err("measuring".to_owned());
         }
         let _guard = InstallingGuard(&self.measuring);
+        self.measure_cancel.store(false, Ordering::SeqCst);
         let build = self.module_build().ok_or("models_missing")?;
         if self.audio.iter().any(Vec::is_empty) {
             return Err("no_commissioning_audio".to_owned());
@@ -907,6 +922,11 @@ impl SpeechHost {
         let _progress = ProgressReset(&self.measuring_profile);
         // Arrêt au premier profil retenu (ordre de conclusion-680 §4).
         for (index, profile) in Profile::ALL.into_iter().enumerate() {
+            // Annulée : rien n'est enregistré, le cache et le profil déjà
+            // retenu restent tels quels.
+            if self.measure_cancel.load(Ordering::SeqCst) {
+                return Err("cancelled".to_owned());
+            }
             self.measuring_profile
                 .store(index + 1, std::sync::atomic::Ordering::SeqCst);
             // Mesures de charge du profil précédent : oubliées.
@@ -915,9 +935,16 @@ impl SpeechHost {
             // sa raison, et la mesure passe au suivant ; le module est relancé
             // au besoin, dans le budget de relances.
             let measured = match self.launch_target().await {
-                Ok(target) => measure(&target, profile, &audio, duration)
-                    .await
-                    .map_err(|_| "measure_failed".to_owned()),
+                Ok(target) => {
+                    tokio::select! {
+                        measured = measure(&target, profile, &audio, duration) => {
+                            measured.map_err(|_| "measure_failed".to_owned())
+                        }
+                        () = self.cancel_requested() => {
+                            return Err("cancelled".to_owned());
+                        }
+                    }
+                }
                 // Plantages en boucle : refus passager (10 min), qui ne dit
                 // rien du poste. La mesure est refusée sans rien écrire : un
                 // profil déjà retenu est gardé.
@@ -973,6 +1000,17 @@ impl SpeechHost {
         save(&self.root, &result).map_err(|_| "io".to_owned())?;
         *self.commissioned.lock().unwrap_or_else(|e| e.into_inner()) = Some(Some(result.clone()));
         Ok(result)
+    }
+
+    /// Se termine quand l'annulation de la mesure est demandée (sondage toutes
+    /// les 100 ms).
+    async fn cancel_requested(&self) {
+        while !self
+            .measure_cancel
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
     }
 
     /// Profil en cours de mesure, `(rang, total)`, pendant une mise en

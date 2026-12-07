@@ -61,6 +61,7 @@ Default permissions for the plugin
 - `allow-on-device-remove-models`
 - `allow-on-device-commissioning`
 - `allow-on-device-commission`
+- `allow-on-device-cancel-commission`
 - `allow-on-device-load`
 - `allow-on-device-commission-progress`
 
@@ -797,6 +798,32 @@ Enables the list_transcription_sessions command without any pre-configured scope
 <td>
 
 Denies the list_transcription_sessions command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`transcription:allow-on-device-cancel-commission`
+
+</td>
+<td>
+
+Enables the on_device_cancel_commission command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`transcription:deny-on-device-cancel-commission`
+
+</td>
+<td>
+
+Denies the on_device_cancel_commission command without any pre-configured scope.
 
 </td>
 </tr>

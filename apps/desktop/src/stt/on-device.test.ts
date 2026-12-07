@@ -1,15 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@syntheo/plugin-transcription", () => ({ commands: {} }));
+const mocks = vi.hoisted(() => ({
+  cancelCommission: vi.fn(async () => ({ status: "ok", data: null })),
+  progress: null as { current: number; total: number } | null,
+}));
+
+vi.mock("@syntheo/plugin-transcription", () => ({
+  commands: {
+    onDeviceCancelCommission: mocks.cancelCommission,
+    onDeviceCommissionProgress: async () => ({
+      status: "ok",
+      data: mocks.progress,
+    }),
+  },
+}));
 
 import type { OnDeviceStatus } from "@syntheo/plugin-transcription";
 
 import {
   afterColon,
+  cancelOnDeviceCommissioning,
   describeOnDeviceError,
   describeOnDeviceUnavailability,
   downloadLeftover,
   isEligible,
+  isOnDeviceMeasuring,
   isOnDeviceUsable,
   ON_DEVICE_BASE_URL,
   onDeviceUnavailability,
@@ -298,5 +313,19 @@ describe("describeOnDeviceError after a failed download", () => {
     expect(downloadLeftover(oldModels, undefined)).toBeUndefined();
     const message = describeOnDeviceError("network");
     expect(message).not.toMatch(/resumes|nothing was downloaded/i);
+  });
+});
+
+describe("annulation de la mesure du poste", () => {
+  it("cancels the measurement through the dedicated command", async () => {
+    await cancelOnDeviceCommissioning();
+    expect(mocks.cancelCommission).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a measurement is running only while the host reports a profile", async () => {
+    mocks.progress = { current: 2, total: 4 };
+    expect(await isOnDeviceMeasuring()).toBe(true);
+    mocks.progress = null;
+    expect(await isOnDeviceMeasuring()).toBe(false);
   });
 });
