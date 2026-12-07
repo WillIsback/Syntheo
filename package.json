@@ -11,16 +11,16 @@
     "menage:lignes": "node scripts/menage-lignes.mjs"
   },
   "devDependencies": {
-    "@tanstack/eslint-plugin-query": "^5.107.2",
+    "@tanstack/eslint-plugin-query": "^5.108.4",
     "braces": "3.0.3",
     "decode-uri-component": "0.5.1",
     "dprint": "^0.65.0",
-    "eslint": "^10.15.0",
-    "oxfmt": "^0.79.0",
-    "oxlint": "^1.94.0",
-    "oxlint-tsgolint": "^7.0.2007",
+    "eslint": "^10.16.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "turbo": "2.11.13",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.74.0"
   },
   "packageManager": "pnpm@11.1.1",
   "engines": {
