@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 
+import type { ListedModel } from "./model-capabilities";
 import { modelName } from "./model-id";
 
 import { providerFetch } from "~/ai/provider-fetch";
@@ -27,12 +28,16 @@ export type ListModelsResult = {
   models: string[];
   ignored: IgnoredModel[];
   metadata: Record<string, ModelMetadata>;
+  // Toutes les entrées annoncées, dans l'ordre du serveur, avec leurs
+  // métadonnées : le choix du modèle de synthèse en a besoin.
+  entries: ListedModel[];
 };
 
 export const DEFAULT_RESULT: ListModelsResult = {
   models: [],
   ignored: [],
   metadata: {},
+  entries: [],
 };
 export const REQUEST_TIMEOUT = "5 seconds";
 const MAX_MODEL_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -192,6 +197,7 @@ export const removeNonStreamingModels = (
         ([id]) => !isNonStreamingModel(id),
       ),
     ),
+    entries: result.entries.filter(({ id }) => !isNonStreamingModel(id)),
   };
 };
 

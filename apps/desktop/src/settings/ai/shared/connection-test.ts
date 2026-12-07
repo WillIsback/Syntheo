@@ -1,5 +1,6 @@
 import { validateProviderBaseUrl } from "@syntheo/provider-validation";
 
+import { type ListedModel, toListedModel } from "./model-capabilities";
 import { describeProviderCredentialError } from "./provider-credential-error";
 
 import { providerFetch } from "~/ai/provider-fetch";
@@ -27,6 +28,9 @@ export type ServerProbeResult =
       // reconnu (seule la route temps réel répond).
       protocol: ServerProtocol | null;
       models: string[];
+      // Les mêmes modèles avec ce que le serveur en dit (`capability`,
+      // `type`…), dans son ordre.
+      entries: ListedModel[];
       // NeMo-Speech.cpp : le modèle de transcription annonce s'il peut
       // distinguer les intervenants (`speaker_diarization`, faux sans
       // `--diar-model`, issue 574). Absent quand le serveur ne le dit pas.
@@ -97,17 +101,17 @@ export async function probeServer(
         ok: true,
         latencyMs: models.latencyMs,
         protocol: "nvidia",
-        models: nemo,
+        ...withIds(nemo),
         ...nemoSpeechDiarization(models.body),
       };
     }
-    const ids = modelIds(models.body);
-    if (ids) {
+    const entries = modelEntries(models.body);
+    if (entries) {
       return {
         ok: true,
         latencyMs: models.latencyMs,
         protocol: "openai",
-        models: ids,
+        ...withIds(entries),
       };
     }
   }
@@ -142,7 +146,7 @@ export async function probeServer(
             ok: true,
             latencyMs: health.latencyMs,
             protocol: "nvidia",
-            models: (auth.ok ? nemoSpeechModels(auth.body) : null) ?? [],
+            ...withIds((auth.ok ? nemoSpeechModels(auth.body) : null) ?? []),
             ...(auth.ok ? nemoSpeechDiarization(auth.body) : {}),
           };
         }
@@ -172,6 +176,7 @@ export async function probeServer(
         latencyMs: realtime.latencyMs,
         protocol,
         models: [],
+        entries: [],
       };
     }
   }
@@ -241,7 +246,11 @@ async function timedRequest(
   }
 }
 
-function modelIds(body: unknown): string[] | null {
+function withIds(entries: ListedModel[]) {
+  return { models: entries.map((entry) => entry.id), entries };
+}
+
+function modelEntries(body: unknown): ListedModel[] | null {
   if (!body || typeof body !== "object") return null;
   const record = body as { data?: unknown; models?: unknown };
   const list = Array.isArray(record.data)
@@ -254,12 +263,15 @@ function modelIds(body: unknown): string[] | null {
   return list
     .map((entry) =>
       typeof entry === "string"
-        ? entry
+        ? toListedModel({ id: entry })
         : entry && typeof entry === "object" && "id" in entry
-          ? String((entry as { id: unknown }).id)
-          : "",
+          ? toListedModel({
+              ...entry,
+              id: String((entry as { id: unknown }).id),
+            })
+          : null,
     )
-    .filter((id) => id.length > 0)
+    .filter((entry): entry is ListedModel => entry !== null)
     .slice(0, MAX_MODELS);
 }
 
@@ -276,7 +288,7 @@ function isNemoSpeechReadiness(body: unknown): boolean {
 // (`transcription`, `diarization`…), ce qu'aucun serveur OpenAI ne fait : c'est
 // ce qui le distingue d'un serveur OpenAI-compatible. Seuls les modèles de
 // transcription sont proposés.
-function nemoSpeechModels(body: unknown): string[] | null {
+function nemoSpeechModels(body: unknown): ListedModel[] | null {
   if (!body || typeof body !== "object") return null;
   const list = (body as { data?: unknown }).data;
   if (!Array.isArray(list)) return null;
@@ -287,8 +299,8 @@ function nemoSpeechModels(body: unknown): string[] | null {
   if (entries.length === 0) return null;
   return entries
     .filter((entry) => entry.capability === "transcription")
-    .map((entry) => String(entry.id))
-    .filter((id) => id.length > 0)
+    .map((entry) => toListedModel({ ...entry, id: String(entry.id) }))
+    .filter((entry): entry is ListedModel => entry !== null)
     .slice(0, MAX_MODELS);
 }
 

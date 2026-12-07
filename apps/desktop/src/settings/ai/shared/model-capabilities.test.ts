@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { modelSupportsImageInput } from "./model-capabilities";
+import { modelSupportsImageInput, toListedModel } from "./model-capabilities";
 
 describe("modelSupportsImageInput", () => {
   it("allows known multimodal served models", () => {
@@ -28,5 +28,38 @@ describe("modelSupportsImageInput", () => {
   it("requires a vision-like model name for unknown local providers", () => {
     expect(modelSupportsImageInput("ollama", "llava:latest")).toBe(true);
     expect(modelSupportsImageInput("custom", "llama-3.1-8b")).toBe(false);
+  });
+});
+
+describe("toListedModel", () => {
+  it("garde type, capability et owned_by", () => {
+    expect(
+      toListedModel({
+        id: "nemotron-3.5-asr-streaming",
+        capability: "transcription",
+        owned_by: "gateway",
+      }),
+    ).toEqual({
+      id: "nemotron-3.5-asr-streaming",
+      capability: "transcription",
+      ownedBy: "gateway",
+    });
+  });
+
+  it("prend task quand type manque", () => {
+    expect(
+      toListedModel({ id: "w", task: "automatic-speech-recognition" }),
+    ).toEqual({ id: "w", type: "automatic-speech-recognition" });
+  });
+
+  it("ignore les champs qui ne sont pas des chaînes", () => {
+    expect(toListedModel({ id: "q", type: 3, capability: null })).toEqual({
+      id: "q",
+    });
+  });
+
+  it("rejette une entrée sans id", () => {
+    expect(toListedModel({ type: "llm" })).toBeNull();
+    expect(toListedModel("x")).toBeNull();
   });
 });

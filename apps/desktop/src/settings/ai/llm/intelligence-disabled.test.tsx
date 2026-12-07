@@ -22,7 +22,11 @@ const mocks = vi.hoisted(() => ({
     protocol: null,
     models: ["m"],
   })),
-  listCustomModels: vi.fn(async () => ({ models: ["m"], ignored: [] })),
+  listCustomModels: vi.fn(async () => ({
+    models: ["m"],
+    ignored: [],
+    entries: [{ id: "m" }],
+  })),
   setSettingValues: vi.fn(async () => undefined),
 }));
 

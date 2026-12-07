@@ -55,6 +55,7 @@ describe("removeNonStreamingModels", () => {
           "openai/gpt-5.5-pro": { input_modalities: ["text", "image"] },
           "openai/gpt-5.5": { input_modalities: ["text", "image"] },
         },
+        entries: [{ id: "openai/gpt-5.5-pro" }, { id: "openai/gpt-5.5" }],
       }),
     ).toEqual({
       models: ["openai/gpt-5.5"],
@@ -62,6 +63,7 @@ describe("removeNonStreamingModels", () => {
       metadata: {
         "openai/gpt-5.5": { input_modalities: ["text", "image"] },
       },
+      entries: [{ id: "openai/gpt-5.5" }],
     });
   });
 });

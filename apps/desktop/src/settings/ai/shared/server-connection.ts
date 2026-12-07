@@ -7,6 +7,7 @@ import {
   type ServerProbeResult,
   type ServerProtocol,
 } from "./connection-test";
+import type { ListedModel } from "./model-capabilities";
 
 import { useIntelligenceDisabled } from "~/settings/managed";
 import { useAiProviders } from "~/settings/providers";
@@ -27,6 +28,7 @@ export type ServerConnectionState =
       latencyMs: number;
       protocol: ServerProtocol | null;
       models: string[];
+      entries: ListedModel[];
       speakerDiarization?: boolean;
     }
   | { status: "failed"; failure: ServerFailure };
@@ -114,6 +116,7 @@ export function toConnectionState(
       latencyMs: query.data.latencyMs,
       protocol: query.data.protocol,
       models: query.data.models,
+      entries: query.data.entries,
       ...(query.data.speakerDiarization === undefined
         ? {}
         : { speakerDiarization: query.data.speakerDiarization }),

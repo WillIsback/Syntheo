@@ -22,3 +22,34 @@ export function modelSupportsImageInput(
 
   return false;
 }
+
+// Une entrée de `/models` telle que le serveur l'annonce. `capability` et
+// `type` disent à quoi sert le modèle quand le serveur le précise (passerelle,
+// NeMo-Speech.cpp, vLLM…).
+export type ListedModel = {
+  id: string;
+  type?: string;
+  capability?: string;
+  ownedBy?: string;
+};
+
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+/** Une entrée brute de `/models` ; `type` reprend `type`, sinon `task`. Seules les chaînes non vides sont gardées. `null` sans `id`. */
+export function toListedModel(raw: unknown): ListedModel | null {
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Record<string, unknown>;
+  const id = nonEmptyString(record.id);
+  if (!id) return null;
+  const type = nonEmptyString(record.type) ?? nonEmptyString(record.task);
+  const capability = nonEmptyString(record.capability);
+  const ownedBy = nonEmptyString(record.owned_by);
+  return {
+    id,
+    ...(type ? { type } : {}),
+    ...(capability ? { capability } : {}),
+    ...(ownedBy ? { ownedBy } : {}),
+  };
+}

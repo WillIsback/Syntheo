@@ -90,7 +90,9 @@ vi.mock("~/settings/ai/shared/server-address", () => ({
 }));
 
 vi.mock("~/settings/ai/shared/list-openai", () => ({
-  listCustomModels: vi.fn().mockResolvedValue({ models: [LISTED] }),
+  listCustomModels: vi
+    .fn()
+    .mockResolvedValue({ models: [LISTED], entries: [{ id: LISTED }] }),
 }));
 
 vi.mock("./health", () => ({
