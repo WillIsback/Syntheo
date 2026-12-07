@@ -1,3 +1,43 @@
+// Ce que le serveur déclare d'un modèle (`capability` ou `type`, valeur
+// exacte, en minuscules). Une déclaration passe avant le filtre par nom.
+const DECLARED_TRANSCRIPTION = new Set([
+  "transcription",
+  "automatic-speech-recognition",
+  "speech-to-text",
+  "asr",
+  "audio-transcription",
+]);
+const DECLARED_NOT_WRITING = new Set([
+  "embedding",
+  "embeddings",
+  "text-embeddings-inference",
+  "feature-extraction",
+  "sentence-similarity",
+  "rerank",
+  "reranker",
+  "reranking",
+  "text-classification",
+  "moderation",
+  "text-to-speech",
+  "tts",
+  "diarization",
+  "image-generation",
+  "text-to-image",
+]);
+const DECLARED_WRITING = new Set([
+  "llm",
+  "vlm",
+  "chat",
+  "completion",
+  "completions",
+  "text-generation",
+  "image-text-to-text",
+  "conversational",
+]);
+// Sans déclaration : un mot borné du nom dit que le modèle ne rédige pas.
+const NOT_WRITING_NAME_RE =
+  /(?:^|[^a-z0-9])(?:asr|whisper|stt|tts|embed|embeds|embedding|embeddings|rerank|reranker|reranking|ocr|guard|moderation)(?:$|[^a-z0-9])/i;
+
 const TEXT_ONLY_MODEL_RE =
   /(?:^|[/:\-.])(?:gpt-3\.5|claude-2|claude-instant|davinci|babbage|curie|ada|dall-e|sora|gpt-image|image-generation|embed|embedding|whisper|tts|transcribe|moderation|realtime|computer)(?:$|[/:\-.])/i;
 
@@ -52,4 +92,69 @@ export function toListedModel(raw: unknown): ListedModel | null {
     ...(capability ? { capability } : {}),
     ...(ownedBy ? { ownedBy } : {}),
   };
+}
+
+export type ExcludedModel = {
+  id: string;
+  reason:
+    | "declared_not_writing"
+    | "name_not_writing"
+    | "declared_transcription";
+};
+
+type Declared = "transcription" | "not_writing" | "writing";
+
+function declaredUse(value: string | undefined): Declared | undefined {
+  if (!value) return undefined;
+  const normalized = value.toLowerCase();
+  if (DECLARED_TRANSCRIPTION.has(normalized)) return "transcription";
+  if (DECLARED_NOT_WRITING.has(normalized)) return "not_writing";
+  if (DECLARED_WRITING.has(normalized)) return "writing";
+  return undefined;
+}
+
+function declaredUseOf(entry: ListedModel): Declared | undefined {
+  return declaredUse(entry.capability) ?? declaredUse(entry.type);
+}
+
+/** Sépare les modèles utilisables des autres, dans l'ordre des entrées. Synthèse : écarte ce que le serveur déclare ne pas rédiger, puis, sans déclaration, d'après le nom. Transcription : si le serveur déclare des modèles de transcription, seuls ceux-là restent. */
+export function classifyModels(
+  entries: ListedModel[],
+  kind: "stt" | "llm",
+): { usable: string[]; excluded: ExcludedModel[] } {
+  const usable: string[] = [];
+  const excluded: ExcludedModel[] = [];
+
+  if (kind === "stt") {
+    const declared = entries.some(
+      (entry) => declaredUseOf(entry) === "transcription",
+    );
+    for (const entry of entries) {
+      if (!declared || declaredUseOf(entry) === "transcription") {
+        usable.push(entry.id);
+      } else {
+        excluded.push({ id: entry.id, reason: "declared_not_writing" });
+      }
+    }
+    return { usable, excluded };
+  }
+
+  for (const entry of entries) {
+    const declared = declaredUseOf(entry);
+    if (declared === "transcription") {
+      excluded.push({ id: entry.id, reason: "declared_transcription" });
+    } else if (declared === "not_writing") {
+      excluded.push({ id: entry.id, reason: "declared_not_writing" });
+    } else if (declared !== "writing" && NOT_WRITING_NAME_RE.test(entry.id)) {
+      excluded.push({ id: entry.id, reason: "name_not_writing" });
+    } else {
+      usable.push(entry.id);
+    }
+  }
+  return { usable, excluded };
+}
+
+/** Vrai si le serveur déclare lui-même (capability ou type) que ce modèle ne rédige pas. */
+export function isDeclaredNotWriting(reason: ExcludedModel["reason"]): boolean {
+  return reason !== "name_not_writing";
 }
