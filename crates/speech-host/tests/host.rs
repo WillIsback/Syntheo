@@ -439,6 +439,53 @@ async fn commissioning_picks_the_first_profile_that_keeps_up() {
     host.stop().await;
 }
 
+// 0.9.0 : « Annuler » pendant le réglage du poste.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_cancelled_commissioning_saves_nothing_and_keeps_the_previous_profile() {
+    let Some(binary) = binary() else { return };
+    let fixture = fixture(&binary);
+    let host = fixture
+        .host()
+        .with_commissioning_audio(wav(8)[44..].to_vec(), wav(8)[44..].to_vec())
+        .with_extra_args(&["--fake-cost", "0.9,0.6,0.2"]);
+    let first = host
+        .commission(true, Duration::from_secs(8))
+        .await
+        .expect("première mesure");
+    assert!(first.profile.is_some());
+    let (second, cancelled_at) =
+        tokio::join!(host.commission(true, Duration::from_secs(8)), async {
+            while host.commissioning_progress() != Some((1, 4)) {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            host.cancel_commission();
+            std::time::Instant::now()
+        });
+    assert_eq!(second.unwrap_err(), "cancelled");
+    assert!(
+        cancelled_at.elapsed() < Duration::from_secs(2),
+        "annulation trop lente"
+    );
+    assert_eq!(host.commissioning(), Some(first));
+    assert_eq!(host.commissioning_progress(), None);
+    // Drapeau « measuring » libéré : une nouvelle mesure démarre.
+    assert!(host.commission(true, Duration::from_secs(8)).await.is_ok());
+    host.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_cancel_outside_a_commissioning_is_ignored() {
+    let Some(binary) = binary() else { return };
+    let fixture = fixture(&binary);
+    let host = fixture
+        .host()
+        .with_commissioning_audio(wav(8)[44..].to_vec(), wav(8)[44..].to_vec())
+        .with_extra_args(&["--fake-cost", "0.9,0.6,0.2"]);
+    host.cancel_commission();
+    assert!(host.commission(true, Duration::from_secs(8)).await.is_ok());
+    host.stop().await;
+}
+
 // Le module publie ses mesures de charge pendant une écoute.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_module_reports_its_load() {
