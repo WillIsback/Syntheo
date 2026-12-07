@@ -282,13 +282,9 @@ export const sortModelsByRecency = (models: string[]): string[] => {
     return index === -1 ? modelPriorityPatterns.length : index;
   };
 
-  return [...models].sort((a, b) => {
-    const priorityDelta = priority(a) - priority(b);
-    if (priorityDelta !== 0) {
-      return priorityDelta;
-    }
-    return a.localeCompare(b);
-  });
+  // Tri stable : les modèles connus passent en tête, les autres gardent
+  // l'ordre du serveur (souvent son modèle recommandé en premier).
+  return [...models].sort((a, b) => priority(a) - priority(b));
 };
 
 const hasMetadata = (metadata: ModelMetadata | undefined): boolean => {
