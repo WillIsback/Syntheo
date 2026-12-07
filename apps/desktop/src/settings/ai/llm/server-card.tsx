@@ -16,7 +16,10 @@ import {
   type ReasoningEffort,
 } from "~/ai/reasoning-effort";
 import { imageInputKey } from "~/settings/ai/shared/image-input";
-import { removeNonStreamingModels } from "~/settings/ai/shared/list-common";
+import {
+  isNonStreamingModel,
+  removeNonStreamingModels,
+} from "~/settings/ai/shared/list-common";
 import { listCustomModels } from "~/settings/ai/shared/list-openai";
 import { classifyModels } from "~/settings/ai/shared/model-capabilities";
 import { PersistAiSelection } from "~/settings/ai/shared/persist-selection";
@@ -63,7 +66,14 @@ export function LlmServerCard() {
   // Issue 885 : le choix d'office ne part que de la liste chargée, avec ce
   // que le serveur dit de chaque modèle. Tant qu'elle charge, rien n'est
   // enregistré : le premier modèle annoncé peut être celui de transcription.
-  const entries = listed.data?.entries ?? [];
+  // Une liste vide après une connexion réussie veut dire qu'elle a échoué
+  // (délai, forme de réponse refusée) : la carte reprend alors les entrées
+  // de la sonde, classées de la même façon, jamais la liste brute.
+  const listedEntries = listed.data?.entries ?? [];
+  const entries =
+    listed.data && listedEntries.length === 0 && state.status === "connected"
+      ? state.entries.filter(({ id }) => !isNonStreamingModel(id))
+      : listedEntries;
   const classified = classifyModels(entries, "llm");
   const choice =
     baseUrl && listed.data

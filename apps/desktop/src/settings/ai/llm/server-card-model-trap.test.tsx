@@ -34,6 +34,7 @@ const store = vi.hoisted(() => {
 const mocks = vi.hoisted(() => ({
   listCustomModels: vi.fn(),
   managed: new Set<string>(),
+  probed: [] as Array<{ id: string; capability?: string }>,
 }));
 
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: vi.fn() }));
@@ -77,8 +78,8 @@ vi.mock("~/settings/ai/shared/server-connection", () => ({
       status: "connected",
       latencyMs: 5,
       protocol: "openai",
-      models: ["nemotron-3.5-asr-streaming", "qwen4-35b-a3b"],
-      entries: [{ id: "nemotron-3.5-asr-streaming" }, { id: "qwen4-35b-a3b" }],
+      models: mocks.probed.map((entry) => entry.id),
+      entries: mocks.probed,
     },
     baseUrl: BASE,
     apiKey: "",
@@ -122,6 +123,10 @@ function renderCard() {
 beforeEach(() => {
   mocks.listCustomModels.mockReset();
   mocks.managed = new Set();
+  mocks.probed = [
+    { id: "nemotron-3.5-asr-streaming" },
+    { id: "qwen4-35b-a3b" },
+  ];
 });
 
 afterEach(() => {
@@ -216,4 +221,25 @@ it("n'écrit jamais un modèle imposé par l'administration", async () => {
   await screen.findByText("Connected · 1 model available");
   await act(async () => {});
   expect(store.get().current_llm_model).toBe("nemotron-3.5-asr-streaming");
+});
+
+it("falls back to the probed entries, classified, when listing fails", async () => {
+  mocks.probed = ENTRIES;
+  // listCustomModels rend DEFAULT_RESULT quand la liste échoue (délai,
+  // forme de réponse refusée).
+  mocks.listCustomModels.mockResolvedValue({
+    models: [],
+    ignored: [],
+    metadata: {},
+    entries: [],
+  });
+  store.reset({});
+  renderCard();
+  await waitFor(() =>
+    expect(store.get()).toMatchObject({
+      current_llm_provider: "custom",
+      current_llm_model: "qwen4-35b-a3b",
+    }),
+  );
+  expect(await screen.findByText("Connected · 1 model available")).toBeTruthy();
 });
