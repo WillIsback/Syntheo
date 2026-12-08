@@ -4430,6 +4430,10 @@ msgstr "Protocole"
 msgid "Put on pause"
 msgstr "Mettre en pause"
 
+#: src/settings/ai/shared/server-failure-label.ts
+msgid "Quota reached"
+msgstr "Quota atteint"
+
 #: src/onboarding/permissions.tsx
 msgid "Read meeting controls and visible chat"
 msgstr "Lire les contrôles de réunion et le chat visible"
@@ -6383,10 +6387,6 @@ msgstr "La version envoyée contient encore des codes HTML (comme &eacute;) qui 
 msgid "The server accepted the test image, but the model did not describe it: it may not read images."
 msgstr "Le serveur a accepté l'image de test, mais le modèle ne l'a pas décrite : il ne lit peut-être pas les images."
 
-#: src/settings/ai/shared/server-card.tsx
-msgid "The server answered with an error (HTTP {status}). It may still be starting: wait a minute, then test again."
-msgstr "Le serveur a répondu par une erreur (HTTP {status}). Il démarre peut-être encore : patientez une minute, puis relancez le test."
-
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "The server answered without describing the test image and “{model}” is not recognized: its images are not attached. Choose Yes if your server serves the vision part of the model."
 msgstr "Le serveur a répondu sans décrire l'image de test et « {model} » n'est pas reconnu : ses images ne sont pas jointes. Choisissez Oui si votre serveur sert la partie vision du modèle."
@@ -6400,12 +6400,12 @@ msgid "The server answered without describing the test image."
 msgstr "Le serveur a répondu sans décrire l'image de test."
 
 #: src/settings/ai/shared/server-card.tsx
-msgid "The server answers, but neither as an OpenAI server nor as NVIDIA NeMo-Speech.cpp. Check the address, then test again."
-msgstr "Le serveur répond, mais ni comme un serveur OpenAI ni comme NVIDIA NeMo-Speech.cpp. Vérifiez l'adresse, puis relancez le test."
+msgid "The server answers, but not as a summary server. Check the address with whoever gave it to you."
+msgstr "Le serveur répond, mais pas comme un serveur de synthèse. Vérifiez l'adresse auprès de qui vous l'a donnée."
 
 #: src/settings/ai/shared/server-card.tsx
-msgid "The server answers, but not as an OpenAI-compatible API. Check that the address ends with /v1, then test again."
-msgstr "Le serveur répond, mais pas comme une API compatible OpenAI. Vérifiez que l'adresse se termine par /v1, puis relancez le test."
+msgid "The server answers, but not as a transcription server. Check the address with whoever gave it to you."
+msgstr "Le serveur répond, mais pas comme un serveur de transcription. Vérifiez l'adresse auprès de qui vous l'a donnée."
 
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "The server could not be checked and “{model}” is not recognized: its images are not attached. Choose Yes if your server serves the vision part of the model."
@@ -6424,8 +6424,8 @@ msgid "The server could not process this request ({status}). Check the model and
 msgstr "Le serveur n'a pas pu traiter la demande ({status}). Vérifiez le modèle et les réglages du serveur."
 
 #: src/settings/ai/shared/server-card.tsx
-msgid "The server did not answer at {host}. Check that it is running and that you are on the right network (VPN, Tailscale), then test again."
-msgstr "Le serveur n'a pas répondu à {host}. Vérifiez qu'il est démarré et que vous êtes sur le bon réseau (VPN, Tailscale), puis relancez le test."
+msgid "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again."
+msgstr "Le serveur n'a pas répondu à {host}. Vérifiez l'adresse, et que vous êtes connecté au réseau de votre organisation s'il le faut, puis relancez le test."
 
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "The server did not give a clear answer. Try again later."
@@ -6436,8 +6436,16 @@ msgid "The server is busy or the quota is reached. Try again in a few minutes."
 msgstr "Le serveur est surchargé ou le quota est atteint. Réessayez dans quelques minutes."
 
 #: src/settings/ai/shared/server-card.tsx
-msgid "The server refused the API key. Check it under “Advanced”, then test again."
-msgstr "Le serveur a refusé la clé d'API. Vérifiez-la dans « Avancé », puis relancez le test."
+msgid "The server is refusing new requests for now: this key has reached its quota. Try again later, or ask for another key."
+msgstr "Le serveur refuse pour l'instant de nouvelles demandes : le quota de cette clé est atteint. Réessayez plus tard, ou demandez une autre clé."
+
+#: src/settings/ai/shared/server-card.tsx
+msgid "The server ran into a problem (error {status}). It may still be starting: wait a minute, then test again."
+msgstr "Le serveur a rencontré un problème (erreur {status}). Il démarre peut-être encore : patientez une minute, puis relancez le test."
+
+#: src/settings/ai/shared/server-card.tsx
+msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
+msgstr "Le serveur a refusé la clé. Vérifiez que vous l'avez copiée en entier, ou demandez-en une nouvelle, puis cliquez sur « Modifier »."
 
 #: src/shared/service-error.ts
 msgid "The server refused the request. Check that the API key is allowed to use this model."
@@ -6470,6 +6478,10 @@ msgstr "Le serveur a mis trop de temps à répondre. Réessayez."
 #: src/settings/ai/stt/server-card.tsx
 msgid "The server transcribes with the model it loaded, whatever the model chosen here."
 msgstr "Le serveur transcrit avec le modèle qu'il a chargé, quel que soit le modèle choisi ici."
+
+#: src/settings/ai/shared/server-card.tsx
+msgid "The service is temporarily unavailable. Try again in a few minutes."
+msgstr "Le service est momentanément indisponible. Réessayez dans quelques minutes."
 
 #: src/shared/long-load-gate.tsx
 msgid "The settings file managed by your organization (managed_settings.json) is invalid, so Syntheo does not start. Your existing data was left unchanged. Contact your administrator: Syntheo will start once the file is fixed."

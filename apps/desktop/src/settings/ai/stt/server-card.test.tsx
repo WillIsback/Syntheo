@@ -116,8 +116,11 @@ describe("SttServerCard", () => {
 
     expect(screen.getByRole("status").textContent).toBe("Unreachable");
     const alert = screen.getByRole("alert").textContent ?? "";
-    expect(alert).toContain("spark.tail6cba9f.ts.net/v1/realtime");
-    expect(alert).toContain("(VPN, Tailscale), then test again.");
+    expect(alert).toContain("spark.tail6cba9f.ts.net");
+    expect(alert).not.toContain("/v1/realtime");
+    expect(alert).toContain(
+      "connected to your organization's network if it requires it",
+    );
   });
 
   it("affiche la latence et les modèles annoncés, choisis d'un clic", () => {

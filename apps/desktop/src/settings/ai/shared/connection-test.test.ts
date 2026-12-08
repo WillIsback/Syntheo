@@ -476,4 +476,49 @@ describe("probeServer", () => {
       ],
     });
   });
+
+  test("un 429 est un quota atteint, pas une route absente", async () => {
+    const fetcher = vi.fn(
+      routes({
+        "https://ia.example.org/v1/models": () =>
+          new Response(null, { status: 429 }),
+      }),
+    );
+    expect(
+      await probeServer(
+        { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "k" },
+        { fetcher, now: clock() },
+      ),
+    ).toEqual({ ok: false, reason: "rate_limited", status: 429 });
+  });
+
+  test("un 429 côté transcription est aussi un quota atteint", async () => {
+    const fetcher = vi.fn(
+      routes({
+        "https://asr.example.org/v1/models": () =>
+          new Response(null, { status: 429 }),
+      }),
+    );
+    expect(
+      await probeServer(
+        { type: "stt", baseUrl: "https://asr.example.org/v1", apiKey: "k" },
+        { fetcher, now: clock() },
+      ),
+    ).toEqual({ ok: false, reason: "rate_limited", status: 429 });
+  });
+
+  test("un 503 reste une erreur du serveur avec son statut", async () => {
+    const fetcher = vi.fn(
+      routes({
+        "https://ia.example.org/v1/models": () =>
+          new Response(null, { status: 503 }),
+      }),
+    );
+    expect(
+      await probeServer(
+        { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "" },
+        { fetcher, now: clock() },
+      ),
+    ).toEqual({ ok: false, reason: "server_error", status: 503 });
+  });
 });

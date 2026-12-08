@@ -22,6 +22,8 @@ export function useServerFailureLabel() {
           return t`Server error`;
         case "unreachable":
           return t`Unreachable`;
+        case "rate_limited":
+          return t`Quota reached`;
       }
     },
     [t],

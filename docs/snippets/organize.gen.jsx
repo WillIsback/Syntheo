@@ -379,7 +379,7 @@ const SYN_LABELS = {
   "The language model that writes your meeting notes and answers when you ask a note a question.": "Le modèle de langage qui rédige vos synthèses et répond quand vous interrogez une note.",
   "The live transcription model handles one language at a time. To transcribe several, <0>change models</0>.": "Le modèle de transcription en direct ne gère qu'une langue à la fois. Pour en transcrire plusieurs, <0>changez de modèle</0>.",
   "The one that captures your voice.": "Celui qui capte votre voix.",
-  "The server did not answer at {host}. Check that it is running and that you are on the right network (VPN, Tailscale), then test again.": "Le serveur n'a pas répondu à {host}. Vérifiez qu'il est démarré et que vous êtes sur le bon réseau (VPN, Tailscale), puis relancez le test.",
+  "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.": "Le serveur n'a pas répondu à {host}. Vérifiez l'adresse, et que vous êtes connecté au réseau de votre organisation s'il le faut, puis relancez le test.",
   "The server that turns speech into text during your meetings. Audio is never written to disk.": "Le serveur qui transforme la voix en texte, pendant la réunion. L'audio n'est jamais écrit sur le disque.",
   "The server transcribes with the model it loaded, whatever the model chosen here.": "Le serveur transcrit avec le modèle qu'il a chargé, quel que soit le modèle choisi ici.",
   "This information stays on your computer. It is used to recognize you in transcripts and to sign your meeting notes.": "Ces informations restent sur votre poste. Elles servent à vous reconnaître dans les transcriptions et à signer vos synthèses.",
@@ -1446,7 +1446,7 @@ const synSrvPrivate = (host) => {
 
 const synSrvHost = (value) => {
   const url = synSrvParse(value);
-  return url ? `${url.host}${url.pathname === "/" ? "" : url.pathname}` : value;
+  return url ? url.host : value;
 };
 
 // Réponse simulée du serveur : ports usuels de la page ai-setup.
@@ -1607,7 +1607,7 @@ const SynSrvAddress = ({ server, label }) => {
 const SynSrvBanner = ({ server }) =>
   server.state === "failed" ? (
     <div role="alert" className="syn-srv-banner">
-      {LF("The server did not answer at {host}. Check that it is running and that you are on the right network (VPN, Tailscale), then test again.", { host: synSrvHost(server.saved) })}
+      {LF("The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.", { host: synSrvHost(server.saved) })}
     </div>
   ) : null;
 

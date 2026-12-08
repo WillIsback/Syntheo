@@ -18,7 +18,8 @@ export type ServerProbeFailure =
   | "unreachable"
   | "unauthorized"
   | "not_found"
-  | "server_error";
+  | "server_error"
+  | "rate_limited";
 
 export type ServerProbeResult =
   | {
@@ -91,6 +92,11 @@ export async function probeServer(
 
   const models = await request(`${base}/models`);
   if (models.kind === "network") return { ok: false, reason: "unreachable" };
+  // Quota de la clé atteint : le serveur répond, mais refuse pour l'instant de
+  // nouvelles demandes. Ni une route absente ni une clé refusée.
+  if (models.status === 429) {
+    return { ok: false, reason: "rate_limited", status: 429 };
+  }
   if (type === "llm" && isRefusal(models.status)) {
     return { ok: false, reason: "unauthorized", status: models.status };
   }
