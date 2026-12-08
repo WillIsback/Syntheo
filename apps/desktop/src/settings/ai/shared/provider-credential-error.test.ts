@@ -73,4 +73,26 @@ describe("messages des refus de provider-validation (QA 0.8.0-3)", () => {
   test("une autre erreur n'a pas de message traduit", () => {
     expect(describeProviderCredentialError(new Error("autre"))).toBeNull();
   });
+
+  // Story 10 : on parle du serveur, pas d'un « fournisseur », et sans HTTP.
+  test.each([
+    "key_rejected",
+    "rate_limited",
+    "verification_unavailable",
+    "key_not_confirmed",
+  ] as const)("%s ne parle pas de fournisseur", (code) => {
+    expect(describeProviderCredentialErrorCode(code)).not.toMatch(/provider/i);
+  });
+
+  test("https_required sans HTTP ni HTTPS", () => {
+    expect(describeProviderCredentialErrorCode("https_required")).toBe(
+      "This address is not encrypted and leads outside your network. Ask for the https:// address.",
+    );
+  });
+
+  test("une clé refusée dit quoi faire", () => {
+    expect(describeProviderCredentialErrorCode("key_rejected")).toBe(
+      "The server refused this key. Check that you copied all of it, or ask for a new one.",
+    );
+  });
 });

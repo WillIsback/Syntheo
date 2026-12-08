@@ -89,7 +89,7 @@ export const useRunBatch = (sessionId: string) => {
       options?.signal?.throwIfAborted();
       if (!startTranscription) {
         throw new Error(
-          t`The transcription service is not available. Set up your transcription provider.`,
+          t`The transcription service is not available. Set up transcription in Settings › Transcription.`,
         );
       }
 
@@ -161,8 +161,8 @@ export const useRunBatch = (sessionId: string) => {
         const model = selectedProviderLabel(conn, selectedModel);
         throw new Error(
           selectedTarget
-            ? t`${model} can't transcribe the selected languages. Choose languages it supports, or set up another transcription provider.`
-            : t`${model} can't transcribe a recording afterwards. Choose a model that transcribes files, or set up another transcription provider.`,
+            ? t`${model} can't transcribe the selected languages. Choose languages it supports, or set up another transcription server.`
+            : t`${model} can't transcribe a recording afterwards. Choose a model that transcribes files, or set up another transcription server.`,
         );
       }
 

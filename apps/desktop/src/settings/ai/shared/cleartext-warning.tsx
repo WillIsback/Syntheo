@@ -6,9 +6,9 @@ import { Button } from "@syntheo/ui/components/ui/button";
 import { documentationUrl } from "~/shared/documentation";
 
 // HTTP clair hors de cette machine (issue 646) : l'audio, les notes et la clé
-// d'API passent en clair sur le réseau, et rien ne prouve que le serveur qui
+// passent en clair sur le réseau, et rien ne prouve que le serveur qui
 // répond est le bon. Confirmé à l'enregistrement, signalé ensuite en
-// permanence.
+// permanence. Textes sans jargon (0.9.0, story 10).
 
 function httpsHelpUrl(locale: string): string {
   return locale === "fr"
@@ -30,7 +30,7 @@ function HttpsHelpLink() {
           )
       }
     >
-      <Trans>Switch to HTTPS</Trans>
+      <Trans>How to get an https:// address</Trans>
     </button>
   );
 }
@@ -63,22 +63,20 @@ export function CleartextConfirmation({
         {subject === "webhook" ? (
           <Trans>
             The meeting content (notes, summaries, transcript) would travel in
-            clear text on the network. On another network, or with Tailscale
-            stopped, another machine can answer at this address. Prefer HTTPS.
+            clear text on the network: someone on the same network could read
+            it. Prefer an https:// address.
           </Trans>
         ) : (
           <Trans>
-            The audio, your notes and the API key would travel in clear text on
-            the network. On another network, or with Tailscale stopped, another
-            machine can answer at this address. Prefer HTTPS: tailscale serve
-            publishes your server at https://machine.tailnet.ts.net with an
-            automatic certificate.
+            The audio, your notes and the key would travel in clear text on the
+            network: someone on the same network could read them, or pretend to
+            be the server. Ask for the https:// address if there is one.
           </Trans>
         )}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" size="sm" variant="outline" onClick={onConfirm}>
-          <Trans>Use unencrypted HTTP anyway</Trans>
+          <Trans>Use this address anyway</Trans>
         </Button>
         <HttpsHelpLink />
       </div>
@@ -105,8 +103,8 @@ export function CleartextNotice({
         </Trans>
       ) : (
         <Trans>
-          Unencrypted connection: the audio, your notes and the API key travel
-          in clear text on the network.
+          Unencrypted connection: the audio, your notes and the key travel in
+          clear text on the network.
         </Trans>
       )}{" "}
       <HttpsHelpLink />

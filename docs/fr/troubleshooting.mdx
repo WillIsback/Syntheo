@@ -42,7 +42,7 @@ Syntheo accepte une URL en `http://` uniquement pour un serveur situé sur votre
 - la plage `100.64.x.x` à `100.127.x.x` (utilisée notamment par Tailscale) ;
 - les noms Tailscale (MagicDNS) se terminant par `.ts.net`.
 
-Pour toute autre adresse, y compris un nom de domaine interne comme `serveur.entreprise.lan`, utilisez `https://`. Sinon, Syntheo refuse l'URL avec le message « Utilisez HTTPS : le HTTP n'est accepté que sur cette machine ou un réseau privé. ». Placez votre serveur derrière un proxy inverse avec un certificat (Caddy, nginx, Traefik), ou utilisez directement son adresse IP privée.
+Pour toute autre adresse, y compris un nom de domaine interne comme `serveur.entreprise.lan`, utilisez `https://`. Sinon, Syntheo refuse l'URL avec le message « Cette adresse n'est pas chiffrée et sort de votre réseau. Demandez l'adresse en https://. ». Placez votre serveur derrière un proxy inverse avec un certificat (Caddy, nginx, Traefik), ou utilisez directement son adresse IP privée.
 
 Sauf pour `localhost`, `127.x.x.x` et `[::1]`, une adresse en HTTP clair est enregistrée seulement après confirmation, et la carte du serveur signale ensuite que la connexion n'est pas chiffrée. Pour supprimer cet avertissement, passez le serveur en HTTPS : voir [Passer son serveur en HTTPS](/fr/ai-setup#passer-son-serveur-en-https).
 

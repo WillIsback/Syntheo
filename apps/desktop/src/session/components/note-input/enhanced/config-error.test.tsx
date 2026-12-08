@@ -24,7 +24,7 @@ describe("ConfigError", () => {
     // Issue 622 : textes sources en anglais (l'interface anglaise affichait
     // du français).
     expect(screen.getByRole("alert").textContent).toContain(
-      "Set up a language model (an OpenAI-compatible endpoint on your infrastructure) to generate a summary of this transcript.",
+      "Connect a summary server to generate a summary of this transcript.",
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Set up the model" }));

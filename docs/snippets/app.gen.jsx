@@ -253,6 +253,7 @@ const SYN_LABELS = {
   "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.": "Le serveur n'a pas répondu à {host}. Vérifiez l'adresse, et que vous êtes connecté au réseau de votre organisation s'il le faut, puis relancez le test.",
   "The server that turns speech into text during your meetings. Audio is never written to disk.": "Le serveur qui transforme la voix en texte, pendant la réunion. L'audio n'est jamais écrit sur le disque.",
   "The server transcribes with the model it loaded, whatever the model chosen here.": "Le serveur transcrit avec le modèle qu'il a chargé, quel que soit le modèle choisi ici.",
+  "This address is not encrypted and leads outside your network. Ask for the https:// address.": "Cette adresse n'est pas chiffrée et sort de votre réseau. Demandez l'adresse en https://.",
   "This information stays on your computer. It is used to recognize you in transcripts and to sign your meeting notes.": "Ces informations restent sur votre poste. Elles servent à vous reconnaître dans les transcriptions et à signer vos synthèses.",
   "This server answers as {detectedLabel}.": "Ce serveur répond comme {detectedLabel}.",
   "Timezone": "Fuseau horaire",
@@ -268,7 +269,6 @@ const SYN_LABELS = {
   "Unmute the microphone": "Rétablir le micro",
   "Unreachable": "Injoignable",
   "Updates": "Mises à jour",
-  "Use HTTPS: plain HTTP is only accepted on this computer or a private network.": "Utilisez HTTPS : le HTTP n'est accepté que sur cette machine ou un réseau privé.",
   "Use main language for summaries": "Utiliser la langue principale pour les synthèses",
   "Use this protocol": "Utiliser ce protocole",
   "Used for transcription and automatic summary language detection.": "Utilisé pour la transcription et la détection automatique de la langue des synthèses.",
@@ -1319,7 +1319,7 @@ const useSynServer = (kind, initial, placeholder) => {
       }
       if (url.protocol === "http:" && !synSrvPrivate(url.hostname)) {
         // Même message que l'app : provider-credential-error.ts, par messages.po.
-        setUrlError(L("Use HTTPS: plain HTTP is only accepted on this computer or a private network."));
+        setUrlError(L("This address is not encrypted and leads outside your network. Ask for the https:// address."));
         return;
       }
     }

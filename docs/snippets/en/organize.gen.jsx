@@ -381,6 +381,7 @@ const SYN_LABELS = {
   "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.": "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.",
   "The server that turns speech into text during your meetings. Audio is never written to disk.": "The server that turns speech into text during your meetings. Audio is never written to disk.",
   "The server transcribes with the model it loaded, whatever the model chosen here.": "The server transcribes with the model it loaded, whatever the model chosen here.",
+  "This address is not encrypted and leads outside your network. Ask for the https:// address.": "This address is not encrypted and leads outside your network. Ask for the https:// address.",
   "This information stays on your computer. It is used to recognize you in transcripts and to sign your meeting notes.": "This information stays on your computer. It is used to recognize you in transcripts and to sign your meeting notes.",
   "This server answers as {detectedLabel}.": "This server answers as {detectedLabel}.",
   "Timezone": "Timezone",
@@ -402,7 +403,6 @@ const SYN_LABELS = {
   "Untitled section": "Untitled section",
   "Update": "Update",
   "Updates": "Updates",
-  "Use HTTPS: plain HTTP is only accepted on this computer or a private network.": "Use HTTPS: plain HTTP is only accepted on this computer or a private network.",
   "Use by default": "Use by default",
   "Use main language for summaries": "Use main language for summaries",
   "Use this protocol": "Use this protocol",
@@ -1495,7 +1495,7 @@ const useSynServer = (kind, initial, placeholder) => {
       }
       if (url.protocol === "http:" && !synSrvPrivate(url.hostname)) {
         // Même message que l'app : provider-credential-error.ts, par messages.po.
-        setUrlError(L("Use HTTPS: plain HTTP is only accepted on this computer or a private network."));
+        setUrlError(L("This address is not encrypted and leads outside your network. Ask for the https:// address."));
         return;
       }
     }

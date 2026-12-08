@@ -48,11 +48,11 @@ afterEach(() => {
 describe("StartupTasks", () => {
   it("runs the startup tasks once the catalog is active, so they can translate", async () => {
     forgetActiveLocale();
-    expect(() => t`Keep unencrypted HTTP`).toThrow(/without setting a locale/);
+    expect(() => t`Keep this address`).toThrow(/without setting a locale/);
 
     const translated: string[] = [];
     const run = vi.fn(() => {
-      translated.push(t`Keep unencrypted HTTP`);
+      translated.push(t`Keep this address`);
     });
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -68,6 +68,6 @@ describe("StartupTasks", () => {
       catalog.release();
     });
     await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
-    expect(translated).toEqual(["Garder le HTTP non chiffré"]);
+    expect(translated).toEqual(["Garder cette adresse"]);
   });
 });

@@ -24,7 +24,7 @@ These features call no server:
 
 Without a reachable transcription server, **there is no transcription**. Syntheo never keeps audio: so it cannot record now to transcribe later.
 
-- If no transcription provider is set up, Syntheo refuses to start the capture: "No transcription provider is set up. Syntheo does not keep audio: set up a transcription endpoint before recording."
+- If no transcription provider is set up, Syntheo refuses to start the capture: "Transcription is not set up. Syntheo does not keep audio: set up transcription before recording."
 - If the server becomes unreachable during a meeting, live transcription pauses and Syntheo tries to reconnect. Syntheo keeps the last seconds of audio in memory (about fifteen at most) and replays them to the server as soon as it comes back: an outage of a few seconds leaves no gap. Beyond that, the start of the outage will be missing from the transcript; when listening ends, a dated banner above the transcript says so.
 
 ## Echo cancellation
