@@ -80,7 +80,7 @@ Article 28 requires a contract or legal act between the controller and its proce
 
 - From the computers: HTTPS (port 443) to `albert.api.etalab.gouv.fr`. In the browser, to create keys: `albert.playground.etalab.gouv.fr` and the ProConnect domains.
 - Syntheo honors the `HTTPS_PROXY` and `NO_PROXY` variables. PAC files are not guaranteed: test on a typical computer.
-- Syntheo only trusts public certificate authorities. A proxy that inspects TLS will probably block the connection: exempt `albert.api.etalab.gouv.fr` from inspection.
+- Syntheo trusts the certificate authorities installed on the computer (Windows certificate store) in addition to public ones. A proxy that inspects TLS therefore works if its authority is deployed on the computer.
 
 ### Limits
 
@@ -106,7 +106,6 @@ Service contact: `albert.api@numerique.gouv.fr`. Service status: `albert.status.
 Syntheo is distributed under the MIT license. An organization can copy the project to its internal forge and adapt it to its ecosystem, for example:
 
 - prefill the address of its model server, or lock it;
-- add its internal certificate authorities;
 - plug in its own deployment, logging or monitoring tools.
 
 The license only asks to keep the copyright notices and the license text (`LICENSE` and `NOTICE.md` files).

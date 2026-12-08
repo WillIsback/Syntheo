@@ -108,7 +108,7 @@ tauri-plugin-clipboard-manager = "2.3"
 tauri-plugin-deep-link = "2.4"
 tauri-plugin-dialog = "2.8.4"
 tauri-plugin-global-shortcut = "2.3.2"
-tauri-plugin-http = { version = "2.5", features = ["unsafe-headers"] }
+tauri-plugin-http = { version = "2.5", features = ["unsafe-headers", "rustls-tls-native-roots"] }
 tauri-plugin-opener = "2.5"
 tauri-plugin-os = "2.3"
 tauri-plugin-prevent-default = "6"

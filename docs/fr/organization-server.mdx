@@ -80,7 +80,7 @@ L'article 28 exige un contrat ou un acte juridique entre le responsable de trait
 
 - Depuis les postes : HTTPS (port 443) vers `albert.api.etalab.gouv.fr`. Dans le navigateur, pour créer les clés : `albert.playground.etalab.gouv.fr` et les domaines de ProConnect.
 - Syntheo tient compte des variables `HTTPS_PROXY` et `NO_PROXY`. Les fichiers PAC ne sont pas garantis : testez sur un poste type.
-- Syntheo ne fait confiance qu'aux autorités de certification publiques. Un proxy qui inspecte le TLS empêchera probablement la connexion : exemptez `albert.api.etalab.gouv.fr` de l'inspection.
+- Syntheo fait confiance aux autorités de certification installées sur le poste (magasin de certificats de Windows) en plus des autorités publiques. Un proxy qui inspecte le TLS fonctionne donc si son autorité est déployée sur le poste.
 
 ### Limites
 
@@ -106,7 +106,6 @@ Contact du service : `albert.api@numerique.gouv.fr`. État du service : `albert.
 Syntheo est distribué sous licence MIT. Une organisation peut copier le projet sur sa forge interne et l'adapter à son écosystème, par exemple :
 
 - préremplir l'adresse de son serveur de modèles, ou la rendre impossible à changer ;
-- ajouter ses autorités de certification internes ;
 - brancher ses propres outils de déploiement, de journalisation ou de supervision.
 
 La licence demande seulement de conserver les mentions de copyright et le texte de la licence (fichiers `LICENSE` et `NOTICE.md`).
