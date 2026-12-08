@@ -1,10 +1,18 @@
 import { Trans } from "@lingui/react/macro";
 
-import { LlmServerCard, ReasoningEffortRow } from "./server-card";
+import { LlmAdvanced } from "./advanced";
+import { LlmServerCard } from "./server-card";
 
+import { AdvancedSection } from "~/settings/ai/shared/advanced-section";
 import { useIntelligenceDisabled } from "~/settings/managed";
 import { SettingsPageTitle } from "~/settings/page-title";
-import { SettingRow, SettingRows } from "~/settings/setting-row";
+
+// Réglages ouverts par une demande de focus vers « Avancé ».
+const ADVANCED_SETTING_IDS = [
+  "llm-server",
+  "llm-model",
+  "llm-reasoning-effort",
+] as const;
 
 export function LLM() {
   // Synthèse désactivée par réglage géré : ni carte serveur (sonde, liste des
@@ -38,21 +46,9 @@ export function LLM() {
     <div className="flex flex-col gap-[26px]">
       {title}
       <LlmServerCard />
-      <SettingRows>
-        <SettingRow
-          controlWidth="content"
-          settingId="llm-reasoning-effort"
-          title={<Trans>Reasoning effort</Trans>}
-          description={
-            <Trans>
-              More effort gives finer summaries, but slower. Auto leaves it to
-              the server.
-            </Trans>
-          }
-        >
-          {() => <ReasoningEffortRow />}
-        </SettingRow>
-      </SettingRows>
+      <AdvancedSection settingIds={ADVANCED_SETTING_IDS}>
+        <LlmAdvanced />
+      </AdvancedSection>
     </div>
   );
 }

@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   persisted: [] as Array<{ provider?: string; model?: string }>,
   managed: new Set<string>(),
   openUrl: vi.fn(),
+  onDeviceInstallable: true,
 }));
 
 vi.mock("@syntheo/plugin-opener2", () => ({
@@ -67,6 +68,18 @@ vi.mock("~/settings/ai/shared/persist-selection", () => ({
     return null;
   },
 }));
+// « Avancé » (story 4) : le formulaire technique vit dans SttAdvanced ; le
+// détail de « Sur ce poste » a ses propres tests.
+vi.mock("./on-device-advanced", () => ({ OnDeviceAdvanced: () => null }));
+vi.mock("~/stt/on-device", () => ({
+  useOnDeviceStatus: () => ({
+    data: mocks.onDeviceInstallable
+      ? { allowed: true, companion: true }
+      : { allowed: false, companion: true },
+  }),
+  isOnDeviceInstallable: (status?: { allowed: boolean; companion: boolean }) =>
+    !!status?.allowed && status.companion,
+}));
 vi.mock("~/settings/managed", () => ({
   useManagedSettingIds: () => mocks.managed,
   useIsManagedSetting: (id: string) => mocks.managed.has(id),
@@ -82,12 +95,16 @@ vi.mock("~/shared/config", () => ({
   useConfigValues: () => mocks.config,
 }));
 
+import { SttAdvanced } from "./advanced";
 import { SttServerCard } from "./server-card";
+
+import { useSettingFocus } from "~/settings/setting-focus";
 
 function setup() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <SttServerCard />
+      <SttAdvanced />
     </QueryClientProvider>,
   );
 }
@@ -96,6 +113,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.persisted = [];
   mocks.managed = new Set();
+  mocks.onDeviceInstallable = true;
   mocks.connection.providerId = "openai";
   mocks.connection.state = { status: "untested" };
   mocks.config = {
@@ -292,18 +310,26 @@ describe("SttServerCard", () => {
     });
   });
 
-  it("renvoie discrètement vers l'installation du service local, dans l'aide", () => {
+  it("sans serveur, renvoie vers « Sur ce poste », dans l'aide", () => {
     setup();
-
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Install the local transcription service/,
+        name: "No server yet? Transcribe on this computer",
       }),
     );
+    expect(useSettingFocus.getState().pending).toBe("stt-on-device-module");
+    expect(mocks.openUrl).not.toHaveBeenCalled();
+    useSettingFocus.getState().clear();
+  });
 
-    expect(mocks.openUrl).toHaveBeenCalledWith(
-      expect.stringMatching(/\/en\/local-transcription-service$/),
-    );
+  it("pas de renvoi vers « Sur ce poste » quand il ne peut pas s'installer", () => {
+    mocks.onDeviceInstallable = false;
+    setup();
+    expect(
+      screen.queryByRole("button", {
+        name: "No server yet? Transcribe on this computer",
+      }),
+    ).toBeNull();
   });
 
   it("relance le test à la demande", () => {
