@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   stopRecording: vi.fn(),
   toastError: vi.fn(),
   toastWarning: vi.fn(),
+  toastInfo: vi.fn(),
+  onDevice: false,
   useRunBatch: vi.fn(),
   connection: {
     provider: "openai",
@@ -35,11 +37,13 @@ vi.mock("@syntheo/ui/components/ui/toast", () => ({
   toast: {
     error: mocks.toastError,
     warning: mocks.toastWarning,
+    info: mocks.toastInfo,
   },
 }));
 
 vi.mock("~/shared/config", () => ({
-  useConfigValue: () => "Built-in Microphone",
+  useConfigValue: (key: string) =>
+    key === "stt_on_device" ? mocks.onDevice : "Built-in Microphone",
 }));
 
 vi.mock("~/stt/useSTTConnection", () => ({
@@ -61,6 +65,7 @@ import type { ChatEditorHandle } from "@syntheo/editor/chat";
 import { useDictation } from "./use-dictation";
 
 import { useTabs } from "~/store/zustand/tabs";
+import { resetDictationServerNoticeForTests } from "~/stt/dictation-server-notice";
 
 describe("useDictation", () => {
   beforeEach(async () => {
@@ -69,6 +74,8 @@ describe("useDictation", () => {
     vi.useRealTimers();
     vi.clearAllMocks();
     mocks.connection = { provider: "openai", model: "whisper-1" };
+    mocks.onDevice = false;
+    resetDictationServerNoticeForTests();
     useTabs.setState({ chatMode: "FloatingOpen" });
     mocks.getCaptureState.mockResolvedValue({
       status: "ok",
@@ -135,6 +142,40 @@ describe("useDictation", () => {
     );
     expect(editor.insertText).toHaveBeenCalledWith("Hello world.");
     expect(result.current.phase).toBe("idle");
+  });
+
+  // Story 12 : « Sur ce poste » ne transcrit pas la dictée, qui reste sur le
+  // serveur ; on le dit à la première dictée de chaque lancement.
+  it("tells once that chat dictation goes through the server when this computer transcribes", async () => {
+    mocks.onDevice = true;
+    const editorRef = { current: null };
+    const { result } = renderHook(() => useDictation({ editorRef }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+    await act(async () => {
+      await result.current.stop();
+    });
+    await act(async () => {
+      await result.current.start();
+    });
+
+    expect(mocks.startRecording).toHaveBeenCalledTimes(2);
+    expect(mocks.toastInfo).toHaveBeenCalledTimes(1);
+    expect(mocks.toastInfo).toHaveBeenCalledWith(
+      "Transcription on this computer is on, but dictation still goes through your server.",
+      { id: "dictation-uses-server", duration: 8000 },
+    );
+  });
+
+  it("says nothing about the server when this computer does not transcribe", async () => {
+    const editorRef = { current: null };
+    const { result } = renderHook(() => useDictation({ editorRef }));
+    await act(async () => {
+      await result.current.start();
+    });
+    expect(mocks.toastInfo).not.toHaveBeenCalled();
   });
 
   it("explains that a live-only model can't take chat voice input", async () => {

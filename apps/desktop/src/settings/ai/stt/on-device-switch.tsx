@@ -78,6 +78,13 @@ export function OnDeviceSwitch({
             ? t`Off: Syntheo uses your server.`
             : t`Off: no transcription until you turn it on or set up a server.`}
       </p>
+      {on ? (
+        <p className="text-muted-foreground text-[13px]">
+          {serverConfigured
+            ? t`Dictation uses your server.`
+            : t`Dictation needs a transcription server.`}
+        </p>
+      ) : null}
       {profile ? (
         <p className="text-[13px]">
           {isSingleStreamProfile(profile)

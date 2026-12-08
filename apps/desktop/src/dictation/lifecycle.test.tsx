@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   stopTranscription: vi.fn(),
   unlisten: vi.fn(),
   listener: null as ((event: { payload: { type: string } }) => void) | null,
+  toastInfo: vi.fn(),
 }));
 vi.mock("./panel", () => ({ waitForDictationPanel: vi.fn(async () => {}) }));
 vi.mock("@tauri-apps/api/core", () => ({
@@ -79,7 +80,7 @@ vi.mock("@syntheo/plugin-transcription", () => ({
   commands: { getCaptureState: mocks.getCaptureState },
 }));
 vi.mock("@syntheo/ui/components/ui/toast", () => ({
-  toast: { error: vi.fn() },
+  toast: { error: vi.fn(), info: mocks.toastInfo },
 }));
 
 import {
@@ -87,6 +88,8 @@ import {
   useDictationStatus,
   waitForDictationCleanup,
 } from "./lifecycle";
+
+import { resetDictationServerNoticeForTests } from "~/stt/dictation-server-notice";
 
 describe("dictation access and lifecycle", () => {
   afterEach(async () => {
@@ -137,6 +140,8 @@ describe("dictation access and lifecycle", () => {
     mocks.settings.dictation_enabled = true;
     mocks.settings.dictation_shortcut = "Control+Alt+Space";
     mocks.settings.microphone_device = "";
+    mocks.settings.stt_on_device = false;
+    resetDictationServerNoticeForTests();
     mocks.meeting = { status: "inactive", loading: false };
     mocks.listener = null;
     for (const fn of [
@@ -211,6 +216,44 @@ describe("dictation access and lifecycle", () => {
       expect.objectContaining({ provider: "openai" }),
       expect.anything(),
     );
+  });
+
+  // Story 12 : la dictée système reste sur le serveur quand « Sur ce poste »
+  // est allumé ; on le dit une fois par lancement.
+  it("tells once that system dictation goes through the server when this computer transcribes", async () => {
+    mocks.settings.stt_on_device = true;
+    render(<DictationLifecycle />);
+    await waitFor(() => expect(useDictationStatus.getState().ready).toBe(true));
+    for (let i = 0; i < 2; i++) {
+      await act(async () => {
+        mocks.listener?.({ payload: { type: "pressed" } });
+      });
+      await act(async () => {
+        mocks.listener?.({ payload: { type: "released" } });
+      });
+      await waitFor(() =>
+        expect(mocks.insertText).toHaveBeenCalledTimes(i + 1),
+      );
+      await waitFor(() =>
+        expect(useDictationStatus.getState().phase).toBe("idle"),
+      );
+    }
+    expect(mocks.startSystemRecording).toHaveBeenCalledTimes(2);
+    expect(mocks.toastInfo).toHaveBeenCalledTimes(1);
+    expect(mocks.toastInfo).toHaveBeenCalledWith(
+      "Transcription on this computer is on, but dictation still goes through your server.",
+      { id: "dictation-uses-server", duration: 8000 },
+    );
+  });
+
+  it("says nothing about the server to a dictation without this computer", async () => {
+    render(<DictationLifecycle />);
+    await waitFor(() => expect(useDictationStatus.getState().ready).toBe(true));
+    await act(async () => {
+      mocks.listener?.({ payload: { type: "pressed" } });
+    });
+    expect(mocks.startSystemRecording).toHaveBeenCalledTimes(1);
+    expect(mocks.toastInfo).not.toHaveBeenCalled();
   });
 
   it("reuses the finalized live transcript even when preview display is disabled", async () => {
