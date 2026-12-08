@@ -340,11 +340,6 @@ msgstr "A model file does not match the expected file (damaged or another versio
 msgid "A model file has been modified. Remove the models and install them again."
 msgstr "A model file has been modified. Remove the models and install them again."
 
-#. placeholder {0}: size(models.totalBytes - models.presentBytes)
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "A model update is available ({0} to download)."
-msgstr "A model update is available ({0} to download)."
-
 #: src/folders/project/next-meeting-slot.tsx
 msgid "A new proposal replaces your changes to the agenda."
 msgstr "A new proposal replaces your changes to the agenda."
@@ -360,6 +355,10 @@ msgstr "About"
 #: src/stt/batch-eta.ts
 msgid "About {minutes} min remaining"
 msgstr "About {minutes} min remaining"
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "About {size} to download, a few minutes."
+msgstr "About {size} to download, a few minutes."
 
 #: src/services/notification-labels.ts
 msgid "Accept"
@@ -382,6 +381,10 @@ msgstr "Action"
 #: src/shared/palette-search-groups.tsx
 msgid "Actions"
 msgstr "Actions"
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Active"
+msgstr "Active"
 
 #: src/chat/components/message/normal.tsx
 #: src/templates/template-icon-picker.tsx
@@ -947,7 +950,8 @@ msgstr "Can't reach the update server. Check your connection, then try again."
 #: src/mesure/beta-data.tsx
 #: src/session/components/capsule/index.tsx
 #: src/settings/ai/shared/server-address.tsx
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-steps.tsx
+#: src/settings/ai/stt/on-device-switch.tsx
 #: src/settings/automations/workflow-test-panel.tsx
 #: src/settings/dictionary/index.tsx
 #: src/shared/ui/destructive-confirmation-dialog.tsx
@@ -1029,6 +1033,10 @@ msgstr "Check for updates at startup"
 #: src/chat/components/input/use-dictation.ts
 msgid "Check microphone permission and the selected input device, then try again."
 msgstr "Check microphone permission and the selected input device, then try again."
+
+#: src/settings/ai/stt/on-device-steps.tsx
+msgid "Check that this computer is suitable"
+msgstr "Check that this computer is suitable"
 
 #: src/stt/start-failure.ts
 msgid "Check that your vault folder is available and your disk has free space, then try again."
@@ -1147,10 +1155,6 @@ msgstr "Choose the colors of Syntheo. Each palette follows the light or dark the
 #: src/session/move-note.tsx
 msgid "Choose the folder for this note."
 msgstr "Choose the folder for this note."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Choose the folder that contains the model files. Each file is checked against the version expected by this application before it is put in place."
-msgstr "Choose the folder that contains the model files. Each file is checked against the version expected by this application before it is put in place."
 
 #: src/folders/folder-actions.tsx
 msgid "Choose the folder that will contain this folder."
@@ -1830,24 +1834,19 @@ msgstr "Done"
 msgid "Doubtful measurement: read these numbers with care."
 msgstr "Doubtful measurement: read these numbers with care."
 
-#. placeholder {0}: size(models.presentBytes)
-#. placeholder {1}: size(models.totalBytes)
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Download interrupted: {0} of {1} downloaded. You can resume it."
-msgstr "Download interrupted: {0} of {1} downloaded. You can resume it."
-
 #: src/settings/general/update-section.tsx
 msgid "Download progress"
 msgstr "Download progress"
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Download the models"
-msgstr "Download the models"
+#: src/settings/ai/stt/on-device-steps.tsx
+msgid "Download the transcription"
+msgstr "Download the transcription"
 
-#. placeholder {0}: size(models.totalBytes)
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Download the models ({0})"
-msgstr "Download the models ({0})"
+#. placeholder {0}: size(download.doneBytes)
+#. placeholder {1}: size(download.totalBytes)
+#: src/settings/ai/stt/on-device-steps.tsx
+msgid "Download the transcription ({0} of {1})"
+msgstr "Download the transcription ({0} of {1})"
 
 #: src/settings/general/update-section.tsx
 msgid "Download the update"
@@ -1920,10 +1919,6 @@ msgstr "e.g. Weekly, HR team"
 #: src/templates/auto-format-examples-dialog.tsx
 msgid "Each example must be 12,000 characters or fewer."
 msgstr "Each example must be 12,000 characters or fewer."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Each file is checked against the version expected by this application before it is put in place. Without network access, install them from a folder that contains them."
-msgstr "Each file is checked against the version expected by this application before it is put in place. Without network access, install them from a folder that contains them."
 
 #: src/settings/automations/add-step-menu.tsx
 msgid "Each new step runs after the previous one."
@@ -2391,10 +2386,6 @@ msgstr "Give the vault note a title first."
 msgid "Global shortcuts are not available in this desktop session: dictation by shortcut is not available."
 msgstr "Global shortcuts are not available in this desktop session: dictation by shortcut is not available."
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Go back to the server"
-msgstr "Go back to the server"
-
 #: src/sidebar/custom-sidebar-header.tsx
 msgid "Go home"
 msgstr "Go home"
@@ -2622,8 +2613,8 @@ msgid "Install command copied"
 msgstr "Install command copied"
 
 #: src/settings/ai/stt/on-device-card.tsx
-msgid "Install from a folder…"
-msgstr "Install from a folder…"
+msgid "Install on this computer"
+msgstr "Install on this computer"
 
 #: src/stt/useStartListening.ts
 msgid "Install the models"
@@ -2645,6 +2636,7 @@ msgstr "Installation cancelled. A download resumes where it stopped."
 msgid "Installation guide"
 msgstr "Installation guide"
 
+#: src/settings/ai/stt/on-device-card.tsx
 #: src/settings/developers/cli.tsx
 msgid "Installed"
 msgstr "Installed"
@@ -2657,15 +2649,9 @@ msgstr "Installed version: {version}"
 msgid "Installed version: unknown"
 msgstr "Installed version: unknown"
 
-#. placeholder {0}: size(done.doneBytes)
-#. placeholder {1}: size(done.totalBytes)
 #: src/settings/ai/stt/on-device-card.tsx
-msgid "Installing the models: {0} of {1}…"
-msgstr "Installing the models: {0} of {1}…"
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Installing the models…"
-msgstr "Installing the models…"
+msgid "Installing…"
+msgstr "Installing…"
 
 #: src/settings/general/update-section.tsx
 msgid "Installing… Syntheo will restart."
@@ -2706,6 +2692,10 @@ msgstr "JSON body"
 #: src/automations/labels.ts
 msgid "JSON to n8n, Home Assistant or a home server. The only step that leaves your computer."
 msgstr "JSON to n8n, Home Assistant or a home server. The only step that leaves your computer."
+
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Keep my server"
+msgstr "Keep my server"
 
 #: src/settings/dictation.tsx
 msgid "Keep Syntheo running to use your shortcut in other apps."
@@ -3071,10 +3061,6 @@ msgstr "Me"
 msgid "Measure"
 msgstr "Measure"
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Measure again"
-msgstr "Measure again"
-
 #: src/session/components/living-document/summary-switcher-view.tsx
 msgid "Measure again (rule updated)"
 msgstr "Measure again (rule updated)"
@@ -3092,46 +3078,14 @@ msgstr "Measure rework of summaries"
 msgid "Measure rework…"
 msgstr "Measure rework…"
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Measure this computer"
-msgstr "Measure this computer"
-
 #. placeholder {0}: preview.meetings
 #: src/mesure/beta-data.tsx
 msgid "Measured meetings: {0}"
 msgstr "Measured meetings: {0}"
 
-#. placeholder {0}: profileLabels[measured.profile as Profile]
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Measured: {0}."
-msgstr "Measured: {0}."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Measured: this computer is too slow for live transcription."
-msgstr "Measured: this computer is too slow for live transcription."
-
-#. placeholder {0}: profileLabels[result.profile as Profile]
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Measurement done: {0}."
-msgstr "Measurement done: {0}."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Measurement done: this computer is too slow for live transcription."
-msgstr "Measurement done: this computer is too slow for live transcription."
-
 #: src/mesure/beta-data.tsx
 msgid "Measurements and pseudonym erased from this computer. Measurement is now off."
 msgstr "Measurements and pseudonym erased from this computer. Measurement is now off."
-
-#. placeholder {0}: progressValue.current
-#. placeholder {1}: progressValue.total
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Measuring profile {0} of {1}…"
-msgstr "Measuring profile {0} of {1}…"
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Measuring this computer (from under a minute to about three minutes)…"
-msgstr "Measuring this computer (from under a minute to about three minutes)…"
 
 #: src/settings/ai/llm/server-card.tsx
 msgid "Medium"
@@ -3271,11 +3225,11 @@ msgstr "Microphone \"{missing}\" not found"
 msgid "Microphone access turned on"
 msgstr "Microphone access turned on"
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "microphone and system audio, with speakers"
 msgstr "microphone and system audio, with speakers"
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "microphone and system audio, without speakers"
 msgstr "microphone and system audio, without speakers"
 
@@ -3284,11 +3238,11 @@ msgstr "microphone and system audio, without speakers"
 msgid "Microphone detection"
 msgstr "Microphone detection"
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "microphone only, with speakers: the computer's sound (remote participants) is not transcribed"
 msgstr "microphone only, with speakers: the computer's sound (remote participants) is not transcribed"
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "microphone only, without speakers: the computer's sound (remote participants) is not transcribed"
 msgstr "microphone only, without speakers: the computer's sound (remote participants) is not transcribed"
 
@@ -3341,25 +3295,6 @@ msgstr "Model name served by your server"
 #: src/settings/general/third-party-licenses.tsx
 msgid "Models"
 msgstr "Models"
-
-#. placeholder {0}: size(models.totalBytes)
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Models installed ({0})."
-msgstr "Models installed ({0})."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Models installed. Measuring this computer (from under a minute to about three minutes)…"
-msgstr "Models installed. Measuring this computer (from under a minute to about three minutes)…"
-
-#. placeholder {0}: size(models.presentBytes)
-#. placeholder {1}: size(models.totalBytes)
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Models partly installed: {0} of {1}."
-msgstr "Models partly installed: {0} of {1}."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Models removed."
-msgstr "Models removed."
 
 #: src/session/components/outer-header/overflow/index.tsx
 msgid "More"
@@ -3802,7 +3737,7 @@ msgstr "No transcription service is set up."
 msgid "None"
 msgstr "None"
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "not enough free disk space (2 GB needed)"
 msgstr "not enough free disk space (2 GB needed)"
 
@@ -3810,7 +3745,7 @@ msgstr "not enough free disk space (2 GB needed)"
 msgid "Not enough free disk space for the models (2 GB needed)."
 msgstr "Not enough free disk space for the models (2 GB needed)."
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "not enough free memory (1.5 GB needed)"
 msgstr "not enough free memory (1.5 GB needed)"
 
@@ -3826,6 +3761,10 @@ msgstr "Not enough words recorded ({wordCount}/{minWords} minimum)"
 #: src/settings/developers/cli.tsx
 msgid "Not found on this computer"
 msgstr "Not found on this computer"
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Not possible here"
+msgstr "Not possible here"
 
 #: src/settings/developers/webhooks.tsx
 msgid "not receiving events"
@@ -3974,6 +3913,14 @@ msgstr "NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http:
 msgid "Objects"
 msgstr "Objects"
 
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Off: no transcription until you turn it on or set up a server."
+msgstr "Off: no transcription until you turn it on or set up a server."
+
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Off: Syntheo uses your server."
+msgstr "Off: Syntheo uses your server."
+
 #: src/contacts/related-notes.tsx
 #: src/contacts/shared.tsx
 msgid "Oldest"
@@ -4008,13 +3955,13 @@ msgstr "on-device transcription is disabled by your organization"
 msgid "on-device transcription is not available"
 msgstr "on-device transcription is not available"
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Once the models are installed, you can turn it on here."
-msgstr "Once the models are installed, you can turn it on here."
-
 #: src/settings/ai/llm/server-card.tsx
 msgid "Only on-premise OpenAI-compatible servers are supported (vLLM, Ollama, llama.cpp server, LM Studio…). The address usually ends with /v1, for example http://localhost:8000/v1."
 msgstr "Only on-premise OpenAI-compatible servers are supported (vLLM, Ollama, llama.cpp server, LM Studio…). The address usually ends with /v1, for example http://localhost:8000/v1."
+
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Only your microphone is transcribed: the people in your video calls will not be transcribed on this computer."
+msgstr "Only your microphone is transcribed: the people in your video calls will not be transcribed on this computer."
 
 #: src/home/live-note-card.tsx
 #: src/home/note-index.tsx
@@ -4308,6 +4255,10 @@ msgstr "Pinned contact"
 msgid "Play a sound when transcription, summaries, or cloud sync finish."
 msgstr "Play a sound when transcription, summaries, or cloud sync finish."
 
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Plug this computer in, then try again: on battery it is too slow to transcribe on its own."
+msgstr "Plug this computer in, then try again: on battery it is too slow to transcribe on its own."
+
 #: src/settings/search-index.ts
 msgid "position, role, function, job"
 msgstr "position, role, function, job"
@@ -4450,7 +4401,6 @@ msgstr "Read what each speaker said, then say who it is. Tab moves to the next s
 msgid "Reads the latest version on GitHub. Nothing is installed without your action."
 msgstr "Reads the latest version on GitHub. Nothing is installed without your action."
 
-#: src/settings/ai/stt/on-device-card.tsx
 #: src/settings/general/notification.tsx
 msgid "Ready"
 msgstr "Ready"
@@ -4582,6 +4532,7 @@ msgid "Remind participants that the meeting is being transcribed."
 msgstr "Remind participants that the meeting is being transcribed."
 
 #: src/session/components/living-document/summary-switcher-view.tsx
+#: src/settings/ai/stt/on-device-switch.tsx
 msgid "Remove"
 msgstr "Remove"
 
@@ -4632,13 +4583,14 @@ msgstr "Remove step {stepNumber}"
 msgid "Remove the {name} folder filter"
 msgstr "Remove the {name} folder filter"
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Remove the models"
-msgstr "Remove the models"
-
 #: src/shared/open-note-dialog.tsx
 msgid "Remove the Settings filter"
 msgstr "Remove the Settings filter"
+
+#. placeholder {0}: formatSize(totalBytes, i18n.locale)
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Remove transcription from this computer ({0})?"
+msgstr "Remove transcription from this computer ({0})?"
 
 #: src/chat/components/message/tool/session-correction.tsx
 msgid "Removed from your dictionary:"
@@ -4768,8 +4720,8 @@ msgid "Resume listening"
 msgstr "Resume listening"
 
 #: src/settings/ai/stt/on-device-card.tsx
-msgid "Resume the download"
-msgstr "Resume the download"
+msgid "Resume the installation"
+msgstr "Resume the installation"
 
 #: src/chat/components/message/error.tsx
 #: src/contacts/profile-photo.tsx
@@ -5783,6 +5735,10 @@ msgstr "Syntheo needs an update"
 msgid "Syntheo needs microphone and system audio to transcribe your meetings, plus Accessibility to read meeting controls, visible chat."
 msgstr "Syntheo needs microphone and system audio to transcribe your meetings, plus Accessibility to read meeting controls, visible chat."
 
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Syntheo needs to tune itself again for this computer (about 2 minutes)."
+msgstr "Syntheo needs to tune itself again for this computer (about 2 minutes)."
+
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Syntheo passes each argument as is, without a shell. Your answer is remembered for this exact command: if you change it, Syntheo asks again."
 msgstr "Syntheo passes each argument as is, without a shell. Your answer is remembered for this exact command: if you change it, Syntheo asks again."
@@ -6002,14 +5958,6 @@ msgstr "Test running…"
 msgid "Test the connection to list the models served."
 msgstr "Test the connection to list the models served."
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Test this computer"
-msgstr "Test this computer"
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Test this computer again"
-msgstr "Test this computer again"
-
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "Test with an image"
 msgstr "Test with an image"
@@ -6100,6 +6048,10 @@ msgstr "The chat suggests changing step {number}: {title}"
 msgid "The check could not run. You can run it later in Settings › Transcription."
 msgstr "The check could not run. You can run it later in Settings › Transcription."
 
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "The check was interrupted by a recording. Try again once it ends."
+msgstr "The check was interrupted by a recording. Try again once it ends."
+
 #: src/settings/developers/cli.tsx
 msgid "The CLI is not bundled with the app. Install it from a clone of the Syntheo repository:"
 msgstr "The CLI is not bundled with the app. Install it from a clone of the Syntheo repository:"
@@ -6120,10 +6072,6 @@ msgstr "The command failed (code {code})."
 msgid "The command was not confirmed, so it did not run."
 msgstr "The command was not confirmed, so it did not run."
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "The computer is on battery or in power saving mode: plug it in or switch to performance mode, then run the test again."
-msgstr "The computer is on battery or in power saving mode: plug it in or switch to performance mode, then run the test again."
-
 #: src/shared/service-error.ts
 msgid "The connection to the server was interrupted. Try again."
 msgstr "The connection to the server was interrupted. Try again."
@@ -6136,7 +6084,7 @@ msgstr "The correction could not be applied."
 msgid "The counters could not be saved."
 msgstr "The counters could not be saved."
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "the data disk could not be checked"
 msgstr "the data disk could not be checked"
 
@@ -6232,12 +6180,6 @@ msgstr "The measurement audio is missing from this version of Syntheo."
 msgid "The measurement could not run. Try again."
 msgstr "The measurement could not run. Try again."
 
-#. placeholder {0}: describeOnDeviceErrorAfterColon(e.message)
-#. placeholder {0}: describeOnDeviceErrorAfterColon(refusal)
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "The measurement did not complete: {0}"
-msgstr "The measurement did not complete: {0}"
-
 #: src/settings/ai/shared/cleartext-warning.tsx
 msgid "The meeting content (notes, summaries, transcript) would travel in clear text on the network. On another network, or with Tailscale stopped, another machine can answer at this address. Prefer HTTPS."
 msgstr "The meeting content (notes, summaries, transcript) would travel in clear text on the network. On another network, or with Tailscale stopped, another machine can answer at this address. Prefer HTTPS."
@@ -6282,14 +6224,13 @@ msgstr "The models could not be downloaded (network or server). Try again, the d
 msgid "The models could not be downloaded (network or server). Try again."
 msgstr "The models could not be downloaded (network or server). Try again."
 
-#. placeholder {0}: describeOnDeviceErrorAfterColon(e.message)
-#. placeholder {0}: describeOnDeviceErrorAfterColon(e.message, leftover)
+#. placeholder {0}: describeOnDeviceErrorAfterColon(code, leftover)
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "The models were not installed: {0}"
 msgstr "The models were not installed: {0}"
 
-#. placeholder {0}: describeOnDeviceErrorAfterColon(e.message)
-#: src/settings/ai/stt/on-device-card.tsx
+#. placeholder {0}: describeOnDeviceErrorAfterColon(removing.error.message)
+#: src/settings/ai/stt/on-device-switch.tsx
 msgid "The models were not removed: {0}"
 msgstr "The models were not removed: {0}"
 
@@ -6341,11 +6282,11 @@ msgstr "The PDF opens in your reader. Choose Print."
 msgid "The previous recording needs recovery"
 msgstr "The previous recording needs recovery"
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "the processor is too slow for live transcription"
 msgstr "the processor is too slow for live transcription"
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-labels.ts
 msgid "the processor lacks AVX2 instructions"
 msgstr "the processor lacks AVX2 instructions"
 
@@ -6523,14 +6464,6 @@ msgstr "The test changes neither the last run nor the list of notes already proc
 msgid "The test could not run"
 msgstr "The test could not run"
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "The test could not run. Try again later."
-msgstr "The test could not run. Try again later."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "The test was interrupted by a recording. Run it again."
-msgstr "The test was interrupted by a recording. Run it again."
-
 #: src/folders/project/folder-thread-card.tsx
 msgid "The thread could not be updated. Check the language model, then try again."
 msgstr "The thread could not be updated. Check the language model, then try again."
@@ -6547,11 +6480,6 @@ msgstr "The transcript was saved, but Syntheo could not start the summary. Try g
 #: src/session/components/note-input/transcript/screens/listening.tsx
 msgid "The transcription is still being written."
 msgstr "The transcription is still being written."
-
-#. placeholder {0}: size(models.totalBytes)
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "The transcription models ({0}) are not installed yet."
-msgstr "The transcription models ({0}) are not installed yet."
 
 #: src/stt/on-device.ts
 msgid "The transcription models of this computer are not installed. Install them or go back to the server in Settings › Transcription."
@@ -6646,6 +6574,10 @@ msgstr "Theme and palette"
 msgid "Then"
 msgstr "Then"
 
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "There is not enough free disk space on this computer (2 GB needed). Free some space, then try again."
+msgstr "There is not enough free disk space on this computer (2 GB needed). Free some space, then try again."
+
 #: src/automations/action-runners.ts
 msgid "There is nothing to copy."
 msgstr "There is nothing to copy."
@@ -6686,16 +6618,6 @@ msgstr "This component ships no license text. The reference text of its license,
 msgid "This computer can also transcribe your meetings on its own, without a server. You can set it up in Settings › Transcription."
 msgstr "This computer can also transcribe your meetings on its own, without a server. You can set it up in Settings › Transcription."
 
-#. placeholder {0}: labels.profile[verdict.profile]
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "This computer can transcribe with a reduced profile: {0}."
-msgstr "This computer can transcribe with a reduced profile: {0}."
-
-#. placeholder {0}: labels.profile[verdict.profile]
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "This computer can transcribe your meetings on its own: {0}."
-msgstr "This computer can transcribe your meetings on its own: {0}."
-
 #: src/onboarding/on-device-proposal.tsx
 msgid "This computer can transcribe your meetings on its own. You can set it up in Settings › Transcription."
 msgstr "This computer can transcribe your meetings on its own. You can set it up in Settings › Transcription."
@@ -6716,39 +6638,17 @@ msgstr "this computer does not allow the transcription program to run from the S
 msgid "This computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount). Ask your administrator."
 msgstr "This computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount). Ask your administrator."
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "This computer has not been measured yet."
-msgstr "This computer has not been measured yet."
-
 #: src/stt/live-transcript-interrupted.ts
 msgid "this computer has not been measured, or is too slow for live transcription"
 msgstr "this computer has not been measured, or is too slow for live transcription"
 
 #: src/settings/ai/stt/on-device-card.tsx
-msgid "This computer is chosen for transcription, but it has not been measured or is too slow: live transcription is paused."
-msgstr "This computer is chosen for transcription, but it has not been measured or is too slow: live transcription is paused."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "This computer is chosen for transcription, but its models are not installed: live transcription is paused."
-msgstr "This computer is chosen for transcription, but its models are not installed: live transcription is paused."
-
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "This computer is chosen for transcription, but its models need an update: live transcription is paused."
-msgstr "This computer is chosen for transcription, but its models need an update: live transcription is paused."
-
-#. placeholder {0}: describeOnDeviceErrorAfterColon(refusal)
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "This computer is chosen for transcription, but live transcription is paused: {0}"
-msgstr "This computer is chosen for transcription, but live transcription is paused: {0}"
-
-#: src/settings/ai/stt/on-device-card.tsx
 msgid "This computer is chosen for transcription, but this version of Syntheo does not include transcription on this computer: live transcription is paused."
 msgstr "This computer is chosen for transcription, but this version of Syntheo does not include transcription on this computer: live transcription is paused."
 
-#. placeholder {0}: verdict.reasons.map((r) => labels.refusal[r]).join(", ")
 #: src/settings/ai/stt/on-device-card.tsx
-msgid "This computer is not eligible: {0}."
-msgstr "This computer is not eligible: {0}."
+msgid "This computer is not powerful enough to transcribe a meeting on its own."
+msgstr "This computer is not powerful enough to transcribe a meeting on its own."
 
 #. placeholder {0}: approval.sessionTitle
 #: src/chat/components/message/tool/approval.tsx
@@ -6945,9 +6845,9 @@ msgstr "To move a section with the keyboard, focus its handle and use the up and
 msgid "Top level"
 msgstr "Top level"
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Transcribe without a server: transcription runs on this computer and audio never leaves it."
-msgstr "Transcribe without a server: transcription runs on this computer and audio never leaves it."
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Transcribe on this computer"
+msgstr "Transcribe on this computer"
 
 #: src/chat/components/input/index.tsx
 msgid "Transcribing voice input"
@@ -7045,7 +6945,7 @@ msgstr "transcription model, Whisper, Nemotron, speech recognition"
 msgid "Transcription models"
 msgstr "Transcription models"
 
-#: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/stt/on-device-policy-notice.tsx
 msgid "Transcription on this computer is disabled by your administrator; transcription now goes through the server."
 msgstr "Transcription on this computer is disabled by your administrator; transcription now goes through the server."
 
@@ -7072,6 +6972,10 @@ msgstr "Transcription runs on this computer"
 #: src/home/home-view.tsx
 msgid "Transcription runs on this computer; summaries on your server"
 msgstr "Transcription runs on this computer; summaries on your server"
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Transcription runs on this computer. Nothing leaves it, no server to set up."
+msgstr "Transcription runs on this computer. Nothing leaves it, no server to set up."
 
 #: src/home/home-view.tsx
 msgid "Transcription runs on your server"
@@ -7104,6 +7008,7 @@ msgstr "Trigger"
 
 #: src/contacts/details-sections.tsx
 #: src/onboarding/permissions.tsx
+#: src/settings/ai/stt/on-device-card.tsx
 #: src/settings/general/permissions.tsx
 msgid "Try again"
 msgstr "Try again"
@@ -7119,6 +7024,19 @@ msgstr "Try it"
 #: src/chat/components/input/use-dictation.ts
 msgid "Try speaking a little closer to the microphone."
 msgstr "Try speaking a little closer to the microphone."
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Tune now"
+msgstr "Tune now"
+
+#: src/settings/ai/stt/on-device-steps.tsx
+msgid "Tune the transcription for this computer"
+msgstr "Tune the transcription for this computer"
+
+#. placeholder {0}: describeOnDeviceErrorAfterColon(code)
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Tuning did not complete: {0}"
+msgstr "Tuning did not complete: {0}"
 
 #: src/mesure/measure-dialog.tsx
 #: src/session/components/living-document/fiche.tsx
@@ -7163,6 +7081,10 @@ msgstr "Unencrypted connection: the audio, your notes and the API key travel in 
 #: src/settings/ai/shared/cleartext-warning.tsx
 msgid "Unencrypted connection: the meeting content travels in clear text on the network."
 msgstr "Unencrypted connection: the meeting content travels in clear text on the network."
+
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Uninstall"
+msgstr "Uninstall"
 
 #: src/session/components/note-input/transcript/renderer/speaker-participants.ts
 msgid "Unknown"
@@ -7320,6 +7242,10 @@ msgstr "Use 24-hour time"
 msgid "Use a .txt, .md, .html or .docx file."
 msgstr "Use a .txt, .md, .html or .docx file."
 
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Use a transcription server, below."
+msgstr "Use a transcription server, below."
+
 #: src/settings/automations/step-forms.tsx
 msgid "Use an https:// address, or http:// only to this computer or a private network, without a user name or password."
 msgstr "Use an https:// address, or http:// only to this computer or a private network, without a user name or password."
@@ -7347,9 +7273,13 @@ msgstr "Use system audio to capture other speakers"
 msgid "Use the other version"
 msgstr "Use the other version"
 
-#: src/settings/ai/stt/on-device-card.tsx
-msgid "Use this computer for transcription instead of the server"
-msgstr "Use this computer for transcription instead of the server"
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Use this computer"
+msgstr "Use this computer"
+
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Use this computer instead of your server?"
+msgstr "Use this computer instead of your server?"
 
 #: src/settings/ai/stt/server-card.tsx
 msgid "Use this protocol"
@@ -7661,6 +7591,10 @@ msgstr "you"
 msgid "You"
 msgstr "You"
 
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "You and the people in your video calls are transcribed."
+msgstr "You and the people in your video calls are transcribed."
+
 #: src/stt/live-transcript-interrupted.ts
 msgid "you are offline"
 msgstr "you are offline"
@@ -7700,6 +7634,10 @@ msgstr "Your existing data was left unchanged. Please restart the app. If the pr
 #: src/home/folder-cards.tsx
 msgid "Your folders"
 msgstr "Your folders"
+
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Your meetings are transcribed here, without a server."
+msgstr "Your meetings are transcribed here, without a server."
 
 #: src/session/components/living-document/index.tsx
 #: src/session/components/living-document/provenance.tsx

@@ -1,7 +1,8 @@
 import { Trans } from "@lingui/react/macro";
 
 import { TranscriptionLanguageWarningToast } from "./language-warning";
-import { OnDeviceCard, OnDevicePolicyNotice } from "./on-device-card";
+import { OnDeviceCard } from "./on-device-card";
+import { OnDevicePolicyNotice } from "./on-device-policy-notice";
 import { SttServerCard } from "./server-card";
 
 import { SettingsPageTitle } from "~/settings/page-title";
