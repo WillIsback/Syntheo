@@ -7,11 +7,14 @@ import { useId } from "react";
 export function KeyStep({
   apiKey,
   noKey,
+  savedKey = null,
   onChangeKey,
   onChangeNoKey,
 }: {
   apiKey: string;
   noKey: boolean;
+  /** Clé déjà enregistrée : gardée si le champ reste vide, ou donnée pour l'ancienne adresse. */
+  savedKey?: "kept" | "other_server" | null;
   onChangeKey: (key: string) => void;
   onChangeNoKey: (noKey: boolean) => void;
 }) {
@@ -45,6 +48,13 @@ export function KeyStep({
           ? t`A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the Windows vault.`
           : t`A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the system keychain.`}
       </p>
+      {savedKey && !noKey ? (
+        <p className="text-muted-foreground text-[13px]">
+          {savedKey === "kept"
+            ? t`A key is saved for this server. Leave the field empty to keep it.`
+            : t`The saved key was for the previous address. Enter the key for this server.`}
+        </p>
+      ) : null}
       <label htmlFor={noKeyId} className="flex items-center gap-2 text-[13px]">
         <input
           id={noKeyId}

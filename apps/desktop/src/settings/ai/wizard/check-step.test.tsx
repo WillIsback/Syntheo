@@ -54,7 +54,7 @@ vi.mock("./writes", async (original) => ({
 }));
 vi.mock("~/settings/providers", () => ({
   setAiProvider: vi.fn(),
-  useAiProvidersState: () => ({ isReady: true }),
+  useAiProvidersState: () => ({ isReady: true, providers: {} }),
 }));
 vi.mock("~/settings/queries", () => ({
   setSettingValues: vi.fn(),
@@ -66,7 +66,10 @@ vi.mock("~/settings/ai/shared/cleartext-confirmations", () => ({
 vi.mock("~/settings/setting-focus", () => ({
   requestSettingFocus: mocks.requestSettingFocus,
 }));
-vi.mock("~/settings/ai/shared/server-connection", () => ({
+vi.mock("~/settings/ai/shared/server-connection", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("~/settings/ai/shared/server-connection")
+  >()),
   useServerConnection: (kind: string) => ({
     baseUrl: "",
     apiKey: "",

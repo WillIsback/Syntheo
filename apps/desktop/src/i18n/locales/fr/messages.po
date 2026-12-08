@@ -333,6 +333,10 @@ msgid "A folder with this name already exists."
 msgstr "Un dossier portant ce nom existe déjà."
 
 #: src/settings/ai/wizard/key-step.tsx
+msgid "A key is saved for this server. Leave the field empty to keep it."
+msgstr "Une clé est enregistrée pour ce serveur. Laissez le champ vide pour la garder."
+
+#: src/settings/ai/wizard/key-step.tsx
 msgid "A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the system keychain."
 msgstr "Une longue suite de lettres et de chiffres, parfois appelée « clé d'API » ou « jeton ». Elle reste sur ce poste, rangée dans le trousseau du système."
 
@@ -6585,6 +6589,10 @@ msgstr "La modification proposée n'a pas pu être enregistrée."
 #: src/settings/ai/shared/advanced-section.tsx
 msgid "The same settings as the assistant, in technical form. What you change here shows at once on the card above, and the other way round."
 msgstr "Les mêmes réglages que l'assistant, sous leur forme technique. Ce que vous changez ici se voit aussitôt sur la carte du dessus, et inversement."
+
+#: src/settings/ai/wizard/key-step.tsx
+msgid "The saved key was for the previous address. Enter the key for this server."
+msgstr "La clé enregistrée servait à l'adresse précédente. Saisissez la clé de ce serveur."
 
 #. placeholder {0}: health.message ?? ""
 #: src/settings/ai/llm/server-card.tsx
