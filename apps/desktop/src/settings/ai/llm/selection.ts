@@ -4,30 +4,6 @@ import {
   isDeclaredNotWriting,
 } from "~/settings/ai/shared/model-capabilities";
 
-type PreferredProviderModelOptions = {
-  allowSavedModelWithoutChoices?: boolean;
-};
-
-export function getPreferredProviderModel(
-  savedModel: string | undefined,
-  models: string[],
-  options?: PreferredProviderModelOptions,
-) {
-  if (savedModel && models.includes(savedModel)) {
-    return savedModel;
-  }
-
-  if (models.length > 0) {
-    return models[0];
-  }
-
-  if (options?.allowSavedModelWithoutChoices) {
-    return savedModel ?? "";
-  }
-
-  return "";
-}
-
 // Une sélection enregistrée avec un provider LLM retiré est vidée : les
 // réglages redemandent un serveur OpenAI-compatible on-premise.
 export function normalizeStoredLlmSelection(

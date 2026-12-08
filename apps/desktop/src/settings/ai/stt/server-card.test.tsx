@@ -55,10 +55,8 @@ vi.mock("~/settings/ai/shared/server-address", () => ({
       >
         Test connection
       </button>
-      <details open data-testid="advanced">
-        <summary>Advanced</summary>
-        <input aria-label="API key (optional)" />
-      </details>
+      {/* Champ « API key » du formulaire, sans section repliée (0.9.0). */}
+      <input aria-label="API key" />
     </>
   ),
 }));
@@ -373,7 +371,7 @@ describe("SttServerCard", () => {
       ).toBeTruthy();
       expect(
         mention.compareDocumentPosition(
-          screen.getByRole("textbox", { name: "API key (optional)" }),
+          screen.getByRole("textbox", { name: "API key" }),
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }

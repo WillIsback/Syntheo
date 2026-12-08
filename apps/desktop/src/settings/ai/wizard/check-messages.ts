@@ -4,7 +4,7 @@ import type { VerifyOutcome } from "./verify";
 
 // Textes des échecs de l'écran 3, en mots simples, et l'action proposée.
 
-export type CheckAction =
+type CheckAction =
   | "fix_key"
   | "fix_address"
   | "retry"

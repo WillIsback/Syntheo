@@ -1,29 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { chooseWritingModel, getPreferredProviderModel } from "./selection";
-
-describe("getPreferredProviderModel", () => {
-  test("returns the remembered model when it is still available", () => {
-    expect(
-      getPreferredProviderModel("claude-3-7-sonnet", [
-        "claude-3-5-sonnet",
-        "claude-3-7-sonnet",
-      ]),
-    ).toBe("claude-3-7-sonnet");
-  });
-
-  test("clears the selection when a provider has no selectable models", () => {
-    expect(getPreferredProviderModel("gpt-4.1", [])).toBe("");
-  });
-
-  test("keeps the remembered value when the provider does not expose a static list", () => {
-    expect(
-      getPreferredProviderModel("my-custom-model", [], {
-        allowSavedModelWithoutChoices: true,
-      }),
-    ).toBe("my-custom-model");
-  });
-});
+import { chooseWritingModel } from "./selection";
 
 const gateway = {
   usable: ["qwen4-35b-a3b", "mistral-small-3.2"],
