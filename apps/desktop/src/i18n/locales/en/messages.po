@@ -4150,11 +4150,11 @@ msgstr "On Wayland, approve the shortcuts in your desktop's prompt. Use Control 
 msgid "On-device models can take a few minutes to warm up before text appears."
 msgstr "On-device models can take a few minutes to warm up before text appears."
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "on-device transcription is disabled by your organization"
 msgstr "on-device transcription is disabled by your organization"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "on-device transcription is not available"
 msgstr "on-device transcription is not available"
 
@@ -6872,27 +6872,27 @@ msgstr "The transcription models of this computer need an update"
 msgid "The transcription models of this computer need an update. Update them or go back to the server in Settings › Transcription."
 msgstr "The transcription models of this computer need an update. Update them or go back to the server in Settings › Transcription."
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer could not be authenticated"
 msgstr "the transcription module of this computer could not be authenticated"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer did not start"
 msgstr "the transcription module of this computer did not start"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer is being installed"
 msgstr "the transcription module of this computer is being installed"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer is being measured"
 msgstr "the transcription module of this computer is being measured"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer is missing or has been modified"
 msgstr "the transcription module of this computer is missing or has been modified"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer keeps stopping"
 msgstr "the transcription module of this computer keeps stopping"
 
@@ -7008,7 +7008,7 @@ msgstr "This computer can transcribe with a reduced profile: {0}."
 msgid "This computer can transcribe your meetings on its own: {0}."
 msgstr "This computer can transcribe your meetings on its own: {0}."
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "this computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount); ask your administrator"
 msgstr "this computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount); ask your administrator"
 
@@ -7024,7 +7024,7 @@ msgstr "This computer does not recognize this server's certificate. The IT depar
 msgid "This computer has not been measured yet."
 msgstr "This computer has not been measured yet."
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "this computer has not been measured, or is too slow for live transcription"
 msgstr "this computer has not been measured, or is too slow for live transcription"
 
