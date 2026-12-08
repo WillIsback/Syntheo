@@ -7343,6 +7343,10 @@ msgstr "modèle de transcription, Whisper, Nemotron, reconnaissance vocale"
 msgid "Transcription models"
 msgstr "Modèles de transcription"
 
+#: src/stt/audio-import-feedback.ts
+msgid "Transcription on this computer could not process the file: {cause}."
+msgstr "La transcription sur ce poste n'a pas pu traiter le fichier : {cause}."
+
 #: src/settings/ai/stt/on-device-policy-notice.tsx
 msgid "Transcription on this computer is disabled by your administrator; transcription now goes through the server."
 msgstr "La transcription sur ce poste est désactivée par votre administrateur ; la transcription passe par le serveur."

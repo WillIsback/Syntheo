@@ -26,14 +26,7 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
         &self,
         params: TranscriptionParams,
     ) -> Result<(), core::Error> {
-        // Revalidée ici, pas seulement à l'enregistrement (issue 646).
-        crate::validate_base_url(&params.base_url).map_err(core::Error::BatchError)?;
-        // Le module « Sur ce poste » ne transcrit qu'en direct (issue 684).
-        if owhisper_client::is_on_device(&params.base_url) {
-            return Err(core::Error::BatchError(
-                "on-device transcription does not support imported files yet".to_owned(),
-            ));
-        }
+        check_batch_start(&params.base_url)?;
         let state = self.manager.state::<crate::SharedState>();
         let guard = state.lock().await;
         let app = guard.app.clone();
@@ -666,6 +659,14 @@ async fn stop_on_device_unless_listening<R: tauri::Runtime>(app: &tauri::AppHand
     }
 }
 
+/// Contrôles avant tout import. L'adresse est revalidée ici, pas seulement à
+/// l'enregistrement (issue 646). Un import « Sur ce poste » passe : il
+/// rejoint le module local par le flux temps réel (issue 824), plus de refus
+/// en tête (issue 896).
+fn check_batch_start(base_url: &str) -> Result<(), core::Error> {
+    crate::validate_base_url(base_url).map_err(core::Error::BatchError)
+}
+
 /// Accès au module « Sur ce poste » pour l'envoi d'un fichier, si la source
 /// choisie est le module local.
 fn on_device_access<R: tauri::Runtime>(
@@ -690,6 +691,15 @@ fn on_device_access<R: tauri::Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // QA 0.9.0-1 (issue 896) : le refus de l'issue 684 restait en tête du
+    // démarrage et coupait la voie locale de l'issue 824.
+    #[test]
+    fn start_accepts_an_on_device_import() {
+        assert!(check_batch_start(owhisper_client::ON_DEVICE_BASE_URL).is_ok());
+        assert!(check_batch_start("https://api.example.com/v1").is_ok());
+        assert!(check_batch_start("http://api.example.com/v1").is_err());
+    }
 
     fn make_control() -> Arc<BatchSessionControl> {
         let (last_activity_tx, _) = tokio::sync::watch::channel(Instant::now());
