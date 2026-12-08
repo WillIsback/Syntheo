@@ -1,0 +1,43 @@
+---
+title: "Passer par un fournisseur d'IA"
+sidebarTitle: "Fournisseur d'IA"
+description: "Ce qu'il faut demander à un fournisseur d'IA compatible OpenAI, comment Syntheo vérifie la connexion, et où vont vos notes."
+---
+
+Des fournisseurs d'IA proposent une adresse et une clé compatibles OpenAI : Syntheo s'en sert pour écrire vos synthèses. Syntheo ne fournit aucun de ces serveurs, n'en recommande aucun et n'a de lien avec aucun d'eux. L'application ne contient aucune adresse par défaut : c'est vous qui la saisissez, dans **Paramètres › Synthèse**, avec « J'ai déjà une adresse et une clé ».
+
+## Ce qu'il faut demander
+
+- **Une adresse compatible OpenAI**, en `https://`. Elle finit souvent par `/v1`.
+- **Une clé**, parfois appelée clé d'API ou jeton. Elle reste sur votre ordinateur, rangée dans le trousseau du système.
+- **Un modèle qui rédige**, c'est-à-dire un modèle de discussion. Syntheo choisit lui-même parmi les modèles de la clé, mais un fournisseur qui ne propose que des modèles de transcription ou d'images ne convient pas.
+
+## Exemples de fournisseurs compatibles
+
+Ces exemples sont hébergés dans l'Union européenne. Ils ne valent pas recommandation : comparez les conditions de chacun (voir [Où vont vos données](#où-vont-vos-données)). Adresses relevées sur leur documentation le 8 décembre 2026 ; vérifiez-les avant de les saisir.
+
+| Fournisseur | Adresse à saisir | Où sont hébergées les données |
+| --- | --- | --- |
+| Mistral AI (point d'accès européen) | `https://api.eu.mistral.ai/v1` | Union européenne et AELE, d'après la documentation de Mistral AI |
+| Scaleway (Generative APIs) | `https://api.scaleway.ai/v1` | France, d'après la documentation de Scaleway |
+
+## Comment Syntheo vérifie la connexion
+
+Au dernier écran de l'assistant, Syntheo vérifie trois choses, dans l'ordre :
+
+1. **Le serveur répond** à l'adresse saisie.
+2. **La clé est acceptée.**
+3. **Un modèle écrit une phrase de test.** Syntheo écarte d'office les modèles qui ne rédigent pas (transcription, embeddings, modération, images, etc.), puis demande une phrase au modèle retenu.
+
+Si le quota de la clé est atteint ou si le service est momentanément indisponible, la clé est bien acceptée mais la phrase de test ne peut pas être écrite. Cliquez sur « Enregistrer quand même » : Syntheo vérifiera de nouveau à la première synthèse.
+
+## Où vont vos données
+
+- Vos notes partent directement de votre ordinateur vers le fournisseur choisi, sans intermédiaire : Syntheo n'exploite aucun serveur.
+- Le fournisseur traite ces données pour votre compte, ou celui de votre organisation.
+- Avant d'y envoyer des réunions, vérifiez auprès de lui :
+  - où les données sont hébergées et traitées ;
+  - combien de temps il les conserve ;
+  - s'il les réutilise pour entraîner ses modèles, et comment le refuser.
+
+Voir [Données et confidentialité](/fr/data-and-privacy) et [Syntheo Desktop et le RGPD](/fr/conformite/rgpd).

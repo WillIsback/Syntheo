@@ -1,0 +1,64 @@
+---
+title: "Run a model on your computer"
+sidebarTitle: "Model on your computer"
+description: "Install free software that runs an AI model on your computer, then connect it to Syntheo to write your summaries without an outside server."
+---
+
+Your computer can write your summaries itself, with free software that runs an AI model. When Syntheo detects a graphics card with at least 8 GB of dedicated video memory, **Settings › Synthesis** offers the "Run a model on this computer" option, which opens this guide.
+
+## What you need
+
+- A graphics card with 8 GB of dedicated memory or more. The more it has, the larger the model can be, and the better the summaries.
+- Disk space for the model: 5 to 20 GB depending on its size.
+- Windows 10 version 2004 or later, or Windows 11.
+
+## Install an engine
+
+The engine is the software that runs the model and answers Syntheo. Pick one: both install with a Windows installer and provide an OpenAI-compatible address on your computer.
+
+### Ollama
+
+1. Download the installer from [ollama.com](https://ollama.com/download) and run it.
+2. Download a chat model that fits in your card's memory, for example in a terminal: `ollama pull <model>`. Each model's page on ollama.com gives its size.
+3. Ollama starts its server on its own, in the background.
+4. The address to enter in Syntheo is `http://localhost:11434/v1`.
+
+<Warning>
+  Ollama limits how much text a model reads at once (the "context"). The default, often 4,096 tokens, cuts off the text of a long meeting and weakens the summary. Raise it in Ollama's settings ("Context length" slider), or with the `OLLAMA_CONTEXT_LENGTH` environment variable (for example `32768`) before starting Ollama. A longer context needs more video memory. See the [Ollama documentation](https://docs.ollama.com/context-length).
+</Warning>
+
+### LM Studio
+
+1. Download the installer from [lmstudio.ai](https://lmstudio.ai) and run it.
+2. In LM Studio, search for a chat model and download a version that fits in your card's memory: LM Studio shows it next to each file.
+3. Open the local server tab, load the model, and start the server.
+4. The address to enter in Syntheo is `http://localhost:1234/v1` (default port, which you can change in LM Studio).
+
+## Connect the model to Syntheo
+
+1. Open **Settings › Synthesis**.
+2. Choose "I already have an address and a key".
+3. Paste the engine's local address, for example `http://localhost:11434/v1`.
+4. Check "I was not given a key": a local engine does not ask for one.
+5. Let Syntheo check the connection, then save.
+
+A `http://localhost` address does not trigger the unencrypted connection warning: it never leaves your computer.
+
+## Where your data goes
+
+- The model runs on your computer: your notes do not leave it to be summarized.
+- Syntheo goes through no intermediary: it talks directly to the engine, at the address you entered.
+- The engine downloads the model once, from the internet; after that, it no longer needs the internet to write your summaries.
+
+See [Data and privacy](/en/data-and-privacy).
+
+## Check
+
+- On the wizard's last screen, Syntheo asks the model to write a test sentence: if it appears, the model can write.
+- To make sure nothing leaves, disconnect from the network, then generate the summary of a note: it should still be written.
+
+## Troubleshooting
+
+- Syntheo cannot reach the server: the engine is not running. Start Ollama, or start the server in LM Studio.
+- The summary is very slow: the model is too large for the card's memory. Pick a smaller version.
+- The model does not write a test sentence: it is not a chat model. Choose another one.

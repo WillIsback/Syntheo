@@ -52,7 +52,7 @@ modèles (environ 1,1 Go) dans `speech/models` du dossier de données ; le
 résultat de la mise en service est dans `speech/commissioning.json`. Le
 programme transcrit l'audio de l'écoute en mémoire, sur la boucle locale, sans
 rien écrire d'audio ni journaliser de texte. Les modèles se suppriment avec
-**Retirer les modèles** ou avec le dossier de données. Les réglages gérés
+**Désinstaller** ou avec le dossier de données. Les réglages gérés
 `on_device_transcription_enabled` (interdire la source) et
 `speech_models_urls` (imposer un miroir des modèles) sont à la disposition de
 l'organisation. Voir [Transcrire sur ce poste](/fr/on-device-transcription). Une version antérieure a pu laisser des fichiers de
@@ -74,7 +74,8 @@ une suppression, l'effacement est retenté au lancement suivant.
   Pour une écoute « Sur ce poste », aucun audio ne part vers le serveur, même
   pour réparer un passage coupé.
 - **Téléchargement des modèles de la transcription sur le poste**, seulement
-  quand l'utilisateur choisit **Télécharger les modèles** : requêtes HTTPS
+  quand l'utilisateur clique sur **Installer sur ce poste** ou **Mettre à jour les
+  modèles** : requêtes HTTPS
   pour les fichiers des modèles vers la release GitHub de Syntheo
   (`github.com`, redirigé vers `release-assets.githubusercontent.com`), puis
   vers Hugging Face (`huggingface.co`, redirigé vers ses serveurs de contenu

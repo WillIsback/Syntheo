@@ -50,7 +50,7 @@ runs if the user chooses the optional "On this computer" source and installs
 its models (about 1.1 GB) in `speech/models` of the app data folder; the
 commissioning result is in `speech/commissioning.json`. The program
 transcribes the recording audio in memory, on the loopback, writing no audio
-and logging no text. The models are removed with **Remove the models** or with
+and logging no text. The models are removed with **Uninstall** or with
 the data folder. The managed settings `on_device_transcription_enabled`
 (forbid the source) and `speech_models_urls` (require a model mirror) are
 available to the organization. See
@@ -72,7 +72,7 @@ a deletion, erasure is retried at the next launch.
   computer" recording, no audio goes to the server, not even to repair a
   dropped passage.
 - **Download of the on-device transcription models**, only when the user
-  chooses **Download the models**: HTTPS requests for the model files to
+  clicks **Install on this computer** or **Update the models**: HTTPS requests for the model files to
   Syntheo's GitHub release (`github.com`, redirected to
   `release-assets.githubusercontent.com`), then to Hugging Face
   (`huggingface.co`, redirected to its content servers under `hf.co`, for

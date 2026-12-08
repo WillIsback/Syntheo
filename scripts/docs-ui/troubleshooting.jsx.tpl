@@ -112,7 +112,7 @@ export const Troubleshooter = ({ symptom = "server" }) => {
   let checks = null;
   if (sym === "server") {
     checks = [
-      <>Cliquez sur « {L("Test connection")} » dans la carte du serveur. La pastille d'état indique « {L("Unreachable")} », « {L("Key refused")} » ou « {L("Invalid address")} », et le message dit quoi vérifier. Dans la reproduction, changez le port de l'adresse pour voir un échec.</>,
+      <>Dans « {L("Advanced")} », en bas de la page, cliquez sur « {L("Test connection")} ». La pastille d'état indique « {L("Unreachable")} », « {L("Key refused")} » ou « {L("Invalid address")} », et le message dit quoi vérifier. Dans la reproduction, changez le port de l'adresse pour voir un échec.</>,
       <>Le serveur tourne : <code>curl http://localhost:8000/v1/models</code>.</>,
       <>L'URL de base se termine en général par <code>/v1</code>, sans identifiant ni <code>?…</code>.</>,
       <>Réponse 401 ou 403 : « {L("Key refused")} ». Vérifiez la clé dans « {L("Advanced")} ».</>,
@@ -140,7 +140,7 @@ export const Troubleshooter = ({ symptom = "server" }) => {
     screen = h(AppSettings, { key: "llm", section: "intelligence", focus: "model" });
     checks = [
       <>Une synthèse nécessite un serveur de synthèse : sa pastille doit indiquer « Connecté ».</>,
-      <>Choisissez un modèle sous « {L("Model")} ». Le vôtre n'y est pas ? « {L("Enter another name")} ».</>,
+      <>Dans « {L("Advanced")} », choisissez un modèle sous « {L("All models announced by the server")} ». Le vôtre n'y est pas ? « {L("Enter another name")} ».</>,
       <>Serveur injoignable : reprenez le premier symptôme.</>,
     ];
   }

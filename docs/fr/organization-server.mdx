@@ -8,7 +8,7 @@ Syntheo se connecte à un serveur compatible OpenAI : le vôtre, ou celui que vo
 ## Qui fournit quoi
 
 - **L'organisation** fournit l'adresse du serveur, en `https://`, et dit qui a le droit de s'en servir et pour quelles données.
-- **L'utilisateur** saisit l'adresse dans **Paramètres › Synthèse**, carte « Mon serveur », et sa clé d'API personnelle sous « Avancé ». La clé est rangée dans le trousseau du système.
+- **L'utilisateur** saisit l'adresse et sa clé personnelle dans **Paramètres › Synthèse**, avec l'assistant « J'ai déjà une adresse et une clé ». La clé est rangée dans le trousseau du système.
 - **Syntheo** envoie les requêtes directement du poste au serveur. Il n'y a ni intermédiaire, ni compte, ni télémétrie.
 
 Un serveur exploité par un tiers, même votre propre organisation, traite vos transcriptions pour le compte du responsable de traitement : voir [Données et confidentialité](/fr/data-and-privacy) et [Syntheo Desktop et le RGPD](/fr/conformite/rgpd).
@@ -69,10 +69,10 @@ L'article 28 exige un contrat ou un acte juridique entre le responsable de trait
     Dans un navigateur, connectez-vous au playground d'Albert API (`albert.playground.etalab.gouv.fr`) avec ProConnect, puis créez une clé. Elle ne s'affiche qu'une fois, expire au plus tard au bout d'un an, et sa révocation est définitive. Ne la partagez pas.
   </Step>
   <Step title="Saisir l'adresse et la clé">
-    Dans **Paramètres › Synthèse**, carte « Mon serveur », saisissez `https://albert.api.etalab.gouv.fr/v1`. Collez la clé sous « Avancé », puis cliquez sur « Tester la connexion ».
+    Dans **Paramètres › Synthèse**, choisissez « J'ai déjà une adresse et une clé ». L'assistant demande l'adresse, `https://albert.api.etalab.gouv.fr/v1`, puis la clé, et vérifie la connexion. Le pas à pas détaillé est sur la page [Connecter votre accès personnel d'agent de l'État](/fr/public-agent-access).
   </Step>
   <Step title="Choisir un modèle de discussion">
-    Choisissez un modèle fait pour la discussion. Écartez les modèles de code, d'OCR, d'embeddings et de rerank. Préférez l'identifiant d'un modèle à ses alias (`openweight-…`), qui peuvent changer sans préavis. Les modèles sont retirés selon un calendrier publié par Albert API : consultez-le, et changez de modèle avant son retrait.
+    L'assistant retient un modèle qui rédige et écarte les modèles d'OCR, d'embeddings et de rerank ; vous pouvez en choisir un autre dans la liste « Modèle qui écrira vos synthèses ». Évitez-y les modèles de code. Préférez l'identifiant d'un modèle à ses alias (`openweight-…`), qui peuvent changer sans préavis. Les modèles sont retirés selon un calendrier publié par Albert API : consultez-le, et changez de modèle avant son retrait.
   </Step>
 </Steps>
 

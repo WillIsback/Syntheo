@@ -69,6 +69,8 @@
                   "en/ai-setup",
                   "en/local-transcription-service",
                   "en/on-device-transcription",
+                  "en/local-model",
+                  "en/ai-providers",
                   "en/quickstart",
                   "en/philosophy"
                 ]
@@ -215,6 +217,8 @@
                   "fr/ai-setup",
                   "fr/local-transcription-service",
                   "fr/on-device-transcription",
+                  "fr/local-model",
+                  "fr/ai-providers",
                   "fr/quickstart",
                   "fr/philosophy"
                 ]
