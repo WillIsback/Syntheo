@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { create } from "zustand";
 
 import {
+  LocalImportCancelled,
   pauseLocalImportForListening,
   runLocalImport,
   useLocalImportPhase,
@@ -160,4 +161,57 @@ it("pauses every local import running, and keeps the phase until the last ends",
   await expect(a).resolves.toBe("again");
   await expect(b).resolves.toBe("again");
   expect(useLocalImportPhase.getState().phase).toBeNull();
+});
+
+// Issue 902 : la note est supprimée pendant l'attente (par la personne, par
+// exemple) : l'import s'arrête avant de transcrire, sans erreur à afficher.
+it("cancels a waiting import whose note is gone", async () => {
+  setLive("active");
+  const run = vi.fn(async () => "done");
+  const isGone = vi.fn(async () => true);
+  const job = runLocalImport(run, undefined, { isGone });
+  await Promise.resolve();
+  expect(useLocalImportPhase.getState().phase).toBe("waiting_for_listening");
+
+  setLive("inactive");
+
+  await expect(job).rejects.toBeInstanceOf(LocalImportCancelled);
+  expect(run).not.toHaveBeenCalled();
+  expect(isGone).toHaveBeenCalledTimes(1);
+  expect(useLocalImportPhase.getState().phase).toBeNull();
+});
+
+it("cancels a paused import whose note is gone", async () => {
+  const first = deferred<string>();
+  const run = vi.fn(
+    (signal: AbortSignal) =>
+      new Promise<string>((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason));
+        void first.promise.then(resolve);
+      }),
+  );
+  let gone = false;
+  const job = runLocalImport(run, undefined, { isGone: async () => gone });
+  await Promise.resolve();
+  expect(run).toHaveBeenCalledTimes(1);
+
+  setLive("active");
+  pauseLocalImportForListening();
+  await Promise.resolve();
+  gone = true;
+  setLive("inactive");
+
+  await expect(job).rejects.toBeInstanceOf(LocalImportCancelled);
+  expect(run).toHaveBeenCalledTimes(1);
+});
+
+it("runs a waiting import whose note still exists", async () => {
+  setLive("active");
+  const run = vi.fn(async () => "done");
+  const job = runLocalImport(run, undefined, { isGone: async () => false });
+  await Promise.resolve();
+  setLive("inactive");
+
+  await expect(job).resolves.toBe("done");
+  expect(run).toHaveBeenCalledTimes(1);
 });

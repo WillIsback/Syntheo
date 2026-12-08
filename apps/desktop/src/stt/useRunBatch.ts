@@ -15,6 +15,7 @@ import {
   EMPTY_CURRENT_CAPTURE_TRANSCRIPT_ERROR_MESSAGE,
   INCOMPLETE_BATCH_TRANSCRIPT_ERROR_MESSAGE,
   type RunOptions,
+  STOPPED_TRANSCRIPTION_ERROR_MESSAGE,
   getSessionSpeakerCount,
   isRecoveryNoSpeechError,
   isTerminalBatchSaveError,
@@ -31,7 +32,11 @@ import {
 import { useSTTConnection } from "./useSTTConnection";
 
 import { deleteProcessedAudioForRetention } from "~/services/audio-retention";
-import { useSession, useSessionParticipants } from "~/session/queries";
+import {
+  isSessionDeleted,
+  useSession,
+  useSessionParticipants,
+} from "~/session/queries";
 import { useConfigValue } from "~/shared/config";
 import { id } from "~/shared/utils";
 import {
@@ -41,7 +46,10 @@ import {
 import type { BatchPersistCallback } from "~/store/zustand/listener/transcript";
 import { serializeBatchResumeContext } from "~/stt/batch-resume-context";
 import { getTranscriptionLanguages } from "~/stt/capabilities";
-import { runLocalImport } from "~/stt/local-import-priority";
+import {
+  LocalImportCancelled,
+  runLocalImport,
+} from "~/stt/local-import-priority";
 import { ON_DEVICE_BASE_URL } from "~/stt/on-device";
 import type { SpeakerHintWithId, WordWithId } from "~/stt/types";
 
@@ -414,8 +422,16 @@ export const useRunBatch = (sessionId: string) => {
         ? runLocalImport(
             (signal) => runOnce(filePath, { ...options, signal }),
             options?.signal,
-          )
+            // Issue 902 : note supprimée pendant l'attente, import arrêté
+            // comme une transcription arrêtée (aucun message).
+            { isGone: () => isSessionDeleted(sessionId) },
+          ).catch((error: unknown) => {
+            if (error instanceof LocalImportCancelled) {
+              throw new Error(STOPPED_TRANSCRIPTION_ERROR_MESSAGE);
+            }
+            throw error;
+          })
         : runOnce(filePath, options),
-    [connectionFor, runOnce],
+    [connectionFor, runOnce, sessionId],
   );
 };

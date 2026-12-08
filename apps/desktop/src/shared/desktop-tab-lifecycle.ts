@@ -25,6 +25,7 @@ type InitializeDesktopTabsOptions = {
 type SessionTabCloseHandlerOptions = {
   invalidateSessionResource: (sessionId: string) => void;
   getSessionMode?: (sessionId: string) => string | null | undefined;
+  hasImportInProgress?: (sessionId: string) => boolean;
   isSessionEmptyFn?: typeof isSessionEmpty;
   deleteSessionFn?: typeof softDeleteSession;
 };
@@ -58,6 +59,8 @@ export function createSessionTabCloseHandler({
   invalidateSessionResource,
   getSessionMode = (sessionId) =>
     listenerStore.getState().getSessionMode(sessionId),
+  hasImportInProgress = (sessionId) =>
+    sessionId in (listenerStore.getState().batchImport ?? {}),
   isSessionEmptyFn = isSessionEmpty,
   deleteSessionFn = softDeleteSession,
 }: SessionTabCloseHandlerOptions) {
@@ -75,6 +78,10 @@ export function createSessionTabCloseHandler({
     ) {
       return;
     }
+    // Issue 902 : un import reste marqué du début à la fin, y compris quand
+    // il attend la fin d'une écoute (« Sur ce poste ») et que la note, encore
+    // vide, n'est plus en mode lot. Elle le recevra.
+    if (hasImportInProgress(sessionId)) return;
 
     void (async () => {
       if (!(await isSessionEmptyFn(sessionId))) return;

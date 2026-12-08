@@ -134,6 +134,30 @@ describe("desktop tab lifecycle", () => {
       expect(invalidateSessionResource).not.toHaveBeenCalled();
     });
 
+    // Issue 902 : un import « Sur ce poste » qui attend la fin d'une écoute
+    // n'a pas encore lancé la transcription ; la note, vide, ne doit pas
+    // être supprimée quand on la quitte.
+    it("keeps an empty session whose import is waiting", async () => {
+      const invalidateSessionResource = vi.fn();
+      const deleteSessionFn = vi.fn().mockResolvedValue({ session: {} });
+      const isSessionEmptyFn = vi.fn().mockResolvedValue(true);
+      const handler = createSessionTabCloseHandler({
+        invalidateSessionResource,
+        getSessionMode: vi.fn().mockReturnValue("inactive"),
+        hasImportInProgress: (sessionId) => sessionId === "session-1",
+        isSessionEmptyFn,
+        deleteSessionFn,
+      });
+
+      handler(createSessionTab({ id: "session-1" }));
+
+      await flushAsyncCleanup();
+
+      expect(isSessionEmptyFn).not.toHaveBeenCalled();
+      expect(deleteSessionFn).not.toHaveBeenCalled();
+      expect(invalidateSessionResource).not.toHaveBeenCalled();
+    });
+
     it("skips cleanup for non-inactive sessions and non-session tabs", () => {
       for (const sessionMode of ["active", "finalizing", "running_batch"]) {
         const invalidateSessionResource = vi.fn();
