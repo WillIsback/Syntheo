@@ -8,7 +8,7 @@ Syntheo connects to an OpenAI-compatible server: your own, or one your organizat
 ## Who provides what
 
 - **The organization** provides the server address, in `https://`, and says who may use it and for which data.
-- **The user** enters the address in **Settings › Synthesis**, "My server" card, and their personal API key under "Advanced". The key is stored in the system keychain.
+- **The user** enters the address and their personal key in **Settings › Synthesis**, with the "I already have an address and a key" wizard. The key is stored in the system keychain.
 - **Syntheo** sends requests straight from the computer to the server. There is no intermediary, no account and no telemetry.
 
 A server run by a third party, even your own organization, processes your transcripts on behalf of the data controller: see [Data and privacy](/en/data-and-privacy) and [Syntheo Desktop and the GDPR](/en/conformite/rgpd).
@@ -69,10 +69,10 @@ Article 28 requires a contract or legal act between the controller and its proce
     In a browser, sign in to the Albert API playground (`albert.playground.etalab.gouv.fr`) with ProConnect, then create a key. It is shown only once, expires after one year at most, and revoking it is final. Do not share it.
   </Step>
   <Step title="Enter the address and the key">
-    In **Settings › Synthesis**, "My server" card, enter `https://albert.api.etalab.gouv.fr/v1`. Paste the key under "Advanced", then click "Test connection".
+    In **Settings › Synthesis**, choose "I already have an address and a key". The wizard asks for the address, `https://albert.api.etalab.gouv.fr/v1`, then the key, and checks the connection. The detailed walkthrough is on the [Connect your personal access as a French State employee](/en/public-agent-access) page.
   </Step>
   <Step title="Pick a chat model">
-    Pick a model made for chat. Leave out code, OCR, embedding and rerank models. Prefer a model's identifier to its aliases (`openweight-…`), which may change without notice. Models are retired on a schedule published by Albert API: check it, and switch models before a retirement.
+    The wizard keeps a model that can write and sets aside code, OCR, embedding and rerank models; you can pick another one in the "Model that will write your summaries" list. Prefer a model's identifier to its aliases (`openweight-…`), which may change without notice. Models are retired on a schedule published by Albert API: check it, and switch models before a retirement.
   </Step>
 </Steps>
 
