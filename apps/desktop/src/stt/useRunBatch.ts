@@ -41,6 +41,8 @@ import {
 import type { BatchPersistCallback } from "~/store/zustand/listener/transcript";
 import { serializeBatchResumeContext } from "~/stt/batch-resume-context";
 import { getTranscriptionLanguages } from "~/stt/capabilities";
+import { runLocalImport } from "~/stt/local-import-priority";
+import { ON_DEVICE_BASE_URL } from "~/stt/on-device";
 import type { SpeakerHintWithId, WordWithId } from "~/stt/types";
 
 export {
@@ -68,7 +70,7 @@ export const useRunBatch = (sessionId: string) => {
   // Règle audio de Syntheo : l'audio traité est toujours supprimé.
   const audioRetention = "none" as const;
 
-  return useCallback(
+  const runOnce = useCallback(
     async (filePath: string, options?: RunOptions) => {
       options?.signal?.throwIfAborted();
       if (!startTranscription) {
@@ -388,5 +390,18 @@ export const useRunBatch = (sessionId: string) => {
       stopTranscription,
       sessionId,
     ],
+  );
+
+  // « Sur ce poste » (issue 824) : l'écoute passe avant l'import local, qui
+  // attend sa fin ou se met en pause puis repart tout seul.
+  return useCallback(
+    (filePath: string, options?: RunOptions) =>
+      conn?.baseUrl === ON_DEVICE_BASE_URL
+        ? runLocalImport(
+            (signal) => runOnce(filePath, { ...options, signal }),
+            options?.signal,
+          )
+        : runOnce(filePath, options),
+    [conn?.baseUrl, runOnce],
   );
 };

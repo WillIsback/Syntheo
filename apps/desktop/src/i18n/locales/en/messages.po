@@ -2665,6 +2665,10 @@ msgstr "Ignore"
 msgid "Import"
 msgstr "Import"
 
+#: src/stt/local-import-priority.ts
+msgid "Import paused during listening. It will resume on its own."
+msgstr "Import paused during listening. It will resume on its own."
+
 #: src/session/components/capsule/import-progress.tsx
 msgid "Import progress"
 msgstr "Import progress"
@@ -6365,6 +6369,10 @@ msgstr "The import requested by an agent failed."
 #: src/stt/audio-import-feedback.ts
 msgid "The import was abandoned: {reason}"
 msgstr "The import was abandoned: {reason}"
+
+#: src/stt/local-import-priority.ts
+msgid "The import will resume when listening ends."
+msgstr "The import will resume when listening ends."
 
 #: src/automations/action-runners.ts
 msgid "The JSON body is not valid once the variables are filled in."
