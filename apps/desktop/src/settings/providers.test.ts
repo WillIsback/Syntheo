@@ -65,7 +65,7 @@ import {
   clearAiProvider,
   getStoredAiProvider,
   isKeychainAccessError,
-  loadSecureAiProviderApiKeys,
+  loadAiProviderCredentials,
   migratePlaintextAiProviderApiKeys,
   parseAiProviders,
   repairKeychainAccess,
@@ -77,6 +77,9 @@ import {
 describe("SQLite AI providers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Les crochets relisent adresse et clé en base (issue 897).
+    mocks.execute.mockReset();
+    mocks.execute.mockResolvedValue([]);
     mocks.validateBaseUrl.mockReset();
     mocks.verify.mockResolvedValue(undefined);
     mocks.executeTransaction.mockResolvedValue([1]);
@@ -348,19 +351,18 @@ describe("SQLite AI providers", () => {
 
   it("waits for secure provider keys before reporting provider state as ready", async () => {
     let resolveSecret!: (value: { status: "ok"; data: string | null }) => void;
-    mocks.useLiveQuery.mockReturnValue({
-      data: [
-        {
-          id: "ai_provider:stt:deepgram",
-          value_json: JSON.stringify({
-            type: "stt",
-            base_url: "https://api.deepgram.com/v1",
-            api_key: "",
-          }),
-        },
-      ],
-      isLoading: false,
-    });
+    const rows = [
+      {
+        id: "ai_provider:stt:deepgram",
+        value_json: JSON.stringify({
+          type: "stt",
+          base_url: "https://api.deepgram.com/v1",
+          api_key: "",
+        }),
+      },
+    ];
+    mocks.useLiveQuery.mockReturnValue({ data: rows, isLoading: false });
+    mocks.execute.mockResolvedValue(rows);
     mocks.getSecret.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -373,7 +375,7 @@ describe("SQLite AI providers", () => {
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children);
 
-    const { result } = renderHook(() => useAiProvidersState("stt"), {
+    const { result, unmount } = renderHook(() => useAiProvidersState("stt"), {
       wrapper,
     });
 
@@ -388,6 +390,7 @@ describe("SQLite AI providers", () => {
     expect(result.current.providers["stt:deepgram"]?.api_key).toBe(
       "deepgram-key",
     );
+    unmount();
   });
 
   // Passe QA 0.8.1-1 (issue 719) : la première adresse enregistrée ajoute un
@@ -404,9 +407,12 @@ describe("SQLite AI providers", () => {
     });
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children);
-    const { result, rerender } = renderHook(() => useAiProvidersState("llm"), {
-      wrapper,
-    });
+    const { result, rerender, unmount } = renderHook(
+      () => useAiProvidersState("llm"),
+      {
+        wrapper,
+      },
+    );
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
     mocks.getSecret.mockImplementation(() => new Promise(() => {}));
@@ -426,6 +432,7 @@ describe("SQLite AI providers", () => {
     expect(result.current.providers["llm:custom"]?.base_url).toBe(
       "https://llm.invalid/v1",
     );
+    unmount();
   });
 
   it("uses direct provider rows over imported legacy configuration", () => {
@@ -610,15 +617,34 @@ describe("SQLite AI providers", () => {
     );
   });
 
-  it("loads secure API keys by provider ID", async () => {
+  it("loads each provider address with its secure API key", async () => {
+    mocks.execute.mockResolvedValueOnce([
+      {
+        id: "ai_provider:stt:deepgram",
+        value_json: JSON.stringify({
+          type: "stt",
+          base_url: "https://api.deepgram.com/v1",
+          api_key: "",
+        }),
+      },
+    ]);
     mocks.getSecret.mockResolvedValueOnce({
       status: "ok",
       data: "deepgram-key",
     });
 
-    const apiKeys = await loadSecureAiProviderApiKeys(["stt:deepgram"], "stt");
+    const credentials = await loadAiProviderCredentials(
+      ["stt:deepgram"],
+      "stt",
+    );
 
-    expect(apiKeys).toEqual({ "stt:deepgram": "deepgram-key" });
+    expect(credentials).toEqual({
+      "stt:deepgram": {
+        type: "stt",
+        base_url: "https://api.deepgram.com/v1",
+        api_key: "deepgram-key",
+      },
+    });
     expect(mocks.getSecret).toHaveBeenCalledWith(
       "ai-provider-api-keys",
       "stt:deepgram",
