@@ -80,7 +80,7 @@ Article 28 requires a contract or legal act between the controller and its proce
 
 - From the computers: HTTPS (port 443) to `albert.api.etalab.gouv.fr`. In the browser, to create keys: `albert.playground.etalab.gouv.fr` and the ProConnect domains.
 - Syntheo honors the `HTTPS_PROXY` and `NO_PROXY` variables. PAC files are not guaranteed: test on a typical computer.
-- Syntheo trusts the certificate authorities installed on the computer (Windows certificate store) in addition to public ones. A proxy that inspects TLS therefore works if its authority is deployed on the computer.
+- Syntheo trusts the certificate authorities installed on the computer (Windows certificate store) in addition to public ones. A proxy that inspects TLS therefore works if its authority is deployed on the computer. If it is missing, "Test connection" shows "Certificate not recognized" and the message "This computer does not recognize this server's certificate. The IT department must install its certificate authority on this computer."
 
 ### Limits
 

@@ -397,6 +397,36 @@ describe("probeServer", () => {
     expect(result).toEqual({ ok: false, reason: "unreachable" });
   });
 
+  test("distingue un certificat refusé d'un serveur injoignable (issue 900)", async () => {
+    const fetcher = vi.fn(async () => {
+      throw "error sending request for url (https://ia.example.org/v1/models)";
+    });
+    const checkCertificate = vi.fn(async () => true);
+
+    const result = await probeServer(
+      { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "cle" },
+      { fetcher, now: clock(), checkCertificate },
+    );
+
+    expect(result).toEqual({ ok: false, reason: "certificate" });
+    expect(checkCertificate).toHaveBeenCalledWith(
+      "https://ia.example.org/v1/models",
+    );
+  });
+
+  test("un refus de connexion en https reste injoignable", async () => {
+    const fetcher = vi.fn(async () => {
+      throw "error sending request for url (https://ia.example.org/v1/models)";
+    });
+
+    const result = await probeServer(
+      { type: "stt", baseUrl: "https://ia.example.org", apiKey: "" },
+      { fetcher, now: clock(), checkCertificate: async () => false },
+    );
+
+    expect(result).toEqual({ ok: false, reason: "unreachable" });
+  });
+
   test("signale une clé refusée", async () => {
     const fetcher = vi.fn(async () => new Response(null, { status: 401 }));
 
@@ -437,16 +467,19 @@ describe("probeServer", () => {
         }),
     );
 
+    const checkCertificate = vi.fn(async () => true);
     const pending = probeServer(
-      { type: "llm", baseUrl: "http://localhost:8000/v1", apiKey: "" },
-      { fetcher, now: clock(), timeoutMs: 1_000 },
+      { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "" },
+      { fetcher, now: clock(), timeoutMs: 1_000, checkCertificate },
     );
     await vi.advanceTimersByTimeAsync(1_000);
 
+    // Délai dépassé : injoignable, sans diagnostic de certificat.
     await expect(pending).resolves.toEqual({
       ok: false,
       reason: "unreachable",
     });
+    expect(checkCertificate).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
 

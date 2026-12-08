@@ -222,6 +222,22 @@ it("injoignable : Corriger l'adresse revient à l'écran 1", async () => {
   expect(screen.getByText("What is the server address?")).toBeTruthy();
 });
 
+it("certificat non reconnu : message dédié, Réessayer (issue 900)", async () => {
+  mocks.verify.mockResolvedValue({
+    status: "server_failed",
+    failure: { ok: false, reason: "certificate" },
+  });
+  renderAtCheckStep("llm");
+  expect(
+    await screen.findByText(
+      "This computer does not recognize this server's certificate. The IT department must install its certificate authority on this computer.",
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(/does not answer/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(mocks.verify).toHaveBeenCalledTimes(2));
+});
+
 it("quota de la sonde : Réessayer relance la vérification", async () => {
   mocks.verify.mockResolvedValue({
     status: "server_failed",

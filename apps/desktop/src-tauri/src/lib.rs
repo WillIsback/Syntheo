@@ -7,9 +7,14 @@ mod commands;
 mod db;
 mod ext;
 mod search_index;
+mod server_certificate;
 mod startup;
 mod store;
 mod updater;
+
+/// Exposée pour `tests/http_native_roots.rs` : une AC du poste n'est pas un
+/// certificat refusé (issue 900).
+pub use server_certificate::server_certificate_rejected;
 
 use db::open_desktop_db;
 use ext::*;
@@ -570,6 +575,7 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             updater::updater_check::<tauri::Wry>,
             updater::updater_download::<tauri::Wry>,
             updater::updater_install::<tauri::Wry>,
+            server_certificate::server_certificate_rejected,
         ])
         .error_handling(tauri_specta::ErrorHandlingMode::Result)
 }

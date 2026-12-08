@@ -2572,6 +2572,7 @@ dependencies = [
  "http-range",
  "image-hash",
  "intercept",
+ "owhisper-client",
  "percent-encoding",
  "pico-args",
  "rcgen",

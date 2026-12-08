@@ -80,7 +80,7 @@ L'article 28 exige un contrat ou un acte juridique entre le responsable de trait
 
 - Depuis les postes : HTTPS (port 443) vers `albert.api.etalab.gouv.fr`. Dans le navigateur, pour créer les clés : `albert.playground.etalab.gouv.fr` et les domaines de ProConnect.
 - Syntheo tient compte des variables `HTTPS_PROXY` et `NO_PROXY`. Les fichiers PAC ne sont pas garantis : testez sur un poste type.
-- Syntheo fait confiance aux autorités de certification installées sur le poste (magasin de certificats de Windows) en plus des autorités publiques. Un proxy qui inspecte le TLS fonctionne donc si son autorité est déployée sur le poste.
+- Syntheo fait confiance aux autorités de certification installées sur le poste (magasin de certificats de Windows) en plus des autorités publiques. Un proxy qui inspecte le TLS fonctionne donc si son autorité est déployée sur le poste. Si elle manque, « Tester la connexion » affiche « Certificat non reconnu » et le message « Le poste ne reconnaît pas le certificat de ce serveur. Le service informatique doit installer son autorité de certification sur ce poste. »
 
 ### Limites
 

@@ -83,6 +83,8 @@ chrono = { workspace = true }
 dirs = { workspace = true }
 # Protocole `asset` de l'application (src/asset_protocol.rs), mêmes versions que tauri.
 http-range = "0.1.5"
+# Garde d'adresse des serveurs d'inférence (src/server_certificate.rs, issue 900).
+owhisper-client = { workspace = true }
 percent-encoding = "2.3"
 pico-args = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

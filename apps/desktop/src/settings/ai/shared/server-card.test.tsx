@@ -12,6 +12,7 @@ describe("ServerStatusChip", () => {
 
   it.each<[ServerFailure, string]>([
     [{ ok: false, reason: "unreachable" }, "Unreachable"],
+    [{ ok: false, reason: "certificate" }, "Certificate not recognized"],
     [{ ok: false, reason: "unauthorized", status: 401 }, "Key refused"],
     [{ ok: false, reason: "invalid_url", message: "x" }, "Invalid address"],
     [{ ok: false, reason: "not_found", status: 404 }, "Route not found"],
@@ -45,6 +46,11 @@ describe("ServerFailureBanner", () => {
       "The server ran into a problem (error 500).",
     ],
     [{ ok: false, reason: "unreachable" }, "The server did not answer at"],
+    // Issue 900 : un certificat refusé n'est pas un serveur éteint.
+    [
+      { ok: false, reason: "certificate" },
+      "This computer does not recognize this server's certificate. The IT department must install its certificate authority on this computer.",
+    ],
   ])("bandeau %o", (failure, text) => {
     render(
       <ServerFailureBanner

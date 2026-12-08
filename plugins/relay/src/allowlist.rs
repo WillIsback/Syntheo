@@ -306,6 +306,10 @@ pub(crate) const EXCLUDED_COMMANDS: &[(&str, &str)] = &[
         "écrit dans la configuration des agents",
     ),
     (
+        "server_certificate_rejected",
+        "requête réseau vers une adresse au choix (issue 900)",
+    ),
+    (
         "updater_install",
         "installe une version et relance l'application",
     ),
