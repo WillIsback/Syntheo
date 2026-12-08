@@ -51,7 +51,7 @@ A server is added with a three-screen wizard, the same for transcription and for
 
 1. **Address** ("What is the server address?"): paste the address exactly as it was given to you. It starts with `https://` and often ends with `/v1`. A `http://` address to another computer asks for confirmation ("Use this address anyway"), see the note above.
 2. **Key** ("Do you have an access key?"): paste the key, or check "I was not given a key" for a server without authentication. The key is stored in the system keychain.
-3. **Check**: Syntheo checks that the server answers, that the key is accepted and, for synthesis, that a model writes a test sentence. A failure says what to do, with "Fix the address" or "Fix the key". If the key has reached its quota or the service is temporarily unavailable, "Save anyway" keeps the server: Syntheo will check again at the first summary.
+3. **Check**: Syntheo checks that the server answers, that the key is accepted and, for synthesis, that a model writes a test sentence. A failure says what to do, with "Fix the address", "Fix the key", or "Try again". For synthesis, when the key is accepted but the test sentence could not be written (quota reached, model temporarily unavailable or too slow), "Save anyway" keeps the server: Syntheo will check again at the first summary.
 
 ## The server card
 
@@ -116,11 +116,11 @@ The details (requirements, commissioning, profiles, network, licenses) are on th
 
 The **On this computer** card, above the server card, prepares transcription without a server: the transcription program shipped with Syntheo runs on your computer, and audio never leaves it.
 
-1. Click **Install on this computer**. Syntheo runs three steps: "Check that this computer is suitable", "Download the transcription (1.1 GB)", and "Tune the transcription for this computer" (about one to three minutes). "Cancel" stops it; an interrupted download resumes where it stopped.
+1. Click **Install on this computer**. Syntheo runs three steps: "Check that this computer is suitable", "Download the transcription" (about 1.1 GB), and "Tune the transcription for this computer" (about one to three minutes). "Cancel" stops it; an interrupted download resumes where it stopped.
 2. Tuning keeps the most complete profile that keeps up in real time (microphone and system audio with speakers, then without, then the microphone only). With the microphone only, the card says so: the people in your video calls will not be transcribed on this computer; a reminder also says so at the start of each recording. A computer that is too slow is not offered ("Not possible here").
 3. At the end, the **Transcribe on this computer** switch turns on. If a server is already set up, the card first asks "Use this computer instead of your server?" and leaves the switch off until you choose.
 
-The switch then picks the source: on, meetings are transcribed on the computer; off, Syntheo uses your server. The technical detail (the computer's verdict, the state of the models, "Measure again", "Install from a folder…") is in the card's "Advanced" section, and the "Uninstall" link removes the models.
+The switch then picks the source: on, meetings are transcribed on the computer; off, Syntheo uses your server. The technical detail (the computer's verdict, the state of the models, "Measure again", "Install from a folder…") is in the "Advanced" section, at the bottom of the page, and the "Uninstall" link removes the models.
 
 During a recording, if the computer falls more than 2 s behind, Syntheo spaces out speaker recognition, then turns it off, and restores it once the delay drops: transcription goes on. After such a change, speakers may get new labels.
 

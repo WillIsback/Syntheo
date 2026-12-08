@@ -51,7 +51,7 @@ Un serveur s'ajoute avec un assistant en trois écrans, le même pour la transcr
 
 1. **Adresse** (« Quelle est l'adresse du serveur ? ») : collez l'adresse telle qu'on vous l'a donnée. Elle commence par `https://` et finit souvent par `/v1`. Une adresse en `http://` vers un autre poste demande une confirmation (« Utiliser quand même cette adresse »), voir la note plus haut.
 2. **Clé** (« Avez-vous une clé d'accès ? ») : collez la clé, ou cochez « On ne m'a pas donné de clé » pour un serveur sans authentification. La clé est rangée dans le trousseau du système.
-3. **Vérification** : Syntheo vérifie que le serveur répond, que la clé est acceptée et, pour la synthèse, qu'un modèle écrit une phrase de test. Un échec dit quoi faire, avec « Corriger l'adresse » ou « Corriger la clé ». Si le quota de la clé est atteint ou si le service est momentanément indisponible, « Enregistrer quand même » garde le serveur : Syntheo vérifiera de nouveau à la première synthèse.
+3. **Vérification** : Syntheo vérifie que le serveur répond, que la clé est acceptée et, pour la synthèse, qu'un modèle écrit une phrase de test. Un échec dit quoi faire, avec « Corriger l'adresse », « Corriger la clé » ou « Réessayer ». Pour la synthèse, quand la clé est acceptée mais que la phrase de test n'a pas pu être écrite (quota atteint, modèle momentanément indisponible ou trop lent), « Enregistrer quand même » garde le serveur : Syntheo vérifiera de nouveau à la première synthèse.
 
 ## La carte serveur
 
@@ -116,11 +116,11 @@ Le détail (prérequis, mise en service, profils, réseau, licences) est sur la 
 
 La carte **Sur ce poste**, au-dessus de la carte serveur, prépare la transcription sans serveur : le programme de transcription livré avec Syntheo tourne sur votre ordinateur, et l'audio ne le quitte pas.
 
-1. Cliquez sur **Installer sur ce poste**. Syntheo enchaîne trois étapes : « Vérifier que ce poste convient », « Télécharger la transcription (1,1 Go) » et « Régler la transcription pour ce poste » (d'une à trois minutes environ). « Annuler » l'interrompt ; un téléchargement interrompu reprend là où il s'était arrêté.
+1. Cliquez sur **Installer sur ce poste**. Syntheo enchaîne trois étapes : « Vérifier que ce poste convient », « Télécharger la transcription » (environ 1,1 Go) et « Régler la transcription pour ce poste » (d'une à trois minutes environ). « Annuler » l'interrompt ; un téléchargement interrompu reprend là où il s'était arrêté.
 2. Le réglage retient le profil le plus complet qui tient le temps réel (micro et son du poste avec les intervenants, puis sans, puis le micro seul). En micro seul, la carte le dit : vos interlocuteurs en visio ne seront pas transcrits sur ce poste ; un rappel le dit aussi au début de chaque écoute. Un poste trop lent n'est pas proposé (« Pas possible ici »).
 3. À la fin, l'interrupteur **Transcrire sur ce poste** s'allume. Si un serveur est déjà configuré, la carte demande d'abord « Utiliser ce poste à la place de votre serveur ? » et laisse l'interrupteur éteint tant que vous n'avez pas choisi.
 
-L'interrupteur choisit ensuite la source : allumé, les réunions sont transcrites sur le poste ; éteint, Syntheo utilise votre serveur. Le détail technique (verdict du poste, état des modèles, « Mesurer à nouveau », « Installer depuis un dossier… ») est dans la section « Avancé » de la carte, et le lien « Désinstaller » retire les modèles.
+L'interrupteur choisit ensuite la source : allumé, les réunions sont transcrites sur le poste ; éteint, Syntheo utilise votre serveur. Le détail technique (verdict du poste, état des modèles, « Mesurer à nouveau », « Installer depuis un dossier… ») est dans la section « Avancé », en bas de la page, et le lien « Désinstaller » retire les modèles.
 
 Pendant une écoute, si le poste prend plus de 2 s de retard, Syntheo espace la reconnaissance des intervenants, puis la coupe, et la rétablit quand le retard redescend : la transcription continue. Après un tel changement, les intervenants peuvent recevoir de nouvelles étiquettes.
 

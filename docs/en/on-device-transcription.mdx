@@ -18,10 +18,10 @@ When the computer is not suitable, the card says so ("Not possible here") with t
 
 ## Install
 
-In the **On this computer** card, click **Install on this computer**. Onboarding and the main home banner offer the same button. Syntheo runs three steps, shown one after another:
+In the **On this computer** card, click **Install on this computer**. Onboarding offers the same button; while transcription is not ready, the main home banner points to this page ("Set up transcription"). Syntheo runs three steps, shown one after another:
 
 1. **Check that this computer is suitable**: processor, memory and disk, in a few seconds.
-2. **Download the transcription (1.1 GB)** from Syntheo's sources (see [Network and data](#network-and-data)). An interrupted download resumes where it stopped ("Resume the installation").
+2. **Download the transcription** (about 1.1 GB, with the progress) from Syntheo's sources (see [Network and data](#network-and-data)). An interrupted download resumes where it stopped ("Resume the installation").
 3. **Tune the transcription for this computer**: the measurement described below, about one to three minutes.
 
 "Cancel" stops the installation at any time. If it fails, the card says why and offers "Try again".
@@ -38,7 +38,7 @@ The **Transcribe on this computer** switch then picks the source: on, meetings a
 
 ### Details under "Advanced"
 
-The card's "Advanced" section holds the technical detail: the computer's verdict (AVX2 instructions, memory, disk), the state of the models, the measured profile, "Measure again", and **Install from a folder…**. The latter copies the models from a folder on this computer, for a computer without network access or a folder prepared by your organization (on Windows, a `\\server\share` network path is refused; copy the folder to the computer first). The folder holds the model files, directly or in a `models` subfolder, either flat like the files of the GitHub release (`encoder.onnx`, `nemotron3_diar_v3.onnx`…) or as a tree like the Hugging Face repository (`nemotron/…`, `diar/…`). Each file is checked before it is put in place.
+The "Advanced" section, collapsed at the bottom of the **Transcription** page, holds the technical detail: the computer's verdict (AVX2 instructions, memory, disk) and the state of the models; while the models are not installed, **Install from a folder…**; once installed, the measured profile and "Measure again". **Install from a folder…** copies the models from a folder on this computer, for a computer without network access or a folder prepared by your organization (on Windows, a `\\server\share` network path is refused; copy the folder to the computer first). The folder holds the model files, directly or in a `models` subfolder, either flat like the files of the GitHub release (`encoder.onnx`, `nemotron3_diar_v3.onnx`…) or as a tree like the Hugging Face repository (`nemotron/…`, `diar/…`). Each file is checked before it is put in place.
 
 ### After a Syntheo update
 
@@ -48,7 +48,7 @@ While the installed models come from another version, the **On this computer** s
 
 If you start the update without a connection and nothing was downloaded, the card says so ("The models were not installed: no connection to the download server. Nothing was downloaded and the current models are kept."): the current models stay in place; try again once connected. The card promises a resume only when a partial download remains.
 
-When only the measurement needs redoing, Syntheo tunes the computer on its own, once per launch, on mains power and outside a recording. Otherwise, the card and the home screen offer it ("Syntheo needs to tune itself again for this computer (about 2 minutes).", "Tune now" button).
+When only the measurement needs redoing and the **Transcribe on this computer** switch is on, Syntheo tunes the computer on its own, once per launch, on mains power and outside a recording. Otherwise, the card and the home screen offer it ("Syntheo needs to tune itself again for this computer (about 2 minutes).", "Tune now" button). With the switch off, the card offers "Resume the installation".
 
 ## Commissioning
 
@@ -61,7 +61,7 @@ At the **Tune the transcription for this computer** step, Syntheo measures the c
 | Microphone only, with speakers | Your microphone only: the computer's sound (remote participants) is not transcribed |
 | Microphone only, without speakers | Your microphone only, without telling speakers apart |
 
-A profile keeps up in real time when its final text arrives less than 2 s after speech ends (at the 95th percentile, end-of-sentence wait deducted), without falling behind during the measurement. The card shows the progress ("Measuring profile 2 of 4…"), then the profile kept. If none keeps up, the computer is not offered.
+A profile keeps up in real time when its final text arrives less than 2 s after speech ends (at the 95th percentile, end-of-sentence wait deducted), without falling behind during the measurement. The card shows the "Tune the transcription for this computer" step with a progress bar, then the profile kept. If none keeps up, the computer is not offered.
 
 **Example: a 2019 laptop.** On an Intel Core i7-10510U (4 cores, no VNNI), Syntheo keeps **Microphone and system audio, without speakers** on mains power or in performance mode, and **Microphone only, without speakers** in power-saving mode. On such a computer, plug it in or switch to performance mode before measuring again.
 

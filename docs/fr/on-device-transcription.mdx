@@ -18,10 +18,10 @@ Quand le poste ne convient pas, la carte l'annonce (« Pas possible ici ») avec
 
 ## Installer
 
-Dans la carte **Sur ce poste**, cliquez sur **Installer sur ce poste**. L'accueil et le bandeau de l'accueil principal proposent le même bouton. Syntheo enchaîne trois étapes, affichées l'une après l'autre :
+Dans la carte **Sur ce poste**, cliquez sur **Installer sur ce poste**. L'accueil propose le même bouton ; tant que la transcription n'est pas prête, le bandeau de l'accueil principal renvoie vers cette page (« Régler la transcription »). Syntheo enchaîne trois étapes, affichées l'une après l'autre :
 
 1. **Vérifier que ce poste convient** : processeur, mémoire et disque, en quelques secondes.
-2. **Télécharger la transcription (1,1 Go)** depuis les sources de Syntheo (voir [Réseau et données](#réseau-et-données)). Un téléchargement interrompu reprend là où il s'était arrêté (« Reprendre l'installation »).
+2. **Télécharger la transcription** (environ 1,1 Go, avec la progression) depuis les sources de Syntheo (voir [Réseau et données](#réseau-et-données)). Un téléchargement interrompu reprend là où il s'était arrêté (« Reprendre l'installation »).
 3. **Régler la transcription pour ce poste** : la mesure décrite plus bas, d'une à trois minutes environ.
 
 « Annuler » interrompt l'installation à tout moment. En cas d'échec, la carte dit pourquoi et propose « Réessayer ».
@@ -38,7 +38,7 @@ L'interrupteur **Transcrire sur ce poste** choisit ensuite la source : allumé, 
 
 ### Détails dans « Avancé »
 
-La section « Avancé » de la carte réunit le détail technique : le verdict du poste (instructions AVX2, mémoire, disque), l'état des modèles, le profil mesuré, « Mesurer à nouveau » et **Installer depuis un dossier…**. Ce dernier copie les modèles depuis un dossier de ce poste, pour un poste sans accès au réseau ou un dossier préparé par votre organisation (sous Windows, un chemin réseau `\\serveur\partage` est refusé ; copiez d'abord le dossier sur le poste). Le dossier contient les fichiers des modèles, directement ou dans un sous-dossier `models`, soit à plat comme les fichiers de la release GitHub (`encoder.onnx`, `nemotron3_diar_v3.onnx`…), soit en arborescence comme le dépôt Hugging Face (`nemotron/…`, `diar/…`). Chaque fichier est vérifié avant d'être mis en place.
+La section « Avancé », repliée en bas de la page **Transcription**, réunit le détail technique : le verdict du poste (instructions AVX2, mémoire, disque) et l'état des modèles ; tant que les modèles ne sont pas installés, **Installer depuis un dossier…** ; une fois installés, le profil mesuré et « Mesurer à nouveau ». **Installer depuis un dossier…** copie les modèles depuis un dossier de ce poste, pour un poste sans accès au réseau ou un dossier préparé par votre organisation (sous Windows, un chemin réseau `\\serveur\partage` est refusé ; copiez d'abord le dossier sur le poste). Le dossier contient les fichiers des modèles, directement ou dans un sous-dossier `models`, soit à plat comme les fichiers de la release GitHub (`encoder.onnx`, `nemotron3_diar_v3.onnx`…), soit en arborescence comme le dépôt Hugging Face (`nemotron/…`, `diar/…`). Chaque fichier est vérifié avant d'être mis en place.
 
 ### Après une mise à jour de Syntheo
 
@@ -48,7 +48,7 @@ Tant que les modèles en place viennent d'une autre version, la source **Sur ce 
 
 Si la mise à jour est lancée sans connexion et que rien n'a été téléchargé, la carte le dit (« Les modèles n'ont pas été installés : aucune connexion au serveur de téléchargement. Rien n'a été téléchargé et les modèles actuels sont conservés. ») : les modèles actuels restent en place, réessayez une fois la connexion rétablie. La carte ne promet une reprise que s'il reste un téléchargement partiel.
 
-Quand seule la mesure est à refaire, Syntheo règle le poste de lui-même, une fois par lancement, sur secteur et hors écoute. Sinon, la carte et l'accueil le proposent (« Syntheo doit se régler à nouveau pour ce poste (environ 2 minutes). », bouton « Régler maintenant »).
+Quand seule la mesure est à refaire et que l'interrupteur **Transcrire sur ce poste** est allumé, Syntheo règle le poste de lui-même, une fois par lancement, sur secteur et hors écoute. Sinon, la carte et l'accueil le proposent (« Syntheo doit se régler à nouveau pour ce poste (environ 2 minutes). », bouton « Régler maintenant »). Interrupteur éteint, la carte propose « Reprendre l'installation ».
 
 ## Mise en service
 
@@ -61,7 +61,7 @@ Quand seule la mesure est à refaire, Syntheo règle le poste de lui-même, une 
 | Micro seul, avec les intervenants | Votre micro seulement : le son de l'ordinateur (participants à distance) n'est pas transcrit |
 | Micro seul, sans les intervenants | Votre micro seulement, sans distinguer les intervenants |
 
-Un profil tient le temps réel quand ses textes définitifs arrivent moins de 2 s après la fin de la parole (au 95e centile, l'attente de fin de phrase déduite), sans prendre de retard au fil de la mesure. La carte affiche l'avancement (« Mesure du profil 2 sur 4… »), puis le profil retenu. Si aucun ne tient, le poste n'est pas proposé.
+Un profil tient le temps réel quand ses textes définitifs arrivent moins de 2 s après la fin de la parole (au 95e centile, l'attente de fin de phrase déduite), sans prendre de retard au fil de la mesure. La carte affiche l'étape « Régler la transcription pour ce poste » avec une barre de progression, puis le profil retenu. Si aucun ne tient, le poste n'est pas proposé.
 
 **Exemple : un portable de 2019.** Sur un Intel Core i7-10510U (4 cœurs, sans VNNI), Syntheo retient **Micro et son du poste, sans les intervenants** sur secteur ou en mode performance, et **Micro seul, sans les intervenants** en mode économie d'énergie. Sur un tel poste, branchez le secteur ou passez en mode performance avant de mesurer à nouveau.
 

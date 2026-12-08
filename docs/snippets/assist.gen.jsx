@@ -1701,7 +1701,7 @@ const SynSectionTranscription = ({ focus }) => {
   const openai = useSynServer("stt", { url: "http://localhost:8000/v1", result: { ok: true, protocol: "openai", latency: 38, models: SYN_SRV_STT_MODELS } }, SYN_SRV_OPENAI_PH);
   const nvidia = useSynServer("stt", { url: "", result: null }, SYN_SRV_NEMO_PH);
   const [chosen, setChosen] = useState({ openai: SYN_SRV_STT_MODELS[0], nvidia: SYN_SRV_NEMO_MODELS[0] });
-  const [advanced, setAdvanced] = useState(focus === "protocol" || focus === "model");
+  const [advanced, setAdvanced] = useState(focus === "server" || focus === "protocol" || focus === "model");
   const server = { ...(protocol === "nvidia" ? nvidia : openai), placeholder: protocol === "nvidia" ? SYN_SRV_NEMO_PH : SYN_SRV_OPENAI_PH };
   const protocols = {
     openai: { label: L("OpenAI compatible (realtime and batch)"), hint: L("vLLM, speaches, faster-whisper-server") },
@@ -1812,8 +1812,9 @@ const synSrvGuide = (href, label) => <a className="syn-ui-btn" style={{ alignSel
 // Données d'exemple : aucun serveur ; carte graphique de 12 Go. « Configurer »
 // simule l'assistant avec Ollama sur ce poste.
 const SynSectionIntelligence = ({ focus }) => {
-  const server = { ...useSynServer("llm", { url: "", result: null }, SYN_SRV_OPENAI_PH), placeholder: SYN_SRV_OPENAI_PH };
-  const [chosen, setChosen] = useState(SYN_SRV_LLM_MODELS[11434][0]);
+  const sample = { url: "http://localhost:11434/v1", result: { ok: true, latency: 41, models: SYN_SRV_LLM_MODELS[11434] } };
+  const server = { ...useSynServer("llm", focus === "model" ? sample : { url: "", result: null }, SYN_SRV_OPENAI_PH), placeholder: SYN_SRV_OPENAI_PH };
+  const [chosen, setChosen] = useState(focus === "model" ? SYN_SRV_LLM_MODELS[11434][0] : "");
   const [effort, setEffort] = useState("default");
   const [advanced, setAdvanced] = useState(focus === "model" || focus === "effort");
   const connected = server.state === "connected";
@@ -1821,10 +1822,12 @@ const SynSectionIntelligence = ({ focus }) => {
   const model = models.includes(chosen) || !connected ? chosen : models.length ? models[0] : "";
   const efforts = [["default", L("Auto")], ["low", L("Low")], ["medium", L("Medium")], ["high", L("High")]];
   const setUpSample = () => {
-    server.setDraft("http://localhost:11434/v1");
-    server.setSaved("http://localhost:11434/v1");
-    server.setResult({ ok: true, latency: 41, models: SYN_SRV_LLM_MODELS[11434] });
+    server.setDraft(sample.url);
+    server.setSaved(sample.url);
+    server.setResult(sample.result);
+    setChosen(SYN_SRV_LLM_MODELS[11434][0]);
   };
+  const forget = { ...server, reset: () => { server.reset(); setChosen(""); } };
   return (
     <div className="syn-srv-root" style={{ display: "flex", flexDirection: "column", gap: 26 }}>
       {h(SynSettingsTitle, { title: L("Synthesis"), lede: L("The language model that writes your meeting notes and answers when you ask a note a question.") })}
@@ -1834,7 +1837,7 @@ const SynSectionIntelligence = ({ focus }) => {
         server.saved ? (
           h(SynSrvSummary, {
             server,
-            line: LF("Summary by {host}, model {model}.", { host: synSrvHost(server.saved), model }),
+            line: model ? LF("Summary by {host}, model {model}.", { host: synSrvHost(server.saved), model }) : null,
             connectedLabel: connected && models.length ? LP("{count, plural, one {Connected · # model available} other {Connected · # models available}}", models.length) : undefined,
             onEdit: () => setAdvanced(true),
           })
@@ -1855,7 +1858,7 @@ const SynSectionIntelligence = ({ focus }) => {
       {h(
         SynSrvAdvanced,
         { open: advanced, onToggle: setAdvanced },
-        h(SynSrvAddress, { server, label: L("Server address") }),
+        h(SynSrvAddress, { server: forget, label: L("Server address") }),
         server.saved
           ? h(
               SynSrvBlock,
@@ -4031,7 +4034,7 @@ export const Troubleshooter = ({ symptom = "server" }) => {
   let checks = null;
   if (sym === "server") {
     checks = [
-      <>Cliquez sur « {L("Test connection")} » dans la carte du serveur. La pastille d'état indique « {L("Unreachable")} », « {L("Key refused")} » ou « {L("Invalid address")} », et le message dit quoi vérifier. Dans la reproduction, changez le port de l'adresse pour voir un échec.</>,
+      <>Dans « {L("Advanced")} », en bas de la page, cliquez sur « {L("Test connection")} ». La pastille d'état indique « {L("Unreachable")} », « {L("Key refused")} » ou « {L("Invalid address")} », et le message dit quoi vérifier. Dans la reproduction, changez le port de l'adresse pour voir un échec.</>,
       <>Le serveur tourne : <code>curl http://localhost:8000/v1/models</code>.</>,
       <>L'URL de base se termine en général par <code>/v1</code>, sans identifiant ni <code>?…</code>.</>,
       <>Réponse 401 ou 403 : « {L("Key refused")} ». Vérifiez la clé dans « {L("Advanced")} ».</>,
@@ -4059,7 +4062,7 @@ export const Troubleshooter = ({ symptom = "server" }) => {
     screen = h(AppSettings, { key: "llm", section: "intelligence", focus: "model" });
     checks = [
       <>Une synthèse nécessite un serveur de synthèse : sa pastille doit indiquer « Connecté ».</>,
-      <>Choisissez un modèle sous « {L("Model")} ». Le vôtre n'y est pas ? « {L("Enter another name")} ».</>,
+      <>Dans « {L("Advanced")} », choisissez un modèle sous « {L("All models announced by the server")} ». Le vôtre n'y est pas ? « {L("Enter another name")} ».</>,
       <>Serveur injoignable : reprenez le premier symptôme.</>,
     ];
   }
