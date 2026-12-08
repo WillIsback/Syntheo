@@ -60,14 +60,14 @@ jobs:
           "$RUNNER_TEMP/exc-venv/bin/python" scripts/check_security_exceptions.py
 
       - name: "Dépendances Rust (cargo deny : advisories, licences, sources)"
-        uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:
           command: check advisories licenses bans sources
 
       # Module syntheo-speech (issue 681) : workspace Cargo à part, avec son
       # propre Cargo.lock ; même politique (deny.toml à la racine).
       - name: "Dépendances Rust du module syntheo-speech (cargo deny)"
-        uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:
           manifest-path: apps/speech/Cargo.toml
           command: check advisories licenses bans sources
@@ -95,7 +95,7 @@ jobs:
 
       - name: Upload SARIF Trivy
         if: ${{ always() && hashFiles('trivy-fs.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           sarif_file: trivy-fs.sarif
           category: "trivy-fs"
@@ -150,7 +150,7 @@ jobs:
 
       - name: Upload SARIF Gitleaks
         if: ${{ always() && steps.gitleaks.outputs.exit_code != '0' && hashFiles('gitleaks.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           sarif_file: gitleaks.sarif
           category: "gitleaks"
