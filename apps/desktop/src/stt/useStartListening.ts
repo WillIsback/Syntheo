@@ -39,6 +39,7 @@ import {
 import {
   describeOnDeviceUnavailability,
   getSingleStreamReminderMessage,
+  isOnDeviceMeasuring,
   isSingleStreamProfile,
   loadOnDeviceCommissioning,
   ON_DEVICE_BASE_URL,
@@ -81,6 +82,9 @@ export const getOnDeviceUnavailabilityActionLabel = (
 // Délai maximal d'attente des réglages avant de conclure à l'absence de
 // fournisseur (issue 515).
 const CONNECTION_LOADING_TIMEOUT_MS = 5_000;
+
+export const getOnDeviceTuningMessage = () =>
+  t`Syntheo is finishing tuning this computer. Try again in a minute.`;
 
 export const getBatchOnlyCaptureMessage = () =>
   t`This model only transcribes after the recording, which would require keeping the audio. Choose a real-time transcription model.`;
@@ -187,6 +191,16 @@ export function useStartListeningState(
           onClick: () =>
             openNew({ type: "settings", state: { tab: "transcription" } }),
         },
+      });
+      return;
+    }
+    // « Sur ce poste » en cours de réglage (0.9.0) : le module ne peut pas
+    // encore écouter ; la personne réessaie dans une minute. Avec un serveur
+    // et l'interrupteur éteint, l'écoute part sur le serveur.
+    if (conn.baseUrl === ON_DEVICE_BASE_URL && (await isOnDeviceMeasuring())) {
+      toast.info(getOnDeviceTuningMessage(), {
+        id: "on-device-tuning",
+        duration: 8000,
       });
       return;
     }

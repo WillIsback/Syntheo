@@ -5751,6 +5751,10 @@ msgstr "Syntheo n'a pas accès au micro"
 msgid "Syntheo is derived from Anarlog ({0}), by {1}, under the {2} license."
 msgstr "Syntheo est dérivé d'Anarlog ({0}), de {1}, sous licence {2}."
 
+#: src/stt/useStartListening.ts
+msgid "Syntheo is finishing tuning this computer. Try again in a minute."
+msgstr "Syntheo termine le réglage de ce poste, réessayez dans une minute."
+
 #: src/lock/gate.tsx
 msgid "Syntheo is Locked"
 msgstr "Syntheo est verrouillé"

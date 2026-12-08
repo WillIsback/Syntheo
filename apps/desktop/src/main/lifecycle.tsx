@@ -19,6 +19,7 @@ import { folderIdForNewNote, useSidebarNotes } from "~/sidebar/note-filter";
 import { useTabs } from "~/store/zustand/tabs";
 import { BatchTranscriptionRecovery } from "~/stt/batch-transcription-recovery";
 import { LiveCaptureRecovery } from "~/stt/live-capture-recovery";
+import { OnDeviceAutoRemeasure } from "~/stt/on-device-auto-remeasure";
 import { RecordingImportWorker } from "~/stt/recording-import";
 import { SystemAudioChangeNotice } from "~/stt/system-audio-change-notice";
 import { MainListenerControlBridge } from "~/stt/window-control";
@@ -53,6 +54,7 @@ export function ClassicMainServices() {
       <RecordingImportWorker />
       <MainListenerControlBridge />
       <DictationLifecycle />
+      <OnDeviceAutoRemeasure />
       <ToolRegistration />
       <EnhancerInit />
       <CommandConfirmationDialog />
