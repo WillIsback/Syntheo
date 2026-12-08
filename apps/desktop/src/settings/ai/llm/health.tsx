@@ -6,7 +6,10 @@ import { useLanguageModel } from "~/ai/hooks";
 
 type LlmHealthStatus = {
   status: "pending" | "error" | "success" | null;
+  // Explication donnée par le serveur, s'il en donne une.
   message?: string;
+  // Heure de l'échec : la carte la compare à celle de la sonde (issue 908).
+  failedAt?: number;
 };
 
 export function useConnectionHealth(): LlmHealthStatus {
@@ -44,15 +47,18 @@ export function useConnectionHealth(): LlmHealthStatus {
     return {
       status: "error",
       message: llmHealthErrorMessage(text.error),
+      failedAt: text.errorUpdatedAt,
     };
   }
 
   return { status: text.status };
 }
 
-export function llmHealthErrorMessage(error: unknown): string {
+// Sans explication exploitable, aucun texte : la carte dit seulement que le
+// modèle n'a pas répondu, jamais « Unknown error » (issue 908).
+export function llmHealthErrorMessage(error: unknown): string | undefined {
   if (!error || typeof error !== "object") {
-    return "Unknown error";
+    return undefined;
   }
 
   const api = error as {
@@ -70,10 +76,10 @@ export function llmHealthErrorMessage(error: unknown): string {
     return fromPayload;
   }
   if (typeof api.message === "string" && api.message.trim()) {
-    return firstUsefulLine(api.message) || "Unknown error";
+    return firstUsefulLine(api.message) || undefined;
   }
 
-  return "Unknown error";
+  return undefined;
 }
 
 function apiErrorFromUnknown(value: unknown): string | undefined {

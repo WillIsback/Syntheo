@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { useEffect, useRef } from "react";
 
 import { cn } from "@syntheo/utils";
 
@@ -25,8 +26,27 @@ export function LlmServerCard() {
     modelManaged,
     persistDefault,
     connectedLabel,
+    connection,
   } = useLlmServer();
   const health = useConnectionHealth();
+  // Issue 908 : la sonde du serveur reste 5 min en cache. Si le modèle
+  // échoue après elle (certificat retiré, serveur arrêté), « Connecté » est
+  // périmé : la carte refait la sonde, qui reconnaît un certificat refusé
+  // (issue 900), et ne parle du modèle qu'une fois le serveur confirmé.
+  const modelFailedAt =
+    model && state.status === "connected" && health.status === "error"
+      ? (health.failedAt ?? 0)
+      : null;
+  const probeIsStale =
+    modelFailedAt !== null && connection.checkedAt < modelFailedAt;
+  // Une seule nouvelle sonde par échec du modèle.
+  const retestedFor = useRef<number | null>(null);
+  const { test } = connection;
+  useEffect(() => {
+    if (!probeIsStale || retestedFor.current === modelFailedAt) return;
+    retestedFor.current = modelFailedAt;
+    test();
+  }, [probeIsStale, modelFailedAt, test]);
 
   return (
     <ServerSummaryCard kind="llm" model={model} connectedLabel={connectedLabel}>
@@ -39,9 +59,11 @@ export function LlmServerCard() {
           model={modelManaged ? undefined : defaultModel}
         />
       ) : null}
-      {model && state.status === "connected" && health.status === "error" ? (
+      {modelFailedAt !== null && !probeIsStale ? (
         <p role="alert" className="text-alert-foreground text-[13px]">
-          {t`The selected model did not answer: ${health.message ?? ""}`}
+          {health.message
+            ? t`The selected model did not answer: ${health.message}`
+            : t`The selected model did not answer.`}
         </p>
       ) : null}
     </ServerSummaryCard>

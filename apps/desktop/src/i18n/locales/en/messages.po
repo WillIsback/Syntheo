@@ -6616,10 +6616,14 @@ msgstr "The same settings as the assistant, in technical form. What you change h
 msgid "The saved key was for the previous address. Enter the key for this server."
 msgstr "The saved key was for the previous address. Enter the key for this server."
 
-#. placeholder {0}: health.message ?? ""
+#. placeholder {0}: health.message
 #: src/settings/ai/llm/server-card.tsx
 msgid "The selected model did not answer: {0}"
 msgstr "The selected model did not answer: {0}"
+
+#: src/settings/ai/llm/server-card.tsx
+msgid "The selected model did not answer."
+msgstr "The selected model did not answer."
 
 #: src/stt/run-batch-helpers.ts
 msgid "The selected transcription provider"
