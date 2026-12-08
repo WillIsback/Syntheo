@@ -1,11 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ComponentType } from "react";
 
-import { Sparkle, Sun, Waveform } from "@syntheo/ui/components/icons";
+import { Check, Sparkle, Sun, Waveform } from "@syntheo/ui/components/icons";
 import { Button } from "@syntheo/ui/components/ui/button";
 
 import { WELCOME_NOTE_TRACKING_ID } from "~/onboarding/welcome-note.constants";
 import { useSession } from "~/session/queries";
+import { useSetupReadiness } from "~/shared/setup-readiness";
 import { type SettingsTab, useTabs } from "~/store/zustand/tabs";
 
 // Une note ne peut contenir que du texte : les trois réglages essentiels sont
@@ -23,18 +24,19 @@ export function isWelcomeNote(marker: string | null | undefined): boolean {
 function WelcomeSettings() {
   const { t } = useLingui();
   const openNew = useTabs((state) => state.openNew);
+  // Transcription et synthèse d'abord, cochées quand elles sont prêtes
+  // (story 7).
+  const readiness = useSetupReadiness();
+  const ready: Partial<Record<SettingsTab, boolean>> = {
+    transcription: readiness.transcription === "ready",
+    intelligence: readiness.synthesis === "ready",
+  };
   const shortcuts: Array<{
     tab: SettingsTab;
     label: string;
     hint: string;
     icon: ComponentType<{ className?: string }>;
   }> = [
-    {
-      tab: "appearance",
-      label: t`Appearance`,
-      hint: t`Theme and palette`,
-      icon: Sun,
-    },
     {
       tab: "transcription",
       label: t`Transcription`,
@@ -46,6 +48,12 @@ function WelcomeSettings() {
       label: t`Synthesis`,
       hint: t`Server that writes the summary`,
       icon: Sparkle,
+    },
+    {
+      tab: "appearance",
+      label: t`Appearance`,
+      hint: t`Theme and palette`,
+      icon: Sun,
     },
   ];
 
@@ -69,10 +77,15 @@ function WelcomeSettings() {
             size="sm"
             variant="outline"
             title={hint}
+            aria-label={ready[tab] ? t`${label}, ready` : undefined}
+            data-ready={ready[tab] ? "true" : undefined}
             onClick={() => openNew({ type: "settings", state: { tab } })}
           >
             <Icon className="size-4" aria-hidden />
             {label}
+            {ready[tab] ? (
+              <Check className="text-accent-foreground size-3.5" aria-hidden />
+            ) : null}
           </Button>
         ))}
       </div>

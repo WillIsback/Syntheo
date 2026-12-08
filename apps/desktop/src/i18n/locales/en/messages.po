@@ -204,6 +204,10 @@ msgstr "{hiddenCount, plural, one {See the previous meeting} other {See the # pr
 msgid "{inheritedTitle} — folder template"
 msgstr "{inheritedTitle} — folder template"
 
+#: src/session/components/living-document/welcome-card.tsx
+msgid "{label}, ready"
+msgstr "{label}, ready"
+
 #: src/mesure/measure-dialog.tsx
 msgid "{lexical, plural, one {# word of names or acronyms corrected} other {# words of names or acronyms corrected}}"
 msgstr "{lexical, plural, one {# word of names or acronyms corrected} other {# words of names or acronyms corrected}}"

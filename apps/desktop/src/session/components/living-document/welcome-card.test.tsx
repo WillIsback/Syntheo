@@ -8,6 +8,15 @@ import { WELCOME_NOTE_TRACKING_ID } from "~/onboarding/welcome-note.constants";
 const mocks = vi.hoisted(() => ({
   welcomeNote: "" as string | undefined,
   openNew: vi.fn(),
+  readiness: {
+    transcription: "to_set_up",
+    synthesis: "to_set_up",
+    canInstallOnDevice: false,
+  } as Record<string, unknown>,
+}));
+
+vi.mock("~/shared/setup-readiness", () => ({
+  useSetupReadiness: () => mocks.readiness,
 }));
 
 vi.mock("~/session/queries", () => ({
@@ -42,15 +51,47 @@ describe("WelcomeCard", () => {
   it("opens each essential settings screen from its button", () => {
     render(<WelcomeCard sessionId="welcome" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Appearance/ }));
     fireEvent.click(screen.getByRole("button", { name: /Transcription/ }));
     fireEvent.click(screen.getByRole("button", { name: /Synthesis/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Appearance/ }));
 
     expect(mocks.openNew.mock.calls.map(([input]) => input)).toEqual([
-      { type: "settings", state: { tab: "appearance" } },
       { type: "settings", state: { tab: "transcription" } },
       { type: "settings", state: { tab: "intelligence" } },
+      { type: "settings", state: { tab: "appearance" } },
     ]);
+  });
+
+  // Story 7 : transcription et synthèse d'abord, avec une coche quand elles
+  // sont prêtes.
+  it("puts transcription and synthesis first and appearance last", () => {
+    mocks.readiness = {
+      transcription: "to_set_up",
+      synthesis: "to_set_up",
+      canInstallOnDevice: false,
+    };
+    render(<WelcomeCard sessionId="welcome" />);
+    const names = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(names).toEqual(["Transcription", "Synthesis", "Appearance"]);
+  });
+
+  it("ticks the settings that are ready", () => {
+    mocks.readiness = {
+      transcription: "ready",
+      synthesis: "to_set_up",
+      canInstallOnDevice: false,
+    };
+    render(<WelcomeCard sessionId="welcome" />);
+    expect(
+      screen
+        .getByRole("button", { name: "Transcription, ready" })
+        .getAttribute("data-ready"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: "Synthesis" })
+        .hasAttribute("data-ready"),
+    ).toBe(false);
   });
 
   it("is absent from any other note", () => {
