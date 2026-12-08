@@ -931,6 +931,10 @@ msgstr "Sur la base de la conversation jusqu'à présent, suggérez quelques que
 msgid "Before the meeting, choose its type and add the participants."
 msgstr "Avant la réunion, choisissez son type et ajoutez les participants."
 
+#: src/onboarding/setup-status.tsx
+msgid "Before your first meeting:"
+msgstr "Avant votre première réunion :"
+
 #: src/session/components/capsule/index.tsx
 #: src/shared/shortcuts.ts
 msgid "Begin listening"
@@ -1103,10 +1107,6 @@ msgstr "Vérifiez que votre dossier de notes est accessible et que le disque a d
 #: src/shared/palette-settings-group.tsx
 msgid "Check the spelling, or try a shorter word."
 msgstr "Vérifiez l'orthographe, ou essayez un mot plus court."
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "Check whether this computer can transcribe on its own (about 5 s)"
-msgstr "Vérifier si ce poste peut transcrire seul (environ 5 s)"
 
 #: src/settings/general/update-section.tsx
 msgid "Checking for updates…"
@@ -2739,6 +2739,7 @@ msgstr "Commande d'installation copiée"
 msgid "Install from a folder…"
 msgstr "Installer depuis un dossier…"
 
+#: src/onboarding/setup-status.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Install on this computer"
 msgstr "Installer sur ce poste"
@@ -2779,6 +2780,10 @@ msgstr "Version installée : inconnue"
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Installing…"
 msgstr "Installation…"
+
+#: src/onboarding/setup-status.tsx
+msgid "Installing… {percent}"
+msgstr "Installation… {percent}"
 
 #: src/settings/general/update-section.tsx
 msgid "Installing… Syntheo will restart."
@@ -4574,6 +4579,11 @@ msgstr "Lit la dernière version sur GitHub. Rien n'est installé sans votre act
 msgid "Ready"
 msgstr "Prêt"
 
+#: src/onboarding/setup-status.tsx
+msgctxt "setup status"
+msgid "Ready"
+msgstr "Prête"
+
 #: src/settings/dictation.tsx
 msgid "Ready to dictate"
 msgstr "Prêt à dicter"
@@ -5334,6 +5344,7 @@ msgstr "Réglé par votre administrateur."
 msgid "Set the trigger and the actions. The chat on the right can help you shape the automation."
 msgstr "Choisissez le déclencheur et les actions. Le chat à droite peut vous aider à construire l'automatisation."
 
+#: src/onboarding/setup-status.tsx
 #: src/settings/ai/llm/no-server-card.tsx
 #: src/settings/ai/shared/server-summary.tsx
 #: src/stt/useStartListening.ts
@@ -6022,6 +6033,7 @@ msgstr "Syntheo fonctionne avec tout serveur au format OpenAI : celui de votre 
 
 #: src/home/start-button.tsx
 #: src/onboarding/final.tsx
+#: src/onboarding/setup-status.tsx
 #: src/session/components/capsule/index.tsx
 #: src/session/components/living-document/welcome-card.tsx
 #: src/settings/ai/llm/index.tsx
@@ -6281,10 +6293,6 @@ msgstr "Le chat propose d'ajouter l'étape {number} : {title}"
 #: src/settings/automations/advanced-step-proposals.tsx
 msgid "The chat suggests changing step {number}: {title}"
 msgstr "Le chat propose de modifier l'étape {number} : {title}"
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "The check could not run. You can run it later in Settings › Transcription."
-msgstr "La vérification n'a pas pu se lancer. Vous pourrez la refaire dans Paramètres › Transcription."
 
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "The check was interrupted by a recording. Try again once it ends."
@@ -6936,10 +6944,6 @@ msgstr "Cette étape avancée envoie les données de la note hors de votre ordin
 msgid "This component ships no license text. The reference text of its license, as published by SPDX, is shown instead."
 msgstr "Ce composant ne fournit pas de texte de licence. Le texte de référence de sa licence, publié par SPDX, est affiché à la place."
 
-#: src/onboarding/on-device-proposal.tsx
-msgid "This computer can also transcribe your meetings on its own, without a server. You can set it up in Settings › Transcription."
-msgstr "Ce poste peut aussi transcrire vos réunions seul, sans serveur. Vous pourrez le configurer dans Paramètres › Transcription."
-
 #. placeholder {0}: labels.profile[verdict.profile]
 #: src/settings/ai/stt/on-device-advanced.tsx
 msgid "This computer can transcribe with a reduced profile: {0}."
@@ -6949,18 +6953,6 @@ msgstr "Ce poste peut transcrire avec un profil réduit : {0}."
 #: src/settings/ai/stt/on-device-advanced.tsx
 msgid "This computer can transcribe your meetings on its own: {0}."
 msgstr "Ce poste peut transcrire vos réunions seul : {0}."
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "This computer can transcribe your meetings on its own. You can set it up in Settings › Transcription."
-msgstr "Ce poste peut transcrire vos réunions seul. Vous pourrez le configurer dans Paramètres › Transcription."
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "This computer cannot transcribe on its own; Syntheo uses your transcription server."
-msgstr "Ce poste ne peut pas transcrire seul ; Syntheo utilise votre serveur de transcription."
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "This computer cannot transcribe on its own. To transcribe your meetings, set up a transcription server in Settings › Transcription."
-msgstr "Ce poste ne peut pas transcrire seul. Pour transcrire vos réunions, configurez un serveur de transcription dans Paramètres › Transcription."
 
 #: src/stt/live-transcript-interrupted.ts
 msgid "this computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount); ask your administrator"
@@ -7198,6 +7190,10 @@ msgstr "Titre"
 msgid "To move a section with the keyboard, focus its handle and use the up and down arrow keys."
 msgstr "Pour déplacer une section au clavier, placez le focus sur sa poignée et utilisez les flèches haut et bas."
 
+#: src/onboarding/setup-status.tsx
+msgid "To set up"
+msgstr "À régler"
+
 #: src/folders/folder-actions.tsx
 msgid "Top level"
 msgstr "Racine"
@@ -7238,6 +7234,7 @@ msgstr "Transcription copiée"
 msgid "Transcript too short to summarize ({characterCount}/{minCharacters} characters minimum)"
 msgstr "Transcription trop courte pour une synthèse ({characterCount}/{minCharacters} caractères minimum)"
 
+#: src/onboarding/setup-status.tsx
 #: src/session/components/living-document/index.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/living-document/welcome-card.tsx
@@ -7381,6 +7378,7 @@ msgstr "Déclencheur"
 
 #: src/contacts/details-sections.tsx
 #: src/onboarding/permissions.tsx
+#: src/onboarding/setup-status.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 #: src/settings/ai/wizard/check-step.tsx
 #: src/settings/general/permissions.tsx
