@@ -85,6 +85,20 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
             },
         });
 
+        // Import local inscrit avant de rendre la main : la fin d'une écoute
+        // qui suit ne coupe plus le module sous lui.
+        let on_device_import = if owhisper_client::is_on_device(&params.base_url) {
+            match self
+                .manager
+                .try_state::<Arc<crate::on_device_imports::OnDeviceImports>>()
+            {
+                Some(imports) => Some(imports.inner().enter().await),
+                None => None,
+            }
+        } else {
+            None
+        };
+
         let task = tokio::spawn({
             let app = app.clone();
             let runtime = runtime.clone();
@@ -115,7 +129,9 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
                         )
                         .await;
                         // Import local terminé : le module s'arrête, comme à
-                        // la fin d'une écoute, sauf si une écoute s'en sert.
+                        // la fin d'une écoute, sauf si une écoute ou un autre
+                        // import local s'en sert.
+                        drop(on_device_import);
                         if local {
                             stop_on_device_unless_listening(&app).await;
                         }
@@ -651,12 +667,11 @@ fn spawn_idle_timeout_monitor(
 }
 
 /// Arrête le module « Sur ce poste » après un import local, sauf pendant une
-/// écoute (qui l'arrêtera à sa fin).
+/// écoute (qui l'arrêtera à sa fin) ou un autre import local.
 async fn stop_on_device_unless_listening<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     use crate::{CaptureState, ListenerPluginExt};
-    if app.listener().capture_state_checked().await == Some(CaptureState::Inactive) {
-        crate::on_device::stop(app).await;
-    }
+    let listening = app.listener().capture_state_checked().await != Some(CaptureState::Inactive);
+    crate::on_device_imports::stop_module_unless_in_use(app, listening).await;
 }
 
 /// Contrôles avant tout import. L'adresse est revalidée ici, pas seulement à
