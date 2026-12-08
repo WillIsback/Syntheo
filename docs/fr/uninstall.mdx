@@ -64,7 +64,7 @@ Avec options :
 
 Le script lance le désinstalleur de l'installeur `.exe` ou du `.msi` (le `.msi` installé pour toute la machine peut demander l'élévation), retire le lancement au démarrage et, en désinstallation complète, les dossiers `%APPDATA%\syntheo`, `%APPDATA%\fr.willisback.syntheo` et `%LOCALAPPDATA%\fr.willisback.syntheo`, ainsi que les clés d'API du Gestionnaire d'identification.
 
-Vous pouvez aussi désinstaller l'application seule depuis **Paramètres → Applications → Applications installées → Syntheo**. Vos données sont alors conservées.
+Vous pouvez aussi désinstaller depuis **Paramètres → Applications → Applications installées → Syntheo**. Sans rien cocher, vos données sont conservées. En cochant « Supprimer les données de l'application », le désinstalleur retire aussi `%APPDATA%\syntheo`, `%APPDATA%\fr.willisback.syntheo`, `%LOCALAPPDATA%\fr.willisback.syntheo` et les clés d'API du Gestionnaire d'identification. Une mise à jour de Syntheo ne supprime jamais vos données. Le `.msi` n'a pas cette case : utilisez le script avec `-Purge`.
 
 ## Désinstaller à la main
 
