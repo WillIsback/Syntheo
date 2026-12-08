@@ -1,5 +1,9 @@
 import { validateProviderBaseUrl } from "@syntheo/provider-validation";
 
+import {
+  type CertificateCheck,
+  checkServerCertificate,
+} from "./certificate-check";
 import { type ListedModel, toListedModel } from "./model-capabilities";
 import { describeProviderCredentialError } from "./provider-credential-error";
 
@@ -16,6 +20,8 @@ export type ServerProtocol = "openai" | "nvidia";
 export type ServerProbeFailure =
   | "invalid_url"
   | "unreachable"
+  // Le poste ne reconnaît pas le certificat du serveur (issue 900).
+  | "certificate"
   | "unauthorized"
   | "not_found"
   | "server_error"
@@ -60,11 +66,13 @@ export async function probeServer(
     signal,
     now = () => performance.now(),
     timeoutMs = DEFAULT_TIMEOUT_MS,
+    checkCertificate = checkServerCertificate,
   }: {
     fetcher?: Fetcher;
     signal?: AbortSignal;
     now?: () => number;
     timeoutMs?: number;
+    checkCertificate?: CertificateCheck;
   } = {},
 ): Promise<ServerProbeResult> {
   let url: URL;
@@ -82,7 +90,14 @@ export async function probeServer(
     ? { Authorization: `Bearer ${apiKey.trim()}` }
     : {};
   const request = (target: string) =>
-    timedRequest(target, { headers, fetcher, signal, now, timeoutMs });
+    timedRequest(target, {
+      headers,
+      fetcher,
+      signal,
+      now,
+      timeoutMs,
+      checkCertificate,
+    });
 
   // Le transcripteur OpenAI s'adresse en `/v1` ou `/v1/realtime` : la liste
   // des modèles vit toujours à côté, en `/v1/models`. NeMo-Speech.cpp
@@ -91,7 +106,7 @@ export async function probeServer(
   if (type === "stt") base = base.replace(/\/realtime$/, "");
 
   const models = await request(`${base}/models`);
-  if (models.kind === "network") return { ok: false, reason: "unreachable" };
+  if (models.kind !== "response") return networkFailure(models);
   // Quota de la clé atteint : le serveur répond, mais refuse pour l'instant de
   // nouvelles demandes. Ni une route absente ni une clé refusée.
   if (models.status === 429) {
@@ -144,9 +159,7 @@ export async function probeServer(
         const authUrl = `${url.origin}/v1/models`;
         const auth =
           authUrl === `${base}/models` ? models : await request(authUrl);
-        if (auth.kind === "network") {
-          return { ok: false, reason: "unreachable" };
-        }
+        if (auth.kind !== "response") return networkFailure(auth);
         if (!isRefusal(auth.status)) {
           return {
             ok: true,
@@ -168,9 +181,7 @@ export async function probeServer(
       // ici est un vrai refus de clé ; toute autre réponse (426, 400, 404 d'une
       // route réservée au WebSocket…) montre que la clé a passé le contrôle.
       const realtime = await request(realtimeUrl(url, protocol));
-      if (realtime.kind === "network") {
-        return { ok: false, reason: "unreachable" };
-      }
+      if (realtime.kind !== "response") return networkFailure(realtime);
       if (isRefusal(realtime.status)) {
         return { ok: false, reason: "unauthorized", status: realtime.status };
       }
@@ -192,8 +203,10 @@ export async function probeServer(
     : { ok: false, reason: "not_found", status: models.status };
 }
 
+type NetworkFailure = { kind: "network" } | { kind: "certificate" };
+
 type TimedResponse =
-  | { kind: "network" }
+  | NetworkFailure
   | {
       kind: "response";
       ok: boolean;
@@ -210,12 +223,14 @@ async function timedRequest(
     signal,
     now,
     timeoutMs,
+    checkCertificate,
   }: {
     headers: Record<string, string>;
     fetcher: Fetcher;
     signal?: AbortSignal;
     now: () => number;
     timeoutMs: number;
+    checkCertificate: CertificateCheck;
   },
 ): Promise<TimedResponse> {
   const controller = new AbortController();
@@ -245,11 +260,23 @@ async function timedRequest(
       body,
     };
   } catch {
-    return { kind: "network" };
+    // Délai dépassé ou abandon : le serveur n'a pas répondu. Sinon, le
+    // plugin ne dit pas pourquoi : on demande si c'est le certificat.
+    if (controller.signal.aborted) return { kind: "network" };
+    return (await checkCertificate(target))
+      ? { kind: "certificate" }
+      : { kind: "network" };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
   }
+}
+
+function networkFailure(failure: NetworkFailure): ServerProbeResult {
+  return {
+    ok: false,
+    reason: failure.kind === "certificate" ? "certificate" : "unreachable",
+  };
 }
 
 function withIds(entries: ListedModel[]) {

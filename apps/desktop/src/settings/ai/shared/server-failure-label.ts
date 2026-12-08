@@ -1,3 +1,4 @@
+import { t as translate } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback } from "react";
 
@@ -22,10 +23,18 @@ export function useServerFailureLabel() {
           return t`Server error`;
         case "unreachable":
           return t`Unreachable`;
+        case "certificate":
+          return t`Certificate not recognized`;
         case "rate_limited":
           return t`Quota reached`;
       }
     },
     [t],
   );
+}
+
+// Issue 900 : le poste refuse le certificat du serveur. Même texte dans
+// l'assistant et sur la carte serveur ; le serveur, lui, répond.
+export function describeCertificateFailure(): string {
+  return translate`This computer does not recognize this server's certificate. The IT department must install its certificate authority on this computer.`;
 }

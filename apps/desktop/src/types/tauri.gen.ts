@@ -35,6 +35,17 @@ export const commands = {
 	 *  lui-même et la relance.
 	 */
 	updaterInstall: () => typedError<null, UpdaterError>(__TAURI_INVOKE("updater_install")),
+	/**
+	 *  Vrai si une requête vers cette adresse `https://` échoue parce que le poste
+	 *  ne reconnaît pas (ou refuse) le certificat du serveur. Faux dans tous les
+	 *  autres cas, y compris une adresse non chiffrée ou invalide. Erreur
+	 *  seulement si le client HTTP ne peut pas être construit.
+	 * 
+	 *  Le type `Result` garde la commande visible du test du relay
+	 *  (`every_bound_command_is_allowed_or_excluded`), qui ne lit pas les
+	 *  liaisons à type de retour explicite.
+	 */
+	serverCertificateRejected: (url: string) => typedError<boolean, string>(__TAURI_INVOKE("server_certificate_rejected", { url })),
 };
 
 /* Types */

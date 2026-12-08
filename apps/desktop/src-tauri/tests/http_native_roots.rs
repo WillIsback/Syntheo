@@ -55,15 +55,19 @@ async fn plugin_http_client_trusts_a_ca_from_the_system_store() {
         .await
         .expect("écoute locale");
     let port = listener.local_addr().expect("port").port();
+    // Deux connexions : le client du plugin, puis le diagnostic de
+    // certificat (issue 900).
     let server = tokio::spawn(async move {
-        let (stream, _) = listener.accept().await.expect("connexion");
-        let mut tls = acceptor.accept(stream).await.expect("poignée de main TLS");
-        let mut buffer = [0u8; 1024];
-        let _ = tls.read(&mut buffer).await;
-        tls.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok")
-            .await
-            .expect("réponse");
-        let _ = tls.shutdown().await;
+        for _ in 0..2 {
+            let (stream, _) = listener.accept().await.expect("connexion");
+            let mut tls = acceptor.accept(stream).await.expect("poignée de main TLS");
+            let mut buffer = [0u8; 1024];
+            let _ = tls.read(&mut buffer).await;
+            tls.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok")
+                .await
+                .expect("réponse");
+            let _ = tls.shutdown().await;
+        }
     });
 
     // 4. Client de tauri-plugin-http, celui de la synthèse et du chat.
@@ -74,5 +78,13 @@ async fn plugin_http_client_trusts_a_ca_from_the_system_store() {
         .expect("le client accepte l'AC du poste");
     assert_eq!(response.status(), 200);
     assert_eq!(response.text().await.unwrap(), "ok");
+
+    // 5. Issue 900 : avec les mêmes racines, le diagnostic de certificat ne
+    //    conclut pas à un refus.
+    assert!(
+        !syntheo_desktop_lib::server_certificate_rejected(format!("https://localhost:{port}/v1"))
+            .await
+            .expect("diagnostic")
+    );
     server.await.expect("serveur");
 }

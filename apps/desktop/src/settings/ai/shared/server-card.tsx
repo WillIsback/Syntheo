@@ -5,7 +5,10 @@ import { CircleNotch } from "@syntheo/ui/components/icons";
 import { cn } from "@syntheo/utils";
 
 import type { ServerConnectionState, ServerFailure } from "./server-connection";
-import { useServerFailureLabel } from "./server-failure-label";
+import {
+  describeCertificateFailure,
+  useServerFailureLabel,
+} from "./server-failure-label";
 
 // Briques de la « carte serveur » (identite.md) : une carte par serveur,
 // adresse en mono, « Tester la connexion », pastille d'état, modèles en
@@ -97,6 +100,9 @@ export function ServerFailureBanner({
   switch (failure.reason) {
     case "invalid_url":
       message = failure.message;
+      break;
+    case "certificate":
+      message = describeCertificateFailure();
       break;
     case "unreachable":
       message = t`The server did not answer at ${host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.`;

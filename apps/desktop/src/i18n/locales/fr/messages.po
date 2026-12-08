@@ -1048,6 +1048,10 @@ msgstr "Capturer les écrans partagés dans la note"
 msgid "Captured right now:"
 msgstr "Capturé en ce moment :"
 
+#: src/settings/ai/shared/server-failure-label.ts
+msgid "Certificate not recognized"
+msgstr "Certificat non reconnu"
+
 #: src/session/components/living-document/live-transcription-language.tsx
 msgid "Change"
 msgstr "Modifier"
@@ -6989,6 +6993,10 @@ msgstr "ce poste n'autorise pas l'exécution du programme de transcription depui
 #: src/stt/on-device.ts
 msgid "This computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount). Ask your administrator."
 msgstr "Ce poste n'autorise pas l'exécution du programme de transcription depuis le dossier de données de Syntheo (politique de contrôle des applications ou montage noexec). Adressez-vous à votre administrateur."
+
+#: src/settings/ai/shared/server-failure-label.ts
+msgid "This computer does not recognize this server's certificate. The IT department must install its certificate authority on this computer."
+msgstr "Le poste ne reconnaît pas le certificat de ce serveur. Le service informatique doit installer son autorité de certification sur ce poste."
 
 #: src/settings/ai/stt/on-device-advanced.tsx
 msgid "This computer has not been measured yet."

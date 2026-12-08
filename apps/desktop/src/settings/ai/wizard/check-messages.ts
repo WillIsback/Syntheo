@@ -1,5 +1,6 @@
 import { t } from "@lingui/core/macro";
 
+import { describeCertificateFailure } from "../shared/server-failure-label";
 import type { VerifyOutcome } from "./verify";
 
 // Textes des échecs de l'écran 3, en mots simples, et l'action proposée.
@@ -30,6 +31,8 @@ export function describeCheckFailure(
             text: t`The server does not answer at ${host}. Check the address, and that you are connected to your organization's network if it requires it.`,
             action: "fix_address",
           };
+        case "certificate":
+          return { text: describeCertificateFailure(), action: "retry" };
         case "not_found":
           return { text: notRecognized(), action: "fix_address" };
         case "invalid_url":
