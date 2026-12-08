@@ -24,7 +24,7 @@ Ces fonctions ne font appel à aucun serveur :
 
 Sans serveur de transcription joignable, **il n'y a pas de transcription**. Syntheo ne conserve jamais l'audio : il ne peut donc pas enregistrer maintenant pour transcrire plus tard.
 
-- Si aucun fournisseur de transcription n'est configuré, Syntheo refuse de démarrer la capture : « Aucun fournisseur de transcription n'est configuré. Syntheo ne conserve pas l'audio : configurez un endpoint de transcription avant d'enregistrer. »
+- Si aucun fournisseur de transcription n'est configuré, Syntheo refuse de démarrer la capture : « La transcription n'est pas configurée. Syntheo ne conserve pas l'audio : configurez la transcription avant d'enregistrer. »
 - Si le serveur devient injoignable pendant une réunion, la transcription en direct se met en pause et Syntheo tente de se reconnecter. Syntheo garde en mémoire les dernières secondes d'audio (une quinzaine au plus) et les rejoue au serveur dès qu'il revient : une coupure de quelques secondes ne laisse aucun trou. Au-delà, le début de la coupure manquera à la transcription ; à la fin de l'écoute, un bandeau daté le signale au-dessus de la transcription.
 
 ## Annulation d'écho

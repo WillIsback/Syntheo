@@ -126,7 +126,7 @@ const useSynServer = (kind, initial, placeholder) => {
       }
       if (url.protocol === "http:" && !synSrvPrivate(url.hostname)) {
         // Même message que l'app : provider-credential-error.ts, par messages.po.
-        setUrlError(L("Use HTTPS: plain HTTP is only accepted on this computer or a private network."));
+        setUrlError(L("This address is not encrypted and leads outside your network. Ask for the https:// address."));
         return;
       }
     }

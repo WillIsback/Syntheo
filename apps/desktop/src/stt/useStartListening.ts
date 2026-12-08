@@ -68,7 +68,7 @@ export const getCleartextCaptureMessage = (baseUrl: string) => {
 };
 
 export const getNoTranscriptionProviderMessage = () =>
-  t`No transcription provider is set up. Syntheo does not keep audio: set up a transcription endpoint before recording.`;
+  t`Transcription is not set up. Syntheo does not keep audio: set up transcription before recording.`;
 
 /** Action proposée quand « Sur ce poste » ne peut pas servir (issue 763). */
 export const getOnDeviceUnavailabilityActionLabel = (

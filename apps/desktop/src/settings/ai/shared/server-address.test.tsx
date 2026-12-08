@@ -119,7 +119,7 @@ describe("ServerAddressForm, HTTP clair", () => {
 
       const confirm = await screen.findByRole(
         "button",
-        { name: "Use unencrypted HTTP anyway" },
+        { name: "Use this address anyway" },
         { timeout: 2000 },
       );
       expect(mocks.mutateAsync).not.toHaveBeenCalled();
@@ -158,7 +158,7 @@ describe("ServerAddressForm, HTTP clair", () => {
         { timeout: 2000 },
       );
       expect(
-        screen.queryByRole("button", { name: "Use unencrypted HTTP anyway" }),
+        screen.queryByRole("button", { name: "Use this address anyway" }),
       ).toBeNull();
       expect(screen.queryByRole("note")).toBeNull();
     },
@@ -172,7 +172,7 @@ describe("ServerAddressForm, HTTP clair", () => {
       "Unencrypted connection",
     );
     expect(
-      screen.queryByRole("button", { name: "Use unencrypted HTTP anyway" }),
+      screen.queryByRole("button", { name: "Use this address anyway" }),
     ).toBeNull();
   });
 });
@@ -224,7 +224,7 @@ describe("ServerAddressForm, rappel du serveur qui sert", () => {
     expect(
       await screen.findByRole(
         "button",
-        { name: "Use unencrypted HTTP anyway" },
+        { name: "Use this address anyway" },
         { timeout: 2000 },
       ),
     ).toBeTruthy();
@@ -279,7 +279,7 @@ describe("ServerAddressForm, adresse gérée", () => {
       { timeout: 2000 },
     );
     expect(
-      screen.queryByRole("button", { name: "Use unencrypted HTTP anyway" }),
+      screen.queryByRole("button", { name: "Use this address anyway" }),
     ).toBeNull();
   });
 

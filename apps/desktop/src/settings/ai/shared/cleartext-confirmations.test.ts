@@ -258,8 +258,13 @@ describe("createCleartextPromptTracker", () => {
     ]);
     const shown = promptsShown();
     expect(shown).toHaveLength(2);
-    expect(shown[0]![0]).toContain("transcription server 192.168.1.87:8000");
-    expect(shown[1]![0]).toContain("language model server 10.0.0.5:8080");
+    // Story 10 : sans jargon (ni « modèle de langage », ni HTTP, ni API).
+    expect(shown[0]![0]).toBe(
+      "Unencrypted connection to the transcription server 192.168.1.87:8000: the audio and the key travel in clear text on the network. Keep this address, or ask for its https:// version.",
+    );
+    expect(shown[1]![0]).toBe(
+      "Unencrypted connection to the summary server 10.0.0.5:8080: your notes and the key travel in clear text on the network. Keep this address, or ask for its https:// version.",
+    );
   });
 
   it("asks once, then again only when the http address becomes the one in use again", () => {

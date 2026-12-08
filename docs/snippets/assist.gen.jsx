@@ -382,6 +382,7 @@ const SYN_LABELS = {
   "Then": "Ensuite",
   "These steps will be simulated: nothing is written, sent or run.": "Ces étapes seront simulées : rien n'est écrit, envoyé ni lancé.",
   "They describe what they would do, without acting. The local model still generates its text.": "Elles décrivent ce qu'elles feraient, sans agir. Le modèle local génère tout de même son texte.",
+  "This address is not encrypted and leads outside your network. Ask for the https:// address.": "Cette adresse n'est pas chiffrée et sort de votre réseau. Demandez l'adresse en https://.",
   "This information stays on your computer. It is used to recognize you in transcripts and to sign your meeting notes.": "Ces informations restent sur votre poste. Elles servent à vous reconnaître dans les transcriptions et à signer vos synthèses.",
   "This is a real test: these steps really act.": "C'est un test réel : ces étapes agissent vraiment.",
   "This server answers as {detectedLabel}.": "Ce serveur répond comme {detectedLabel}.",
@@ -401,7 +402,6 @@ const SYN_LABELS = {
   "Unreachable": "Injoignable",
   "Untitled automation": "Automatisation sans titre",
   "Updates": "Mises à jour",
-  "Use HTTPS: plain HTTP is only accepted on this computer or a private network.": "Utilisez HTTPS : le HTTP n'est accepté que sur cette machine ou un réseau privé.",
   "Use an https:// address, or http:// only to this computer or a private network, without a user name or password.": "Utilisez une adresse https://, ou http:// seulement vers ce poste ou un réseau privé, sans nom d'utilisateur ni mot de passe.",
   "Use main language for summaries": "Utiliser la langue principale pour les synthèses",
   "Use this protocol": "Utiliser ce protocole",
@@ -1493,7 +1493,7 @@ const useSynServer = (kind, initial, placeholder) => {
       }
       if (url.protocol === "http:" && !synSrvPrivate(url.hostname)) {
         // Même message que l'app : provider-credential-error.ts, par messages.po.
-        setUrlError(L("Use HTTPS: plain HTTP is only accepted on this computer or a private network."));
+        setUrlError(L("This address is not encrypted and leads outside your network. Ask for the https:// address."));
         return;
       }
     }

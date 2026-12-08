@@ -141,8 +141,8 @@ function cleartextToastId({ kind, url }: ActiveServerUrl): string {
 function cleartextServerMessage({ kind, url }: ActiveServerUrl): string {
   const host = hostOf(url);
   return kind === "stt"
-    ? t`Unencrypted connection to the transcription server ${host}: the audio and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS.`
-    : t`Unencrypted connection to the language model server ${host}: your notes and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS.`;
+    ? t`Unencrypted connection to the transcription server ${host}: the audio and the key travel in clear text on the network. Keep this address, or ask for its https:// version.`
+    : t`Unencrypted connection to the summary server ${host}: your notes and the key travel in clear text on the network. Keep this address, or ask for its https:// version.`;
 }
 
 function showCleartextPrompt(server: ActiveServerUrl): void {
@@ -150,7 +150,7 @@ function showCleartextPrompt(server: ActiveServerUrl): void {
     id: cleartextToastId(server),
     duration: Infinity,
     action: {
-      label: t`Keep unencrypted HTTP`,
+      label: t`Keep this address`,
       onClick: () => {
         void confirmCleartextUrl(server.url).catch((error) =>
           console.error("[server] failed to save the confirmation", error),

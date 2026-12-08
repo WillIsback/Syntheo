@@ -77,7 +77,7 @@ describe("WebhooksSection", () => {
     await screen.findByText(/Unencrypted connection to 192.168.1.10/);
     expect(mocks.createWebhook).not.toHaveBeenCalled();
     fireEvent.click(
-      screen.getByRole("button", { name: "Use unencrypted HTTP anyway" }),
+      screen.getByRole("button", { name: "Use this address anyway" }),
     );
     await waitFor(() =>
       expect(mocks.createWebhook).toHaveBeenCalledWith(
@@ -99,7 +99,7 @@ describe("WebhooksSection", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Use HTTPS: plain HTTP is only accepted on this computer or a private network.",
+        "This address is not encrypted and leads outside your network. Ask for the https:// address.",
       ),
     );
     expect(screen.queryByText(/Unencrypted connection/)).toBeNull();
@@ -120,7 +120,7 @@ describe("WebhooksSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add webhook" }));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Use HTTPS: plain HTTP is only accepted on this computer or a private network.",
+        "This address is not encrypted and leads outside your network. Ask for the https:// address.",
       ),
     );
   });

@@ -217,16 +217,16 @@ msgid "{model} can't transcribe {languages}. Try another model or change your sp
 msgstr "{model} ne sait pas transcrire {languages}. Essayez un autre modèle ou changez vos langues parlées."
 
 #: src/stt/useRunBatch.ts
-msgid "{model} can't transcribe a recording afterwards. Choose a model that transcribes files, or set up another transcription provider."
-msgstr "{model} ne sait pas transcrire un enregistrement après coup. Choisissez un modèle qui transcrit les fichiers, ou configurez un autre fournisseur de transcription."
+msgid "{model} can't transcribe a recording afterwards. Choose a model that transcribes files, or set up another transcription server."
+msgstr "{model} ne sait pas transcrire un enregistrement après coup. Choisissez un modèle qui transcrit les fichiers, ou configurez un autre serveur de transcription."
 
 #: src/settings/ai/stt/language-warning.tsx
 msgid "{model} can't transcribe all selected languages together. Try another model or use fewer spoken languages."
 msgstr "{model} ne peut pas transcrire toutes les langues sélectionnées ensemble. Essayez un autre modèle ou utilisez moins de langues parlées."
 
 #: src/stt/useRunBatch.ts
-msgid "{model} can't transcribe the selected languages. Choose languages it supports, or set up another transcription provider."
-msgstr "{model} ne sait pas transcrire les langues sélectionnées. Choisissez des langues qu'il prend en charge, ou configurez un autre fournisseur de transcription."
+msgid "{model} can't transcribe the selected languages. Choose languages it supports, or set up another transcription server."
+msgstr "{model} ne sait pas transcrire les langues sélectionnées. Choisissez des langues qu'il prend en charge, ou configurez un autre serveur de transcription."
 
 #: src/meeting-float/overlay/bar.tsx
 msgid "{notice}. Open Syntheo to retry or change devices."
@@ -1412,6 +1412,10 @@ msgstr "Configurez votre serveur de synthèse dans les paramètres pour obtenir 
 msgid "Confirm"
 msgstr "Confirmer"
 
+#: src/session/components/note-input/enhanced/config-error.tsx
+msgid "Connect a summary server to generate a summary of this transcript."
+msgstr "Reliez un serveur de synthèse pour générer la synthèse de cette transcription."
+
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "Connect your personal access"
 msgstr "Connecter votre accès personnel"
@@ -2139,10 +2143,6 @@ msgid "Enter a full address, for example {placeholder}."
 msgstr "Saisissez une adresse complète, par exemple {placeholder}."
 
 #: src/settings/ai/shared/provider-credential-error.ts
-msgid "Enter a valid API key."
-msgstr "Saisissez une clé d'API valide."
-
-#: src/settings/ai/shared/provider-credential-error.ts
 msgid "Enter a valid base URL."
 msgstr "Saisissez une URL de base valide."
 
@@ -2154,6 +2154,10 @@ msgstr "Saisissez une date et une heure valides"
 #: src/sidebar/folder-name-dialog.tsx
 msgid "Enter a valid folder name."
 msgstr "Saisissez un nom de dossier valide."
+
+#: src/settings/ai/shared/provider-credential-error.ts
+msgid "Enter a valid key."
+msgstr "Saisissez une clé valide."
 
 #: src/settings/ai/shared/server-card.tsx
 msgid "Enter another name"
@@ -2644,6 +2648,10 @@ msgstr "Capsule de l'accueil"
 msgid "How do you want to get your summaries?"
 msgstr "Comment obtenir vos synthèses ?"
 
+#: src/settings/ai/shared/cleartext-warning.tsx
+msgid "How to get an https:// address"
+msgstr "Comment obtenir une adresse https://"
+
 #: src/contacts/humans.tsx
 msgid "Human"
 msgstr "Humain"
@@ -2849,13 +2857,13 @@ msgstr "Garder mon serveur"
 msgid "Keep Syntheo running to use your shortcut in other apps."
 msgstr "Laissez Syntheo en cours d'exécution pour utiliser votre raccourci dans d'autres applications."
 
+#: src/settings/ai/shared/cleartext-confirmations.ts
+msgid "Keep this address"
+msgstr "Garder cette adresse"
+
 #: src/session/components/note-conflict-banner.tsx
 msgid "Keep this version"
 msgstr "Conserver cette version"
-
-#: src/settings/ai/shared/cleartext-confirmations.ts
-msgid "Keep unencrypted HTTP"
-msgstr "Garder le HTTP non chiffré"
 
 #: src/settings/ai/wizard/key-step.tsx
 msgid "Key"
@@ -3906,10 +3914,6 @@ msgstr "Aucune transcription disponible"
 #: src/services/enhancer/eligibility.ts
 msgid "No transcript recorded"
 msgstr "Aucune transcription enregistrée"
-
-#: src/stt/useStartListening.ts
-msgid "No transcription provider is set up. Syntheo does not keep audio: set up a transcription endpoint before recording."
-msgstr "Aucun fournisseur de transcription n'est configuré. Syntheo ne conserve pas l'audio : configurez un endpoint de transcription avant d'enregistrer."
 
 #: src/stt/audio-import-feedback.ts
 msgid "No transcription service is set up: importing a file requires a transcription model."
@@ -5364,10 +5368,6 @@ msgstr "Choisissez le déclencheur et les actions. Le chat à droite peut vous a
 msgid "Set up"
 msgstr "Configurer"
 
-#: src/session/components/note-input/enhanced/config-error.tsx
-msgid "Set up a language model (an OpenAI-compatible endpoint on your infrastructure) to generate a summary of this transcript."
-msgstr "Configurez un modèle de langage (endpoint compatible OpenAI de votre infrastructure) pour générer une synthèse de cette transcription."
-
 #: src/settings/ai/shared/server-summary.tsx
 msgid "Set up a server"
 msgstr "Configurer un serveur"
@@ -5860,10 +5860,6 @@ msgstr "Versions de la synthèse"
 msgid "Summary wasn't generated"
 msgstr "La synthèse n'a pas été générée"
 
-#: src/settings/ai/shared/cleartext-warning.tsx
-msgid "Switch to HTTPS"
-msgstr "Passer en HTTPS"
-
 #: src/templates/template-icon-picker.tsx
 msgid "Symbols"
 msgstr "Symboles"
@@ -6289,8 +6285,8 @@ msgid "The audio transcription failed."
 msgstr "La transcription de l'audio a échoué."
 
 #: src/settings/ai/shared/cleartext-warning.tsx
-msgid "The audio, your notes and the API key would travel in clear text on the network. On another network, or with Tailscale stopped, another machine can answer at this address. Prefer HTTPS: tailscale serve publishes your server at https://machine.tailnet.ts.net with an automatic certificate."
-msgstr "L'audio, vos notes et la clé d'API passeraient en clair sur le réseau. Sur un autre réseau, ou Tailscale arrêté, une autre machine peut répondre à cette adresse. Préférez HTTPS : tailscale serve publie votre serveur en https://machine.tailnet.ts.net avec un certificat automatique."
+msgid "The audio, your notes and the key would travel in clear text on the network: someone on the same network could read them, or pretend to be the server. Ask for the https:// address if there is one."
+msgstr "L'audio, vos notes et la clé passeraient en clair sur le réseau : une personne sur le même réseau pourrait les lire, ou se faire passer pour le serveur. Demandez l'adresse en https:// si elle existe."
 
 #: src/mesure/measure-dialog.tsx
 msgid "The automatic class appears once you have chosen yours. Choose Artifact when the difference is not a real one (a formatting or reading error)."
@@ -6465,8 +6461,8 @@ msgid "The measurement could not run. Try again."
 msgstr "La mesure n'a pas pu se lancer. Réessayez."
 
 #: src/settings/ai/shared/cleartext-warning.tsx
-msgid "The meeting content (notes, summaries, transcript) would travel in clear text on the network. On another network, or with Tailscale stopped, another machine can answer at this address. Prefer HTTPS."
-msgstr "Le contenu de la réunion (notes, synthèses, transcription) passerait en clair sur le réseau. Sur un autre réseau, ou Tailscale arrêté, une autre machine peut répondre à cette adresse. Préférez HTTPS."
+msgid "The meeting content (notes, summaries, transcript) would travel in clear text on the network: someone on the same network could read it. Prefer an https:// address."
+msgstr "Le contenu de la réunion (notes, synthèses, transcription) passerait en clair sur le réseau : une personne sur le même réseau pourrait le lire. Préférez une adresse en https://."
 
 #: src/chat/components/message/tool/move-tools.tsx
 msgid "The meeting contents could not be moved."
@@ -6586,18 +6582,6 @@ msgstr "le processeur n'a pas les instructions AVX2"
 msgid "The proposed edit could not be saved."
 msgstr "La modification proposée n'a pas pu être enregistrée."
 
-#: src/settings/ai/shared/provider-credential-error.ts
-msgid "The provider did not confirm this key. Check the key and the connection."
-msgstr "Le fournisseur n'a pas confirmé cette clé. Vérifiez la clé et la connexion."
-
-#: src/settings/ai/shared/provider-credential-error.ts
-msgid "The provider is limiting verifications. Try again in a few moments."
-msgstr "Le fournisseur limite les vérifications. Réessayez dans quelques instants."
-
-#: src/settings/ai/shared/provider-credential-error.ts
-msgid "The provider rejected this key or its permissions. Check the key and try again."
-msgstr "Le fournisseur a refusé cette clé ou ses autorisations. Vérifiez la clé et réessayez."
-
 #: src/settings/ai/shared/advanced-section.tsx
 msgid "The same settings as the assistant, in technical form. What you change here shows at once on the card above, and the other way round."
 msgstr "Les mêmes réglages que l'assistant, sous leur forme technique. Ce que vous changez ici se voit aussitôt sur la carte du dessus, et inversement."
@@ -6696,6 +6680,10 @@ msgstr "Le serveur n'a pas pu traiter la demande ({status}). Vérifiez le modèl
 msgid "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again."
 msgstr "Le serveur n'a pas répondu à {host}. Vérifiez l'adresse, et que vous êtes connecté au réseau de votre organisation s'il le faut, puis relancez le test."
 
+#: src/settings/ai/shared/provider-credential-error.ts
+msgid "The server did not confirm this key. Check the key and your connection."
+msgstr "Le serveur n'a pas confirmé cette clé. Vérifiez la clé et votre connexion."
+
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "The server did not give a clear answer. Try again later."
 msgstr "Le serveur n'a pas répondu clairement. Réessayez plus tard."
@@ -6707,6 +6695,10 @@ msgstr "Le serveur ne répond pas à {host}. Vérifiez l'adresse, et que vous ê
 #: src/shared/service-error.ts
 msgid "The server is busy or the quota is reached. Try again in a few minutes."
 msgstr "Le serveur est surchargé ou le quota est atteint. Réessayez dans quelques minutes."
+
+#: src/settings/ai/shared/provider-credential-error.ts
+msgid "The server is limiting checks for now. Try again in a few moments."
+msgstr "Le serveur limite les vérifications pour l'instant. Réessayez dans quelques instants."
 
 #: src/settings/ai/shared/server-card.tsx
 #: src/settings/ai/wizard/check-messages.ts
@@ -6733,6 +6725,10 @@ msgstr "Le serveur a refusé l'image de test (vérifié le {checkedOn}). Choisis
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "The server refused the test image: the model does not read images."
 msgstr "Le serveur a refusé l'image de test : le modèle ne lit pas les images."
+
+#: src/settings/ai/shared/provider-credential-error.ts
+msgid "The server refused this key. Check that you copied all of it, or ask for a new one."
+msgstr "Le serveur a refusé cette clé. Vérifiez que vous l'avez copiée en entier, ou demandez-en une nouvelle."
 
 #: src/shared/service-error.ts
 msgid "The server rejected the API key. Check it in Settings."
@@ -6883,8 +6879,8 @@ msgid "the transcription service"
 msgstr "le service de transcription"
 
 #: src/stt/useRunBatch.ts
-msgid "The transcription service is not available. Set up your transcription provider."
-msgstr "Le service de transcription n'est pas disponible. Configurez votre fournisseur de transcription."
+msgid "The transcription service is not available. Set up transcription in Settings › Transcription."
+msgstr "Le service de transcription n'est pas disponible. Configurez la transcription dans Paramètres › Transcription."
 
 #: src/session/components/note-input/transcript/screens/listening.tsx
 msgid "The transcription will appear here as soon as the first words arrive."
@@ -6951,6 +6947,7 @@ msgstr "Réflexion..."
 msgid "Third-party components included in Syntheo, with their version and license. The transcription models are not shipped with the app: they are downloaded or installed separately."
 msgstr "Composants tiers inclus dans Syntheo, avec leur version et leur licence. Les modèles de transcription ne sont pas livrés avec l'application : ils sont téléchargés ou installés à part."
 
+#: src/settings/ai/shared/provider-credential-error.ts
 #: src/settings/ai/wizard/address-step.tsx
 msgid "This address is not encrypted and leads outside your network. Ask for the https:// address."
 msgstr "Cette adresse n'est pas chiffrée et sort de votre réseau. Demandez l'adresse en https://."
@@ -7084,8 +7081,8 @@ msgid "This is the whole file: counts, local indexes and days since you joined, 
 msgstr "Voici le fichier en entier : des compteurs, des index locaux et des jours comptés depuis votre inscription, sous un pseudonyme aléatoire. Aucun texte, titre, nom ni date. Rien n'est envoyé : vous enregistrez le fichier et choisissez de le transmettre ou non."
 
 #: src/settings/ai/shared/provider-credential-error.ts
-msgid "This key could not be verified with the provider. Check the connection and try again."
-msgstr "Impossible de vérifier cette clé auprès du fournisseur. Vérifiez la connexion et réessayez."
+msgid "This key could not be checked with the server. Check your connection and try again."
+msgstr "Cette clé n'a pas pu être vérifiée auprès du serveur. Vérifiez votre connexion et réessayez."
 
 #: src/settings/ai/shared/provider-credential-error.ts
 msgid "This key could not be verified. Check your connection and try again."
@@ -7326,6 +7323,10 @@ msgstr "Transcription interrompue {gaps}"
 msgid "Transcription is not ready: you won't be able to record a meeting."
 msgstr "La transcription n'est pas prête : vous ne pourrez pas enregistrer de réunion."
 
+#: src/stt/useStartListening.ts
+msgid "Transcription is not set up. Syntheo does not keep audio: set up transcription before recording."
+msgstr "La transcription n'est pas configurée. Syntheo ne conserve pas l'audio : configurez la transcription avant d'enregistrer."
+
 #: src/settings/search-index.ts
 msgid "transcription model, Whisper, Nemotron, speech recognition"
 msgstr "modèle de transcription, Whisper, Nemotron, reconnaissance vocale"
@@ -7479,20 +7480,20 @@ msgid "Unencrypted connection to {host}"
 msgstr "Connexion non chiffrée vers {host}"
 
 #: src/settings/ai/shared/cleartext-confirmations.ts
-msgid "Unencrypted connection to the language model server {host}: your notes and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
-msgstr "Connexion non chiffrée vers le serveur du modèle de langage {host} : vos notes et la clé d'API passent en clair sur le réseau. Gardez cette adresse, ou passez le serveur en HTTPS."
+msgid "Unencrypted connection to the summary server {host}: your notes and the key travel in clear text on the network. Keep this address, or ask for its https:// version."
+msgstr "Connexion non chiffrée vers le serveur de synthèse {host} : vos notes et la clé passent en clair sur le réseau. Gardez cette adresse, ou demandez sa version en https://."
 
 #: src/settings/ai/shared/cleartext-confirmations.ts
-msgid "Unencrypted connection to the transcription server {host}: the audio and the API key travel in clear text on the network. Keep this address, or switch the server to HTTPS."
-msgstr "Connexion non chiffrée vers le serveur de transcription {host} : l'audio et la clé d'API passent en clair sur le réseau. Gardez cette adresse, ou passez le serveur en HTTPS."
+msgid "Unencrypted connection to the transcription server {host}: the audio and the key travel in clear text on the network. Keep this address, or ask for its https:// version."
+msgstr "Connexion non chiffrée vers le serveur de transcription {host} : l'audio et la clé passent en clair sur le réseau. Gardez cette adresse, ou demandez sa version en https://."
 
 #: src/stt/useStartListening.ts
 msgid "Unencrypted connection to the transcription server {host}: the meeting audio travels in clear text on the network."
 msgstr "Connexion non chiffrée vers le serveur de transcription {host} : l'audio de la réunion passe en clair sur le réseau."
 
 #: src/settings/ai/shared/cleartext-warning.tsx
-msgid "Unencrypted connection: the audio, your notes and the API key travel in clear text on the network."
-msgstr "Connexion non chiffrée : l'audio, vos notes et la clé d'API passent en clair sur le réseau."
+msgid "Unencrypted connection: the audio, your notes and the key travel in clear text on the network."
+msgstr "Connexion non chiffrée : l'audio, vos notes et la clé passent en clair sur le réseau."
 
 #: src/settings/ai/shared/cleartext-warning.tsx
 msgid "Unencrypted connection: the meeting content travels in clear text on the network."
@@ -7677,10 +7678,6 @@ msgstr "Utilisez une adresse https://, ou http:// seulement vers ce poste ou un 
 msgid "Use by default"
 msgstr "Utiliser par défaut"
 
-#: src/settings/ai/shared/provider-credential-error.ts
-msgid "Use HTTPS: plain HTTP is only accepted on this computer or a private network."
-msgstr "Utilisez HTTPS : le HTTP n'est accepté que sur cette machine ou un réseau privé."
-
 #: src/settings/general/index.tsx
 #: src/settings/search-index.ts
 msgid "Use main language for summaries"
@@ -7694,6 +7691,7 @@ msgstr "Utilisez l'audio système pour capter les autres intervenants"
 msgid "Use the other version"
 msgstr "Utilisez l'autre version"
 
+#: src/settings/ai/shared/cleartext-warning.tsx
 #: src/settings/ai/wizard/address-step.tsx
 msgid "Use this address anyway"
 msgstr "Utiliser quand même cette adresse"
@@ -7717,10 +7715,6 @@ msgstr "Utiliser ce serveur à la place de ce poste ?"
 #: src/lock/screen.tsx
 msgid "Use Touch ID or enter your password to view."
 msgstr "Utilisez Touch ID ou saisissez votre mot de passe pour afficher."
-
-#: src/settings/ai/shared/cleartext-warning.tsx
-msgid "Use unencrypted HTTP anyway"
-msgstr "Utiliser quand même le HTTP non chiffré"
 
 #: src/lock/screen.tsx
 msgid "Use Windows Hello face, PIN, or password to view."
