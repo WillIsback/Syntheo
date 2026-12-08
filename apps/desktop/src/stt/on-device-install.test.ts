@@ -27,11 +27,15 @@ const mocks = vi.hoisted(() => ({
   setSettingValues: vi.fn(),
   stored: {} as Record<string, unknown>,
   serverConfigured: false,
+  statusGate: null as Promise<void> | null,
 }));
 
 vi.mock("@syntheo/plugin-transcription", () => ({
   commands: {
-    onDeviceStatus: async () => ({ status: "ok", data: mocks.status }),
+    onDeviceStatus: async () => {
+      if (mocks.statusGate) await mocks.statusGate;
+      return { status: "ok", data: mocks.status };
+    },
     probeLocalTranscription: mocks.probe,
     onDeviceDownloadModels: mocks.download,
     onDeviceInstallModels: mocks.install,
@@ -119,6 +123,7 @@ beforeEach(() => {
   mocks.stored = {};
   mocks.installProgress = null;
   mocks.progress = null;
+  mocks.statusGate = null;
 });
 
 it("checks, downloads then tunes, and turns the switch on without a server", async () => {
@@ -319,4 +324,40 @@ it("ignores the verdict of a check cancelled while running", async () => {
   await act(() => run);
   expect(result.current.phase).toBe("idle");
   expect(mocks.download).not.toHaveBeenCalled();
+});
+
+it("a cancel between the check and the download stops before downloading", async () => {
+  const gate = deferred();
+  mocks.statusGate = gate.promise;
+  const { result } = renderInstall({ serverConfigured: false });
+  let run!: Promise<void>;
+  act(() => {
+    run = result.current.start();
+  });
+  await waitFor(() => expect(mocks.probe).toHaveBeenCalled());
+  await act(() => result.current.cancel());
+  gate.resolve();
+  await act(() => run);
+  expect(mocks.download).not.toHaveBeenCalled();
+  expect(mocks.commission).not.toHaveBeenCalled();
+  expect(mocks.setSettingValues).not.toHaveBeenCalled();
+  expect(result.current.phase).toBe("idle");
+});
+
+it("a cancel before the tuning starts leaves the switch alone", async () => {
+  mocks.status = { ...mocks.status, models: installed };
+  const gate = deferred();
+  mocks.statusGate = gate.promise;
+  const { result } = renderInstall({ serverConfigured: false });
+  let run!: Promise<void>;
+  act(() => {
+    run = result.current.start();
+  });
+  await waitFor(() => expect(mocks.probe).toHaveBeenCalled());
+  await act(() => result.current.cancel());
+  gate.resolve();
+  await act(() => run);
+  expect(mocks.commission).not.toHaveBeenCalled();
+  expect(mocks.setSettingValues).not.toHaveBeenCalled();
+  expect(result.current.phase).toBe("idle");
 });

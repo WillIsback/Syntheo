@@ -8,6 +8,7 @@ import { OnDeviceSwitch } from "./on-device-switch";
 
 import { ServerCard } from "~/settings/ai/shared/server-card";
 import { formatSize } from "~/settings/ai/stt/format-size";
+import { useSetSettingValues } from "~/settings/queries";
 import { useConfigValues } from "~/shared/config";
 import {
   describeOnDeviceError,
@@ -53,6 +54,7 @@ export function OnDeviceCard() {
   const { download, outcome } = useOnDeviceInstallDetail();
   const { stt_on_device } = useConfigValues(["stt_on_device"] as const);
   const { serverConfigured } = useUsableTranscription();
+  const setSettings = useSetSettingValues();
   const installedNow =
     !!status.data?.companion && status.data.models.kind === "installed";
   const commissioning = useOnDeviceCommissioning(installedNow);
@@ -70,6 +72,21 @@ export function OnDeviceCard() {
     phase === "checking" || phase === "downloading" || phase === "tuning";
   const start = () => void startOnDeviceInstall();
   const size = formatSize(status.data.models.totalBytes, i18n.locale);
+
+  // Échec du dernier parcours (vérification, téléchargement ou réglage).
+  let failure: ReactNode = null;
+  if (phase === "failed" && install.error) {
+    const { step, code, leftover } = install.error;
+    failure = (
+      <p className="text-destructive text-[13px]" role="alert">
+        {step === "checking"
+          ? t`The check was interrupted by a recording. Try again once it ends.`
+          : step === "downloading"
+            ? t`The models were not installed: ${describeOnDeviceErrorAfterColon(code, leftover)}`
+            : t`Tuning did not complete: ${describeOnDeviceErrorAfterColon(code)}`}
+      </p>
+    );
+  }
 
   let chip: ReactNode = null;
   let body: ReactNode;
@@ -107,49 +124,6 @@ export function OnDeviceCard() {
         onCancel={() => void install.cancel()}
       />
     );
-  } else if (phase === "ineligible" || entry === "too_slow") {
-    chip = <Chip>{t`Not possible here`}</Chip>;
-    const reason = ineligibleReasonOf({
-      probe: outcome.probe,
-      commissioning: measured,
-    });
-    body = (
-      <>
-        <p className="text-[13px]">
-          {reason === "disk"
-            ? t`There is not enough free disk space on this computer (2 GB needed). Free some space, then try again.`
-            : reason === "power"
-              ? t`Plug this computer in, then try again: on battery it is too slow to transcribe on its own.`
-              : t`This computer is not powerful enough to transcribe a meeting on its own.`}
-        </p>
-        <p className="text-muted-foreground text-[13px]">
-          <Trans>Use a transcription server, below.</Trans>
-        </p>
-        <div>
-          <button type="button" className={BUTTON} onClick={start}>
-            <Trans>Try again</Trans>
-          </button>
-        </div>
-      </>
-    );
-  } else if (phase === "failed" && install.error) {
-    const { step, code, leftover } = install.error;
-    body = (
-      <>
-        <p className="text-destructive text-[13px]" role="alert">
-          {step === "checking"
-            ? t`The check was interrupted by a recording. Try again once it ends.`
-            : step === "downloading"
-              ? t`The models were not installed: ${describeOnDeviceErrorAfterColon(code, leftover)}`
-              : t`Tuning did not complete: ${describeOnDeviceErrorAfterColon(code)}`}
-        </p>
-        <div>
-          <button type="button" className={BUTTON} onClick={start}>
-            <Trans>Try again</Trans>
-          </button>
-        </div>
-      </>
-    );
   } else if (
     entry === "ready" ||
     entry === "remeasure" ||
@@ -159,6 +133,7 @@ export function OnDeviceCard() {
     const refusal = launchRefusal(measured);
     body = (
       <>
+        {failure}
         {entry === "remeasure" ? (
           <div
             role="status"
@@ -203,6 +178,42 @@ export function OnDeviceCard() {
         />
       </>
     );
+  } else if (phase === "ineligible" || entry === "too_slow") {
+    chip = <Chip>{t`Not possible here`}</Chip>;
+    const reason = ineligibleReasonOf({
+      probe: outcome.probe,
+      commissioning: measured,
+    });
+    body = (
+      <>
+        <p className="text-[13px]">
+          {reason === "disk"
+            ? t`There is not enough free disk space on this computer (2 GB needed). Free some space, then try again.`
+            : reason === "power"
+              ? t`Plug this computer in, then try again: on battery it is too slow to transcribe on its own.`
+              : t`This computer is not powerful enough to transcribe a meeting on its own.`}
+        </p>
+        <p className="text-muted-foreground text-[13px]">
+          <Trans>Use a transcription server, below.</Trans>
+        </p>
+        <div>
+          <button type="button" className={BUTTON} onClick={start}>
+            <Trans>Try again</Trans>
+          </button>
+        </div>
+      </>
+    );
+  } else if (phase === "failed" && install.error) {
+    body = (
+      <>
+        {failure}
+        <div>
+          <button type="button" className={BUTTON} onClick={start}>
+            <Trans>Try again</Trans>
+          </button>
+        </div>
+      </>
+    );
   } else {
     body = (
       <>
@@ -228,6 +239,36 @@ export function OnDeviceCard() {
             {t`About ${size} to download, a few minutes.`}
           </p>
         ) : null}
+        {chosen ? (
+          <div
+            data-testid="on-device-missing"
+            role="alert"
+            className="bg-alert text-alert-foreground flex flex-col gap-2 rounded-md px-3 py-2 text-[13px]"
+          >
+            <p>
+              {entry === "update" ? (
+                <Trans>
+                  This computer is chosen for transcription, but its models need
+                  an update: live transcription is paused.
+                </Trans>
+              ) : (
+                <Trans>
+                  This computer is chosen for transcription, but its models are
+                  not installed: live transcription is paused.
+                </Trans>
+              )}
+            </p>
+            <div>
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={() => setSettings({ stt_on_device: false })}
+              >
+                <Trans>Go back to the server</Trans>
+              </button>
+            </div>
+          </div>
+        ) : null}
       </>
     );
   }
@@ -236,7 +277,6 @@ export function OnDeviceCard() {
     <ServerCard title={<Trans>On this computer</Trans>} status={chip}>
       <div
         data-setting-id="stt-on-device-module"
-        aria-live="polite"
         className="flex flex-col gap-2.5"
       >
         {body}

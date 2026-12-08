@@ -127,7 +127,8 @@ export function OnDeviceSwitch({
             disabled={removing.isPending}
             onClick={() => removing.mutate()}
           >
-            <Trans>Remove</Trans>
+            {/* Contexte propre : ailleurs, « Remove » se traduit « Supprimer ». */}
+            {t({ message: "Remove", context: "uninstall transcription" })}
           </button>
           <button
             type="button"

@@ -2406,6 +2406,10 @@ msgstr "Donnez d'abord un titre à la note du coffre."
 msgid "Global shortcuts are not available in this desktop session: dictation by shortcut is not available."
 msgstr "Les raccourcis globaux ne sont pas disponibles dans cette session du bureau : la dictée par raccourci n'est pas disponible."
 
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Go back to the server"
+msgstr "Revenir au serveur"
+
 #: src/sidebar/custom-sidebar-header.tsx
 msgid "Go home"
 msgstr "Aller à l'accueil"
@@ -4580,9 +4584,13 @@ msgid "Remind participants that the meeting is being transcribed."
 msgstr "Rappelez aux participants que la réunion est transcrite."
 
 #: src/session/components/living-document/summary-switcher-view.tsx
-#: src/settings/ai/stt/on-device-switch.tsx
 msgid "Remove"
 msgstr "Supprimer"
+
+#: src/settings/ai/stt/on-device-switch.tsx
+msgctxt "uninstall transcription"
+msgid "Remove"
+msgstr "Retirer"
 
 #. placeholder {0}: material.filename
 #: src/folders/project/folder-side-panel.tsx
@@ -6720,6 +6728,14 @@ msgstr "Ce poste n'a pas encore été mesuré."
 #: src/stt/live-transcript-interrupted.ts
 msgid "this computer has not been measured, or is too slow for live transcription"
 msgstr "ce poste n'a pas été mesuré, ou il est trop lent pour la transcription en direct"
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "This computer is chosen for transcription, but its models are not installed: live transcription is paused."
+msgstr "Ce poste est choisi pour la transcription, mais ses modèles ne sont pas installés : la transcription en direct est en pause."
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "This computer is chosen for transcription, but its models need an update: live transcription is paused."
+msgstr "Ce poste est choisi pour la transcription, mais ses modèles doivent être mis à jour : la transcription en direct est en pause."
 
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "This computer is chosen for transcription, but this version of Syntheo does not include transcription on this computer: live transcription is paused."

@@ -2406,6 +2406,10 @@ msgstr "Give the vault note a title first."
 msgid "Global shortcuts are not available in this desktop session: dictation by shortcut is not available."
 msgstr "Global shortcuts are not available in this desktop session: dictation by shortcut is not available."
 
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "Go back to the server"
+msgstr "Go back to the server"
+
 #: src/sidebar/custom-sidebar-header.tsx
 msgid "Go home"
 msgstr "Go home"
@@ -4580,7 +4584,11 @@ msgid "Remind participants that the meeting is being transcribed."
 msgstr "Remind participants that the meeting is being transcribed."
 
 #: src/session/components/living-document/summary-switcher-view.tsx
+msgid "Remove"
+msgstr "Remove"
+
 #: src/settings/ai/stt/on-device-switch.tsx
+msgctxt "uninstall transcription"
 msgid "Remove"
 msgstr "Remove"
 
@@ -6720,6 +6728,14 @@ msgstr "This computer has not been measured yet."
 #: src/stt/live-transcript-interrupted.ts
 msgid "this computer has not been measured, or is too slow for live transcription"
 msgstr "this computer has not been measured, or is too slow for live transcription"
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "This computer is chosen for transcription, but its models are not installed: live transcription is paused."
+msgstr "This computer is chosen for transcription, but its models are not installed: live transcription is paused."
+
+#: src/settings/ai/stt/on-device-card.tsx
+msgid "This computer is chosen for transcription, but its models need an update: live transcription is paused."
+msgstr "This computer is chosen for transcription, but its models need an update: live transcription is paused."
 
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "This computer is chosen for transcription, but this version of Syntheo does not include transcription on this computer: live transcription is paused."

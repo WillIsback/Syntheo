@@ -356,4 +356,61 @@ describe("OnDeviceCard", () => {
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledTimes(1));
     expect(mocks.setSettings).toHaveBeenCalledWith({ stt_on_device: false });
   });
+
+  it("says live transcription is paused when the switch is on but the models are missing", async () => {
+    mocks.config = { stt_on_device: true };
+    setup();
+    const alert = await screen.findByTestId("on-device-missing");
+    expect(alert.textContent).toMatch(
+      /models are not installed: live transcription is paused/,
+    );
+    expect(
+      screen.getByRole("button", { name: "Install on this computer" }),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Go back to the server" }),
+    );
+    expect(mocks.setSettings).toHaveBeenCalledWith({ stt_on_device: false });
+  });
+
+  it("says the models need an update when the switch is on", async () => {
+    mocks.config = { stt_on_device: true };
+    mocks.status = {
+      ...mocks.status,
+      models: {
+        kind: "partial",
+        presentBytes: 10,
+        totalBytes: GB,
+        resumable: false,
+      },
+    };
+    setup();
+    expect(
+      (await screen.findByTestId("on-device-missing")).textContent,
+    ).toMatch(/need an update/);
+  });
+
+  it("keeps the switch after a failed re-tune, with the reason", async () => {
+    mocks.status = { ...mocks.status, models: installed };
+    mocks.config = { stt_on_device: true };
+    forcePhase("failed");
+    mocks.install.error = { step: "tuning", code: "network" };
+    setup();
+    expect(
+      await screen.findByRole("switch", {
+        name: "Transcribe on this computer",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /^Tuning did not complete: /,
+    );
+  });
+
+  it("does not announce the download progress as it moves", async () => {
+    mocks.detail.download = { doneBytes: 533_000_000, totalBytes: GB };
+    forcePhase("downloading");
+    setup();
+    const step = await screen.findByText(/Download the transcription \(/);
+    expect(step.closest("[aria-live]")).toBeNull();
+  });
 });

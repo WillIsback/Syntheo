@@ -166,6 +166,8 @@ async function check(): Promise<boolean> {
 
 async function download(source?: "download" | "folder"): Promise<boolean> {
   const status = await loadOnDeviceStatus();
+  // « Annuler » pendant cette lecture : la phase était encore « checking ».
+  if (cancelRequested) return (backToIdle(), false);
   if (status.models.kind === "installed") return true;
   const before: OnDeviceModels = status.models;
   set({ phase: "downloading", download: null });
@@ -244,6 +246,7 @@ async function run(steps: "all" | "tuning", source?: "download" | "folder") {
       if (!(await check())) return;
       if (!(await download(source))) return;
     }
+    if (cancelRequested) return backToIdle();
     await tune();
   } catch (error) {
     // Une lecture d'état qui échoue entre deux étapes.
