@@ -20,15 +20,19 @@ import {
   type WizardResult,
 } from "./writes";
 
-import { useServerConnection } from "~/settings/ai/shared/server-connection";
+import { resolveServerProviderId } from "~/settings/ai/shared/server-connection";
 import { useManagedSettingIds } from "~/settings/managed";
 import { useAiProvidersState } from "~/settings/providers";
 import { useSettingsReady } from "~/settings/queries";
 import { requestSettingFocus } from "~/settings/setting-focus";
+import { useConfigValue } from "~/shared/config";
 
 // Assistant de configuration d'un serveur (0.9.0) : adresse, clé, puis
 // vérification. Rien n'est écrit avant « Terminer » : fermer, Échap ou un clic
 // hors du dialogue annule sans rien écrire, l'ancien serveur reste actif.
+
+/** Serveur enregistré au moment d'ouvrir l'assistant. */
+type StoredServer = { providerId: string; url: string; apiKey: string };
 
 type WizardDraft = {
   step: 0 | 1 | 2;
@@ -52,34 +56,65 @@ export function ServerWizardDialog({
 }) {
   // Le brouillon est prérempli une seule fois : il attend le serveur
   // enregistré (adresse, clé du coffre, fournisseur choisi), qui n'est pas
-  // encore lu au premier rendu.
+  // encore lu au premier rendu. Il est lu ici, par les lectures déjà prêtes :
+  // celles d'un composant qui vient de se monter repartent vides à leur
+  // premier rendu, et « Modifier » s'ouvrait sans l'adresse (issue 899).
   const providers = useAiProvidersState(kind);
   const settingsReady = useSettingsReady();
+  const sttProvider = useConfigValue("current_stt_provider");
   if (!providers.isReady || !settingsReady) return null;
-  return <WizardBody kind={kind} onClose={onClose} />;
+  const providerId = resolveServerProviderId(
+    kind,
+    sttProvider ?? undefined,
+    providers.providers,
+  );
+  const saved = providers.providers[`${kind}:${providerId}`];
+  return (
+    <WizardBody
+      kind={kind}
+      onClose={onClose}
+      stored={{
+        providerId,
+        url: String(saved?.base_url ?? "").trim(),
+        apiKey: String(saved?.api_key ?? "").trim(),
+      }}
+    />
+  );
+}
+
+/** Même machine (protocole, hôte, port) : seule une adresse vers la même machine garde la clé enregistrée. */
+function sameServer(a: string, b: string): boolean {
+  try {
+    return new URL(a.trim()).origin === new URL(b.trim()).origin;
+  } catch {
+    return false;
+  }
 }
 
 function WizardBody({
   kind,
   onClose,
+  stored,
 }: {
   kind: WizardKind;
   onClose: () => void;
+  stored: StoredServer;
 }) {
   const { t } = useLingui();
-  const connection = useServerConnection(kind);
   const managedIds = useManagedSettingIds();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const addressManaged = managedIds.has(
-    `ai_provider:${kind}:${connection.providerId}`,
+    `ai_provider:${kind}:${stored.providerId}`,
   );
+  // La clé enregistrée n'est jamais réaffichée : le champ reste vide, et la
+  // laisser vide la garde (issue 899).
   const [draft, setDraft] = useState<WizardDraft>(() => ({
     step: 0,
-    url: connection.baseUrl,
-    key: connection.apiKey,
-    noKey: !!connection.baseUrl && !connection.apiKey,
+    url: stored.url,
+    key: "",
+    noKey: !!stored.url && !stored.apiKey,
     cleartextAccepted: false,
   }));
   const update = (patch: Partial<WizardDraft>) =>
@@ -90,7 +125,13 @@ function WizardBody({
     ? !!draft.url.trim()
     : check.kind === "ok" ||
       (check.kind === "cleartext" && draft.cleartextAccepted);
-  const keyReady = draft.noKey || draft.key.trim().length > 0;
+  // Gardée seulement vers la même machine : elle a été donnée pour ce
+  // serveur, elle ne part pas vers un autre (issue 897).
+  const savedKeyFits = !!stored.apiKey && sameServer(draft.url, stored.url);
+  const apiKey = draft.noKey
+    ? ""
+    : draft.key.trim() || (savedKeyFits ? stored.apiKey : "");
+  const keyReady = draft.noKey || apiKey.length > 0;
   const step = draft.step + 1;
 
   // Seule écriture de l'assistant, à « Terminer ».
@@ -104,7 +145,7 @@ function WizardBody({
     try {
       await applyWizardWrites(
         planWizardWrites(result, managedIds, {
-          sttProvider: connection.providerId,
+          sttProvider: stored.providerId,
         }),
         queryClient,
       );
@@ -149,6 +190,9 @@ function WizardBody({
           <KeyStep
             apiKey={draft.key}
             noKey={draft.noKey}
+            savedKey={
+              stored.apiKey ? (savedKeyFits ? "kept" : "other_server") : null
+            }
             onChangeKey={(key) => update({ key })}
             onChangeNoKey={(noKey) => update({ noKey })}
           />
@@ -156,7 +200,7 @@ function WizardBody({
           <CheckStep
             kind={kind}
             baseUrl={draft.url.trim()}
-            apiKey={draft.noKey ? "" : draft.key.trim()}
+            apiKey={apiKey}
             noKey={draft.noKey}
             onFixKey={() => update({ step: 1, key: "", noKey: false })}
             onFixAddress={() => update({ step: 0 })}
