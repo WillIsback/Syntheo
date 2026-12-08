@@ -1,9 +1,141 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@syntheo/ui/components/ui/dialog";
+
+import { checkWizardAddress } from "./address";
+import { AddressStep } from "./address-step";
+import { CheckStep } from "./check-step";
+import { KeyStep } from "./key-step";
 import type { WizardKind } from "./open";
 
-// Dialogue de l'assistant (écrans 1 à 3) : rempli par la suite du lot.
-export function ServerWizardDialog(_props: {
+import { useServerConnection } from "~/settings/ai/shared/server-connection";
+import { useManagedSettingIds } from "~/settings/managed";
+
+// Assistant de configuration d'un serveur (0.9.0) : adresse, clé, puis
+// vérification. Rien n'est écrit avant « Terminer » : fermer, Échap ou un clic
+// hors du dialogue annule sans rien écrire, l'ancien serveur reste actif.
+
+type WizardDraft = {
+  step: 0 | 1 | 2;
+  url: string;
+  key: string;
+  noKey: boolean;
+  cleartextAccepted: boolean;
+};
+
+const BUTTON =
+  "border-border hover:bg-muted rounded-md border px-3 py-1.5 text-[13px] disabled:opacity-60";
+const PRIMARY =
+  "bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1.5 text-[13px] font-medium disabled:opacity-60";
+
+export function ServerWizardDialog({
+  kind,
+  onClose,
+}: {
   kind: WizardKind;
   onClose: () => void;
 }) {
-  return null;
+  const { t } = useLingui();
+  const connection = useServerConnection(kind);
+  const managedIds = useManagedSettingIds();
+  const addressManaged = managedIds.has(
+    `ai_provider:${kind}:${connection.providerId}`,
+  );
+  const [draft, setDraft] = useState<WizardDraft>(() => ({
+    step: 0,
+    url: connection.baseUrl,
+    key: connection.apiKey,
+    noKey: !!connection.baseUrl && !connection.apiKey,
+    cleartextAccepted: false,
+  }));
+  const update = (patch: Partial<WizardDraft>) =>
+    setDraft((current) => ({ ...current, ...patch }));
+
+  const check = checkWizardAddress(draft.url);
+  const addressReady = addressManaged
+    ? !!draft.url.trim()
+    : check.kind === "ok" ||
+      (check.kind === "cleartext" && draft.cleartextAccepted);
+  const keyReady = draft.noKey || draft.key.trim().length > 0;
+  const step = draft.step + 1;
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="max-w-md">
+        <DialogDescription className="text-muted-foreground text-[12px] font-medium tracking-wide uppercase">
+          {kind === "stt"
+            ? t`Transcription server · step ${step} of 3`
+            : t`Summary server · step ${step} of 3`}
+        </DialogDescription>
+        <DialogTitle className="sr-only">
+          {kind === "stt" ? t`Transcription server` : t`Summary server`}
+        </DialogTitle>
+
+        {draft.step === 0 ? (
+          <AddressStep
+            kind={kind}
+            url={draft.url}
+            check={check}
+            managed={addressManaged}
+            cleartextAccepted={draft.cleartextAccepted}
+            onChange={(url) => update({ url, cleartextAccepted: false })}
+            onAcceptCleartext={() => update({ cleartextAccepted: true })}
+          />
+        ) : draft.step === 1 ? (
+          <KeyStep
+            apiKey={draft.key}
+            noKey={draft.noKey}
+            onChangeKey={(key) => update({ key })}
+            onChangeNoKey={(noKey) => update({ noKey })}
+          />
+        ) : (
+          <CheckStep />
+        )}
+
+        <div className="flex justify-between gap-2">
+          {draft.step > 0 ? (
+            <button
+              type="button"
+              className={BUTTON}
+              onClick={() => update({ step: (draft.step - 1) as 0 | 1 })}
+            >
+              <Trans>Back</Trans>
+            </button>
+          ) : (
+            <span />
+          )}
+          {draft.step === 0 ? (
+            <button
+              type="button"
+              className={PRIMARY}
+              disabled={!addressReady}
+              onClick={() => update({ step: 1 })}
+            >
+              <Trans>Continue</Trans>
+            </button>
+          ) : draft.step === 1 ? (
+            <button
+              type="button"
+              className={PRIMARY}
+              disabled={!keyReady}
+              onClick={() => update({ step: 2 })}
+            >
+              <Trans>Check</Trans>
+            </button>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }

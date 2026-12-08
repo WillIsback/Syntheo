@@ -320,6 +320,14 @@ msgstr "Un dossier de ce nom existe déjà à cet endroit."
 msgid "A folder with this name already exists."
 msgstr "Un dossier portant ce nom existe déjà."
 
+#: src/settings/ai/wizard/key-step.tsx
+msgid "A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the system keychain."
+msgstr "Une longue suite de lettres et de chiffres, parfois appelée « clé d'API » ou « jeton ». Elle reste sur ce poste, rangée dans le trousseau du système."
+
+#: src/settings/ai/wizard/key-step.tsx
+msgid "A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the Windows vault."
+msgstr "Une longue suite de lettres et de chiffres, parfois appelée « clé d'API » ou « jeton ». Elle reste sur ce poste, rangée dans le coffre de Windows."
+
 #: src/stt/on-device.ts
 msgid "A measurement is already in progress."
 msgstr "Une mesure est déjà en cours."
@@ -515,9 +523,21 @@ msgstr "Ajouté :"
 msgid "Additional spoken languages"
 msgstr "Langues parlées supplémentaires"
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Address"
+msgstr "Adresse"
+
 #: src/settings/automations/step-forms.tsx
 msgid "Address (URL)"
 msgstr "Adresse (URL)"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Address looks right"
+msgstr "Adresse bien formée"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Address set by your administrator."
+msgstr "Adresse fixée par votre administrateur."
 
 #: src/settings/privacy/index.tsx
 msgid "Adds “Measure rework…” to the summary menu. You paste the version you sent; only counts are kept on this computer, never text, and nothing is sent."
@@ -849,6 +869,7 @@ msgid "Available to the next steps"
 msgstr "Disponible pour les étapes suivantes"
 
 #: src/instruction/index.tsx
+#: src/settings/ai/wizard/dialog.tsx
 #: src/shared/shortcuts.ts
 #: src/sidebar/custom-sidebar-header.tsx
 msgid "Back"
@@ -1021,6 +1042,10 @@ msgstr "Historique de chat"
 #: src/settings/search-index.ts
 msgid "chat, messages, note, Teams, Zoom"
 msgstr "discussion, messages, note, Teams, Zoom"
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Check"
+msgstr "Vérifier"
 
 #: src/settings/developers/cli.tsx
 msgid "Check again"
@@ -1381,6 +1406,10 @@ msgstr "Contenu"
 #: src/folders/project/folder-side-panel.tsx
 msgid "Context"
 msgstr "Contexte"
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Continue"
+msgstr "Continuer"
 
 #: src/instruction/index.tsx
 msgid "Continue in your browser, then return to Syntheo."
@@ -1826,6 +1855,10 @@ msgstr "ne pas déranger, concentration, silence, calme"
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Do not run"
 msgstr "Ne pas lancer"
+
+#: src/settings/ai/wizard/key-step.tsx
+msgid "Do you have an access key?"
+msgstr "Avez-vous une clé d'accès ?"
 
 #: src/settings/search-index.ts
 msgid "Dock, app switcher, icon"
@@ -2545,6 +2578,10 @@ msgstr "Capsule de l'accueil"
 msgid "Human"
 msgstr "Humain"
 
+#: src/settings/ai/wizard/key-step.tsx
+msgid "I was not given a key"
+msgstr "On ne m'a pas donné de clé"
+
 #: src/settings/search-index.ts
 msgid "icon, taskbar, Dock, attention, flash"
 msgstr "icône, barre des tâches, Dock, attention, clignoter"
@@ -2706,6 +2743,10 @@ msgstr "Adresse non valide : utilisez une URL en http:// ou https://."
 msgid "Invitee Time Zone:"
 msgstr "Fuseau horaire de l'invité :"
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "It was given to you by your IT department or your provider, often by email. It starts with https:// and often ends with /v1. Copy it exactly as it is."
+msgstr "Elle vous a été donnée par votre service informatique ou votre fournisseur, souvent par mail. Elle commence par https:// et finit souvent par /v1. Copiez-la telle quelle."
+
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
 #: src/settings/general/account-profile.tsx
@@ -2736,6 +2777,10 @@ msgstr "Conserver cette version"
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Keep unencrypted HTTP"
 msgstr "Garder le HTTP non chiffré"
+
+#: src/settings/ai/wizard/key-step.tsx
+msgid "Key"
+msgstr "Clé"
 
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Key refused"
@@ -4643,6 +4688,10 @@ msgstr "Retirer le filtre du dossier {name}"
 msgid "Remove the Settings filter"
 msgstr "Retirer le filtre Paramètres"
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Remove the user name, password or anything after “?” from the address."
+msgstr "Retirez de l'adresse le nom d'utilisateur, le mot de passe ou ce qui suit « ? »."
+
 #. placeholder {0}: formatSize(totalBytes, i18n.locale)
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Remove transcription from this computer ({0})?"
@@ -5646,6 +5695,14 @@ msgstr "Aperçu de la synthèse"
 msgid "Summary ready"
 msgstr "Synthèse prête"
 
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Summary server"
+msgstr "Serveur de synthèse"
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Summary server · step {step} of 3"
+msgstr "Serveur de synthèse · étape {step} sur 3"
+
 #: src/folders/project/folder-template-field.tsx
 msgid "Summary template"
 msgstr "Modèle de synthèse"
@@ -6055,6 +6112,10 @@ msgstr "L'adresse a répondu avec le statut {status}."
 #: src/automations/action-runners.ts
 msgid "The address did not answer within {seconds} seconds."
 msgstr "L'adresse n'a pas répondu en {seconds} secondes."
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "The address must start with https://"
+msgstr "L'adresse doit commencer par https://"
 
 #: src/automations/action-runners.ts
 msgid "The address redirects to {target}. Syntheo does not follow redirects: use the final address."
@@ -6675,6 +6736,10 @@ msgstr "Réflexion..."
 msgid "Third-party components included in Syntheo, with their version and license. The transcription models are not shipped with the app: they are downloaded or installed separately."
 msgstr "Composants tiers inclus dans Syntheo, avec leur version et leur licence. Les modèles de transcription ne sont pas livrés avec l'application : ils sont téléchargés ou installés à part."
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "This address is not encrypted and leads outside your network. Ask for the https:// address."
+msgstr "Cette adresse n'est pas chiffrée et sort de votre réseau. Demandez l'adresse en https://."
+
 #: src/settings/automations/advanced-step-proposals.tsx
 msgid "This advanced step runs a program on your computer. It is only added if you confirm."
 msgstr "Cette étape avancée lance un programme sur votre ordinateur. Elle n'est ajoutée que si vous confirmez."
@@ -6806,6 +6871,10 @@ msgstr "Cette installation (.deb ou MSI) se met à jour en téléchargeant le no
 #: src/settings/automations/workflow-test-panel.tsx
 msgid "This is a real test: these steps really act."
 msgstr "C'est un test réel : ces étapes agissent vraiment."
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "This is not a full address. It must start with https://"
+msgstr "Ce n'est pas une adresse complète. Elle doit commencer par https://"
 
 #: src/mesure/beta-data.tsx
 msgid "This is the whole file: counts, local indexes and days since you joined, under a random pseudonym. No text, title, name or date. Nothing is sent: you save the file and choose whether to share it."
@@ -7081,6 +7150,14 @@ msgstr "La transcription tourne sur cet ordinateur. Rien ne sort du poste, aucun
 msgid "Transcription runs on your server"
 msgstr "La transcription se fait sur votre serveur"
 
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Transcription server"
+msgstr "Serveur de transcription"
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Transcription server · step {step} of 3"
+msgstr "Serveur de transcription · étape {step} sur 3"
+
 #: src/settings/dictation.tsx
 msgid "Transcription server ›"
 msgstr "Serveur de transcription ›"
@@ -7153,6 +7230,14 @@ msgstr "Saisissez un nom"
 #: src/sidebar/toast/undo-delete-toast.tsx
 msgid "Undo"
 msgstr "Annuler"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Unencrypted address (http). The audio of your meetings would travel in clear text: ask for the https:// address if there is one."
+msgstr "Adresse non chiffrée (http). L'audio de vos réunions passerait en clair : demandez l'adresse en https:// si elle existe."
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Unencrypted address (http). Your notes would travel in clear text: ask for the https:// address if there is one."
+msgstr "Adresse non chiffrée (http). Vos notes passeraient en clair : demandez l'adresse en https:// si elle existe."
 
 #: src/meeting-float/overlay/dictation.tsx
 msgid "Unencrypted connection to {cleartextHost}: your voice travels in clear text."
@@ -7373,6 +7458,10 @@ msgstr "Utilisez l'audio système pour capter les autres intervenants"
 msgid "Use the other version"
 msgstr "Utilisez l'autre version"
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Use this address anyway"
+msgstr "Utiliser quand même cette adresse"
+
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Use this computer"
 msgstr "Utiliser ce poste"
@@ -7516,6 +7605,10 @@ msgstr "Quels sont mes points d'action issus de cette réunion ?"
 #: src/chat/components/body/empty.tsx
 msgid "What are my outstanding action items across my meetings?"
 msgstr "Quels sont mes points d'action en suspens dans mes réunions ?"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "What is the server address?"
+msgstr "Quelle est l'adresse du serveur ?"
 
 #: src/templates/template-form.tsx
 msgid "What is this template for?"
