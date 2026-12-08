@@ -32,7 +32,15 @@ describe("sidebar toast registry", () => {
   it("lets every registry toast be closed for the session", () => {
     const params: RegistryParams = {
       ...baseParams,
-      availableUpdate: "0.8.2",
+      updateToast: {
+        id: "update-available",
+        description: "Version 0.8.2 is available",
+        lifecycle: {
+          type: "persistent",
+          dismissal: "session",
+          dismissalId: "update-available-0.8.2",
+        },
+      },
       hasLLMConfigured: false,
       hasSttConfigured: false,
       onDeviceNotReady: true,
@@ -141,27 +149,27 @@ describe("sidebar toast registry", () => {
     expect(ids.some((id) => id.startsWith("desktop-update:"))).toBe(false);
   });
 
-  it("announces an available update until it is dismissed for the session", () => {
-    const onOpenUpdate = vi.fn();
-    const toast = showToast({ availableUpdate: "0.7.4", onOpenUpdate });
-
-    expect(toast?.id).toBe("update-available");
-    expect(toast?.description).toBe("Version 0.7.4 is available");
-    expect(toast?.lifecycle).toEqual({
-      type: "persistent",
-      dismissal: "session",
-      dismissalId: "update-available-0.7.4",
-    });
-    void toast?.primaryAction?.onClick();
-    expect(onOpenUpdate).toHaveBeenCalled();
-
+  // Le contenu du toast de mise à jour est testé dans update-toast.test.ts.
+  it("shows the update toast first, until it is dismissed for the session", () => {
+    const updateToast = {
+      id: "update-available",
+      description: "Version 0.7.4 is available",
+      lifecycle: {
+        type: "persistent" as const,
+        dismissal: "session" as const,
+        dismissalId: "update-available-0.7.4",
+      },
+    };
+    expect(showToast({ updateToast, hasSttConfigured: false })?.id).toBe(
+      "update-available",
+    );
     expect(
       showToast(
-        { availableUpdate: "0.7.4" },
+        { updateToast, hasSttConfigured: false },
         (dismissed) => dismissed.id === "update-available",
-      ),
-    ).toBeNull();
-    expect(showToast({ availableUpdate: null })).toBeNull();
+      )?.id,
+    ).toBe("missing-stt");
+    expect(showToast({ updateToast: null })).toBeNull();
   });
 });
 

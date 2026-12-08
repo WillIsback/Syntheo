@@ -10,9 +10,9 @@ type ToastRegistryEntry = {
 };
 
 type ToastRegistryParams = {
-  // Mise à jour intégrée (issue 593) : version annoncée, si elle existe.
-  availableUpdate?: string | null;
-  onOpenUpdate?: () => void;
+  // Mise à jour intégrée (issues 593 et 906) : annonce, progression,
+  // « Redémarrer pour terminer » ou erreur, voir update-toast.ts.
+  updateToast?: ToastType | null;
   hasLLMConfigured: boolean;
   // Synthèse coupée par l'administration (intelligence_disabled) : aucun
   // modèle de langage à demander (issue 707).
@@ -41,8 +41,7 @@ type DevtoolsToastPreviewParams = {
 };
 
 export function createToastRegistry({
-  availableUpdate = null,
-  onOpenUpdate = () => {},
+  updateToast = null,
   hasLLMConfigured,
   llmManagedOff = false,
   hasSttConfigured,
@@ -62,25 +61,7 @@ export function createToastRegistry({
 
   // order matters
   return [
-    {
-      toast: {
-        id: "update-available",
-        description: t`Version ${availableUpdate ?? ""} is available`,
-        detail: t`See what's new and update from Settings.`,
-        primaryAction: {
-          label: t`See the update`,
-          onClick: onOpenUpdate,
-        },
-        // Fermé pour cette session : il revient au prochain lancement, ou pour
-        // une version plus récente.
-        lifecycle: {
-          type: "persistent",
-          dismissal: "session",
-          dismissalId: `update-available-${availableUpdate ?? ""}`,
-        },
-      },
-      condition: () => availableUpdate !== null,
-    },
+    ...(updateToast ? [{ toast: updateToast, condition: () => true }] : []),
     {
       toast: {
         id: "missing-stt",

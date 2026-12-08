@@ -353,8 +353,8 @@ msgid "A meeting can't be replayed: audio is never kept, only the note remains. 
 msgstr "La réunion ne se rejoue pas : l'audio n'est jamais conservé, seule la note reste. Vos notes vous appartiennent."
 
 #: src/settings/general/update-section.tsx
-msgid "A meeting is being recorded: install the update once it ends."
-msgstr "Une réunion est en cours d'enregistrement : installez la mise à jour une fois qu'elle sera terminée."
+msgid "A meeting is being recorded: restart once it ends."
+msgstr "Une réunion est en cours d'enregistrement : redémarrez une fois qu'elle sera terminée."
 
 #: src/stt/on-device.ts
 msgid "A model file does not match the expected file (damaged or another version)."
@@ -380,6 +380,10 @@ msgstr "Une nouvelle proposition remplace vos modifications de l'ordre du jour."
 #: src/stt/useStartListening.ts
 msgid "A participant declined recording. Syntheo stopped listening."
 msgstr "Un participant a refusé l'enregistrement. Syntheo a arrêté l'écoute."
+
+#: src/settings/general/update-section.tsx
+msgid "A summary is being written: restart once it is done."
+msgstr "Une synthèse est en cours de rédaction : redémarrez une fois qu'elle sera terminée."
 
 #: src/settings/general/third-party-licenses.tsx
 msgid "About"
@@ -1007,7 +1011,7 @@ msgstr "Calibrage : classez chaque différence"
 msgid "Can't import this audio"
 msgstr "Impossible d'importer cet audio"
 
-#: src/settings/general/update-section.tsx
+#: src/services/updater/messages.ts
 msgid "Can't reach the update server. Check your connection, then try again."
 msgstr "Le serveur des mises à jour est injoignable. Vérifiez votre connexion, puis réessayez."
 
@@ -1961,15 +1965,15 @@ msgstr "Télécharger la transcription"
 msgid "Download the transcription ({0} of {1})"
 msgstr "Télécharger la transcription ({0} sur {1})"
 
-#: src/settings/general/update-section.tsx
-msgid "Download the update"
-msgstr "Télécharger la mise à jour"
-
 #: src/stt/on-device.ts
 msgid "Downloading the models is not available. Install them from a folder."
 msgstr "Le téléchargement des modèles n'est pas disponible. Installez-les depuis un dossier."
 
-#. placeholder {0}: formatBytes(progress?.downloaded ?? 0, i18n.locale)
+#: src/sidebar/toast/update-toast.ts
+msgid "Downloading version {version}… {amount}"
+msgstr "Téléchargement de la version {version}… {amount}"
+
+#. placeholder {0}: formatMegabytes(progress?.downloaded ?? 0, i18n.locale)
 #: src/settings/general/update-section.tsx
 msgid "Downloading… {0}"
 msgstr "Téléchargement… {0}"
@@ -2755,10 +2759,6 @@ msgstr "Niveau d'entrée indisponible"
 msgid "Insert"
 msgstr "Insérer"
 
-#: src/settings/general/update-section.tsx
-msgid "Install and restart"
-msgstr "Installer et redémarrer"
-
 #: src/settings/developers/cli.tsx
 msgid "Install command copied"
 msgstr "Commande d'installation copiée"
@@ -2814,6 +2814,7 @@ msgid "Installing… {percent}"
 msgstr "Installation… {percent}"
 
 #: src/settings/general/update-section.tsx
+#: src/sidebar/toast/update-toast.ts
 msgid "Installing… Syntheo will restart."
 msgstr "Installation… Syntheo va redémarrer."
 
@@ -4905,6 +4906,19 @@ msgstr "Respecter le mode Ne pas déranger"
 msgid "Restart App"
 msgstr "Redémarrer l'application"
 
+#: src/sidebar/toast/update-toast.ts
+msgid "Restart once the recording has ended."
+msgstr "Redémarrez une fois l'écoute terminée."
+
+#: src/sidebar/toast/update-toast.ts
+msgid "Restart once the summary is written."
+msgstr "Redémarrez une fois la synthèse rédigée."
+
+#: src/settings/general/update-section.tsx
+#: src/sidebar/toast/update-toast.ts
+msgid "Restart to finish"
+msgstr "Redémarrer pour terminer"
+
 #: src/main/windows-window-controls.tsx
 #: src/session/components/version-history-dialog.tsx
 msgid "Restore"
@@ -5240,11 +5254,11 @@ msgstr "Voir les fournisseurs compatibles"
 msgid "See the guide"
 msgstr "Voir le guide"
 
-#: src/sidebar/toast/registry.tsx
+#: src/sidebar/toast/update-toast.ts
 msgid "See the update"
 msgstr "Voir la mise à jour"
 
-#: src/sidebar/toast/registry.tsx
+#: src/sidebar/toast/update-toast.ts
 msgid "See what's new and update from Settings."
 msgstr "Nouveautés et mise à jour dans les Paramètres."
 
@@ -5953,6 +5967,10 @@ msgstr "Syntheo n'a pas pu lire ce fichier."
 msgid "Syntheo doesn't have microphone access"
 msgstr "Syntheo n'a pas accès au micro"
 
+#: src/sidebar/toast/update-toast.ts
+msgid "Syntheo downloads it, installs it and restarts."
+msgstr "Syntheo la télécharge, l'installe et redémarre."
+
 #. placeholder {0}: licenses.data.syntheo.origin.url
 #. placeholder {1}: licenses.data.syntheo.origin.holder
 #. placeholder {2}: licenses.data.syntheo.origin.license
@@ -6372,7 +6390,7 @@ msgstr "Le raccourci de dictée n'a pas pu être enregistré : une autre applic
 msgid "The differences could not be listed."
 msgstr "Les différences n'ont pas pu être listées."
 
-#: src/settings/general/update-section.tsx
+#: src/services/updater/messages.ts
 msgid "The download was interrupted. Try again."
 msgstr "Le téléchargement a été interrompu. Réessayez."
 
@@ -6902,11 +6920,11 @@ msgstr "La transcription apparaîtra ici dès les premiers mots."
 msgid "The unreadable audio was preserved in this note's folder as an audio.recovery-*.wav file. New audio will be recorded separately. Your transcript is unchanged."
 msgstr "L'audio illisible est conservé dans le dossier de cette note, sous forme de fichier audio.recovery-*.wav. Le nouvel audio sera enregistré à part. Votre transcription n'a pas changé."
 
-#: src/settings/general/update-section.tsx
+#: src/services/updater/messages.ts
 msgid "The update failed. Try again, or use the release page."
 msgstr "La mise à jour a échoué. Réessayez, ou passez par la page de la version."
 
-#: src/settings/general/update-section.tsx
+#: src/services/updater/messages.ts
 msgid "The update information could not be read. Try again later, or use the release page."
 msgstr "Les informations de mise à jour sont illisibles. Réessayez plus tard, ou passez par la page de la version."
 
@@ -6914,7 +6932,7 @@ msgstr "Les informations de mise à jour sont illisibles. Réessayez plus tard, 
 msgid "The update is downloaded and ready to install."
 msgstr "La mise à jour est téléchargée et prête à être installée."
 
-#: src/settings/general/update-section.tsx
+#: src/services/updater/messages.ts
 msgid "The update's signature could not be verified: nothing was installed. Try again later; if it happens again, report it."
 msgstr "La signature de la mise à jour n'a pas pu être vérifiée : rien n'a été installé. Réessayez plus tard ; si l'erreur revient, signalez-la."
 
@@ -7438,6 +7456,7 @@ msgstr "Déclencheur"
 #: src/settings/ai/stt/on-device-card.tsx
 #: src/settings/ai/wizard/check-step.tsx
 #: src/settings/general/permissions.tsx
+#: src/sidebar/toast/update-toast.ts
 msgid "Try again"
 msgstr "Réessayer"
 
@@ -7629,6 +7648,8 @@ msgid "up to date as of {coveredDate}"
 msgstr "à jour jusqu'au {coveredDate}"
 
 #: src/folders/project/folder-thread-card.tsx
+#: src/settings/general/update-section.tsx
+#: src/sidebar/toast/update-toast.ts
 msgid "Update"
 msgstr "Mettre à jour"
 
@@ -7768,15 +7789,22 @@ msgstr "Les variables sont insérées comme texte JSON, entre guillemets. Les re
 msgid "Vault folder"
 msgstr "Dossier du coffre"
 
-#. placeholder {0}: availableUpdate ?? ""
-#: src/sidebar/toast/registry.tsx
-msgid "Version {0} is available"
-msgstr "La version {0} est disponible"
-
 #. placeholder {0}: update.version
 #: src/settings/general/update-section.tsx
 msgid "Version {0} is available."
 msgstr "La version {0} est disponible."
+
+#: src/sidebar/toast/update-toast.ts
+msgid "Version {version} is available"
+msgstr "La version {version} est disponible"
+
+#: src/sidebar/toast/update-toast.ts
+msgid "Version {version} is downloaded"
+msgstr "La version {version} est téléchargée"
+
+#: src/sidebar/toast/update-toast.ts
+msgid "Version {version} is ready"
+msgstr "La version {version} est prête"
 
 #: src/session/components/living-document/summary-version.tsx
 msgid "Version {versionNumber}"
@@ -8115,6 +8143,10 @@ msgstr "Vos notes"
 #: src/shared/useMainShortcuts.tsx
 msgid "Your notes are saved automatically."
 msgstr "Vos notes sont enregistrées automatiquement."
+
+#: src/sidebar/toast/update-toast.ts
+msgid "Your notes are saved before Syntheo restarts."
+msgstr "Vos notes sont enregistrées avant le redémarrage."
 
 #: src/session/components/living-document/summary-version.tsx
 msgid "Your notes have changed since this summary."
