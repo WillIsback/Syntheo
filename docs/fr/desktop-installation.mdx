@@ -1,9 +1,9 @@
 ---
 title: "Installer l'application"
-description: "Installez Syntheo Desktop sur Linux ou Windows, vérifiez le paquet et mettez-le à jour."
+description: "Installez Syntheo Desktop sur Windows ou Linux, vérifiez le paquet et mettez-le à jour."
 ---
 
-Syntheo Desktop est publié pour **Linux** (AppImage et `.deb`) et **Windows** (installeur `.exe` signé et `.msi`), en x64. Les paquets macOS ne sont pas publiés pour l'instant.
+Syntheo Desktop est publié pour **Windows** (installeur `.exe` signé et `.msi`) et **Linux** (AppImage et `.deb`), en x64. Les paquets macOS ne sont pas publiés pour l'instant.
 
 Tous les paquets sont disponibles sur la page [GitHub Releases](https://github.com/WillIsback/Syntheo/releases/latest).
 
@@ -11,12 +11,59 @@ Tous les paquets sont disponibles sur la page [GitHub Releases](https://github.c
 
 | Plateforme | Fichier (nom stable) | Remarques |
 | --- | --- | --- |
+| Windows | [`Syntheo-windows-x64-setup.exe`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-windows-x64-setup.exe) | Installeur signé, installation par utilisateur. Le fichier à prendre sur Windows. |
+| Windows | [`Syntheo-windows-x64.msi`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-windows-x64.msi) | Pour les services informatiques (déploiement géré : GPO, Intune). |
 | Linux | [`Syntheo-linux-x86_64.AppImage`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-linux-x86_64.AppImage) | Portable, sans installation. Nécessite FUSE 2. |
 | Linux | [`Syntheo-linux-amd64.deb`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-linux-amd64.deb) | Debian, Ubuntu et dérivées. |
-| Windows | [`Syntheo-windows-x64-setup.exe`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-windows-x64-setup.exe) | Installeur signé, installation par utilisateur. |
-| Windows | [`Syntheo-windows-x64.msi`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-windows-x64.msi) | Pour les déploiements gérés. |
 
 Les liens ci-dessus pointent toujours vers la dernière version. Chaque release publie aussi les mêmes fichiers sous un nom versionné, par exemple `Syntheo_0.4.0_amd64.AppImage` ou `Syntheo_0.4.0_x64-setup.exe`.
+
+## Windows
+
+Téléchargez ce fichier, puis lancez-le :
+
+**[`Syntheo-windows-x64-setup.exe`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-windows-x64-setup.exe) (recommandé)**
+
+L'installation se fait dans votre profil utilisateur, sans droits administrateur. L'installeur s'affiche en français sur un Windows en français, en anglais sur un Windows en anglais.
+
+### Connaître votre version de Windows
+
+Syntheo demande Windows 10 version 2004 ou plus récent, ou Windows 11, en 64 bits.
+
+1. Appuyez sur les touches Windows + R, tapez `winver`, puis appuyez sur Entrée. La fenêtre qui s'ouvre indique la version (par exemple « Version 22H2 »).
+2. Pour le 64 bits : ouvrez **Paramètres → Système → Informations système** (« À propos de » sous Windows 10). La ligne « Type du système » doit indiquer « Système d'exploitation 64 bits ».
+
+<Accordion title="Pourquoi cette version minimale ?">
+  Syntheo et son programme de transcription chargent la bibliothèque DirectML de Windows (`System32\DirectML.dll`) et appellent `DMLCreateDevice1`, disponible depuis DirectML 1.1.0, intégrée à Windows depuis la version 2004 (build 19041) ; sur une version antérieure, Syntheo ne démarre pas.
+</Accordion>
+
+### Si Windows affiche un avertissement
+
+L'installeur et le `.msi` sont **signés** (Azure Artifact Signing) : Windows les attribue à **William Derue**. Sur les premières versions, Windows peut quand même afficher un avertissement, le temps que la réputation du fichier se construise.
+
+1. L'écran « Windows a protégé votre ordinateur » s'affiche : cliquez sur « Informations complémentaires ».
+2. Vérifiez que la ligne « Éditeur » indique **William Derue**.
+3. Cliquez sur « Exécuter quand même ».
+
+Si l'éditeur est inconnu ou différent, ne lancez pas le fichier : supprimez-le et retéléchargez-le depuis le lien ci-dessus.
+
+### Script d'installation (PowerShell)
+
+Pour installer sans cliquer, par exemple depuis un terminal :
+
+```powershell
+irm https://raw.githubusercontent.com/WillIsback/Syntheo/main/scripts/install.ps1 | iex
+```
+
+Le script télécharge l'installeur de la dernière release, vérifie sa somme SHA256 avec `SHA256SUMS-windows` et l'installe en mode silencieux (par utilisateur, sans élévation). Pour une version précise, remplacez `vX.Y.Z` par une étiquette de la page [Releases](https://github.com/WillIsback/Syntheo/releases) :
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/WillIsback/Syntheo/main/scripts/install.ps1))) -Version vX.Y.Z
+```
+
+### MSI
+
+Pour les services informatiques : téléchargez [`Syntheo-windows-x64.msi`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-windows-x64.msi) pour une installation gérée (GPO, Intune, etc.).
 
 ## Linux
 
@@ -66,32 +113,6 @@ Syntheo utilise l'accélération graphique de WebKitGTK. Si la fenêtre reste no
 WEBKIT_DISABLE_DMABUF_RENDERER=1 syntheo
 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 syntheo
 ```
-
-## Windows
-
-Windows 10 version 2004 (build 19041) ou plus récent, ou Windows 11, en x64. Syntheo et son programme de transcription chargent la bibliothèque DirectML de Windows (`System32\DirectML.dll`) et appellent `DMLCreateDevice1`, disponible depuis DirectML 1.1.0, intégrée à Windows depuis la version 2004 ; sur une version antérieure, Syntheo ne démarre pas.
-
-### Installeur
-
-Téléchargez [`Syntheo-windows-x64-setup.exe`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-windows-x64-setup.exe), puis lancez-le. L'installation se fait dans votre profil utilisateur, sans droits administrateur.
-
-L'installeur et le `.msi` sont **signés** (Azure Artifact Signing) : Windows les attribue à **William Derue**. SmartScreen peut encore afficher un avertissement sur les premières versions, le temps que la réputation du binaire se construise.
-
-### Script d'installation (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/WillIsback/Syntheo/main/scripts/install.ps1 | iex
-```
-
-Le script télécharge l'installeur de la dernière release, vérifie sa somme SHA256 avec `SHA256SUMS-windows` et l'installe en mode silencieux (par utilisateur, sans élévation). Pour une version précise, remplacez `vX.Y.Z` par une étiquette de la page [Releases](https://github.com/WillIsback/Syntheo/releases) :
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/WillIsback/Syntheo/main/scripts/install.ps1))) -Version vX.Y.Z
-```
-
-### MSI
-
-Téléchargez [`Syntheo-windows-x64.msi`](https://github.com/WillIsback/Syntheo/releases/latest/download/Syntheo-windows-x64.msi) pour une installation gérée (GPO, Intune, etc.).
 
 ## Vérifier un paquet
 

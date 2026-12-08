@@ -295,3 +295,61 @@ describe("feuille de route", () => {
     expect(en).toContain("## 0.10.0 preview");
   });
 });
+
+// Story 8 : page d'installation pour un agent qui n'est pas informaticien.
+describe("page d'installation", () => {
+  it("docs_installation_puts_one_recommended_windows_file_first", () => {
+    const cases = {
+      fr: {
+        rec: "(recommandé)",
+        msi: "Pour les services informatiques",
+        ver: "### Connaître votre version de Windows",
+        warn: "### Si Windows affiche un avertissement",
+        ss: [
+          "Windows a protégé votre ordinateur",
+          "Informations complémentaires",
+          "Exécuter quand même",
+        ],
+      },
+      en: {
+        rec: "(recommended)",
+        msi: "For IT departments",
+        ver: "### Find your Windows version",
+        warn: "### If Windows shows a warning",
+        ss: ["Windows protected your PC", "More info", "Run anyway"],
+      },
+    };
+    for (const lang of ["fr", "en"] as const) {
+      const c = cases[lang];
+      const page = norm(read(`docs/${lang}/desktop-installation.mdx`));
+      expect(page.indexOf("## Windows")).toBeGreaterThan(-1);
+      expect(page.indexOf("## Windows")).toBeLessThan(page.indexOf("## Linux"));
+      for (const text of [
+        c.rec,
+        c.msi,
+        c.ver,
+        "winver",
+        c.warn,
+        ...c.ss,
+        "William Derue",
+      ]) {
+        expect(page, `${lang}: ${text}`).toContain(text);
+      }
+      // Un seul fichier recommandé, en tête de la section Windows.
+      const windows = page.slice(page.indexOf("## Windows"));
+      expect(windows.indexOf("Syntheo-windows-x64-setup.exe")).toBeLessThan(
+        windows.indexOf(c.ver),
+      );
+      expect(page.split(c.rec).length - 1).toBe(1);
+    }
+  });
+
+  it("docs_installation_keeps_incoming_anchors", () => {
+    for (const [lang, anchor] of [
+      ["fr", "## Mettre à jour"],
+      ["en", "## Update"],
+    ] as const) {
+      expect(read(`docs/${lang}/desktop-installation.mdx`)).toContain(anchor);
+    }
+  });
+});
