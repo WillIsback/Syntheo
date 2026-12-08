@@ -7012,8 +7012,8 @@ msgid "This computer is not powerful enough to transcribe a meeting on its own."
 msgstr "Ce poste n'est pas assez puissant pour transcrire seul pendant une réunion."
 
 #: src/settings/ai/wizard/check-step.tsx
-msgid "This computer keeps transcribing your meetings. The server is saved: it is used to import files and for dictation, and you can switch to it with the “Transcribe on this computer” switch."
-msgstr "Ce poste continue de transcrire vos réunions. Le serveur est enregistré : il sert à l'import de fichiers et à la dictée, et vous pourrez basculer vers lui avec l'interrupteur « Transcrire sur ce poste »."
+msgid "This computer keeps transcribing your meetings. The server is saved: it is used for dictation, and you can switch to it with the “Transcribe on this computer” switch."
+msgstr "Ce poste continue de transcrire vos réunions. Le serveur est enregistré : il sert à la dictée, et vous pourrez basculer vers lui avec l'interrupteur « Transcrire sur ce poste »."
 
 #. placeholder {0}: approval.sessionTitle
 #: src/chat/components/message/tool/approval.tsx

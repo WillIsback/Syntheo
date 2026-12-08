@@ -332,9 +332,13 @@ it("Sur ce poste allumé : question explicite, jamais de bascule silencieuse", a
   fireEvent.click(
     screen.getByRole("button", { name: "No, keep this computer" }),
   );
-  expect(
-    screen.getByText(/This computer keeps transcribing your meetings/),
-  ).toBeTruthy();
+  // L'import passe par ce poste (story 13) : le serveur gardé ne sert qu'à
+  // la dictée.
+  const kept = screen.getByText(
+    /This computer keeps transcribing your meetings/,
+  );
+  expect(kept.textContent).toContain("it is used for dictation");
+  expect(kept.textContent).not.toMatch(/import/i);
   fireEvent.click(screen.getByRole("button", { name: "Finish" }));
   await waitFor(() => expect(mocks.applyWizardWrites).toHaveBeenCalled());
   const [writes] = mocks.applyWizardWrites.mock.calls[0] as unknown as [
