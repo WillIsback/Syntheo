@@ -166,6 +166,31 @@ describe("describeAudioImportError", () => {
     }
   });
 
+  // QA 0.9.0-1 (issue 896) : un échec du module local ne s'affiche jamais
+  // en anglais brut.
+  it("explains an on-device import failure without the raw text", () => {
+    const crashing = describeAudioImportError(
+      new Error("on-device transcription unavailable (crashing)"),
+    );
+    expect(crashing).toBe(
+      "Transcription on this computer could not process the file: the transcription module of this computer keeps stopping.",
+    );
+    expect(
+      describeAudioImportError(
+        new Error("on-device transcription unavailable (something_new)"),
+      ),
+    ).toBe(
+      "Transcription on this computer could not process the file: on-device transcription is not available.",
+    );
+    expect(
+      describeAudioImportError(
+        new Error("on-device transcription module could not be authenticated"),
+      ),
+    ).toBe(
+      "Transcription on this computer could not process the file: the transcription module of this computer could not be authenticated.",
+    );
+  });
+
   // Issue 713 : un message brut du serveur reste traduit, après la règle
   // Opus.
   it("still translates a raw server error", () => {

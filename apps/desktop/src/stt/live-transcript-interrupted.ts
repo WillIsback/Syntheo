@@ -36,7 +36,8 @@ function isRetriedAutomatically(degraded: DegradedError | null) {
   );
 }
 
-function onDeviceCause(reason: string) {
+/** Cause d'un refus du module local, à insérer après deux-points. */
+export function onDeviceCause(reason: string) {
   switch (reason) {
     case "disabled":
       return t`on-device transcription is disabled by your organization`;
@@ -61,6 +62,11 @@ function onDeviceCause(reason: string) {
   }
 }
 
+/** Preuve du module local refusée, à insérer après deux-points. */
+export function onDeviceAuthenticationCause() {
+  return t`the transcription module of this computer could not be authenticated`;
+}
+
 function getPauseCause({
   degraded,
   sttProvider,
@@ -75,7 +81,7 @@ function getPauseCause({
 
   // Le module local ne dépend pas du réseau : cause avant « hors ligne ».
   if (degraded?.type === "on_device_authentication_failed") {
-    return t`the transcription module of this computer could not be authenticated`;
+    return onDeviceAuthenticationCause();
   }
 
   if (degraded?.type === "on_device_unavailable") {

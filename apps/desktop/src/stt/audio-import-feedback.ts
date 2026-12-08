@@ -5,6 +5,10 @@ import { toast } from "@syntheo/ui/components/ui/toast";
 
 import { AudioUploadTooLargeError } from "./audio-upload-stream";
 import {
+  onDeviceAuthenticationCause,
+  onDeviceCause,
+} from "./live-transcript-interrupted";
+import {
   describeOnDeviceUnavailability,
   type OnDeviceUnavailability,
 } from "./on-device";
@@ -144,6 +148,10 @@ export function ensureAudioImportAvailable(
   return false;
 }
 
+function onDeviceImportFailed(cause: string): string {
+  return t`Transcription on this computer could not process the file: ${cause}.`;
+}
+
 export function describeAudioImportError(error: unknown): string {
   if (error instanceof AudioUploadTooLargeError) {
     return t`This file is too large to import (2 GB maximum).`;
@@ -159,6 +167,19 @@ export function describeAudioImportError(error: unknown): string {
   // Issue 714 : pas encore de décodeur Opus, refus avant tout envoi.
   if (/unsupported audio codec: opus/i.test(message)) {
     return t`Opus files (.ogg, .opus, .webm in Opus) are not supported yet: convert the file to MP3, M4A or WAV, then import it again.`;
+  }
+  // Issue 896 : échec du module local (phrases de
+  // crates/listener-core, file_stream), jamais affiché en anglais brut.
+  const onDevice = /on-device transcription unavailable \((\w+)\)/.exec(
+    message,
+  );
+  if (onDevice) {
+    return onDeviceImportFailed(onDeviceCause(onDevice[1]));
+  }
+  if (
+    /on-device transcription module could not be authenticated/.test(message)
+  ) {
+    return onDeviceImportFailed(onDeviceAuthenticationCause());
   }
   // Issue 713 : message traduit, sans adresse complète (« UnexpectedStatus
   // { status: 500, … } » et autres messages bruts du transport).
