@@ -98,6 +98,7 @@ impl Collector {
 /// annoncé à l'interface de capture, seuls les mots sont recueillis.
 pub(super) struct FileStreamRuntime {
     pub(super) collector: Arc<Mutex<Collector>>,
+    pub(super) on_device: Option<super::OnDeviceAccess>,
 }
 
 impl syntheo_storage::StorageRuntime for FileStreamRuntime {
@@ -111,6 +112,27 @@ impl syntheo_storage::StorageRuntime for FileStreamRuntime {
 }
 
 impl ListenerRuntime for FileStreamRuntime {
+    fn on_device_profile(&self) -> Option<owhisper_client::OnDeviceProfile> {
+        self.on_device.as_ref().and_then(|access| access.profile)
+    }
+
+    fn on_device_target(
+        &self,
+    ) -> futures_util::future::BoxFuture<
+        'static,
+        Result<owhisper_client::OnDeviceTarget, owhisper_client::OnDeviceError>,
+    > {
+        match &self.on_device {
+            Some(access) => (access.target)(),
+            None => Box::pin(async {
+                Err(owhisper_client::OnDeviceError {
+                    kind: owhisper_client::OnDeviceErrorKind::Unavailable,
+                    message: "on-device transcription is not available".to_owned(),
+                })
+            }),
+        }
+    }
+
     fn emit_lifecycle(&self, _event: SessionLifecycleEvent) {}
 
     fn emit_progress(&self, _event: SessionProgressEvent) {}

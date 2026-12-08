@@ -352,3 +352,93 @@ fn a_batch_only_model_cannot_be_streamed() {
         &[]
     ));
 }
+
+// Story 13 (issue 824) : l'import d'un fichier par « Sur ce poste » joint le
+// module local par l'accès que fournit l'appelant (port et jeton du
+// lancement en cours) ; sans cet accès, l'échec est net.
+fn on_device_params() -> FileStreamParams {
+    FileStreamParams {
+        session_id: uuid::Uuid::new_v4().to_string(),
+        model: "parakeet".to_string(),
+        base_url: owhisper_client::ON_DEVICE_BASE_URL.to_string(),
+        api_key: String::new(),
+        languages: Vec::new(),
+        keywords: Vec::new(),
+        participant_human_ids: Vec::new(),
+        self_human_id: None,
+    }
+}
+
+#[tokio::test]
+async fn file_stream_reaches_the_local_module_through_on_device_access() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counted = calls.clone();
+    let token = owhisper_client::OnDeviceToken::new(
+        (0u8..16)
+            .map(|i| i.wrapping_mul(13).wrapping_add(5))
+            .collect(),
+    )
+    .unwrap();
+    let access = OnDeviceAccess {
+        profile: None,
+        target: Arc::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+            let token = token.clone();
+            Box::pin(async move {
+                // Port fermé : la connexion échoue, mais elle vise bien la
+                // cible rendue par l'accès.
+                Ok(owhisper_client::OnDeviceTarget {
+                    base_url: "http://127.0.0.1:9".to_owned(),
+                    token,
+                })
+            })
+        }),
+    };
+    let options = FileStreamOptions {
+        on_device: Some(access),
+        ..fast_options()
+    };
+    let result = stream_file_transcription(
+        on_device_params(),
+        test_file(2),
+        options,
+        Arc::new(Recorder::default()),
+    )
+    .await;
+    assert!(calls.load(Ordering::SeqCst) >= 1);
+    if let Err(error) = result {
+        assert!(
+            !error
+                .to_string()
+                .contains("on-device transcription unavailable"),
+            "{error}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn file_stream_without_on_device_access_reports_unavailable() {
+    let error = stream_file_transcription(
+        on_device_params(),
+        test_file(2),
+        fast_options(),
+        Arc::new(Recorder::default()),
+    )
+    .await
+    .expect_err("module injoignable");
+    assert!(
+        error
+            .to_string()
+            .contains("on-device transcription unavailable"),
+        "{error}"
+    );
+}
+
+#[test]
+fn supports_file_stream_accepts_the_local_module() {
+    assert!(supports_file_stream(
+        owhisper_client::ON_DEVICE_BASE_URL,
+        "parakeet",
+        &["fr".parse::<syntheo_language::Language>().unwrap()],
+    ));
+}

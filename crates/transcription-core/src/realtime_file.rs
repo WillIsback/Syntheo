@@ -75,8 +75,14 @@ async fn transcribe(
         num_speakers: params.num_speakers,
         max_speakers: params.max_speakers,
     };
-    let use_rest =
-        supports_rest_file_transcription(&params.base_url, &stream_params.model, &params.languages);
+    // Le module « Sur ce poste » parle le protocole NVIDIA mais n'a pas
+    // d'adresse REST : le fichier part directement dans son flux.
+    let use_rest = !owhisper_client::is_on_device(&params.base_url)
+        && supports_rest_file_transcription(
+            &params.base_url,
+            &stream_params.model,
+            &params.languages,
+        );
 
     let samples = tokio::task::spawn_blocking(move || params.decode_pcm16_mono(SAMPLE_RATE))
         .await

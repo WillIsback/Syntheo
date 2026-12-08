@@ -20,6 +20,7 @@ tauri-event = [
 syntheo-listener-core = { workspace = true }
 syntheo-listener2-core = { workspace = true }
 
+owhisper-client = { workspace = true }
 owhisper-interface = { workspace = true }
 tokio = { workspace = true, features = ["rt"] }
 tracing = { workspace = true }

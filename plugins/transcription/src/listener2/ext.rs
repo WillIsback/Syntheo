@@ -93,6 +93,7 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
         });
 
         let task = tokio::spawn({
+            let app = app.clone();
             let runtime = runtime.clone();
             let registry = registry.clone();
             let control = control.clone();
@@ -106,9 +107,16 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
                 // d'une écoute en direct (issue 463).
                 let _ = match batch_params.provider {
                     core::BatchProvider::Realtime => {
-                        syntheo_transcription_core::realtime_file::run_realtime_file_batch(
+                        // « Sur ce poste » (issue 824) : le fichier joint le
+                        // module local, démarré ou relancé au besoin.
+                        let options = syntheo_transcription_core::listener::actors::file_stream::FileStreamOptions {
+                            on_device: on_device_access(&app, &batch_params.base_url),
+                            ..Default::default()
+                        };
+                        syntheo_transcription_core::realtime_file::run_realtime_file_batch_with(
                             runtime,
                             batch_params,
+                            options,
                         )
                         .await
                     }
@@ -639,6 +647,27 @@ fn spawn_idle_timeout_monitor(
             }
         }
     })
+}
+
+/// Accès au module « Sur ce poste » pour l'envoi d'un fichier, si la source
+/// choisie est le module local.
+fn on_device_access<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    base_url: &str,
+) -> Option<syntheo_transcription_core::listener::actors::file_stream::OnDeviceAccess> {
+    if !owhisper_client::is_on_device(base_url) {
+        return None;
+    }
+    let target_app = app.clone();
+    Some(
+        syntheo_transcription_core::listener::actors::file_stream::OnDeviceAccess {
+            profile: crate::on_device::profile(app),
+            target: Arc::new(move || {
+                let app = target_app.clone();
+                Box::pin(async move { crate::on_device::target(&app).await })
+            }),
+        },
+    )
 }
 
 #[cfg(test)]
