@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import {
@@ -13,9 +14,15 @@ import { AddressStep } from "./address-step";
 import { CheckStep } from "./check-step";
 import { KeyStep } from "./key-step";
 import type { WizardKind } from "./open";
+import {
+  applyWizardWrites,
+  planWizardWrites,
+  type WizardResult,
+} from "./writes";
 
 import { useServerConnection } from "~/settings/ai/shared/server-connection";
 import { useManagedSettingIds } from "~/settings/managed";
+import { requestSettingFocus } from "~/settings/setting-focus";
 
 // Assistant de configuration d'un serveur (0.9.0) : adresse, clé, puis
 // vérification. Rien n'est écrit avant « Terminer » : fermer, Échap ou un clic
@@ -44,6 +51,8 @@ export function ServerWizardDialog({
   const { t } = useLingui();
   const connection = useServerConnection(kind);
   const managedIds = useManagedSettingIds();
+  const queryClient = useQueryClient();
+  const [saving, setSaving] = useState(false);
   const addressManaged = managedIds.has(
     `ai_provider:${kind}:${connection.providerId}`,
   );
@@ -64,6 +73,27 @@ export function ServerWizardDialog({
       (check.kind === "cleartext" && draft.cleartextAccepted);
   const keyReady = draft.noKey || draft.key.trim().length > 0;
   const step = draft.step + 1;
+
+  // Seule écriture de l'assistant, à « Terminer ».
+  const finish = async (
+    result: WizardResult,
+    options?: { focusProtocol?: boolean },
+  ) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await applyWizardWrites(
+        planWizardWrites(result, managedIds, {
+          sttProvider: connection.providerId,
+        }),
+        queryClient,
+      );
+      if (options?.focusProtocol) requestSettingFocus("stt-protocol");
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Dialog
@@ -100,7 +130,15 @@ export function ServerWizardDialog({
             onChangeNoKey={(noKey) => update({ noKey })}
           />
         ) : (
-          <CheckStep />
+          <CheckStep
+            kind={kind}
+            baseUrl={draft.url.trim()}
+            apiKey={draft.noKey ? "" : draft.key.trim()}
+            noKey={draft.noKey}
+            onFixKey={() => update({ step: 1, key: "", noKey: false })}
+            onFixAddress={() => update({ step: 0 })}
+            onFinish={(result, options) => void finish(result, options)}
+          />
         )}
 
         <div className="flex justify-between gap-2">
