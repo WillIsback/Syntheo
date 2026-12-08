@@ -17,6 +17,17 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# Accents des messages écrits par leur code (issue 907) : sans BOM, Windows
+# PowerShell 5.1 lit un script lancé par -File en page 1252 (« vÃ©rifiÃ© ») ;
+# avec un BOM, `irm … | iex` reçoit un U+FEFF en tête et échoue. Les lignes
+# de code restent donc en ASCII ; les commentaires peuvent garder leurs accents.
+$eA = [char]0x00E9
+$eG = [char]0x00E8
+$eC = [char]0x00EA
+$aG = [char]0x00E0
+$aC = [char]0x00E2
+$oC = [char]0x00F4
 $Repo = "WillIsback/Syntheo"
 
 function Die([string]$Message) {
@@ -46,7 +57,7 @@ $Headers = @{ "User-Agent" = "syntheo-install" }
 
 $Architecture = $env:PROCESSOR_ARCHITECTURE
 if ($Architecture -ne "AMD64") {
-  Die "ce script ne gère que Windows x64 (détecté : $Architecture)"
+  Die "ce script ne g${eG}re que Windows x64 (d${eA}tect${eA} : $Architecture)"
 }
 
 # Résout le tag de la release.
@@ -54,7 +65,7 @@ if ($Version -eq "latest") {
   try {
     $Release = Invoke-RestMethod -UseBasicParsing -Headers $Headers -Uri "https://api.github.com/repos/$Repo/releases/latest"
   } catch {
-    Die "aucune release publiée (ou accès GitHub impossible)"
+    Die "aucune release publi${eA}e (ou acc${eG}s GitHub impossible)"
   }
   $Tag = $Release.tag_name
 } else {
@@ -74,11 +85,11 @@ $DownloadDir = Join-Path $env:TEMP "syntheo-install"
 New-Item -ItemType Directory -Force -Path $DownloadDir | Out-Null
 $Target = Join-Path $DownloadDir $Asset
 
-Write-Host "Téléchargement de $Asset..."
+Write-Host "T${eA}l${eA}chargement de $Asset..."
 try {
   Invoke-WebRequest -UseBasicParsing -Headers $Headers -Uri $AssetUrl -OutFile $Target
 } catch {
-  Die "téléchargement impossible : $AssetUrl (cette release publie-t-elle bien un installeur x64 ?)"
+  Die "t${eA}l${eA}chargement impossible : $AssetUrl (cette release publie-t-elle bien un installeur x64 ?)"
 }
 
 # Vérifie la somme SHA256 si le manifeste de la release est disponible.
@@ -97,23 +108,23 @@ try {
   Remove-Item -Force -ErrorAction SilentlyContinue $SumsFile
 }
 if ($null -eq $Sums) {
-  Write-Host "SHA256 non vérifié : manifeste SHA256SUMS-windows introuvable pour $Tag." -ForegroundColor Yellow
+  Write-Host "SHA256 non v${eA}rifi${eA} : manifeste SHA256SUMS-windows introuvable pour $Tag." -ForegroundColor Yellow
 } else {
   $Expected = Find-ExpectedSum $Sums $Asset
   if (-not $Expected) {
     Remove-Item -Force $Target
-    Die "le manifeste SHA256SUMS-windows ne mentionne pas $Asset : installation arrêtée"
+    Die "le manifeste SHA256SUMS-windows ne mentionne pas $Asset : installation arr${eC}t${eA}e"
   }
   $Actual = (Get-FileHash -Algorithm SHA256 -Path $Target).Hash.ToLower()
   if ($Actual -ne $Expected) {
     Remove-Item -Force $Target
     Die "somme SHA256 invalide pour $Asset"
   }
-  Write-Host "SHA256 vérifié."
+  Write-Host "SHA256 v${eA}rifi${eA}."
 }
 
 if ($DownloadOnly) {
-  Write-Host "Téléchargé (non installé) : $Target"
+  Write-Host "T${eA}l${eA}charg${eA} (non install${eA}) : $Target"
   return
 }
 
@@ -121,8 +132,8 @@ Write-Host "Installation..."
 # NSIS : /S = installation silencieuse (portée utilisateur, pas d'élévation).
 $Process = Start-Process -FilePath $Target -ArgumentList "/S" -Wait -PassThru
 if ($Process.ExitCode -ne 0) {
-  Die "l'installeur a échoué (code $($Process.ExitCode))"
+  Die "l'installeur a ${eA}chou${eA} (code $($Process.ExitCode))"
 }
 
 Write-Host ""
-Write-Host "Installé. Lancez Syntheo depuis le menu Démarrer (ou la barre des tâches)."
+Write-Host "Install${eA}. Lancez Syntheo depuis le menu D${eA}marrer (ou la barre des t${aC}ches)."

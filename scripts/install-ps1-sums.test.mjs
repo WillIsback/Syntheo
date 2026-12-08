@@ -34,9 +34,32 @@ test("install.ps1 stops when the manifest does not list the installer", () => {
     missing.slice(0, 400),
     /Die "le manifeste SHA256SUMS-windows ne mentionne pas \$Asset/,
   );
-  assert.match(ps, /Write-Host "SHA256 vérifié\."/);
+  assert.match(ps, /Write-Host "SHA256 v\$\{eA\}rifi\$\{eA\}\."/);
 });
 
 test("install.ps1 says when the manifest is missing", () => {
-  assert.match(ps, /SHA256 non vérifié/);
+  assert.match(ps, /SHA256 non v\$\{eA\}rifi\$\{eA\}/);
 });
+
+// Issue 907 : sans BOM, Windows PowerShell 5.1 lit un script lancé par
+// `-File` en page 1252, et les accents des messages s'affichaient en
+// mojibake (« vÃ©rifiÃ© »). Un BOM ne convient pas : `irm … | iex` le reçoit
+// en tête de chaîne (U+FEFF) et échoue. Les lignes de code restent donc en
+// ASCII, les accents écrits par leur code ; seuls les commentaires en ont.
+for (const script of ["scripts/install.ps1", "scripts/uninstall.ps1"]) {
+  const bytes = readFileSync(script);
+
+  test(`${script} has no BOM, which irm | iex would choke on`, () => {
+    assert.notDeepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+  });
+
+  test(`${script} keeps every code line ASCII`, () => {
+    const offending = bytes
+      .toString("utf8")
+      .split("\n")
+      .map((line, index) => ({ line, number: index + 1 }))
+      .filter(({ line }) => !line.trimStart().startsWith("#"))
+      .filter(({ line }) => /[^\x00-\x7f]/.test(line));
+    assert.deepEqual(offending, []);
+  });
+}
