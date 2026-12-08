@@ -37,4 +37,13 @@ describe("llmHealthErrorMessage", () => {
       }),
     ).toBe("Bad Request");
   });
+
+  // Issue 908 : jamais « Unknown error » à l'écran ; sans détail, la carte
+  // dit seulement que le modèle n'a pas répondu.
+  test.each([undefined, null, "tls failure", {}, { message: "  " }])(
+    "gives no detail rather than an English placeholder (%s)",
+    (error) => {
+      expect(llmHealthErrorMessage(error)).toBeUndefined();
+    },
+  );
 });

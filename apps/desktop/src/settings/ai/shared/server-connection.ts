@@ -95,6 +95,8 @@ export function useServerConnection(kind: ServerKind) {
     apiKey,
     disabled,
     state: toConnectionState(baseUrl, query),
+    // Heure de la dernière sonde réussie ou non (0 avant la première).
+    checkedAt: query.dataUpdatedAt,
     // refetch ignore `enabled` : sans cette garde, « Tester » sonderait un
     // serveur LLM bloqué.
     test: () => {
