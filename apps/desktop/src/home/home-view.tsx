@@ -6,6 +6,8 @@ import { FolderCards } from "./folder-cards";
 import { HomeCapsule } from "./home-capsule";
 import { NoteIndex } from "./note-index";
 import type { RecentNote } from "./queries";
+import type { HomeSetupBanner } from "./setup-banner";
+import { HomeSetupBannerView } from "./setup-banner-view";
 import { StartButton } from "./start-button";
 
 import type { ShortcutPlatform } from "~/shared/shortcuts";
@@ -48,6 +50,8 @@ export type HomeViewProps = {
   // Carte « En cours » (issue 517), placée au-dessus des notes récentes.
   liveNote?: ReactNode;
   processing?: HomeProcessing;
+  /** Bandeau tant que la transcription n'est pas prête (story 7). */
+  setupBanner?: HomeSetupBanner | null;
 };
 
 const NO_FOLDERS: readonly HomeFolder[] = [];
@@ -72,6 +76,7 @@ export function HomeView({
   onOpenAllFolders = noop,
   liveNote = null,
   processing,
+  setupBanner = null,
 }: HomeViewProps) {
   const palette = useDocumentPalette();
 
@@ -99,6 +104,7 @@ export function HomeView({
               )}
             </h1>
           </header>
+          {setupBanner ? <HomeSetupBannerView banner={setupBanner} /> : null}
           <StartButton onStart={onStart} os={os} />
           <FolderCards
             folders={folders}

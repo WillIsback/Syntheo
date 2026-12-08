@@ -159,7 +159,11 @@ describe("ToastNotifications", () => {
     mocks.live = { status: "inactive", sessionId: null };
     mocks.openNew.mockClear();
     mocks.updateSettingsTabState.mockClear();
-    mocks.currentTab = { type: "empty" };
+    // Hors de l'accueil principal, qui a son propre bandeau (story 7).
+    mocks.currentTab = {
+      type: "sessions",
+      id: "note",
+    } as typeof mocks.currentTab;
     mocks.config.current_llm_provider = "local";
     mocks.config.current_llm_model = "model";
     mocks.config.current_stt_provider = "local";

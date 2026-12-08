@@ -177,3 +177,47 @@ describe("HomeView", () => {
     ).toContain("⌘ K");
   });
 });
+
+// Story 7 : bandeau tant que la transcription n'est pas prête.
+describe("bandeau de l'accueil", () => {
+  afterEach(cleanup);
+
+  it("affiche le bandeau entre le titre et le bouton Démarrer", () => {
+    const onAction = vi.fn();
+    renderHome({ setupBanner: { reason: "no_transcription", onAction } });
+    const banner = screen.getByRole("status");
+    expect(banner.textContent).toContain(
+      "you won't be able to record a meeting",
+    );
+    const order = [
+      screen.getByRole("heading", { level: 1 }),
+      banner,
+      screen.getByRole("button", { name: /Start a meeting/ }),
+    ];
+    expect(
+      order[0]!.compareDocumentPosition(order[1]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      order[1]!.compareDocumentPosition(order[2]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Set up transcription" }),
+    );
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("le réglage en cours n'a pas de bouton", () => {
+    renderHome({ setupBanner: { reason: "tuning" } });
+    expect(screen.getByRole("status").textContent).toContain(
+      "Syntheo is tuning transcription for this computer",
+    );
+    expect(screen.getByRole("status").querySelector("button")).toBeNull();
+  });
+
+  it("n'affiche aucun bandeau sans raison", () => {
+    renderHome({ setupBanner: null });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

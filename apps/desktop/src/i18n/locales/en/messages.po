@@ -204,6 +204,10 @@ msgstr "{hiddenCount, plural, one {See the previous meeting} other {See the # pr
 msgid "{inheritedTitle} — folder template"
 msgstr "{inheritedTitle} — folder template"
 
+#: src/session/components/living-document/welcome-card.tsx
+msgid "{label}, ready"
+msgstr "{label}, ready"
+
 #: src/mesure/measure-dialog.tsx
 msgid "{lexical, plural, one {# word of names or acronyms corrected} other {# words of names or acronyms corrected}}"
 msgstr "{lexical, plural, one {# word of names or acronyms corrected} other {# words of names or acronyms corrected}}"
@@ -931,6 +935,10 @@ msgstr "Based on the conversation so far, suggest a few questions I could ask ne
 msgid "Before the meeting, choose its type and add the participants."
 msgstr "Before the meeting, choose its type and add the participants."
 
+#: src/onboarding/setup-status.tsx
+msgid "Before your first meeting:"
+msgstr "Before your first meeting:"
+
 #: src/session/components/capsule/index.tsx
 #: src/shared/shortcuts.ts
 msgid "Begin listening"
@@ -1103,10 +1111,6 @@ msgstr "Check that your vault folder is available and your disk has free space, 
 #: src/shared/palette-settings-group.tsx
 msgid "Check the spelling, or try a shorter word."
 msgstr "Check the spelling, or try a shorter word."
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "Check whether this computer can transcribe on its own (about 5 s)"
-msgstr "Check whether this computer can transcribe on its own (about 5 s)"
 
 #: src/settings/general/update-section.tsx
 msgid "Checking for updates…"
@@ -2739,6 +2743,7 @@ msgstr "Install command copied"
 msgid "Install from a folder…"
 msgstr "Install from a folder…"
 
+#: src/onboarding/setup-status.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Install on this computer"
 msgstr "Install on this computer"
@@ -2779,6 +2784,10 @@ msgstr "Installed version: unknown"
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Installing…"
 msgstr "Installing…"
+
+#: src/onboarding/setup-status.tsx
+msgid "Installing… {percent}"
+msgstr "Installing… {percent}"
 
 #: src/settings/general/update-section.tsx
 msgid "Installing… Syntheo will restart."
@@ -4134,6 +4143,7 @@ msgstr "Only your microphone is transcribed: the people in your video calls will
 
 #: src/home/live-note-card.tsx
 #: src/home/note-index.tsx
+#: src/home/setup-banner-view.tsx
 #: src/session/move-note.tsx
 #: src/shared/open-note-dialog.tsx
 #: src/sidebar/toast/registry.tsx
@@ -4571,6 +4581,11 @@ msgid "Reads the latest version on GitHub. Nothing is installed without your act
 msgstr "Reads the latest version on GitHub. Nothing is installed without your action."
 
 #: src/settings/general/notification.tsx
+msgid "Ready"
+msgstr "Ready"
+
+#: src/onboarding/setup-status.tsx
+msgctxt "setup status"
 msgid "Ready"
 msgstr "Ready"
 
@@ -5334,6 +5349,7 @@ msgstr "Set by your administrator."
 msgid "Set the trigger and the actions. The chat on the right can help you shape the automation."
 msgstr "Set the trigger and the actions. The chat on the right can help you shape the automation."
 
+#: src/onboarding/setup-status.tsx
 #: src/settings/ai/llm/no-server-card.tsx
 #: src/settings/ai/shared/server-summary.tsx
 #: src/stt/useStartListening.ts
@@ -5363,6 +5379,10 @@ msgstr "Set up Intelligence in Settings before regenerating this summary."
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Set up the model"
 msgstr "Set up the model"
+
+#: src/home/setup-banner-view.tsx
+msgid "Set up transcription"
+msgstr "Set up transcription"
 
 #: src/settings/dictation.tsx
 msgid "Setting up dictation…"
@@ -5940,6 +5960,10 @@ msgstr "Syntheo is Locked"
 msgid "Syntheo is released under the MIT license. It is derived from Anarlog, by Fastrepl, Inc., also under the MIT license."
 msgstr "Syntheo is released under the MIT license. It is derived from Anarlog, by Fastrepl, Inc., also under the MIT license."
 
+#: src/home/setup-banner-view.tsx
+msgid "Syntheo is tuning transcription for this computer…"
+msgstr "Syntheo is tuning transcription for this computer…"
+
 #: src/settings/general/update-section.tsx
 msgid "Syntheo is up to date."
 msgstr "Syntheo is up to date."
@@ -5964,6 +5988,7 @@ msgstr "Syntheo needs an update"
 msgid "Syntheo needs microphone and system audio to transcribe your meetings, plus Accessibility to read meeting controls, visible chat."
 msgstr "Syntheo needs microphone and system audio to transcribe your meetings, plus Accessibility to read meeting controls, visible chat."
 
+#: src/home/setup-banner-view.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 #: src/stt/audio-import-feedback.ts
 msgid "Syntheo needs to tune itself again for this computer (about 2 minutes)."
@@ -6022,6 +6047,7 @@ msgstr "Syntheo works with any server that follows the OpenAI format: one run by
 
 #: src/home/start-button.tsx
 #: src/onboarding/final.tsx
+#: src/onboarding/setup-status.tsx
 #: src/session/components/capsule/index.tsx
 #: src/session/components/living-document/welcome-card.tsx
 #: src/settings/ai/llm/index.tsx
@@ -6281,10 +6307,6 @@ msgstr "The chat suggests adding step {number}: {title}"
 #: src/settings/automations/advanced-step-proposals.tsx
 msgid "The chat suggests changing step {number}: {title}"
 msgstr "The chat suggests changing step {number}: {title}"
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "The check could not run. You can run it later in Settings › Transcription."
-msgstr "The check could not run. You can run it later in Settings › Transcription."
 
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "The check was interrupted by a recording. Try again once it ends."
@@ -6803,6 +6825,7 @@ msgstr "The transcription models ({0}) are not installed yet."
 msgid "The transcription models of this computer are not installed. Install them or go back to the server in Settings › Transcription."
 msgstr "The transcription models of this computer are not installed. Install them or go back to the server in Settings › Transcription."
 
+#: src/home/setup-banner-view.tsx
 #: src/sidebar/toast/registry.tsx
 msgid "The transcription models of this computer need an update"
 msgstr "The transcription models of this computer need an update"
@@ -6936,10 +6959,6 @@ msgstr "This advanced step sends the note's data outside your computer, to this 
 msgid "This component ships no license text. The reference text of its license, as published by SPDX, is shown instead."
 msgstr "This component ships no license text. The reference text of its license, as published by SPDX, is shown instead."
 
-#: src/onboarding/on-device-proposal.tsx
-msgid "This computer can also transcribe your meetings on its own, without a server. You can set it up in Settings › Transcription."
-msgstr "This computer can also transcribe your meetings on its own, without a server. You can set it up in Settings › Transcription."
-
 #. placeholder {0}: labels.profile[verdict.profile]
 #: src/settings/ai/stt/on-device-advanced.tsx
 msgid "This computer can transcribe with a reduced profile: {0}."
@@ -6949,18 +6968,6 @@ msgstr "This computer can transcribe with a reduced profile: {0}."
 #: src/settings/ai/stt/on-device-advanced.tsx
 msgid "This computer can transcribe your meetings on its own: {0}."
 msgstr "This computer can transcribe your meetings on its own: {0}."
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "This computer can transcribe your meetings on its own. You can set it up in Settings › Transcription."
-msgstr "This computer can transcribe your meetings on its own. You can set it up in Settings › Transcription."
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "This computer cannot transcribe on its own; Syntheo uses your transcription server."
-msgstr "This computer cannot transcribe on its own; Syntheo uses your transcription server."
-
-#: src/onboarding/on-device-proposal.tsx
-msgid "This computer cannot transcribe on its own. To transcribe your meetings, set up a transcription server in Settings › Transcription."
-msgstr "This computer cannot transcribe on its own. To transcribe your meetings, set up a transcription server in Settings › Transcription."
 
 #: src/stt/live-transcript-interrupted.ts
 msgid "this computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount); ask your administrator"
@@ -7198,6 +7205,10 @@ msgstr "Title"
 msgid "To move a section with the keyboard, focus its handle and use the up and down arrow keys."
 msgstr "To move a section with the keyboard, focus its handle and use the up and down arrow keys."
 
+#: src/onboarding/setup-status.tsx
+msgid "To set up"
+msgstr "To set up"
+
 #: src/folders/folder-actions.tsx
 msgid "Top level"
 msgstr "Top level"
@@ -7238,6 +7249,7 @@ msgstr "Transcript copied"
 msgid "Transcript too short to summarize ({characterCount}/{minCharacters} characters minimum)"
 msgstr "Transcript too short to summarize ({characterCount}/{minCharacters} characters minimum)"
 
+#: src/onboarding/setup-status.tsx
 #: src/session/components/living-document/index.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/living-document/welcome-card.tsx
@@ -7302,6 +7314,10 @@ msgstr "Transcription in progress…"
 msgid "Transcription interrupted {gaps}"
 msgstr "Transcription interrupted {gaps}"
 
+#: src/home/setup-banner-view.tsx
+msgid "Transcription is not ready: you won't be able to record a meeting."
+msgstr "Transcription is not ready: you won't be able to record a meeting."
+
 #: src/settings/search-index.ts
 msgid "transcription model, Whisper, Nemotron, speech recognition"
 msgstr "transcription model, Whisper, Nemotron, speech recognition"
@@ -7321,6 +7337,10 @@ msgstr "Transcription on this computer is in use. Stop the recording, then try a
 #: src/sidebar/toast/registry.tsx
 msgid "Transcription on this computer is not ready"
 msgstr "Transcription on this computer is not ready"
+
+#: src/home/setup-banner-view.tsx
+msgid "Transcription on this computer is not ready: you won't be able to record a meeting."
+msgstr "Transcription on this computer is not ready: you won't be able to record a meeting."
 
 #: src/stt/on-device.ts
 msgid "Transcription on this computer uses the microphone only: the computer's sound (remote participants) is not transcribed."
@@ -7381,6 +7401,7 @@ msgstr "Trigger"
 
 #: src/contacts/details-sections.tsx
 #: src/onboarding/permissions.tsx
+#: src/onboarding/setup-status.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 #: src/settings/ai/wizard/check-step.tsx
 #: src/settings/general/permissions.tsx
@@ -7399,6 +7420,7 @@ msgstr "Try it"
 msgid "Try speaking a little closer to the microphone."
 msgstr "Try speaking a little closer to the microphone."
 
+#: src/home/setup-banner-view.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Tune now"
 msgstr "Tune now"
@@ -7577,6 +7599,7 @@ msgstr "up to date as of {coveredDate}"
 msgid "Update"
 msgstr "Update"
 
+#: src/home/setup-banner-view.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 #: src/sidebar/toast/registry.tsx
 #: src/stt/useStartListening.ts
