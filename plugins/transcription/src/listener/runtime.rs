@@ -79,8 +79,9 @@ impl ListenerRuntime for TauriRuntime {
                             let _ = app.tray().set_start_disabled(false);
                             let _ = app.tray().set_recording(false);
                             let _ = app.tray().set_degraded(false);
-                            // Fin d'écoute : le module « Sur ce poste » s'arrête.
-                            crate::on_device::stop(&app).await;
+                            // Fin d'écoute : le module « Sur ce poste » s'arrête,
+                            // sauf sous un import local en cours (issue 896).
+                            crate::on_device_imports::stop_module_unless_in_use(&app, false).await;
                         }
                     }
                 });

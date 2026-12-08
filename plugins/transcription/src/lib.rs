@@ -21,6 +21,7 @@ mod live_journal;
 mod local_probe;
 mod on_device;
 mod on_device_commission;
+mod on_device_imports;
 pub use on_device::SpeechBuild;
 mod session_transcript;
 mod stopped_captures;
@@ -254,6 +255,7 @@ pub fn init_with(speech: on_device::SpeechBuild) -> tauri::plugin::TauriPlugin<t
             listener2::load_completed_batches(&batch_registry);
             app.manage(batch_registry);
             app.manage(on_device::OnDevicePolicy::default());
+            app.manage(Arc::new(on_device_imports::OnDeviceImports::default()));
             app.manage(on_device::CompiledSources::of(speech));
             if let Some(dir) = on_device::data_dir(app.app_handle()) {
                 app.manage(Arc::new(syntheo_speech_host::SpeechHost::new(
