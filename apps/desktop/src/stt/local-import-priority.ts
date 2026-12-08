@@ -28,6 +28,17 @@ const TOAST_ID = "local-import-priority";
 /** Pause demandée par une écoute : un rejet de l'envoi n'est pas une erreur. */
 class PausedForListening extends Error {}
 
+/**
+ * La note n'existe plus à la fin de l'attente (supprimée pendant l'écoute,
+ * issue 902) : l'import s'arrête avant de transcrire. Pas une erreur à
+ * afficher.
+ */
+export class LocalImportCancelled extends Error {
+  constructor() {
+    super("Local import cancelled: the note no longer exists.");
+  }
+}
+
 // Imports locaux en cours (plusieurs notes peuvent importer à la fois).
 const running = new Set<AbortController>();
 let pending = 0;
@@ -77,6 +88,7 @@ export function pauseLocalImportForListening(): void {
 export async function runLocalImport<T>(
   run: (signal: AbortSignal) => Promise<T>,
   signal?: AbortSignal,
+  { isGone }: { isGone?: () => Promise<boolean> } = {},
 ): Promise<T> {
   let paused = false;
   pending += 1;
@@ -91,6 +103,11 @@ export async function runLocalImport<T>(
           });
         }
         await waitForListeningToEnd(signal);
+        signal?.throwIfAborted();
+        if (await isGone?.()) {
+          toast.dismiss(TOAST_ID);
+          throw new LocalImportCancelled();
+        }
       }
       const controller = new AbortController();
       const forward = () => controller.abort(signal?.reason);

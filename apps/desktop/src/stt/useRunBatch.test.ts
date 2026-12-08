@@ -14,6 +14,8 @@ import {
 } from "./useRunBatch";
 
 import { acknowledgeCompletedBatch } from "~/store/zustand/listener/general-batch";
+import { listenerStore } from "~/store/zustand/listener/instance";
+import { ON_DEVICE_BASE_URL } from "~/stt/on-device";
 
 vi.mock("./capture-completion", () => ({
   completeCaptureTranscript: vi.fn().mockResolvedValue(undefined),
@@ -37,6 +39,7 @@ const m = vi.hoisted(() => ({
   id: vi.fn(),
   arch: vi.fn(),
   platform: vi.fn(),
+  isSessionDeleted: vi.fn(),
 }));
 
 vi.mock("@syntheo/plugin-transcription", () => ({
@@ -58,7 +61,7 @@ vi.mock("./useSTTConnection", () => ({
   useSTTConnection: m.useSTTConnection,
 }));
 vi.mock("@syntheo/ui/components/ui/toast", () => ({
-  toast: { warning: m.toastWarning },
+  toast: { warning: m.toastWarning, info: vi.fn(), dismiss: vi.fn() },
 }));
 vi.mock("~/services/audio-retention", () => ({
   deleteProcessedAudioForRetention: m.deleteProcessedAudioForRetention,
@@ -66,6 +69,7 @@ vi.mock("~/services/audio-retention", () => ({
     typeof value === "string" ? value : "forever",
 }));
 vi.mock("~/session/queries", () => ({
+  isSessionDeleted: m.isSessionDeleted,
   useSession: m.useSession,
   useSessionParticipants: m.useSessionParticipants,
 }));
@@ -925,5 +929,40 @@ describe("getSessionSpeakerCount", () => {
 
   test("returns undefined until at least two speakers are known", () => {
     expect(getSessionSpeakerCount(["human-a"], null)).toBe(undefined);
+  });
+});
+
+// Issue 902 : un import « Sur ce poste » attend la fin de l'écoute ; si sa
+// note a été supprimée entre-temps, il s'arrête sans transcrire et sans
+// message (erreur d'arrêt, que l'import passe sous silence).
+describe("local import of a deleted note", () => {
+  const setListening = (status: "active" | "inactive") =>
+    listenerStore.setState((state) => ({
+      live: { ...state.live, status, loading: false },
+    }));
+
+  test("stops before transcribing when the note is gone", async () => {
+    setConnection({ provider: "openai", baseUrl: ON_DEVICE_BASE_URL });
+    setConfig({});
+    m.isSessionDeleted.mockResolvedValue(true);
+    setListening("active");
+    const result = renderBatch("session-gone");
+
+    let error: unknown;
+    const job = result.current("/tmp/session.wav", {
+      allowRealtimeStream: true,
+    });
+    job.catch((caught: unknown) => {
+      error = caught;
+    });
+    await act(async () => {
+      setListening("inactive");
+      await job.catch(() => {});
+    });
+
+    expect(m.isSessionDeleted).toHaveBeenCalledWith("session-gone");
+    expect(m.startTranscription).not.toHaveBeenCalled();
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("Transcription stopped.");
   });
 });
