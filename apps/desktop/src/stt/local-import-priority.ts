@@ -11,7 +11,7 @@ import { listenerStore } from "~/store/zustand/listener/instance";
 // l'import en cours en pause, et il repart tout seul à la fin de l'écoute.
 // Un import vers un serveur n'est pas concerné.
 
-export type LocalImportPhase =
+type LocalImportPhase =
   | "running"
   | "waiting_for_listening"
   | "paused_for_listening";

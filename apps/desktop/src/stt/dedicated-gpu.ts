@@ -6,7 +6,7 @@ import { loadLocalHardware } from "./local-hardware";
 // mémoire vidéo ou plus, le poste peut faire tourner son propre modèle de
 // synthèse. Lu par la commande du matériel, sans le micro-banc de la sonde.
 
-export const DEDICATED_GPU_MIN_VRAM_BYTES = 8 * 1024 ** 3;
+const DEDICATED_GPU_MIN_VRAM_BYTES = 8 * 1024 ** 3;
 
 type Pick = {
   vramBytes: number | null;
