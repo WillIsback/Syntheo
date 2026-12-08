@@ -354,7 +354,7 @@ msgstr "La réunion ne se rejoue pas : l'audio n'est jamais conservé, seule la
 
 #: src/settings/general/update-section.tsx
 msgid "A meeting is being recorded: restart once it ends."
-msgstr "Une réunion est en cours d'enregistrement : redémarrez une fois qu'elle sera terminée."
+msgstr "Une réunion est en cours d'enregistrement : redémarrez une fois qu'elle sera terminée."
 
 #: src/stt/on-device.ts
 msgid "A model file does not match the expected file (damaged or another version)."
@@ -383,7 +383,7 @@ msgstr "Un participant a refusé l'enregistrement. Syntheo a arrêté l'écoute.
 
 #: src/settings/general/update-section.tsx
 msgid "A summary is being written: restart once it is done."
-msgstr "Une synthèse est en cours de rédaction : redémarrez une fois qu'elle sera terminée."
+msgstr "Une synthèse est en cours de rédaction : redémarrez une fois qu'elle sera terminée."
 
 #: src/settings/general/third-party-licenses.tsx
 msgid "About"
@@ -4150,11 +4150,11 @@ msgstr "Sur Wayland, approuvez les raccourcis dans l'invite de votre environneme
 msgid "On-device models can take a few minutes to warm up before text appears."
 msgstr "Les modèles sur l'appareil peuvent mettre quelques minutes à s'initialiser avant l'affichage du texte."
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "on-device transcription is disabled by your organization"
 msgstr "la transcription sur ce poste est désactivée par votre organisation"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "on-device transcription is not available"
 msgstr "la transcription sur ce poste n'est pas disponible"
 
@@ -6872,27 +6872,27 @@ msgstr "Les modèles de transcription de ce poste doivent être mis à jour"
 msgid "The transcription models of this computer need an update. Update them or go back to the server in Settings › Transcription."
 msgstr "Les modèles de transcription de ce poste doivent être mis à jour. Mettez-les à jour ou revenez au serveur dans Paramètres › Transcription."
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer could not be authenticated"
 msgstr "le module de transcription de ce poste n'a pas pu être authentifié"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer did not start"
 msgstr "le module de transcription de ce poste n'a pas démarré"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer is being installed"
 msgstr "le module de transcription de ce poste est en cours d'installation"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer is being measured"
 msgstr "le module de transcription de ce poste est en cours de mesure"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer is missing or has been modified"
 msgstr "le module de transcription de ce poste est absent ou a été modifié"
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "the transcription module of this computer keeps stopping"
 msgstr "le module de transcription de ce poste s'arrête sans cesse"
 
@@ -7008,7 +7008,7 @@ msgstr "Ce poste peut transcrire avec un profil réduit : {0}."
 msgid "This computer can transcribe your meetings on its own: {0}."
 msgstr "Ce poste peut transcrire vos réunions seul : {0}."
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "this computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount); ask your administrator"
 msgstr "ce poste n'autorise pas l'exécution du programme de transcription depuis le dossier de données de Syntheo (politique de contrôle des applications ou montage noexec) ; adressez-vous à votre administrateur"
 
@@ -7024,7 +7024,7 @@ msgstr "Le poste ne reconnaît pas le certificat de ce serveur. Le service infor
 msgid "This computer has not been measured yet."
 msgstr "Ce poste n'a pas encore été mesuré."
 
-#: src/stt/live-transcript-interrupted.ts
+#: src/stt/on-device-cause.ts
 msgid "this computer has not been measured, or is too slow for live transcription"
 msgstr "ce poste n'a pas été mesuré, ou il est trop lent pour la transcription en direct"
 

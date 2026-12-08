@@ -5,13 +5,10 @@ import { toast } from "@syntheo/ui/components/ui/toast";
 
 import { AudioUploadTooLargeError } from "./audio-upload-stream";
 import {
-  onDeviceAuthenticationCause,
-  onDeviceCause,
-} from "./live-transcript-interrupted";
-import {
   describeOnDeviceUnavailability,
   type OnDeviceUnavailability,
 } from "./on-device";
+import { onDeviceAuthenticationCause, onDeviceCause } from "./on-device-cause";
 import {
   getBatchProvider,
   getFileTranscriptionRoute,
