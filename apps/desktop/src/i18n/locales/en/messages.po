@@ -2669,10 +2669,6 @@ msgstr "Import"
 msgid "Import progress"
 msgstr "Import progress"
 
-#: src/stt/audio-import-feedback.ts
-msgid "Importing a file goes through a transcription server: transcription on this computer only transcribes live recordings. Add a server in Settings › Transcription."
-msgstr "Importing a file goes through a transcription server: transcription on this computer only transcribes live recordings. Add a server in Settings › Transcription."
-
 #: src/session/components/note-input/transcript/screens/empty.tsx
 msgid "Importing audio..."
 msgstr "Importing audio..."
@@ -5965,6 +5961,7 @@ msgid "Syntheo needs microphone and system audio to transcribe your meetings, pl
 msgstr "Syntheo needs microphone and system audio to transcribe your meetings, plus Accessibility to read meeting controls, visible chat."
 
 #: src/settings/ai/stt/on-device-card.tsx
+#: src/stt/audio-import-feedback.ts
 msgid "Syntheo needs to tune itself again for this computer (about 2 minutes)."
 msgstr "Syntheo needs to tune itself again for this computer (about 2 minutes)."
 

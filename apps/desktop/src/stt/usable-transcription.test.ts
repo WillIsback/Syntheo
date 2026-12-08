@@ -222,12 +222,12 @@ describe("isTranscriptionLoading", () => {
 });
 
 describe("audio import with transcription on this computer", () => {
-  it("says that importing a file needs a server", () => {
-    expect(getAudioImportAvailability(null, true)).toEqual({
-      status: "server_required",
-    });
-    expect(getAudioImportAvailability(null, false)).toEqual({
-      status: "no_provider",
-    });
+  it("no longer asks for a server: this computer imports the file", () => {
+    expect(
+      getAudioImportAvailability(null, { active: true, usable: false }),
+    ).toEqual({ status: "on_device_not_ready" });
+    expect(
+      getAudioImportAvailability(null, { active: false, usable: false }),
+    ).toEqual({ status: "no_provider" });
   });
 });

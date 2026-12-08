@@ -446,6 +446,7 @@ describe("useUploadFile", () => {
     expect(result.current.audioImportAvailability).toEqual({
       status: "ready",
       route: "realtime",
+      target: "server",
     });
     await waitFor(() =>
       expect(queueAutoEnhanceIfSummaryEmptyMock).toHaveBeenCalledWith(

@@ -59,7 +59,9 @@ export const useRunBatch = (sessionId: string) => {
 
   const startTranscription = useListener((state) => state.startTranscription);
   const stopTranscription = useListener((state) => state.stopTranscription);
-  const { serverConn: conn } = useSTTConnection();
+  // Connexion de l'écoute : le module local quand « Sur ce poste » est
+  // allumé (issue 824), jamais le serveur configuré à côté.
+  const { conn } = useSTTConnection();
   const aiLanguage = useConfigValue("ai_language");
   const spokenLanguages = useConfigValue("spoken_languages");
   const dictionaryTerms = useConfigValue("personalization_dictionary_terms");
