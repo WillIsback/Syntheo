@@ -212,6 +212,32 @@ describe("runBatchSession", () => {
     },
   );
 
+  // Issue 824 : une pause (écoute qui démarre) arrive une fois l'envoi
+  // lancé ; il s'arrête tout de suite, sans attendre la fin du fichier.
+  test("stops a running transcription as soon as it is aborted", async () => {
+    const abort = new AbortController();
+    const { unlisten } = captureEvents();
+    const resolveStart = deferStart();
+    stopTranscriptionMock.mockResolvedValue({ status: "ok", data: null });
+    const store = makeStore();
+    const run = runBatchSession(
+      () => store,
+      "import",
+      { ...PARAMS, session_id: "import", file_path: "/tmp/archive.mp4" },
+      { signal: abort.signal },
+    );
+    const rejected = expect(run).rejects.toThrow("Transcription stopped.");
+    await flushMicrotasks();
+    resolveStart({ status: "ok", data: null });
+    await flushMicrotasks();
+    expect(stopTranscriptionMock).not.toHaveBeenCalled();
+    abort.abort();
+    await rejected;
+    expect(stopTranscriptionMock).toHaveBeenCalledWith("import");
+    expect(store.handleBatchStopped).toHaveBeenCalledWith("import");
+    expect(unlisten).toHaveBeenCalledOnce();
+  });
+
   test.each([
     {
       expected: true,

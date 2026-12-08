@@ -109,16 +109,24 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
                     core::BatchProvider::Realtime => {
                         // « Sur ce poste » (issue 824) : le fichier joint le
                         // module local, démarré ou relancé au besoin.
+                        let on_device = on_device_access(&app, &batch_params.base_url);
+                        let local = on_device.is_some();
                         let options = syntheo_transcription_core::listener::actors::file_stream::FileStreamOptions {
-                            on_device: on_device_access(&app, &batch_params.base_url),
+                            on_device,
                             ..Default::default()
                         };
-                        syntheo_transcription_core::realtime_file::run_realtime_file_batch_with(
+                        let result = syntheo_transcription_core::realtime_file::run_realtime_file_batch_with(
                             runtime,
                             batch_params,
                             options,
                         )
-                        .await
+                        .await;
+                        // Import local terminé : le module s'arrête, comme à
+                        // la fin d'une écoute, sauf si une écoute s'en sert.
+                        if local {
+                            stop_on_device_unless_listening(&app).await;
+                        }
+                        result
                     }
                     core::BatchProvider::OpenAI => core::run_batch(runtime, batch_params).await,
                 };
@@ -647,6 +655,15 @@ fn spawn_idle_timeout_monitor(
             }
         }
     })
+}
+
+/// Arrête le module « Sur ce poste » après un import local, sauf pendant une
+/// écoute (qui l'arrêtera à sa fin).
+async fn stop_on_device_unless_listening<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use crate::{CaptureState, ListenerPluginExt};
+    if app.listener().capture_state_checked().await == Some(CaptureState::Inactive) {
+        crate::on_device::stop(app).await;
+    }
 }
 
 /// Accès au module « Sur ce poste » pour l'envoi d'un fichier, si la source

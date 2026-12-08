@@ -442,3 +442,18 @@ fn supports_file_stream_accepts_the_local_module() {
         &["fr".parse::<syntheo_language::Language>().unwrap()],
     ));
 }
+
+// Relecture de l'issue 824 : un refus durable du module local n'est pas
+// retenté, comme pendant une écoute.
+#[test]
+fn a_permanent_on_device_refusal_is_not_retried() {
+    assert!(is_permanent(&DegradedError::OnDeviceUnavailable {
+        reason: "crashing".to_owned(),
+        permanent: true,
+    }));
+    assert!(is_permanent(&DegradedError::OnDeviceAuthenticationFailed));
+    assert!(!is_permanent(&DegradedError::OnDeviceUnavailable {
+        reason: "failed_to_start".to_owned(),
+        permanent: false,
+    }));
+}

@@ -52,6 +52,17 @@ impl FileStreamPace {
         }
     }
 
+    /// Rythme après une tentative sans aucun mot nouveau : le serveur refuse
+    /// peut-être l'accélération, l'envoi repasse au temps réel. Le module
+    /// local (vitesse sans plafond) ne refuse rien : son rythme est gardé.
+    pub fn after_attempt_without_progress(self) -> Self {
+        if self.is_accelerated() && self.max_speed.is_finite() {
+            self.realtime()
+        } else {
+            self
+        }
+    }
+
     pub fn is_accelerated(&self) -> bool {
         self.max_speed > 1.0
     }
@@ -122,6 +133,19 @@ mod tests {
         let allowed = pace.allowed_position(0, Duration::from_secs(1), 30 * RATE as usize, RATE);
         assert!(allowed > 4 * RATE as usize, "{allowed}");
         assert_eq!(allowed, (30 + 20) * RATE as usize);
+    }
+
+    // Relecture de l'issue 824 : une coupure sans progrès ne ramène pas le
+    // module local au temps réel ; le repli vise un serveur qui refuse
+    // l'accélération.
+    #[test]
+    fn a_failed_attempt_keeps_the_local_module_uncapped() {
+        let local = FileStreamPace::for_local_module();
+        assert_eq!(local.after_attempt_without_progress(), local);
+        assert_eq!(
+            FileStreamPace::default().after_attempt_without_progress(),
+            FileStreamPace::default().realtime()
+        );
     }
 
     #[test]

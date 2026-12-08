@@ -219,6 +219,23 @@ export const runBatchSession = async <T extends BatchStore>(
               if (settled) {
                 return;
               }
+              // Annulé une fois lancé (pause d'un import local pour une
+              // écoute, issue 824) : l'envoi natif s'arrête tout de suite,
+              // sans attendre la fin du fichier.
+              if (result.status === "ok") {
+                const stopNow = async () => {
+                  try {
+                    await transcriptionCommands.stopTranscription(sessionId);
+                  } finally {
+                    rejectStopped(reject);
+                  }
+                };
+                options?.signal?.addEventListener(
+                  "abort",
+                  () => void stopNow(),
+                  { once: true },
+                );
+              }
 
               if (result.status === "error") {
                 const running = await findAdoptableBatchSession(

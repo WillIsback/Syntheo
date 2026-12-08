@@ -803,6 +803,20 @@ describe("useRunBatch", () => {
       apiKey: "",
     };
 
+    test("keeps dictation and other batch uses on the server", async () => {
+      m.useSTTConnection.mockReturnValue({ conn: local, serverConn: gateway });
+      m.isSupportedLanguagesBatch.mockResolvedValue(true);
+      emits([batchWord(" Bonjour", 1_000, 1_400, 2)], []);
+      await runBatch(
+        { promotion: { scope: "whole_session" } },
+        "/home/will/archive.mp4",
+      );
+      expect(m.startTranscription.mock.calls[0]?.[0]).toMatchObject({
+        provider: "openai",
+        base_url: "https://asr.example.org/v1",
+      });
+    });
+
     test("sends the file to syntheo-speech://local when this computer is active", async () => {
       m.useSTTConnection.mockReturnValue({ conn: local, serverConn: gateway });
       m.isSupportedLanguagesLive.mockResolvedValue(true);

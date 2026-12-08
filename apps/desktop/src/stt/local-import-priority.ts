@@ -28,7 +28,9 @@ const TOAST_ID = "local-import-priority";
 /** Pause demandée par une écoute : un rejet de l'envoi n'est pas une erreur. */
 class PausedForListening extends Error {}
 
-let current: AbortController | null = null;
+// Imports locaux en cours (plusieurs notes peuvent importer à la fois).
+const running = new Set<AbortController>();
+let pending = 0;
 
 function listening(): boolean {
   const { live } = listenerStore.getState();
@@ -63,7 +65,7 @@ export function waitForListeningToEnd(signal?: AbortSignal): Promise<void> {
 
 /** Appelée au démarrage d'une écoute : met en pause l'import local en cours et le fait reprendre à la fin de l'écoute. */
 export function pauseLocalImportForListening(): void {
-  current?.abort(new PausedForListening());
+  for (const controller of running) controller.abort(new PausedForListening());
 }
 
 /**
@@ -77,6 +79,7 @@ export async function runLocalImport<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   let paused = false;
+  pending += 1;
   try {
     for (;;) {
       signal?.throwIfAborted();
@@ -92,7 +95,7 @@ export async function runLocalImport<T>(
       const controller = new AbortController();
       const forward = () => controller.abort(signal?.reason);
       signal?.addEventListener("abort", forward, { once: true });
-      current = controller;
+      running.add(controller);
       setPhase("running");
       try {
         return await run(controller.signal);
@@ -109,10 +112,12 @@ export async function runLocalImport<T>(
         );
       } finally {
         signal?.removeEventListener("abort", forward);
-        if (current === controller) current = null;
+        running.delete(controller);
       }
     }
   } finally {
-    setPhase(null);
+    pending -= 1;
+    // La phase ne s'efface qu'une fois le dernier import local terminé.
+    if (pending === 0) setPhase(null);
   }
 }

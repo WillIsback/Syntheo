@@ -133,3 +133,31 @@ it("a cancellation by the caller during the run is not a pause", async () => {
 it("waitForListeningToEnd resolves at once without listening", async () => {
   await expect(waitForListeningToEnd()).resolves.toBeUndefined();
 });
+
+it("pauses every local import running, and keeps the phase until the last ends", async () => {
+  const signals: AbortSignal[] = [];
+  const pausable = (signal: AbortSignal) => {
+    signals.push(signal);
+    return new Promise<string>((resolve, reject) => {
+      if (signals.length > 2) {
+        resolve("again");
+        return;
+      }
+      signal.addEventListener("abort", () =>
+        reject(new DOMException("aborted", "AbortError")),
+      );
+    });
+  };
+  const a = runLocalImport(pausable);
+  const b = runLocalImport(pausable);
+  await Promise.resolve();
+  setLive("active");
+  pauseLocalImportForListening();
+  await vi.waitFor(() =>
+    expect(signals.filter((s) => s.aborted)).toHaveLength(2),
+  );
+  setLive("inactive");
+  await expect(a).resolves.toBe("again");
+  await expect(b).resolves.toBe("again");
+  expect(useLocalImportPhase.getState().phase).toBeNull();
+});

@@ -334,9 +334,10 @@ impl Driver {
                         failures = 0;
                     } else {
                         failures += 1;
-                        if self.pace.is_accelerated() {
+                        let next = self.pace.after_attempt_without_progress();
+                        if next != self.pace {
                             tracing::warn!("file_stream_falls_back_to_realtime_pace");
-                            self.pace = self.pace.realtime();
+                            self.pace = next;
                         }
                         self.give_up_after(failures, &degraded)?;
                     }
@@ -679,9 +680,17 @@ fn classify_spawn_failure(error: &ractor::SpawnErr) -> DegradedError {
 }
 
 fn is_permanent(degraded: &DegradedError) -> bool {
+    // Un refus durable du module « Sur ce poste » (bloqué, désactivé, en
+    // plantage…) n'est pas retenté, comme pendant une écoute.
     matches!(
         degraded,
-        DegradedError::AuthenticationFailed { .. } | DegradedError::ProviderConfiguration { .. }
+        DegradedError::AuthenticationFailed { .. }
+            | DegradedError::ProviderConfiguration { .. }
+            | DegradedError::OnDeviceUnavailable {
+                permanent: true,
+                ..
+            }
+            | DegradedError::OnDeviceAuthenticationFailed
     )
 }
 
