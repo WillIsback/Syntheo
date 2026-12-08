@@ -21,7 +21,7 @@ Il vous faut :
 
 - un serveur de transcription en temps réel, par exemple vLLM avec un modèle Realtime (Voxtral Realtime), speaches (anciennement faster-whisper-server) ou NVIDIA NeMo-Speech.cpp avec Nemotron ASR (voir [Installer le service de transcription en local](/fr/local-transcription-service)) ;
 - un serveur LLM compatible OpenAI, par exemple vLLM, Ollama, llama.cpp server, LM Studio, SGLang ou TGI ;
-- l'URL de base de chaque serveur et, si le serveur en exige une, sa clé API.
+- l'adresse de chaque serveur et, si le serveur en exige une, sa clé.
 
 Exemples d'URL de base pour un serveur lancé sur le même poste, avec les ports par défaut :
 
@@ -40,20 +40,24 @@ Les ports dépendent de la façon dont vous lancez chaque serveur. Si deux serve
 <Note>
   Syntheo accepte HTTP en clair uniquement vers un hôte privé : `localhost`, `[::1]`, les noms en `.local`, et les adresses IPv4 `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` et `100.64.0.0/10` (plage utilisée par Tailscale), ainsi que les noms Tailscale en `.ts.net`. Partout ailleurs, y compris pour un nom d'hôte interne comme `gpu.entreprise.lan`, l'URL doit être en HTTPS ; sinon l'enregistrement est refusé avec le message « Cette adresse n'est pas chiffrée et sort de votre réseau. Demandez l'adresse en https://. ». L'URL ne doit contenir ni identifiants, ni paramètres de requête.
 
-  En dehors de cette machine (`localhost`, `127.0.0.0/8`, `[::1]`), une adresse en HTTP clair n'est enregistrée qu'après confirmation (« Utiliser quand même cette adresse »), puis la carte rappelle en permanence que la connexion n'est pas chiffrée : l'audio, les notes et la clé passent en clair sur le réseau : une personne sur le même réseau pourrait les lire, ou se faire passer pour le serveur. Le même rappel s'affiche au démarrage d'une réunion et dans le panneau de la dictée. Seul compte le serveur qui sert : l'adresse du fournisseur sélectionné et, pour la transcription, pas tant que **Sur ce poste** est choisi. Une adresse en HTTP clair du serveur qui sert, jamais confirmée (par exemple enregistrée par une version antérieure à la 0.8.1), est signalée au lancement, puis de nouveau quand elle redevient l'adresse utilisée (autre fournisseur choisi, **Sur ce poste** décoché), jusqu'à ce que vous la confirmiez (« Garder cette adresse ») ou la changiez. La dictée passe encore par le serveur de transcription dans ce mode : son panneau garde le rappel. Le message précise de quel serveur il s'agit : transcription ou synthèse. Voir [Passer son serveur en HTTPS](#passer-son-serveur-en-https).
+  En dehors de cette machine (`localhost`, `127.0.0.0/8`, `[::1]`), une adresse en HTTP clair n'est enregistrée qu'après confirmation (« Utiliser quand même cette adresse »), puis la carte rappelle en permanence que la connexion n'est pas chiffrée : l'audio, les notes et la clé passent en clair sur le réseau : une personne sur le même réseau pourrait les lire, ou se faire passer pour le serveur. Le même rappel s'affiche au démarrage d'une réunion et dans le panneau de la dictée. Seul compte le serveur qui sert : l'adresse du fournisseur sélectionné et, pour la transcription, pas tant que **Sur ce poste** est choisi. Une adresse en HTTP clair du serveur qui sert, jamais confirmée (par exemple enregistrée par une version antérieure à la 0.8.1), est signalée au lancement, puis de nouveau quand elle redevient l'adresse utilisée (autre fournisseur choisi, **Sur ce poste** éteint), jusqu'à ce que vous la confirmiez (« Garder cette adresse ») ou la changiez. La dictée passe encore par le serveur de transcription dans ce mode : son panneau garde le rappel. Le message précise de quel serveur il s'agit : transcription ou synthèse. Voir [Passer son serveur en HTTPS](#passer-son-serveur-en-https).
 </Note>
 
 Ouvrez les **Paramètres** (<Kbd keys="Ctrl+," />). Les deux serveurs se trouvent dans le groupe « Mes serveurs » : **Transcription** et **Synthèse**. Une pastille à côté de chaque entrée indique l'état du serveur, rappelé en bas du menu (par exemple « Transcription · connectée »).
 
+## Ajouter un serveur : l'assistant
+
+Un serveur s'ajoute avec un assistant en trois écrans, le même pour la transcription et pour la synthèse :
+
+1. **Adresse** (« Quelle est l'adresse du serveur ? ») : collez l'adresse telle qu'on vous l'a donnée. Elle commence par `https://` et finit souvent par `/v1`. Une adresse en `http://` vers un autre poste demande une confirmation (« Utiliser quand même cette adresse »), voir la note plus haut.
+2. **Clé** (« Avez-vous une clé d'accès ? ») : collez la clé, ou cochez « On ne m'a pas donné de clé » pour un serveur sans authentification. La clé est rangée dans le trousseau du système.
+3. **Vérification** : Syntheo vérifie que le serveur répond, que la clé est acceptée et, pour la synthèse, qu'un modèle écrit une phrase de test. Un échec dit quoi faire, avec « Corriger l'adresse » ou « Corriger la clé ». Si le quota de la clé est atteint ou si le service est momentanément indisponible, « Enregistrer quand même » garde le serveur : Syntheo vérifiera de nouveau à la première synthèse.
+
 ## La carte serveur
 
-Chaque page présente une carte « Mon serveur ». Elle fonctionne de la même façon pour la transcription et pour la synthèse :
+Une fois le serveur ajouté, la carte « Mon serveur » se réduit à une ligne de résumé, par exemple « Transcription par gpu.exemple.fr, clé enregistrée. » ou « Synthèse par gpu.exemple.fr, modèle … », et au bouton « Modifier », qui rouvre l'assistant prérempli. Quand votre administrateur impose le serveur, la carte affiche « Réglé par votre administrateur. » à la place du bouton.
 
-- **« Adresse du serveur »** : l'adresse de base de votre serveur. Elle est enregistrée automatiquement pendant la saisie.
-- **« Tester la connexion »** : interroge le serveur et affiche le résultat dans la pastille d'état. Syntheo teste aussi la connexion dès qu'une adresse est enregistrée.
-- **« Modèle »** : les modèles servis, en boutons radio. Cliquez sur un modèle pour le choisir. Si le vôtre n'apparaît pas, cliquez sur « Saisir un autre nom », tapez son identifiant exact, puis appuyez sur Entrée ou quittez le champ : le nom est enregistré à ce moment-là.
-- **« Avancé »** (replié) : le champ « Clé d'API (facultative) » et « Réinitialiser ce serveur… », qui oublie l'adresse et la clé après confirmation (« Oublier l'adresse et la clé de ce serveur ? »).
-- **« Aide »** (replié) : un rappel des protocoles et des adresses types. Sur la page Transcription, le lien « Pas encore de serveur ? Installer le service de transcription en local » ouvre [cette page](/fr/local-transcription-service), qui donne aussi la configuration minimale.
+En bas de page, la section **« Avancé »**, repliée, réunit les mêmes réglages sous leur forme technique : « Adresse du serveur » et « Tester la connexion », « Clé d'API », « Réinitialiser ce serveur… » (qui oublie l'adresse et la clé après confirmation), le protocole et la liste brute des modèles, puis « Aide », un rappel des protocoles et des adresses types. Ce que vous changez dans « Avancé » se voit aussitôt sur la carte, et inversement.
 
 La pastille d'état prend l'une de ces valeurs :
 
@@ -64,14 +68,14 @@ La pastille d'état prend l'une de ces valeurs :
 | « Test en cours… » | Syntheo interroge le serveur. |
 | « Connecté · … ms » | Le serveur répond ; la pastille indique la latence mesurée. Pour la synthèse, elle indique plutôt le nombre de modèles disponibles (« Connecté · … modèles disponibles »). |
 | « Injoignable » | Le serveur n'a pas répondu. |
-| « Clé refusée » | Le serveur a refusé la clé d'API. |
+| « Clé refusée » | Le serveur a refusé la clé. |
 | « Route absente » | Le serveur répond, mais pas sur la route attendue : l'adresse ne mène pas à l'API (par exemple sans `/v1` pour la synthèse). |
 | « Erreur du serveur » | Le serveur a répondu par une erreur (HTTP 5xx) ; il est peut-être encore en train de démarrer. |
-| « Adresse invalide » | Une adresse enregistrée auparavant n'est plus acceptée (voir la note ci-dessus). À la saisie, une adresse refusée n'est pas enregistrée : le motif s'affiche sous le champ, par exemple « Saisissez une URL de base valide. ». |
+| « Adresse invalide » | Une adresse enregistrée auparavant n'est plus acceptée (voir la note ci-dessus). |
 
 Le rappel en bas du menu des paramètres reprend la même raison, par exemple « Transcription · route absente ».
 
-En cas d'échec, un message sous le titre de la carte dit quoi faire, par exemple : « Le serveur n'a pas répondu à localhost:8000/v1. Vérifiez qu'il est démarré et que vous êtes sur le bon réseau (VPN, Tailscale), puis relancez le test. »
+En cas d'échec, un message sous le titre de la carte dit quoi faire, par exemple : « Le serveur n'a pas répondu à localhost:8000. Vérifiez l'adresse, et que vous êtes connecté au réseau de votre organisation s'il le faut, puis relancez le test. »
 
 ## Configurer la transcription
 
@@ -81,28 +85,28 @@ En cas d'échec, un message sous le titre de la carte dit quoi faire, par exempl
 
     <SettingsPath steps={["Paramètres", "Mes serveurs", "Transcription"]} />
   </Step>
-  <Step title="Saisir l'adresse du serveur">
-    Dans « Adresse du serveur », saisissez l'adresse de votre serveur, par exemple `http://localhost:8000/v1` pour vLLM ou speaches, ou `http://localhost:9000` pour NVIDIA NeMo-Speech.cpp. Pour NeMo-Speech.cpp, saisissez la racine du serveur : Syntheo ajoute lui-même le chemin `/v1/audio/transcriptions/realtime`.
+  <Step title="Lancer l'assistant">
+    Dans la carte « Mon serveur », cliquez sur « Configurer un serveur ». Si le poste peut transcrire seul, la carte **Sur ce poste**, au-dessus, propose aussi de transcrire sans serveur (voir [Transcrire sur ce poste](#transcrire-sur-ce-poste)).
   </Step>
-  <Step title="Saisir la clé d'API (facultative)">
-    Si votre serveur exige une clé, ouvrez « Avancé » et remplissez « Clé d'API (facultative) ». Laissez le champ vide pour un serveur sans authentification.
+  <Step title="Adresse et clé">
+    Saisissez l'adresse de votre serveur, par exemple `http://localhost:8000/v1` pour vLLM ou speaches, ou `http://localhost:9000` pour NVIDIA NeMo-Speech.cpp (la racine du serveur : Syntheo ajoute lui-même le chemin `/v1/audio/transcriptions/realtime`). Puis la clé, ou « On ne m'a pas donné de clé ».
   </Step>
-  <Step title="Tester la connexion">
-    Cliquez sur « Tester la connexion ». Syntheo détecte le protocole du serveur :
+  <Step title="Vérification">
+    Syntheo vérifie que le serveur répond, que la clé est acceptée, et détecte le protocole :
 
     - **« OpenAI compatible (temps réel et par lots) »** : pour vLLM, speaches ou faster-whisper-server. La transcription en direct passe par le WebSocket `/v1/realtime` ; l'import d'un fichier audio passe par `/v1/audio/transcriptions`.
     - **« NVIDIA NeMo-Speech.cpp »** : pour un serveur `nemo-speech serve` installé chez vous, avec les modèles Nemotron ASR Streaming et Nemotron Diarization. La transcription en direct passe par son WebSocket `/v1/audio/transcriptions/realtime` ; l'import d'un fichier audio passe par `/v1/audio/transcriptions`, avec le WebSocket en repli si cette requête échoue. Le point d'accès gRPC hébergé par NVIDIA n'est pas pris en charge.
 
-    Sous « Protocole », la mention « détecté automatiquement » confirme le choix. Si le serveur répond avec l'autre protocole, Syntheo l'indique (« Ce serveur répond comme… ») : cliquez sur « Utiliser ce protocole ». Chaque protocole garde sa propre adresse : « Utiliser ce protocole » recopie l'adresse saisie vers le protocole détecté.
+    Si Syntheo ne reconnaît pas la façon de transcrire du serveur, « Enregistrer et choisir le protocole » garde le serveur et ouvre « Avancé » sur le choix du protocole. Si **Sur ce poste** transcrit déjà vos réunions, l'assistant demande « Utiliser ce serveur à la place de ce poste ? » : sinon, le serveur sert à la dictée.
   </Step>
-  <Step title="Choisir le modèle">
-    Avec le protocole OpenAI, la liste « Modèle » reprend les modèles que publie votre serveur. Syntheo présélectionne le premier ; cliquez sur un autre pour en changer.
+  <Step title="Protocole et modèle, dans « Avancé »">
+    Sous « Protocole », la mention « détecté automatiquement » confirme le choix. Si le serveur répond avec l'autre protocole, Syntheo l'indique (« Ce serveur répond comme… ») : cliquez sur « Utiliser ce protocole ». Chaque protocole garde sa propre adresse.
 
-    NeMo-Speech.cpp publie dans `/v1/models` le modèle qu'il a chargé : après le test, Syntheo le propose et le retient. Le serveur transcrit toujours avec ce modèle, quel que soit celui que vous choisissez. Avant le premier test, Syntheo affiche le modèle de référence `nemotron-3.5-asr-streaming-0.6b`. Les locuteurs sont distingués si le serveur a chargé un modèle de diarisation.
+    Avec le protocole OpenAI, la liste « Modèle » reprend les modèles que publie votre serveur ; Syntheo présélectionne le premier. Si le vôtre n'apparaît pas, cliquez sur « Saisir un autre nom ». NeMo-Speech.cpp publie dans `/v1/models` le modèle qu'il a chargé, et transcrit toujours avec lui, quel que soit celui que vous choisissez. Les locuteurs sont distingués si le serveur a chargé un modèle de diarisation.
   </Step>
 </Steps>
 
-Dans la reproduction ci-dessous, modifiez l'« Adresse du serveur » : Syntheo l'enregistre puis la teste. Essayez `http://localhost:9000` (un serveur NeMo-Speech.cpp, puis « Utiliser ce protocole »), un port où rien n'écoute comme `http://localhost:8001/v1` (« Injoignable »), ou `http://gpu.entreprise.lan/v1` (refus du HTTP). Ouvrez « Avancé » et « Aide », puis cliquez sur un autre modèle.
+Dans la reproduction ci-dessous, la carte résume le serveur d'exemple. Cliquez sur « Modifier » (ici, il ouvre « Avancé » ; dans l'app, il rouvre l'assistant), puis modifiez l'« Adresse du serveur » : essayez `http://localhost:9000` (un serveur NeMo-Speech.cpp, puis « Utiliser ce protocole »), un port où rien n'écoute comme `http://localhost:8001/v1` (« Injoignable »), ou `http://gpu.entreprise.lan/v1` (adresse refusée). « Réinitialiser ce serveur… » ramène la carte au bouton « Configurer un serveur ».
 
 <AppSettings section="transcription" />
 
@@ -145,28 +149,33 @@ La dictée dans d'autres applications utilise le même serveur de transcription 
 
     <SettingsPath steps={["Paramètres", "Mes serveurs", "Synthèse"]} />
   </Step>
-  <Step title="Saisir l'adresse du serveur">
-    Syntheo accepte tout serveur qui expose l'API OpenAI (`/v1/chat/completions` et `/v1/models`), pas seulement vLLM. Dans « Adresse du serveur (compatible OpenAI : vLLM, Ollama, llama.cpp, LM Studio) », saisissez par exemple `http://localhost:11434/v1` pour Ollama ou `http://localhost:8080/v1` pour llama.cpp server. Gardez le suffixe `/v1`.
+  <Step title="Choisir d'où viendront vos synthèses">
+    Sans serveur, la carte « Comment obtenir vos synthèses ? » propose :
+
+    - « J'ai déjà une adresse et une clé » : on vous les a données (service informatique, fournisseur, organisation). « Configurer » ouvre l'assistant.
+    - « Faire tourner un modèle sur ce poste », seulement quand Syntheo détecte une carte graphique d'au moins 8 Go de mémoire vidéo dédiée : « Voir le guide » ouvre [Faire tourner un modèle sur votre ordinateur](/fr/local-model).
+    - « Passer par un fournisseur d'IA » : « Voir les fournisseurs compatibles » ouvre [Passer par un fournisseur d'IA](/fr/ai-providers).
+
+    Agent de l'État ? « Connecter votre accès personnel », en bas de la carte, ouvre le pas à pas de votre accès personnel.
   </Step>
-  <Step title="Saisir la clé d'API (facultative)">
-    Ouvrez « Avancé » et remplissez « Clé d'API (facultative) » seulement si votre serveur en exige une (par exemple vLLM lancé avec `--api-key`). Elle est envoyée dans l'en-tête `Authorization: Bearer`.
+  <Step title="Adresse, clé et vérification">
+    Syntheo accepte tout serveur qui expose l'API OpenAI (`/v1/chat/completions` et `/v1/models`). Saisissez par exemple `http://localhost:11434/v1` pour Ollama ou `http://localhost:8080/v1` pour llama.cpp server, en gardant le suffixe `/v1`. Puis la clé (envoyée dans l'en-tête `Authorization: Bearer`), ou « On ne m'a pas donné de clé ».
+
+    À la vérification, Syntheo écarte les modèles qui ne savent pas rédiger (transcription, embeddings, modération, images…), choisit un modèle de discussion et lui fait écrire une phrase de test. La liste « Modèle qui écrira vos synthèses » permet d'en choisir un autre.
   </Step>
-  <Step title="Tester la connexion et choisir le modèle">
-    Cliquez sur « Tester la connexion ». Syntheo lit la liste dans `/v1/models` : seuls les modèles chargés par votre serveur apparaissent. Cliquez sur le modèle à utiliser.
-  </Step>
-  <Step title="Vérifier si le modèle lit les images">
+  <Step title="Vérifier si le modèle lit les images, dans « Avancé »">
     « Le modèle lit les images » décide si les images collées dans la note sont jointes à la génération de la synthèse et, dans le chat, si les images d'un dossier que le chat lit sont jointes à votre question. Quand le modèle lit les images, une image qu'il cite apparaît dans la synthèse à l'endroit où il la cite ; pendant la génération, son repère (« [Image 1] ») s'affiche en texte. Une image de la note que la synthèse ne replace pas (repère oublié par le modèle, image écartée faute de place dans la requête, modèle qui ne lit pas les images) est ajoutée à la fin de la synthèse. En « Automatique », Syntheo le demande à votre serveur, une fois par adresse et par modèle, et garde le résultat : il lit d'abord ce que le serveur publie (Ollama, LM Studio, llama.cpp server), sinon il envoie une requête minimale avec une petite image de test fournie par Syntheo et demande au modèle la couleur du disque qu'elle montre. Le texte sous le choix dit d'où vient le résultat : « Annoncé par le serveur » quand le serveur le publie, « Le modèle a accepté l'image de test et l'a décrite » quand le modèle a nommé la bonne couleur. « Tester la connexion » refait la vérification ; le résultat gardé reste en place tant que le serveur ne répond pas clairement. Sans réponse claire (erreur, réponse vide ou sans rapport avec l'image), Syntheo se fie au nom du modèle. « Oui » et « Non » imposent le choix, par exemple si votre serveur sert la partie vision d'un modèle que la vérification ne reconnaît pas ; aucune vérification ne part alors. « Tester avec une image » envoie toujours l'image de test, même quand le serveur publie la réponse, et affiche ce que le modèle en a fait. Son résultat s'affiche à part, après « Dernier test : », suivi de ce qui s'applique : un résultat net remplace le résultat gardé (« Ce résultat s'applique désormais. ») ; sinon le résultat gardé reste en vigueur, et un « Oui » ou un « Non » imposé s'applique toujours. Le dernier test concerne le serveur et le modèle testés : il ne s'affiche plus dès que vous choisissez un autre modèle. Quand le serveur répond sans que le modèle décrive l'image, la carte le dit : « Le serveur a répondu sans décrire l'image de test ».
   </Step>
   <Step title="Régler l'effort de raisonnement (facultatif)">
-    « Effort de raisonnement » propose « Auto », « Faible », « Moyen » et « Élevé ». « Auto » laisse le serveur décider. Plus d'effort donne des synthèses plus fines, mais plus lentes. Les autres valeurs ne servent qu'avec un modèle qui sait raisonner et un serveur qui accepte ce paramètre.
+    Dans « Avancé », « Effort de raisonnement » propose « Auto », « Faible », « Moyen » et « Élevé ». « Auto » laisse le serveur décider. Plus d'effort donne des synthèses plus fines, mais plus lentes. Les autres valeurs ne servent qu'avec un modèle qui sait raisonner et un serveur qui accepte ce paramètre.
   </Step>
 </Steps>
 
 Si le serveur répond mais que le modèle choisi échoue, la carte affiche « Le modèle choisi n'a pas répondu : » suivi de la cause. Le même modèle sert aux synthèses, au chat, aux titres générés et aux propositions de sections des modèles de synthèse.
 
-Votre organisation met un serveur de modèles à votre disposition, par exemple Albert API pour les agents de l'État ? Voir [Serveur fourni par votre organisation](/fr/organization-server).
+Votre organisation met un serveur de modèles à votre disposition ? Voir [Serveur fourni par votre organisation](/fr/organization-server).
 
-Dans la reproduction ci-dessous, la page Synthèse est reliée à Ollama. Saisissez `http://localhost:1234/v1` (LM Studio) pour voir la liste des modèles changer. Choisissez « Élevé » dans « Effort de raisonnement », puis un autre modèle : l'effort revient à « Auto », car il dépend du modèle.
+Dans la reproduction ci-dessous, aucun serveur n'est encore relié. « Configurer », sous « J'ai déjà une adresse et une clé », simule l'assistant avec Ollama sur ce poste : la carte se réduit alors au résumé. Dans « Avancé », choisissez « Élevé » dans « Effort de raisonnement », puis un autre modèle : l'effort revient à « Auto », car il dépend du modèle.
 
 <AppSettings section="intelligence" focus="effort" />
 
@@ -197,7 +206,7 @@ Les clés API sont rangées dans le trousseau du système, jamais en clair dans 
 | --- | --- |
 | « Cette adresse n'est pas chiffrée et sort de votre réseau. Demandez l'adresse en https://. » | L'hôte n'est pas reconnu comme privé : passez en HTTPS (reverse proxy, VPN) ou utilisez une adresse privée. |
 | La pastille indique « Injoignable » | Le serveur n'a pas répondu. Vérifiez qu'il est démarré et que vous êtes sur le bon réseau (VPN, Tailscale), puis relancez le test. |
-| La pastille indique « Clé refusée » | Vérifiez la clé dans « Avancé », puis relancez le test. |
+| La pastille indique « Clé refusée » | Cliquez sur « Modifier », puis corrigez la clé dans l'assistant (« Corriger la clé »). |
 | La pastille indique « Route absente » | Vérifiez l'adresse (pour la synthèse, elle se termine par `/v1`), puis relancez le test. |
 | La pastille indique « Erreur du serveur » | Le serveur démarre peut-être encore : attendez une minute, puis relancez le test. |
 | La liste des modèles de synthèse est vide | Vérifiez que `URL de base/models` répond (par exemple `curl http://localhost:11434/v1/models`) et que l'adresse se termine bien par `/v1`. |

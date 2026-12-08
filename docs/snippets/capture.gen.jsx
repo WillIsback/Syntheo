@@ -74,8 +74,10 @@ const SYN_LABELS = {
   "Additional spoken languages": "Langues parlées supplémentaires",
   "Advanced": "Avancé",
   "All Notes": "Toutes les notes",
+  "All models announced by the server": "Tous les modèles annoncés par le serveur",
   "Always on Top": "Toujours au premier plan",
   "Appearance": "Apparence",
+  "Are you a French civil servant?": "Vous êtes agent de l'État ?",
   "Are you in a meeting?": "Êtes-vous en réunion ?",
   "Ask the folder": "Demander au dossier",
   "Ask the folder: “{question}”": "Demander au dossier : « {question} »",
@@ -102,6 +104,7 @@ const SYN_LABELS = {
   "Click here, then use your dictation shortcut.": "Cliquez ici, puis utilisez votre raccourci de dictée.",
   "Click the shortcut to record a new key combination. Press Escape to cancel.": "Cliquez sur le raccourci pour enregistrer une nouvelle combinaison de touches. Appuyez sur Échap pour annuler.",
   "Close": "Fermer",
+  "Connect your personal access": "Connecter votre accès personnel",
   "Connected · {0} ms": "Connecté · {0} ms",
   "Contacts": "Contacts",
   "Control listening without reopening Syntheo.": "Contrôler l'écoute sans rouvrir Syntheo.",
@@ -118,6 +121,8 @@ const SYN_LABELS = {
   "Dictation shortcut": "Raccourci",
   "Dictation uses your microphone, transcription provider, languages, and dictionary. Audio is never written to disk; it only passes through memory. Your last transcript stays in memory until dictation is disabled or Syntheo closes.": "La dictée utilise votre microphone, le fournisseur de transcription, les langues et le dictionnaire. L'audio n'est jamais enregistré sur le disque : il ne transite qu'en mémoire. Votre dernière transcription reste en mémoire jusqu'à ce que la dictée soit désactivée ou que Syntheo se ferme.",
   "Dictionary": "Dictionnaire",
+  "Did your IT department or a provider give you a server address?": "Votre service informatique ou un prestataire vous a donné une adresse de serveur ?",
+  "Edit": "Modifier",
   "Email": "E-mail",
   "Enable Live transcript preview in Settings → Dictation to see words as you speak.": "Activez « Voir le texte en direct » dans Paramètres → Dictée pour voir les mots pendant que vous parlez.",
   "Enable dictation": "Activer la dictée",
@@ -142,6 +147,8 @@ const SYN_LABELS = {
   "Help": "Aide",
   "High": "Élevé",
   "Hold your shortcut while speaking, then release it to finish.": "Maintenez votre raccourci pendant que vous parlez, puis relâchez-le pour terminer.",
+  "How do you want to get your summaries?": "Comment obtenir vos synthèses ?",
+  "I already have an address and a key": "J'ai déjà une adresse et une clé",
   "Identity": "Identité",
   "Import": "Import",
   "Import progress": "Progression de l'import",
@@ -188,7 +195,6 @@ const SYN_LABELS = {
   "No notes in this folder match.": "Aucune note de ce dossier ne correspond.",
   "No results found.": "Aucun résultat trouvé.",
   "No server yet": "Aucun serveur",
-  "No server yet? Transcribe on this computer": "Pas encore de serveur ? Transcrire sur ce poste",
   "Not tested": "Non testé",
   "Note capsule": "Capsule de la note",
   "Note steps": "Étapes de la note",
@@ -225,6 +231,7 @@ const SYN_LABELS = {
   "Reset this server…": "Réinitialiser ce serveur…",
   "Resume": "Reprendre",
   "Resume listening": "Reprendre l'écoute",
+  "Run a model on this computer": "Faire tourner un modèle sur ce poste",
   "Save PDF, text, Markdown, and Org exports to this folder.": "Enregistrer les exports PDF, texte, Markdown et Org dans ce dossier.",
   "Save visible chat from supported meetings using Accessibility.": "Enregistrer la discussion visible des réunions prises en charge à l'aide de l'accessibilité.",
   "Search in this folder...": "Rechercher dans ce dossier...",
@@ -232,12 +239,16 @@ const SYN_LABELS = {
   "Search notes and pages...": "Rechercher des notes et des pages...",
   "Search settings": "Rechercher un paramètre",
   "Search timezone...": "Rechercher un fuseau horaire...",
+  "See compatible providers": "Voir les fournisseurs compatibles",
+  "See the guide": "Voir le guide",
   "Select folder": "Sélectionnez un dossier",
   "Select language": "Sélectionner une langue",
   "Select timezone": "Sélectionnez le fuseau horaire",
   "Select...": "Sélectionnez...",
   "Server address": "Adresse du serveur",
   "Server status": "État des serveurs",
+  "Set up": "Configurer",
+  "Set up a server": "Configurer un serveur",
   "Settings": "Paramètres",
   "Shift": "Maj",
   "Show a reminder when a recording starts.": "Affichez un rappel lorsqu'un enregistrement commence.",
@@ -245,6 +256,8 @@ const SYN_LABELS = {
   "Show release notes": "Afficher les notes de version",
   "Show the timeline in your preferred timezone.": "Afficher la chronologie dans votre fuseau horaire préféré.",
   "Show tray icon": "Afficher l'icône de la zone de notification",
+  "Some providers offer an address and a key that work with Syntheo. The guide explains what to ask them and how to check the connection.": "Des fournisseurs proposent une adresse et une clé compatibles avec Syntheo. Le guide explique quoi leur demander et comment vérifier la connexion.",
+  "Someone gave them to you: IT department, provider, organization.": "On vous les a données : service informatique, fournisseur, organisation.",
   "Speak into any text field, in any app. The text is inserted when you finish.": "Parlez dans n'importe quel champ de texte, dans n'importe quelle application. Le texte s'insère quand vous avez terminé.",
   "Start Syntheo at login": "Démarrer Syntheo à la connexion",
   "Stop": "Arrêter",
@@ -252,6 +265,7 @@ const SYN_LABELS = {
   "Stop transcription": "Arrêter la transcription",
   "Stop when meeting ends": "Arrêter à la fin de la réunion",
   "Storage": "Stockage",
+  "Summary by {host}, model {model}.": "Synthèse par {host}, modèle {model}.",
   "Syntheo uses it to recognize you among the participants of your meetings, so you are not counted twice. It stays on this device.": "Syntheo s'en sert pour vous reconnaître parmi les participants de vos réunions, afin de ne pas vous compter deux fois. Elle reste sur cet appareil.",
   "Syntheo works with any server that follows the OpenAI format: one run by your organization, by a provider, or on this computer (vLLM, Ollama, llama.cpp, LM Studio…). The address usually ends with /v1.": "Syntheo fonctionne avec tout serveur au format OpenAI : celui de votre organisation, d'un fournisseur, ou de ce poste (vLLM, Ollama, llama.cpp, LM Studio…). L'adresse finit généralement par /v1.",
   "Synthesis": "Synthèse",
@@ -269,15 +283,19 @@ const SYN_LABELS = {
   "The language model that writes your meeting notes and answers when you ask a note a question.": "Le modèle de langage qui rédige vos synthèses et répond quand vous interrogez une note.",
   "The live transcription model handles one language at a time. To transcribe several, <0>change models</0>.": "Le modèle de transcription en direct ne gère qu'une langue à la fois. Pour en transcrire plusieurs, <0>changez de modèle</0>.",
   "The one that captures your voice.": "Celui qui capte votre voix.",
+  "The same settings as the assistant, in technical form. What you change here shows at once on the card above, and the other way round.": "Les mêmes réglages que l'assistant, sous leur forme technique. Ce que vous changez ici se voit aussitôt sur la carte du dessus, et inversement.",
   "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.": "Le serveur n'a pas répondu à {host}. Vérifiez l'adresse, et que vous êtes connecté au réseau de votre organisation s'il le faut, puis relancez le test.",
   "The server that turns speech into text during your meetings. Audio is never written to disk.": "Le serveur qui transforme la voix en texte, pendant la réunion. L'audio n'est jamais écrit sur le disque.",
   "The server transcribes with the model it loaded, whatever the model chosen here.": "Le serveur transcrit avec le modèle qu'il a chargé, quel que soit le modèle choisi ici.",
+  "The summary is written by an AI model that runs on a server. Choose where it will come from.": "La synthèse est écrite par un modèle d'IA qui tourne sur un serveur. Choisissez d'où il viendra.",
   "This address is not encrypted and leads outside your network. Ask for the https:// address.": "Cette adresse n'est pas chiffrée et sort de votre réseau. Demandez l'adresse en https://.",
   "This information stays on your computer. It is used to recognize you in transcripts and to sign your meeting notes.": "Ces informations restent sur votre poste. Elles servent à vous reconnaître dans les transcriptions et à signer vos synthèses.",
   "This server answers as {detectedLabel}.": "Ce serveur répond comme {detectedLabel}.",
   "Timezone": "Fuseau horaire",
   "Transcribing…": "Transcription…",
   "Transcription": "Transcription",
+  "Transcription by {host} (no key).": "Transcription par {host} (sans clé).",
+  "Transcription by {host}, key saved.": "Transcription par {host}, clé enregistrée.",
   "Transcription server ›": "Serveur de transcription ›",
   "Transcription · connected": "Transcription · connectée",
   "Try again": "Réessayer",
@@ -289,6 +307,7 @@ const SYN_LABELS = {
   "Updates": "Mises à jour",
   "Upload audio": "Téléverser un audio",
   "Upload transcript": "Téléverser une transcription",
+  "Use an AI provider": "Passer par un fournisseur d'IA",
   "Use main language for summaries": "Utiliser la langue principale pour les synthèses",
   "Use this protocol": "Utiliser ce protocole",
   "Used for transcription and automatic summary language detection.": "Utilisé pour la transcription et la détection automatique de la langue des synthèses.",
@@ -299,6 +318,8 @@ const SYN_LABELS = {
   "Write freely, Syntheo will complete it.": "Écrivez librement, Syntheo complétera.",
   "Writing": "Écrire",
   "Yes": "Oui",
+  "Your computer can run its own model with free software. The guide shows how to connect it to Syntheo.": "Votre ordinateur peut faire tourner son propre modèle avec un logiciel gratuit. Le guide montre comment le relier à Syntheo.",
+  "Your notes only go to the server you choose, and Syntheo checks the connection before using it.": "Vos notes ne partent que vers le serveur que vous choisissez, et Syntheo vérifie la connexion avant de s'en servir.",
   "detected automatically": "détecté automatiquement",
   "dictionary": "dictionnaire",
   "vLLM, speaches, faster-whisper-server": "vLLM, speaches, faster-whisper-server",
@@ -307,6 +328,7 @@ const SYN_LABELS = {
   "{count, plural, one {Connected · # model available} other {Connected · # models available}}": "{count, plural, one {Connecté · # modèle disponible} other {Connecté · # modèles disponibles}}",
   "{duration}, back to the note": "{duration}, revenir à la note",
   "{notice}. Open Syntheo to retry or change devices.": "{notice}. Ouvrez Syntheo pour réessayer ou changer d'appareil.",
+  "{size} graphics card detected": "Carte graphique de {size} détectée",
   "~{minutes} min left": "reste ~{minutes} min",
   "×{factor}": "×{factor}"
 };
@@ -1226,13 +1248,14 @@ const SynSectionMeetings = ({ focus }) => {
   );
 };
 
-// Paramètres › Transcription et › Synthèse : apps/desktop/src/settings/ai/
-// stt/index.tsx + stt/server-card.tsx, llm/index.tsx + llm/server-card.tsx,
-// shared/server-card.tsx (carte, pastille d'état, bannière d'échec, modèles en
-// boutons radio, « Aide »), shared/server-address.tsx (adresse enregistrée au
-// fil de la saisie, test automatique, « Avancé » : clé, réinitialisation) et
-// shared/server-connection.ts (états). Le serveur est simulé : un port connu
-// répond, un autre port ne répond pas.
+// Paramètres › Transcription et › Synthèse (0.9.0) : apps/desktop/src/settings/
+// ai/stt/index.tsx et llm/index.tsx ; shared/server-summary.tsx (carte « Mon
+// serveur » : résumé et « Modifier », ou bouton de l'assistant),
+// llm/no-server-card.tsx (« Comment obtenir vos synthèses ? »),
+// shared/advanced-section.tsx (« Avancé » unique, replié), stt/advanced.tsx et
+// llm/advanced.tsx (adresse, clé, protocole, modèles, « Aide »), shared/
+// server-card.tsx (pastille, bannière d'échec) et shared/server-connection.ts
+// (états). Le serveur est simulé : un port connu répond, un autre non.
 // focus : "server" (la carte), "protocol", "model" ou "effort" (Synthèse).
 
 const SYN_CSS_SERVERS = `
@@ -1274,6 +1297,8 @@ const SYN_CSS_SERVERS = `
 .syn-srv-seg button+button{border-left:1px solid var(--syn-input)}
 .syn-srv-seg button:hover{background:var(--syn-muted)}
 .syn-srv-seg button[aria-pressed=true]{background:var(--syn-primary);color:var(--syn-primary-foreground);font-weight:600}
+.syn-srv-adv>summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--syn-foreground)}
+.syn-srv-option{display:flex;flex-direction:column;gap:6px;border:1px solid var(--syn-border);border-radius:10px;padding:12px 14px}
 `;
 
 const SYN_SRV_OPENAI_PH = "http://localhost:8000/v1";
@@ -1402,24 +1427,16 @@ const SynSrvChip = ({ server, connectedLabel }) => {
   return chip("bad", L("Unreachable"));
 };
 
+// shared/server-address.tsx dans « Avancé » : adresse, test, clé, réinitialisation.
 const SynSrvAddress = ({ server, label }) => {
   const id = useId();
   const [confirm, setConfirm] = useState(false);
   return (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div className="syn-srv-field">
         <label className="syn-srv-label" htmlFor={`${id}-url`}>{label}</label>
         <div style={{ display: "flex", gap: 8 }}>
-          <input
-            id={`${id}-url`}
-            className="syn-srv-input"
-            value={server.draft}
-            placeholder={server.placeholder}
-            spellCheck={false}
-            autoComplete="off"
-            aria-invalid={Boolean(server.urlError)}
-            onChange={(e) => server.onDraft(e.target.value)}
-          />
+          <input id={`${id}-url`} className="syn-srv-input" value={server.draft} placeholder={server.placeholder} spellCheck={false} autoComplete="off" aria-invalid={Boolean(server.urlError)} onChange={(e) => server.onDraft(e.target.value)} />
           <button type="button" className="syn-ui-btn" style={{ flexShrink: 0 }} disabled={server.state === "testing" || !server.saved} onClick={server.test}>
             {server.state === "testing" ? h(SynIcon, { name: I("CircleNotch"), size: 14, style: { animation: "syn-srv-spin 1s linear infinite" } }) : null}
             {L("Test connection")}
@@ -1427,37 +1444,24 @@ const SynSrvAddress = ({ server, label }) => {
         </div>
         {server.urlError ? <p role="alert" className="syn-srv-error">{server.urlError}</p> : null}
       </div>
-      <details>
-        <summary>{L("Advanced")}</summary>
-        <div className="syn-srv-more">
-          <div className="syn-srv-field">
-            <label className="syn-srv-label" htmlFor={`${id}-key`}>{L("API key")}</label>
-            <input
-              id={`${id}-key`}
-              type="password"
-              className="syn-srv-input"
-              value={server.key}
-              placeholder={L("Leave empty if you were not given a key")}
-              autoComplete="off"
-              onChange={(e) => server.setKey(e.target.value)}
-            />
+      <div className="syn-srv-field">
+        <label className="syn-srv-label" htmlFor={`${id}-key`}>{L("API key")}</label>
+        <input id={`${id}-key`} type="password" className="syn-srv-input" value={server.key} placeholder={L("Leave empty if you were not given a key")} autoComplete="off" onChange={(e) => server.setKey(e.target.value)} />
+      </div>
+      {server.saved || server.key ? (
+        confirm ? (
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 14 }}>
+            <span>{L("Forget this server's address and key?")}</span>
+            <button type="button" className="syn-ui-btn" style={{ color: "var(--syn-alert-foreground)" }} onClick={() => { server.reset(); setConfirm(false); }}>{L("Reset")}</button>
+            <button type="button" className="syn-ui-btn" data-variant="ghost" onClick={() => setConfirm(false)}>{L("Cancel")}</button>
           </div>
-          {server.saved || server.key ? (
-            confirm ? (
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 14 }}>
-                <span>{L("Forget this server's address and key?")}</span>
-                <button type="button" className="syn-ui-btn" style={{ color: "var(--syn-alert-foreground)" }} onClick={() => { server.reset(); setConfirm(false); }}>{L("Reset")}</button>
-                <button type="button" className="syn-ui-btn" data-variant="ghost" onClick={() => setConfirm(false)}>{L("Cancel")}</button>
-              </div>
-            ) : (
-              <button type="button" className="syn-ui-btn" data-variant="ghost" style={{ alignSelf: "flex-start", paddingLeft: 0, color: "var(--syn-alert-foreground)", background: "transparent" }} onClick={() => setConfirm(true)}>
-                {L("Reset this server…")}
-              </button>
-            )
-          ) : null}
-        </div>
-      </details>
-    </>
+        ) : (
+          <button type="button" className="syn-ui-btn" data-variant="ghost" style={{ alignSelf: "flex-start", paddingLeft: 0, color: "var(--syn-alert-foreground)", background: "transparent" }} onClick={() => setConfirm(true)}>
+            {L("Reset this server…")}
+          </button>
+        )
+      ) : null}
+    </div>
   );
 };
 
@@ -1470,7 +1474,7 @@ const SynSrvBanner = ({ server }) =>
   ) : null;
 
 /** ModelRadioList : un clic choisit, « Saisir un autre nom » ouvre un champ libre. */
-const SynSrvModels = ({ models, value, onChange, footer }) => {
+const SynSrvModels = ({ label, models, value, onChange, footer }) => {
   const labelId = useId();
   const known = models.some((m) => m.id === value);
   const [custom, setCustom] = useState(false);
@@ -1478,41 +1482,19 @@ const SynSrvModels = ({ models, value, onChange, footer }) => {
   const showCustom = custom || (Boolean(value) && !known) || models.length === 0;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <span id={labelId} className="syn-srv-label">{L("Model")}</span>
+      <span id={labelId} className="syn-srv-label">{label}</span>
       {models.length ? (
         <div role="radiogroup" aria-labelledby={labelId} className="syn-srv-models">
           {models.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="radio"
-              aria-checked={m.id === value}
-              className="syn-srv-model"
-              onClick={() => {
-                setCustom(false);
-                setDraft("");
-                onChange(m.id);
-              }}
-            >
+            <button key={m.id} type="button" role="radio" aria-checked={m.id === value} className="syn-srv-model" onClick={() => { setCustom(false); setDraft(""); onChange(m.id); }}>
               <span aria-hidden="true" className="syn-srv-ring" />
               <span className="syn-srv-id">{m.id}</span>
-              {m.hint ? <span className="syn-srv-hint">{m.hint}</span> : null}
             </button>
           ))}
         </div>
       ) : null}
       {showCustom ? (
-        <input
-          aria-label={L("Model name")}
-          className="syn-srv-input"
-          value={draft}
-          placeholder={L("Model name served by your server")}
-          onChange={(e) => {
-            setCustom(true);
-            setDraft(e.target.value);
-            onChange(e.target.value.trim());
-          }}
-        />
+        <input aria-label={L("Model name")} className="syn-srv-input" value={draft} placeholder={L("Model name served by your server")} onChange={(e) => { setCustom(true); setDraft(e.target.value); onChange(e.target.value.trim()); }} />
       ) : null}
       <p className="syn-srv-foot">
         {footer}
@@ -1538,6 +1520,41 @@ const SynSrvHelp = ({ lines }) => (
 
 const SynSrvBlock = ({ on, children }) => h(SynHere, { active: on }, children);
 
+/**
+ * shared/server-summary.tsx : carte « Mon serveur » réduite à une ligne de
+ * résumé et « Modifier » ; sans serveur, le bouton qui ouvre l'assistant.
+ * L'assistant n'est pas reproduit : « Configurer un serveur » simule son
+ * aboutissement, « Modifier » ouvre « Avancé ».
+ */
+const SynSrvSummary = ({ server, line, connectedLabel, setUp, onEdit }) => (
+  <section className="syn-srv-card" aria-label={L("My server")}>
+    <div className="syn-srv-head">
+      <h3>{L("My server")}</h3>
+      {h(SynSrvChip, { server, connectedLabel })}
+    </div>
+    {server.saved ? (
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <p style={{ margin: 0, fontSize: 14 }}>{line}</p>
+        <button type="button" className="syn-ui-btn" onClick={onEdit}>{L("Edit")}</button>
+      </div>
+    ) : (
+      setUp
+    )}
+    {h(SynSrvBanner, { server })}
+  </section>
+);
+
+/** shared/advanced-section.tsx : une seule section repliée en bas de page. */
+const SynSrvAdvanced = ({ open, onToggle, children }) => (
+  <details className="syn-srv-adv" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+    <summary>{L("Advanced")}</summary>
+    <div style={{ display: "flex", flexDirection: "column", gap: 22, marginTop: 12 }}>
+      <p className="syn-srv-foot">{L("The same settings as the assistant, in technical form. What you change here shows at once on the card above, and the other way round.")}</p>
+      {children}
+    </div>
+  </details>
+);
+
 // Données d'exemple : vLLM avec Voxtral Realtime sur le protocole OpenAI ;
 // aucune adresse pour NeMo-Speech.cpp (chaque protocole garde la sienne).
 const SynSectionTranscription = ({ focus }) => {
@@ -1545,6 +1562,7 @@ const SynSectionTranscription = ({ focus }) => {
   const openai = useSynServer("stt", { url: "http://localhost:8000/v1", result: { ok: true, protocol: "openai", latency: 38, models: SYN_SRV_STT_MODELS } }, SYN_SRV_OPENAI_PH);
   const nvidia = useSynServer("stt", { url: "", result: null }, SYN_SRV_NEMO_PH);
   const [chosen, setChosen] = useState({ openai: SYN_SRV_STT_MODELS[0], nvidia: SYN_SRV_NEMO_MODELS[0] });
+  const [advanced, setAdvanced] = useState(focus === "protocol" || focus === "model");
   const server = { ...(protocol === "nvidia" ? nvidia : openai), placeholder: protocol === "nvidia" ? SYN_SRV_NEMO_PH : SYN_SRV_OPENAI_PH };
   const protocols = {
     openai: { label: L("OpenAI compatible (realtime and batch)"), hint: L("vLLM, speaches, faster-whisper-server") },
@@ -1552,12 +1570,7 @@ const SynSectionTranscription = ({ focus }) => {
   };
   const connected = server.state === "connected";
   const detected = connected ? server.result.protocol : null;
-  const models =
-    protocol === "nvidia"
-      ? SYN_SRV_NEMO_MODELS.map((id) => ({ id }))
-      : connected
-        ? server.result.models.map((id) => ({ id }))
-        : [];
+  const models = protocol === "nvidia" ? SYN_SRV_NEMO_MODELS.map((id) => ({ id })) : connected ? server.result.models.map((id) => ({ id })) : [];
   const model = chosen[protocol] || (protocol === "openai" && connected && detected === "openai" ? server.result.models[0] : "");
   // « Utiliser ce protocole » recopie l'adresse vers le protocole détecté.
   const adopt = () => {
@@ -1567,6 +1580,14 @@ const SynSectionTranscription = ({ focus }) => {
     target.setResult(server.result);
     setProtocol(detected);
   };
+  // Aboutissement simulé de l'assistant : le serveur d'exemple, testé.
+  const setUpSample = () => {
+    setProtocol("openai");
+    openai.setDraft("http://localhost:8000/v1");
+    openai.setSaved("http://localhost:8000/v1");
+    openai.setResult({ ok: true, protocol: "openai", latency: 38, models: SYN_SRV_STT_MODELS });
+  };
+  const host = synSrvHost(server.saved);
   const labelId = useId();
   return (
     <div className="syn-srv-root" style={{ display: "flex", flexDirection: "column", gap: 26 }}>
@@ -1574,123 +1595,151 @@ const SynSectionTranscription = ({ focus }) => {
       {h(
         SynSrvBlock,
         { on: focus === "server" },
-        <section className="syn-srv-card" aria-label={L("My server")}>
-          <div className="syn-srv-head">
-            <h3>{L("My server")}</h3>
-            {h(SynSrvChip, { server })}
-          </div>
-          {h(SynSrvBanner, { server })}
-          {h(SynSrvAddress, { key: protocol, server, label: L("Server address") })}
-          {h(
-            SynSrvBlock,
-            { on: focus === "protocol" },
+        h(SynSrvSummary, {
+          server,
+          line: server.key ? LF("Transcription by {host}, key saved.", { host }) : LF("Transcription by {host} (no key).", { host }),
+          onEdit: () => setAdvanced(true),
+          setUp: (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <span id={labelId} className="syn-srv-label">
-                {L("Protocol")}
-                {detected === protocol ? <span style={{ color: "var(--syn-accent-foreground)" }}> · {L("detected automatically")}</span> : null}
-              </span>
-              <div role="radiogroup" aria-labelledby={labelId} className="syn-srv-protos">
-                {["openai", "nvidia"].map((id) => (
-                  <button key={id} type="button" role="radio" aria-checked={id === protocol} title={protocols[id].hint} className="syn-srv-proto" onClick={() => setProtocol(id)}>
-                    {protocols[id].label}
-                  </button>
-                ))}
-              </div>
-              {detected && detected !== protocol ? (
-                <p className="syn-srv-foot">
-                  {LF("This server answers as {detectedLabel}.", { detectedLabel: protocols[detected].label })}{" "}
-                  <button type="button" className="syn-link" style={{ padding: 0 }} onClick={adopt}>{L("Use this protocol")}</button>
-                </p>
-              ) : null}
-            </div>,
-          )}
-          {server.saved
-            ? h(
-                SynSrvBlock,
-                { on: focus === "model" },
-                h(SynSrvModels, {
-                  key: `${protocol}-${models.length}`,
-                  models,
-                  value: model,
-                  onChange: (next) => setChosen((c) => ({ ...c, [protocol]: next })),
-                  footer:
-                    protocol === "nvidia"
-                      ? L("The server transcribes with the model it loaded, whatever the model chosen here.")
-                      : connected
-                        ? undefined
-                        : L("Test the connection to list the models served."),
-                }),
-              )
-            : null}
-          {h(SynSrvHelp, {
-            lines: [
-              L("OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."),
-              L("NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http://localhost:9000. Live transcription uses its realtime WebSocket; imported files go through /v1/audio/transcriptions, with the WebSocket as a fallback. NVIDIA's hosted gRPC endpoint is not supported."),
-              L("The API key is optional for servers without authentication. It is kept in your system keychain."),
-              L("No server yet? Transcribe on this computer"),
-            ],
-          })}
-        </section>,
+              <p style={{ margin: 0, fontSize: 14 }}>{L("Did your IT department or a provider give you a server address?")}</p>
+              <button type="button" className="syn-ui-btn" data-variant="primary" style={{ alignSelf: "flex-start" }} onClick={setUpSample}>{L("Set up a server")}</button>
+            </div>
+          ),
+        }),
+      )}
+      {h(
+        SynSrvAdvanced,
+        { open: advanced, onToggle: setAdvanced },
+        h(SynSrvAddress, { key: protocol, server, label: L("Server address") }),
+        h(
+          SynSrvBlock,
+          { on: focus === "protocol" },
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <span id={labelId} className="syn-srv-label">
+              {L("Protocol")}
+              {detected === protocol ? <span style={{ color: "var(--syn-accent-foreground)" }}> · {L("detected automatically")}</span> : null}
+            </span>
+            <div role="radiogroup" aria-labelledby={labelId} className="syn-srv-protos">
+              {["openai", "nvidia"].map((id) => (
+                <button key={id} type="button" role="radio" aria-checked={id === protocol} title={protocols[id].hint} className="syn-srv-proto" onClick={() => setProtocol(id)}>{protocols[id].label}</button>
+              ))}
+            </div>
+            {detected && detected !== protocol ? (
+              <p className="syn-srv-foot">
+                {LF("This server answers as {detectedLabel}.", { detectedLabel: protocols[detected].label })}{" "}
+                <button type="button" className="syn-link" style={{ padding: 0 }} onClick={adopt}>{L("Use this protocol")}</button>
+              </p>
+            ) : null}
+          </div>,
+        ),
+        server.saved
+          ? h(
+              SynSrvBlock,
+              { on: focus === "model" },
+              h(SynSrvModels, {
+                key: `${protocol}-${models.length}`,
+                label: L("Model"),
+                models,
+                value: model,
+                onChange: (next) => setChosen((c) => ({ ...c, [protocol]: next })),
+                footer: protocol === "nvidia" ? L("The server transcribes with the model it loaded, whatever the model chosen here.") : connected ? undefined : L("Test the connection to list the models served."),
+              }),
+            )
+          : null,
+        h(SynSrvHelp, {
+          lines: [
+            L("OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."),
+            L("NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http://localhost:9000. Live transcription uses its realtime WebSocket; imported files go through /v1/audio/transcriptions, with the WebSocket as a fallback. NVIDIA's hosted gRPC endpoint is not supported."),
+            L("The API key is optional for servers without authentication. It is kept in your system keychain."),
+          ],
+        }),
       )}
     </div>
   );
 };
 
-// Données d'exemple : Ollama sur ce poste.
+/** llm/no-server-card.tsx, une option : titre, détail, texte, action. */
+const SynLlmOption = ({ title, detail, text, action }) => (
+  <div className="syn-srv-option">
+    <h4 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{title}</h4>
+    {detail ? <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: "var(--syn-accent-foreground)" }}>{detail}</p> : null}
+    <p className="syn-srv-foot">{text}</p>
+    {action}
+  </div>
+);
+
+const synSrvGuide = (href, label) => <a className="syn-ui-btn" style={{ alignSelf: "flex-start", textDecoration: "none" }} href={href}>{label}</a>;
+
+// Données d'exemple : aucun serveur ; carte graphique de 12 Go. « Configurer »
+// simule l'assistant avec Ollama sur ce poste.
 const SynSectionIntelligence = ({ focus }) => {
-  const server = { ...useSynServer("llm", { url: "http://localhost:11434/v1", result: { ok: true, latency: 41, models: SYN_SRV_LLM_MODELS[11434] } }, SYN_SRV_OPENAI_PH), placeholder: SYN_SRV_OPENAI_PH };
+  const server = { ...useSynServer("llm", { url: "", result: null }, SYN_SRV_OPENAI_PH), placeholder: SYN_SRV_OPENAI_PH };
   const [chosen, setChosen] = useState(SYN_SRV_LLM_MODELS[11434][0]);
   const [effort, setEffort] = useState("default");
+  const [advanced, setAdvanced] = useState(focus === "model" || focus === "effort");
   const connected = server.state === "connected";
   const models = connected ? server.result.models : [];
+  const model = models.includes(chosen) || !connected ? chosen : models.length ? models[0] : "";
   const efforts = [["default", L("Auto")], ["low", L("Low")], ["medium", L("Medium")], ["high", L("High")]];
+  const setUpSample = () => {
+    server.setDraft("http://localhost:11434/v1");
+    server.setSaved("http://localhost:11434/v1");
+    server.setResult({ ok: true, latency: 41, models: SYN_SRV_LLM_MODELS[11434] });
+  };
   return (
     <div className="syn-srv-root" style={{ display: "flex", flexDirection: "column", gap: 26 }}>
       {h(SynSettingsTitle, { title: L("Synthesis"), lede: L("The language model that writes your meeting notes and answers when you ask a note a question.") })}
       {h(
         SynSrvBlock,
-        { on: focus === "server" || focus === "model" },
-        <section className="syn-srv-card" aria-label={L("My server")}>
-          <div className="syn-srv-head">
-            <h3>{L("My server")}</h3>
-            {h(SynSrvChip, { server, connectedLabel: connected && models.length ? LP("{count, plural, one {Connected · # model available} other {Connected · # models available}}", models.length) : undefined })}
-          </div>
-          {h(SynSrvBanner, { server })}
-          {h(SynSrvAddress, { server, label: L("Server address") })}
-          {server.saved
-            ? h(SynSrvModels, {
-                key: models.join(),
-                models: models.map((id) => ({ id })),
-                value: models.includes(chosen) || !connected ? chosen : models[0] ?? "",
-                onChange: (next) => {
-                  setChosen(next);
-                  // L'effort dépend du modèle : il revient à « Auto ».
-                  setEffort("default");
-                },
-                footer: connected ? undefined : L("Test the connection to list the models served."),
-              })
-            : null}
-          {h(SynSrvHelp, {
-            lines: [L("Syntheo works with any server that follows the OpenAI format: one run by your organization, by a provider, or on this computer (vLLM, Ollama, llama.cpp, LM Studio…). The address usually ends with /v1.")],
-          })}
-        </section>,
+        { on: focus === "server" },
+        server.saved ? (
+          h(SynSrvSummary, {
+            server,
+            line: LF("Summary by {host}, model {model}.", { host: synSrvHost(server.saved), model }),
+            connectedLabel: connected && models.length ? LP("{count, plural, one {Connected · # model available} other {Connected · # models available}}", models.length) : undefined,
+            onEdit: () => setAdvanced(true),
+          })
+        ) : (
+          <section className="syn-srv-card" aria-label={L("How do you want to get your summaries?")}>
+            <div className="syn-srv-head"><h3>{L("How do you want to get your summaries?")}</h3></div>
+            <p className="syn-srv-foot">{L("The summary is written by an AI model that runs on a server. Choose where it will come from.")}</p>
+            {h(SynLlmOption, { title: L("I already have an address and a key"), text: L("Someone gave them to you: IT department, provider, organization."), action: <button type="button" className="syn-ui-btn" style={{ alignSelf: "flex-start" }} onClick={setUpSample}>{L("Set up")}</button> })}
+            {h(SynLlmOption, { title: L("Run a model on this computer"), detail: LF("{size} graphics card detected", { size: "12 Go" }), text: L("Your computer can run its own model with free software. The guide shows how to connect it to Syntheo."), action: synSrvGuide("/fr/local-model", L("See the guide")) })}
+            {h(SynLlmOption, { title: L("Use an AI provider"), text: L("Some providers offer an address and a key that work with Syntheo. The guide explains what to ask them and how to check the connection."), action: synSrvGuide("/fr/ai-providers", L("See compatible providers")) })}
+            <p className="syn-srv-foot">{L("Your notes only go to the server you choose, and Syntheo checks the connection before using it.")}</p>
+            <p className="syn-srv-foot" style={{ fontSize: 12 }}>
+              {L("Are you a French civil servant?")} <a className="syn-link" style={{ padding: 0 }} href="/fr/public-agent-access">{L("Connect your personal access")}</a>
+            </p>
+          </section>
+        ),
       )}
       {h(
-        SynSrvBlock,
-        { on: focus === "effort" },
-        <div className="syn-rows" style={{ borderTop: 0 }}>
-          {h(SynRow, {
-            title: L("Reasoning effort"),
-            description: L("More effort gives finer summaries, but slower. Auto leaves it to the server."),
-            children: () => (
-              <div role="group" aria-label={L("Reasoning effort")} className="syn-srv-seg">
-                {efforts.map(([value, label]) => (
-                  <button key={value} type="button" aria-pressed={effort === value} onClick={() => setEffort(value)}>{label}</button>
-                ))}
-              </div>
-            ),
-          })}
-        </div>,
+        SynSrvAdvanced,
+        { open: advanced, onToggle: setAdvanced },
+        h(SynSrvAddress, { server, label: L("Server address") }),
+        server.saved
+          ? h(
+              SynSrvBlock,
+              { on: focus === "model" },
+              h(SynSrvModels, { key: models.join(), label: L("All models announced by the server"), models: models.map((id) => ({ id })), value: model, onChange: (next) => { setChosen(next); setEffort("default"); }, footer: connected ? undefined : L("Test the connection to list the models served.") }),
+            )
+          : null,
+        h(SynSrvHelp, { lines: [L("Syntheo works with any server that follows the OpenAI format: one run by your organization, by a provider, or on this computer (vLLM, Ollama, llama.cpp, LM Studio…). The address usually ends with /v1.")] }),
+        h(
+          SynSrvBlock,
+          { on: focus === "effort" },
+          <div className="syn-rows" style={{ borderTop: 0 }}>
+            {h(SynRow, {
+              title: L("Reasoning effort"),
+              description: L("More effort gives finer summaries, but slower. Auto leaves it to the server."),
+              children: () => (
+                <div role="group" aria-label={L("Reasoning effort")} className="syn-srv-seg">
+                  {efforts.map(([value, label]) => <button key={value} type="button" aria-pressed={effort === value} onClick={() => setEffort(value)}>{label}</button>)}
+                </div>
+              ),
+            })}
+          </div>,
+        ),
       )}
     </div>
   );
