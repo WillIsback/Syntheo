@@ -1839,6 +1839,10 @@ msgstr "dictionnaire"
 msgid "Dictionary"
 msgstr "Dictionnaire"
 
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Did your IT department or a provider give you a server address?"
+msgstr "Votre service informatique ou un prestataire vous a donné une adresse de serveur ?"
+
 #: src/stt/auto-stop.ts
 msgid "Did your meeting end?"
 msgstr "Votre réunion est-elle terminée ?"
@@ -2005,6 +2009,7 @@ msgstr "Versions antérieures de cette note, les plus récentes en premier."
 #: src/main/windows-title-bar.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/note-input/transcript/renderer/selection-floating-menu.tsx
+#: src/settings/ai/shared/server-summary.tsx
 #: src/settings/dictionary/index.tsx
 #: src/sidebar/automations.tsx
 #: src/templates/template-form.tsx
@@ -3537,8 +3542,7 @@ msgstr "Mes réunions"
 msgid "My notes"
 msgstr "Mes notes"
 
-#: src/settings/ai/llm/server-card.tsx
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/shared/server-summary.tsx
 msgid "My server"
 msgstr "Mon serveur"
 
@@ -5289,6 +5293,7 @@ msgstr "Réglé par votre administrateur : {0}."
 
 #: src/session/components/note-input/enhanced/index.tsx
 #: src/settings/ai/llm/index.tsx
+#: src/settings/ai/shared/server-summary.tsx
 #: src/settings/ai/stt/server-card.tsx
 #: src/settings/general/update-section.tsx
 #: src/settings/privacy/index.tsx
@@ -5299,6 +5304,7 @@ msgstr "Réglé par votre administrateur."
 msgid "Set the trigger and the actions. The chat on the right can help you shape the automation."
 msgstr "Choisissez le déclencheur et les actions. Le chat à droite peut vous aider à construire l'automatisation."
 
+#: src/settings/ai/shared/server-summary.tsx
 #: src/stt/useStartListening.ts
 msgid "Set up"
 msgstr "Configurer"
@@ -5306,6 +5312,10 @@ msgstr "Configurer"
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Set up a language model (an OpenAI-compatible endpoint on your infrastructure) to generate a summary of this transcript."
 msgstr "Configurez un modèle de langage (endpoint compatible OpenAI de votre infrastructure) pour générer une synthèse de cette transcription."
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Set up a server"
+msgstr "Configurer un serveur"
 
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Set up AI summaries"
@@ -5715,6 +5725,10 @@ msgstr "Synthèse"
 #: src/session/components/living-document/summary-switcher-view.tsx
 msgid "Summary · v{shownVersion}"
 msgstr "Synthèse · v{shownVersion}"
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Summary by {host}, model {model}."
+msgstr "Synthèse par {host}, modèle {model}."
 
 #: src/settings/general/notification.tsx
 #: src/settings/search-index.ts
@@ -7207,6 +7221,14 @@ msgstr "Transcription · test en cours…"
 #: src/sidebar/settings-server-status.tsx
 msgid "Transcription · this computer is not ready"
 msgstr "Transcription · ce poste n'est pas prêt"
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Transcription by {host} (no key)."
+msgstr "Transcription par {host} (sans clé)."
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Transcription by {host}, key saved."
+msgstr "Transcription par {host}, clé enregistrée."
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 msgid "Transcription failed"

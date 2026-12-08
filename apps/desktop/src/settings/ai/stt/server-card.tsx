@@ -17,15 +17,13 @@ import { ServerAddressForm } from "~/settings/ai/shared/server-address";
 import {
   type ModelOption,
   ModelRadioList,
-  ServerCard,
-  ServerFailureBanner,
   ServerHelp,
-  ServerStatusChip,
 } from "~/settings/ai/shared/server-card";
 import {
   STT_SERVER_PROTOCOLS,
   useServerConnection,
 } from "~/settings/ai/shared/server-connection";
+import { ServerSummaryCard } from "~/settings/ai/shared/server-summary";
 import { useManagedSettingIds } from "~/settings/managed";
 import { setAiProvider } from "~/settings/providers";
 import { useSetSettingValues } from "~/settings/queries";
@@ -170,14 +168,12 @@ export function SttServerCard() {
   };
 
   return (
-    <ServerCard
-      title={<Trans>My server</Trans>}
-      status={<ServerStatusChip state={state} />}
-    >
+    <ServerSummaryCard kind="stt">
       {/* En tête de carte (issue 710) : sous l'adresse, la mention tombait
           juste après la clé d'API quand « Avancé » est ouvert, comme si la
           clé était imposée ; elle reste saisissable. */}
-      {anyManaged ? (
+      {/* Tout imposé : le résumé le dit déjà. */}
+      {anyManaged && managedParts.length < 3 ? (
         <p
           data-testid="stt-server-managed"
           className="text-muted-foreground -mt-1.5 text-[13px]"
@@ -191,13 +187,6 @@ export function SttServerCard() {
           type="stt"
           provider={providerToPersist ? providerId : undefined}
           model={modelToPersist ? persistedModel : undefined}
-        />
-      ) : null}
-      {state.status === "failed" ? (
-        <ServerFailureBanner
-          kind="stt"
-          failure={state.failure}
-          baseUrl={baseUrl}
         />
       ) : null}
       <div data-setting-id="stt-server">
@@ -353,6 +342,6 @@ export function SttServerCard() {
           <ArrowSquareOut className="size-3" aria-hidden="true" />
         </button>
       </ServerHelp>
-    </ServerCard>
+    </ServerSummaryCard>
   );
 }

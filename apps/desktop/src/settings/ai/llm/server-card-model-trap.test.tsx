@@ -70,6 +70,7 @@ vi.mock("~/settings/queries", () => ({
 
 vi.mock("~/settings/managed", () => ({
   useIsManagedSetting: (id: string) => mocks.managed.has(id),
+  useManagedSettingIds: () => mocks.managed,
 }));
 
 vi.mock("~/settings/ai/shared/server-connection", () => ({

@@ -1839,6 +1839,10 @@ msgstr "dictionary"
 msgid "Dictionary"
 msgstr "Dictionary"
 
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Did your IT department or a provider give you a server address?"
+msgstr "Did your IT department or a provider give you a server address?"
+
 #: src/stt/auto-stop.ts
 msgid "Did your meeting end?"
 msgstr "Did your meeting end?"
@@ -2005,6 +2009,7 @@ msgstr "Earlier versions of this note, newest first."
 #: src/main/windows-title-bar.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/note-input/transcript/renderer/selection-floating-menu.tsx
+#: src/settings/ai/shared/server-summary.tsx
 #: src/settings/dictionary/index.tsx
 #: src/sidebar/automations.tsx
 #: src/templates/template-form.tsx
@@ -3537,8 +3542,7 @@ msgstr "My meetings"
 msgid "My notes"
 msgstr "My notes"
 
-#: src/settings/ai/llm/server-card.tsx
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/shared/server-summary.tsx
 msgid "My server"
 msgstr "My server"
 
@@ -5289,6 +5293,7 @@ msgstr "Set by your administrator: {0}."
 
 #: src/session/components/note-input/enhanced/index.tsx
 #: src/settings/ai/llm/index.tsx
+#: src/settings/ai/shared/server-summary.tsx
 #: src/settings/ai/stt/server-card.tsx
 #: src/settings/general/update-section.tsx
 #: src/settings/privacy/index.tsx
@@ -5299,6 +5304,7 @@ msgstr "Set by your administrator."
 msgid "Set the trigger and the actions. The chat on the right can help you shape the automation."
 msgstr "Set the trigger and the actions. The chat on the right can help you shape the automation."
 
+#: src/settings/ai/shared/server-summary.tsx
 #: src/stt/useStartListening.ts
 msgid "Set up"
 msgstr "Set up"
@@ -5306,6 +5312,10 @@ msgstr "Set up"
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Set up a language model (an OpenAI-compatible endpoint on your infrastructure) to generate a summary of this transcript."
 msgstr "Set up a language model (an OpenAI-compatible endpoint on your infrastructure) to generate a summary of this transcript."
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Set up a server"
+msgstr "Set up a server"
 
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Set up AI summaries"
@@ -5715,6 +5725,10 @@ msgstr "Summary"
 #: src/session/components/living-document/summary-switcher-view.tsx
 msgid "Summary · v{shownVersion}"
 msgstr "Summary · v{shownVersion}"
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Summary by {host}, model {model}."
+msgstr "Summary by {host}, model {model}."
 
 #: src/settings/general/notification.tsx
 #: src/settings/search-index.ts
@@ -7207,6 +7221,14 @@ msgstr "Transcription · testing…"
 #: src/sidebar/settings-server-status.tsx
 msgid "Transcription · this computer is not ready"
 msgstr "Transcription · this computer is not ready"
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Transcription by {host} (no key)."
+msgstr "Transcription by {host} (no key)."
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Transcription by {host}, key saved."
+msgstr "Transcription by {host}, key saved."
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 msgid "Transcription failed"
