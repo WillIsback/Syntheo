@@ -25,13 +25,11 @@ export function recordDetectedMeetingApps(
 ): Promise<void> {
   return recordSessionSourceApps(
     sessionId,
-    apps.map(
-      (app): SessionSourceApp => ({
-        app: app.id,
-        name: app.name,
-        platform: getMeetingPlatformNameForMicApp(app) ?? undefined,
-      }),
-    ),
+    apps.map((app): SessionSourceApp => ({
+      app: app.id,
+      name: app.name,
+      platform: getMeetingPlatformNameForMicApp(app) ?? undefined,
+    })),
   );
 }
 

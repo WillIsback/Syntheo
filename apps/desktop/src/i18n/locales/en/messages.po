@@ -2665,13 +2665,13 @@ msgstr "Ignore"
 msgid "Import"
 msgstr "Import"
 
+#: src/stt/local-import-priority.ts
+msgid "Import paused during listening. It will resume on its own."
+msgstr "Import paused during listening. It will resume on its own."
+
 #: src/session/components/capsule/import-progress.tsx
 msgid "Import progress"
 msgstr "Import progress"
-
-#: src/stt/audio-import-feedback.ts
-msgid "Importing a file goes through a transcription server: transcription on this computer only transcribes live recordings. Add a server in Settings › Transcription."
-msgstr "Importing a file goes through a transcription server: transcription on this computer only transcribes live recordings. Add a server in Settings › Transcription."
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 msgid "Importing audio..."
@@ -5965,6 +5965,7 @@ msgid "Syntheo needs microphone and system audio to transcribe your meetings, pl
 msgstr "Syntheo needs microphone and system audio to transcribe your meetings, plus Accessibility to read meeting controls, visible chat."
 
 #: src/settings/ai/stt/on-device-card.tsx
+#: src/stt/audio-import-feedback.ts
 msgid "Syntheo needs to tune itself again for this computer (about 2 minutes)."
 msgstr "Syntheo needs to tune itself again for this computer (about 2 minutes)."
 
@@ -6368,6 +6369,10 @@ msgstr "The import requested by an agent failed."
 #: src/stt/audio-import-feedback.ts
 msgid "The import was abandoned: {reason}"
 msgstr "The import was abandoned: {reason}"
+
+#: src/stt/local-import-priority.ts
+msgid "The import will resume when listening ends."
+msgstr "The import will resume when listening ends."
 
 #: src/automations/action-runners.ts
 msgid "The JSON body is not valid once the variables are filled in."

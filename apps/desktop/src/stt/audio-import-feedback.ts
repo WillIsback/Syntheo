@@ -5,6 +5,10 @@ import { toast } from "@syntheo/ui/components/ui/toast";
 
 import { AudioUploadTooLargeError } from "./audio-upload-stream";
 import {
+  describeOnDeviceUnavailability,
+  type OnDeviceUnavailability,
+} from "./on-device";
+import {
   getBatchProvider,
   getFileTranscriptionRoute,
 } from "./transcription-route";
@@ -21,25 +25,42 @@ import { useTabs } from "~/store/zustand/tabs";
  * (issue 462).
  */
 type AudioImportAvailability =
-  | { status: "ready"; route: "batch" | "realtime" }
+  | {
+      status: "ready";
+      route: "batch" | "realtime";
+      target: "server" | "on_device";
+    }
   | { status: "no_provider" }
-  | { status: "server_required" }
+  | { status: "on_device_not_ready"; reason?: OnDeviceUnavailability }
   | { status: "unsupported" };
 
+/**
+ * « Sur ce poste » allumé (issue 824) : le fichier passe par le module
+ * local, par son flux temps réel, même si un serveur est configuré ; jamais
+ * de repli silencieux vers le serveur. Pas prêt : on le dit, avec la raison.
+ */
 export function getAudioImportAvailability(
   conn: { provider: string; model: string } | null,
-  onDeviceActive = false,
+  onDevice: {
+    active: boolean;
+    usable: boolean;
+    reason?: OnDeviceUnavailability | null;
+  },
 ): AudioImportAvailability {
-  if (!conn) {
-    // « Sur ce poste » ne transcrit que le direct d'une écoute : l'import
-    // d'un fichier passe toujours par un serveur.
-    return onDeviceActive
-      ? { status: "server_required" }
-      : { status: "no_provider" };
+  if (onDevice.active) {
+    if (onDevice.usable) {
+      return { status: "ready", route: "realtime", target: "on_device" };
+    }
+    return onDevice.reason
+      ? { status: "on_device_not_ready", reason: onDevice.reason }
+      : { status: "on_device_not_ready" };
   }
+  if (!conn) return { status: "no_provider" };
   // Même choix de cible que `useRunBatch` avec `allowRealtimeStream`.
   const route = getFileTranscriptionRoute(conn);
-  return route ? { status: "ready", route } : { status: "unsupported" };
+  return route
+    ? { status: "ready", route, target: "server" }
+    : { status: "unsupported" };
 }
 
 /**
@@ -63,11 +84,18 @@ export function getBatchAvailability(
 }
 
 export function useAudioImportAvailability(): AudioImportAvailability {
-  const { serverConn: conn } = useSTTConnection();
-  const onDeviceActive = useUsableTranscription().active === "on_device";
+  const { conn, serverConn, onDeviceUnavailable } = useSTTConnection();
+  const usable = useUsableTranscription();
+  const usableOnDevice = usable.active === "on_device";
+  const active = usableOnDevice || usable.onDeviceNotReady;
   return useMemo(
-    () => getAudioImportAvailability(conn, onDeviceActive),
-    [conn, onDeviceActive],
+    () =>
+      getAudioImportAvailability(active ? conn : serverConn, {
+        active,
+        usable: usableOnDevice,
+        reason: onDeviceUnavailable ?? null,
+      }),
+    [active, conn, serverConn, usableOnDevice, onDeviceUnavailable],
   );
 }
 
@@ -81,8 +109,10 @@ export function describeAudioImportUnavailable(
       return t`This model can't transcribe a file. Choose another transcription model.`;
     case "no_provider":
       return t`No transcription service is set up: importing a file requires a transcription model.`;
-    case "server_required":
-      return t`Importing a file goes through a transcription server: transcription on this computer only transcribes live recordings. Add a server in Settings › Transcription.`;
+    case "on_device_not_ready":
+      return availability.reason
+        ? describeOnDeviceUnavailability(availability.reason)
+        : t`Syntheo needs to tune itself again for this computer (about 2 minutes).`;
   }
 }
 

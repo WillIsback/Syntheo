@@ -93,6 +93,7 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
         });
 
         let task = tokio::spawn({
+            let app = app.clone();
             let runtime = runtime.clone();
             let registry = registry.clone();
             let control = control.clone();
@@ -106,11 +107,26 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
                 // d'une écoute en direct (issue 463).
                 let _ = match batch_params.provider {
                     core::BatchProvider::Realtime => {
-                        syntheo_transcription_core::realtime_file::run_realtime_file_batch(
+                        // « Sur ce poste » (issue 824) : le fichier joint le
+                        // module local, démarré ou relancé au besoin.
+                        let on_device = on_device_access(&app, &batch_params.base_url);
+                        let local = on_device.is_some();
+                        let options = syntheo_transcription_core::listener::actors::file_stream::FileStreamOptions {
+                            on_device,
+                            ..Default::default()
+                        };
+                        let result = syntheo_transcription_core::realtime_file::run_realtime_file_batch_with(
                             runtime,
                             batch_params,
+                            options,
                         )
-                        .await
+                        .await;
+                        // Import local terminé : le module s'arrête, comme à
+                        // la fin d'une écoute, sauf si une écoute s'en sert.
+                        if local {
+                            stop_on_device_unless_listening(&app).await;
+                        }
+                        result
                     }
                     core::BatchProvider::OpenAI => core::run_batch(runtime, batch_params).await,
                 };
@@ -639,6 +655,36 @@ fn spawn_idle_timeout_monitor(
             }
         }
     })
+}
+
+/// Arrête le module « Sur ce poste » après un import local, sauf pendant une
+/// écoute (qui l'arrêtera à sa fin).
+async fn stop_on_device_unless_listening<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use crate::{CaptureState, ListenerPluginExt};
+    if app.listener().capture_state_checked().await == Some(CaptureState::Inactive) {
+        crate::on_device::stop(app).await;
+    }
+}
+
+/// Accès au module « Sur ce poste » pour l'envoi d'un fichier, si la source
+/// choisie est le module local.
+fn on_device_access<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    base_url: &str,
+) -> Option<syntheo_transcription_core::listener::actors::file_stream::OnDeviceAccess> {
+    if !owhisper_client::is_on_device(base_url) {
+        return None;
+    }
+    let target_app = app.clone();
+    Some(
+        syntheo_transcription_core::listener::actors::file_stream::OnDeviceAccess {
+            profile: crate::on_device::profile(app),
+            target: Arc::new(move || {
+                let app = target_app.clone();
+                Box::pin(async move { crate::on_device::target(&app).await })
+            }),
+        },
+    )
 }
 
 #[cfg(test)]

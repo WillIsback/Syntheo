@@ -36,6 +36,7 @@ import {
   getSttModelTranscriptionMode,
   getTranscriptionLanguages,
 } from "~/stt/capabilities";
+import { pauseLocalImportForListening } from "~/stt/local-import-priority";
 import {
   describeOnDeviceUnavailability,
   getSingleStreamReminderMessage,
@@ -308,6 +309,9 @@ export function useStartListeningState(
       return;
     }
 
+    // L'écoute passe avant un import local en cours (issue 824) : il se
+    // met en pause et reprendra à la fin de l'écoute.
+    if (conn.baseUrl === ON_DEVICE_BASE_URL) pauseLocalImportForListening();
     let started = false;
     try {
       started = await start(

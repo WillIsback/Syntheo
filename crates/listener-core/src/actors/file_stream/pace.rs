@@ -13,6 +13,9 @@ pub const DEFAULT_MAX_SPEED: f64 = 4.0;
 /// Bien en deçà des 90 s d'audio non finalisé qui déclenchent la reconnexion
 /// du listener (`MAX_UNFINALIZED_AUDIO_SAMPLES`).
 pub const DEFAULT_MAX_LEAD: Duration = Duration::from_secs(20);
+/// Module local : aucun serveur partagé à ménager ; la contre-pression du
+/// module et `max_lead` règlent seuls le rythme (issue 824).
+pub const LOCAL_MODULE_MAX_SPEED: f64 = f64::INFINITY;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FileStreamPace {
@@ -32,12 +35,31 @@ impl Default for FileStreamPace {
 }
 
 impl FileStreamPace {
+    /// Rythme vers le module « Sur ce poste » : sans plafond de vitesse.
+    pub fn for_local_module() -> Self {
+        Self {
+            max_speed: LOCAL_MODULE_MAX_SPEED,
+            max_lead: DEFAULT_MAX_LEAD,
+        }
+    }
+
     /// Rythme d'une écoute en direct : le repli quand le serveur refuse
     /// l'accélération.
     pub fn realtime(self) -> Self {
         Self {
             max_speed: 1.0,
             ..self
+        }
+    }
+
+    /// Rythme après une tentative sans aucun mot nouveau : le serveur refuse
+    /// peut-être l'accélération, l'envoi repasse au temps réel. Le module
+    /// local (vitesse sans plafond) ne refuse rien : son rythme est gardé.
+    pub fn after_attempt_without_progress(self) -> Self {
+        if self.is_accelerated() && self.max_speed.is_finite() {
+            self.realtime()
+        } else {
+            self
         }
     }
 
@@ -56,7 +78,13 @@ impl FileStreamPace {
         sample_rate: u32,
     ) -> usize {
         let realtime = start + samples_for(elapsed.as_secs_f64(), sample_rate);
-        let fast = start + samples_for(elapsed.as_secs_f64() * self.max_speed, sample_rate);
+        // Vitesse infinie (module local) : seule l'avance borne l'envoi. Le
+        // produit avec l'infini n'est pas un nombre de secondes utilisable.
+        let fast = if self.max_speed.is_finite() {
+            start + samples_for(elapsed.as_secs_f64() * self.max_speed, sample_rate)
+        } else {
+            usize::MAX
+        };
         let lead = transcribed.max(start) + samples_for(self.max_lead.as_secs_f64(), sample_rate);
         realtime.max(fast.min(lead))
     }
@@ -95,6 +123,43 @@ mod tests {
     use super::*;
 
     const RATE: u32 = 16_000;
+
+    // Story 13 (issue 824) : vers le module local, pas de plafond de vitesse ;
+    // seule l'avance sur la transcription finalisée borne l'envoi.
+    #[test]
+    fn local_module_is_not_capped_at_four_times_real_time() {
+        let pace = FileStreamPace::for_local_module();
+        // La transcription suit : 30 s finalisées après 1 s.
+        let allowed = pace.allowed_position(0, Duration::from_secs(1), 30 * RATE as usize, RATE);
+        assert!(allowed > 4 * RATE as usize, "{allowed}");
+        assert_eq!(allowed, (30 + 20) * RATE as usize);
+    }
+
+    // Relecture de l'issue 824 : une coupure sans progrès ne ramène pas le
+    // module local au temps réel ; le repli vise un serveur qui refuse
+    // l'accélération.
+    #[test]
+    fn a_failed_attempt_keeps_the_local_module_uncapped() {
+        let local = FileStreamPace::for_local_module();
+        assert_eq!(local.after_attempt_without_progress(), local);
+        assert_eq!(
+            FileStreamPace::default().after_attempt_without_progress(),
+            FileStreamPace::default().realtime()
+        );
+    }
+
+    #[test]
+    fn local_module_still_respects_max_lead() {
+        let pace = FileStreamPace::for_local_module();
+        // Finalisation bloquée à 0 : jamais plus de 20 s d'avance.
+        let allowed = pace.allowed_position(0, Duration::from_secs(5), 0, RATE);
+        assert_eq!(allowed, DEFAULT_MAX_LEAD.as_secs() as usize * RATE as usize);
+        // Au tout début (0 s écoulée), l'avance permise est déjà là.
+        assert_eq!(
+            pace.allowed_position(0, Duration::ZERO, 0, RATE),
+            DEFAULT_MAX_LEAD.as_secs() as usize * RATE as usize
+        );
+    }
 
     #[test]
     fn sends_faster_than_realtime_while_the_server_keeps_up() {

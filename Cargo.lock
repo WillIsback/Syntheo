@@ -13472,6 +13472,7 @@ dependencies = [
  "futures-util",
  "listener-core",
  "listener2-core",
+ "owhisper-client",
  "owhisper-interface",
  "serde_json",
  "tokio",
