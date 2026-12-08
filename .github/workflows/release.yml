@@ -461,6 +461,11 @@ jobs:
           # tag (voir la création du tag plus bas) ne doit pas vider le changelog.
           LAST_TAG=$(git tag -l 'v[0-9]*' --sort=-version:refname 2>/dev/null | grep -vxF "$VERSION" | head -1 || echo "")
           {
+            # Consigne d'installation Windows en tête de la note de version
+            # (pas dans les notes de mise à jour intégrées : l'utilisateur qui
+            # les lit a déjà installé Syntheo).
+            cat .github/release-windows.md
+            echo ""
             if [ "$NOTES_FROM_FILE" = true ]; then
               cat notes.md
             else

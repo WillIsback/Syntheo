@@ -21,6 +21,15 @@
       "icons/syntheo/128x128@2x.png",
       "icons/syntheo/icon.icns",
       "icons/syntheo/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "languages": [
+          "French",
+          "English"
+        ],
+        "installerHooks": "./windows/hooks.nsh"
+      }
+    }
   }
 }
