@@ -260,6 +260,10 @@ msgstr "{providerName} n'envoie plus de texte"
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "{size} graphics card detected"
+msgstr "Carte graphique de {size} détectée"
+
 #: src/session/components/note-input/transcript/renderer/copy-replies.ts
 msgid "{speakerLabel}: {body}"
 msgstr "{speakerLabel} : {body}"
@@ -723,6 +727,10 @@ msgstr "Appliquer à la note"
 #: src/session/components/living-document/summary-review.tsx
 msgid "Apply to summary"
 msgstr "Appliquer à la synthèse"
+
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "Are you a French civil servant?"
+msgstr "Vous êtes agent de l'État ?"
 
 #: src/stt/detect-events-helpers.ts
 msgid "Are you in a meeting?"
@@ -1399,6 +1407,10 @@ msgstr "Configurez votre serveur de synthèse dans les paramètres pour obtenir 
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 msgid "Confirm"
 msgstr "Confirmer"
+
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "Connect your personal access"
+msgstr "Connecter votre accès personnel"
 
 #. placeholder {0}: state.latencyMs
 #: src/settings/ai/shared/server-card.tsx
@@ -2616,9 +2628,17 @@ msgstr "Accueil"
 msgid "Home capsule"
 msgstr "Capsule de l'accueil"
 
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "How do you want to get your summaries?"
+msgstr "Comment obtenir vos synthèses ?"
+
 #: src/contacts/humans.tsx
 msgid "Human"
 msgstr "Humain"
+
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "I already have an address and a key"
+msgstr "J'ai déjà une adresse et une clé"
 
 #: src/settings/ai/wizard/key-step.tsx
 msgid "I was not given a key"
@@ -4920,6 +4940,10 @@ msgstr "Route absente"
 msgid "Run a command"
 msgstr "Lancer une commande"
 
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "Run a model on this computer"
+msgstr "Faire tourner un modèle sur ce poste"
+
 #: src/automations/launch.tsx
 #: src/chat/components/body/empty.tsx
 msgid "Run an automation"
@@ -5173,6 +5197,14 @@ msgstr "Voir tous les dossiers"
 msgid "See all templates"
 msgstr "Voir tous les modèles"
 
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "See compatible providers"
+msgstr "Voir les fournisseurs compatibles"
+
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "See the guide"
+msgstr "Voir le guide"
+
 #: src/sidebar/toast/registry.tsx
 msgid "See the update"
 msgstr "Voir la mise à jour"
@@ -5302,6 +5334,7 @@ msgstr "Réglé par votre administrateur."
 msgid "Set the trigger and the actions. The chat on the right can help you shape the automation."
 msgstr "Choisissez le déclencheur et les actions. Le chat à droite peut vous aider à construire l'automatisation."
 
+#: src/settings/ai/llm/no-server-card.tsx
 #: src/settings/ai/shared/server-summary.tsx
 #: src/stt/useStartListening.ts
 msgid "Set up"
@@ -5464,6 +5497,14 @@ msgstr "Smileys & personnes"
 #: src/contacts/details-fields.tsx
 msgid "Software Engineer"
 msgstr "Ingénieur logiciel"
+
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "Some providers offer an address and a key that work with Syntheo. The guide explains what to ask them and how to check the connection."
+msgstr "Des fournisseurs proposent une adresse et une clé compatibles avec Syntheo. Le guide explique quoi leur demander et comment vérifier la connexion."
+
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "Someone gave them to you: IT department, provider, organization."
+msgstr "On vous les a données : service informatique, fournisseur, organisation."
 
 #: src/session/components/note-input/transcript/renderer/copy-replies.ts
 #: src/session/components/note-input/transcript/renderer/multi-selection-bar.tsx
@@ -6699,6 +6740,10 @@ msgstr "La modification de la synthèse n'a pas pu être appliquée."
 msgid "The summary edit could not be prepared."
 msgstr "La modification de la synthèse n'a pas pu être préparée."
 
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "The summary is written by an AI model that runs on a server. Choose where it will come from."
+msgstr "La synthèse est écrite par un modèle d'IA qui tourne sur un serveur. Choisissez d'où il viendra."
+
 #: src/templates/template-generator-bar.tsx
 msgid "The summary server did not respond. Check that it is running, then try again."
 msgstr "Le serveur de synthèse n'a pas répondu. Vérifiez qu'il est démarré, puis réessayez."
@@ -7578,6 +7623,10 @@ msgstr "Utilisez un fichier .txt, .md, .html ou .docx."
 msgid "Use a transcription server, below."
 msgstr "Utilisez un serveur de transcription, ci-dessous."
 
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "Use an AI provider"
+msgstr "Passer par un fournisseur d'IA"
+
 #: src/settings/automations/step-forms.tsx
 msgid "Use an https:// address, or http:// only to this computer or a private network, without a user name or password."
 msgstr "Utilisez une adresse https://, ou http:// seulement vers ce poste ou un réseau privé, sans nom d'utilisateur ni mot de passe."
@@ -7971,6 +8020,10 @@ msgstr "Votre choix Non reste en vigueur : les images de la note ne sont jamais
 msgid "Your choice Yes still applies: the note's images are always attached."
 msgstr "Votre choix Oui reste en vigueur : les images de la note sont toujours jointes."
 
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "Your computer can run its own model with free software. The guide shows how to connect it to Syntheo."
+msgstr "Votre ordinateur peut faire tourner son propre modèle avec un logiciel gratuit. Le guide montre comment le relier à Syntheo."
+
 #: src/shared/long-load-gate.tsx
 msgid "Your data was updated by a newer version of Syntheo, such as Syntheo Nightly, and this version cannot open it yet. Your existing data was left unchanged. Install the latest version of Syntheo, or keep using the newer app until this version catches up."
 msgstr "Vos données ont été mises à jour par une version plus récente de Syntheo, par exemple Syntheo Nightly, et cette version ne peut pas encore les ouvrir. Vos données n'ont pas été modifiées. Installez la dernière version de Syntheo, ou continuez avec la version plus récente en attendant."
@@ -8012,6 +8065,10 @@ msgstr "Vos notes sont enregistrées automatiquement."
 #: src/session/components/living-document/summary-version.tsx
 msgid "Your notes have changed since this summary."
 msgstr "Vos notes ont changé depuis cette synthèse."
+
+#: src/settings/ai/llm/no-server-card.tsx
+msgid "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
+msgstr "Vos notes ne partent que vers le serveur que vous choisissez, et Syntheo vérifie la connexion avant de s'en servir."
 
 #: src/services/enhancer/summary-notification.ts
 msgid "Your summary is ready."

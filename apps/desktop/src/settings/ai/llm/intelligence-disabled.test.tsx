@@ -45,6 +45,7 @@ vi.mock("~/db", () => ({
   }),
 }));
 vi.mock("~/settings/providers", () => ({
+  useAiProvidersState: () => ({ isReady: true, isLoading: false }),
   useAiProviders: (kind: string) =>
     kind === "llm"
       ? { "llm:custom": { base_url: "http://gpu.local:8000/v1", api_key: "" } }
