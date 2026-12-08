@@ -376,7 +376,7 @@ const SYN_LABELS = {
   "The microphone and system audio are muted: nothing is being transcribed.": "The microphone and system audio are muted: nothing is being transcribed.",
   "The one that captures your voice.": "The one that captures your voice.",
   "The only step that leaves your computer: the JSON is sent to the address below. Use an address you trust, such as n8n, Home Assistant or a home server.": "The only step that leaves your computer: the JSON is sent to the address below. Use an address you trust, such as n8n, Home Assistant or a home server.",
-  "The server did not answer at {host}. Check that it is running and that you are on the right network (VPN, Tailscale), then test again.": "The server did not answer at {host}. Check that it is running and that you are on the right network (VPN, Tailscale), then test again.",
+  "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.": "The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.",
   "The server that turns speech into text during your meetings. Audio is never written to disk.": "The server that turns speech into text during your meetings. Audio is never written to disk.",
   "The server transcribes with the model it loaded, whatever the model chosen here.": "The server transcribes with the model it loaded, whatever the model chosen here.",
   "The test changes neither the last run nor the list of notes already processed.": "The test changes neither the last run nor the list of notes already processed.",
@@ -1444,7 +1444,7 @@ const synSrvPrivate = (host) => {
 
 const synSrvHost = (value) => {
   const url = synSrvParse(value);
-  return url ? `${url.host}${url.pathname === "/" ? "" : url.pathname}` : value;
+  return url ? url.host : value;
 };
 
 // Réponse simulée du serveur : ports usuels de la page ai-setup.
@@ -1605,7 +1605,7 @@ const SynSrvAddress = ({ server, label }) => {
 const SynSrvBanner = ({ server }) =>
   server.state === "failed" ? (
     <div role="alert" className="syn-srv-banner">
-      {LF("The server did not answer at {host}. Check that it is running and that you are on the right network (VPN, Tailscale), then test again.", { host: synSrvHost(server.saved) })}
+      {LF("The server did not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.", { host: synSrvHost(server.saved) })}
     </div>
   ) : null;
 

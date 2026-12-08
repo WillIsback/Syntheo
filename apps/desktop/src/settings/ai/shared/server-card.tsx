@@ -99,21 +99,27 @@ export function ServerFailureBanner({
       message = failure.message;
       break;
     case "unreachable":
-      message = t`The server did not answer at ${host}. Check that it is running and that you are on the right network (VPN, Tailscale), then test again.`;
+      message = t`The server did not answer at ${host}. Check the address, and that you are connected to your organization's network if it requires it, then test again.`;
       break;
     case "unauthorized":
-      message = t`The server refused the API key. Check it under “Advanced”, then test again.`;
+      message = t`The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”.`;
+      break;
+    case "rate_limited":
+      message = t`The server is refusing new requests for now: this key has reached its quota. Try again later, or ask for another key.`;
       break;
     case "server_error": {
       const status = failure.status ?? 500;
-      message = t`The server answered with an error (HTTP ${status}). It may still be starting: wait a minute, then test again.`;
+      message =
+        status === 503
+          ? t`The service is temporarily unavailable. Try again in a few minutes.`
+          : t`The server ran into a problem (error ${status}). It may still be starting: wait a minute, then test again.`;
       break;
     }
     case "not_found":
       message =
         kind === "llm"
-          ? t`The server answers, but not as an OpenAI-compatible API. Check that the address ends with /v1, then test again.`
-          : t`The server answers, but neither as an OpenAI server nor as NVIDIA NeMo-Speech.cpp. Check the address, then test again.`;
+          ? t`The server answers, but not as a summary server. Check the address with whoever gave it to you.`
+          : t`The server answers, but not as a transcription server. Check the address with whoever gave it to you.`;
       break;
   }
 
@@ -312,10 +318,12 @@ export function ServerHelp({ children }: { children: ReactNode }) {
   );
 }
 
+// Nom du serveur seul, sans le chemin (`/v1`…) : le message reste lisible
+// pour qui ne connaît pas l'API.
 function displayHost(baseUrl: string) {
   try {
     const url = new URL(baseUrl);
-    return `${url.host}${url.pathname === "/" ? "" : url.pathname}`;
+    return url.host;
   } catch {
     return baseUrl;
   }
