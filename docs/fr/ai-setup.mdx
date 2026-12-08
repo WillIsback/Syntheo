@@ -112,20 +112,19 @@ Le détail (prérequis, mise en service, profils, réseau, licences) est sur la 
 
 La carte **Sur ce poste**, au-dessus de la carte serveur, prépare la transcription sans serveur : le programme de transcription livré avec Syntheo tourne sur votre ordinateur, et l'audio ne le quitte pas.
 
-1. **Tester ce poste** mesure le processeur, la mémoire et le disque en quelques secondes. Le verdict dit si le poste peut transcrire seul, avec un profil réduit (par exemple sans distinguer les intervenants), ou pourquoi il ne le peut pas. Sur batterie ou en mode économie d'énergie, branchez le secteur ou passez en mode performance, puis relancez le test.
-2. **Télécharger les modèles (1,1 Go)** ou **Installer depuis un dossier…** installe les modèles du programme. Chaque fichier est comparé à la version attendue par Syntheo avant d'être mis en place ; un téléchargement interrompu reprend là où il s'était arrêté.
-3. Après l'installation, Syntheo **mesure ce poste**, de moins d'une minute à environ trois minutes : il transcrit un audio fourni avec l'application et retient le profil le plus complet qui tient le temps réel (micro et son du poste avec les intervenants, puis sans, puis le micro seul). En micro seul, le son de l'ordinateur, donc les participants à distance, n'est pas transcrit ; un rappel le dit au début de chaque écoute. **Mesurer à nouveau** refait la mesure, par exemple après un changement de matériel. Un poste trop lent n'est pas proposé.
-4. Une fois le poste mesuré, cochez **Utiliser ce poste pour la transcription, à la place du serveur**.
+1. Cliquez sur **Installer sur ce poste**. Syntheo enchaîne trois étapes : « Vérifier que ce poste convient », « Télécharger la transcription (1,1 Go) » et « Régler la transcription pour ce poste » (d'une à trois minutes environ). « Annuler » l'interrompt ; un téléchargement interrompu reprend là où il s'était arrêté.
+2. Le réglage retient le profil le plus complet qui tient le temps réel (micro et son du poste avec les intervenants, puis sans, puis le micro seul). En micro seul, la carte le dit : vos interlocuteurs en visio ne seront pas transcrits sur ce poste ; un rappel le dit aussi au début de chaque écoute. Un poste trop lent n'est pas proposé (« Pas possible ici »).
+3. À la fin, l'interrupteur **Transcrire sur ce poste** s'allume. Si un serveur est déjà configuré, la carte demande d'abord « Utiliser ce poste à la place de votre serveur ? » et laisse l'interrupteur éteint tant que vous n'avez pas choisi.
+
+L'interrupteur choisit ensuite la source : allumé, les réunions sont transcrites sur le poste ; éteint, Syntheo utilise votre serveur. Le détail technique (verdict du poste, état des modèles, « Mesurer à nouveau », « Installer depuis un dossier… ») est dans la section « Avancé » de la carte, et le lien « Désinstaller » retire les modèles.
 
 Pendant une écoute, si le poste prend plus de 2 s de retard, Syntheo espace la reconnaissance des intervenants, puis la coupe, et la rétablit quand le retard redescend : la transcription continue. Après un tel changement, les intervenants peuvent recevoir de nouvelles étiquettes.
 
-La transcription sur le poste ne sert qu'à la transcription en direct d'une écoute : la dictée et la transcription d'un fichier importé passent toujours par le serveur configuré.
+La transcription sur le poste sert à la transcription en direct d'une écoute et à l'import d'un enregistrement. La dictée passe toujours par votre serveur : sous l'interrupteur allumé, la carte l'indique (« La dictée utilise votre serveur. »).
 
 L'audio d'une écoute « Sur ce poste » ne part jamais au serveur, même pour réparer un passage coupé ou après un redémarrage. Si les modèles manquent, sont refusés ou viennent d'une autre version (à mettre à jour), la transcription en direct se met en pause et le dit, avec l'installation ou la mise à jour des modèles, ou **Revenir au serveur** ; un passage manqué reste marqué dans la note.
 
-**Retirer les modèles** les supprime.
-
-Votre organisation peut interdire la transcription sur le poste (réglage géré `on_device_transcription_enabled`) ou imposer un miroir des modèles (`speech_models_urls`), voir [Sécurité](/fr/security) : dans le premier cas, la carte n'apparaît pas, et si la source était choisie, elle est décochée avec un message ; la transcription passe par le serveur. L'accueil propose de vérifier le poste d'un clic (environ 5 s).
+Votre organisation peut interdire la transcription sur le poste (réglage géré `on_device_transcription_enabled`) ou imposer un miroir des modèles (`speech_models_urls`), voir [Sécurité](/fr/security) : dans le premier cas, la carte n'apparaît pas, et si la source était choisie, l'interrupteur s'éteint avec un message ; la transcription passe par le serveur. L'accueil propose le même bouton **Installer sur ce poste**.
 
 ### Transcription en direct ou fichier seul
 

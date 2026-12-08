@@ -156,7 +156,7 @@ it("rgpd_lists_exactly_the_remaining_outbound_flows", () => {
         // (b) Installeur, au clic.
         "téléchargement de l'installeur d'une mise à jour",
         // (c) Modèles « Sur ce poste » : sources, miroir, réglage géré.
-        "Télécharger les modèles",
+        "Installer sur ce poste",
         "release-assets.githubusercontent.com",
         "huggingface.co",
         "speech_models_urls",
@@ -171,7 +171,7 @@ it("rgpd_lists_exactly_the_remaining_outbound_flows", () => {
         "`automatic_updates` set to `false`",
         "on the user's request",
         "download of the installer of an update",
-        "Download the models",
+        "Install on this computer",
         "release-assets.githubusercontent.com",
         "huggingface.co",
         "speech_models_urls",

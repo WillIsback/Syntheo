@@ -112,20 +112,19 @@ The details (requirements, commissioning, profiles, network, licenses) are on th
 
 The **On this computer** card, above the server card, prepares transcription without a server: the transcription program shipped with Syntheo runs on your computer, and audio never leaves it.
 
-1. **Test this computer** measures the processor, memory and disk in a few seconds. The verdict says whether the computer can transcribe on its own, with a reduced profile (for example without telling speakers apart), or why it cannot. On battery or in power saving mode, plug in or switch to performance mode, then run the test again.
-2. **Download the models (1.1 GB)** or **Install from a folder…** installs the program's models. Each file is compared with the version Syntheo expects before it is put in place; an interrupted download resumes where it stopped.
-3. After installation, Syntheo **measures this computer**, from under a minute to about three minutes: it transcribes an audio sample shipped with the app and keeps the most complete profile that keeps up in real time (microphone and system audio with speakers, then without, then the microphone only). With the microphone only, the computer's sound, and so remote participants, is not transcribed; a reminder says so at the start of each recording. **Measure again** repeats the measurement, for example after a hardware change. A computer that is too slow is not offered.
-4. Once the computer is measured, tick **Use this computer for transcription instead of the server**.
+1. Click **Install on this computer**. Syntheo runs three steps: "Check that this computer is suitable", "Download the transcription (1.1 GB)", and "Tune the transcription for this computer" (about one to three minutes). "Cancel" stops it; an interrupted download resumes where it stopped.
+2. Tuning keeps the most complete profile that keeps up in real time (microphone and system audio with speakers, then without, then the microphone only). With the microphone only, the card says so: the people in your video calls will not be transcribed on this computer; a reminder also says so at the start of each recording. A computer that is too slow is not offered ("Not possible here").
+3. At the end, the **Transcribe on this computer** switch turns on. If a server is already set up, the card first asks "Use this computer instead of your server?" and leaves the switch off until you choose.
+
+The switch then picks the source: on, meetings are transcribed on the computer; off, Syntheo uses your server. The technical detail (the computer's verdict, the state of the models, "Measure again", "Install from a folder…") is in the card's "Advanced" section, and the "Uninstall" link removes the models.
 
 During a recording, if the computer falls more than 2 s behind, Syntheo spaces out speaker recognition, then turns it off, and restores it once the delay drops: transcription goes on. After such a change, speakers may get new labels.
 
-On-device transcription only serves the live transcription of a recording: dictation and imported files still go through the configured server.
+On-device transcription serves the live transcription of a recording and imported recordings. Dictation still goes through your server: under the switch, when it is on, the card says so ("Dictation uses your server.").
 
 The audio of an "On this computer" recording never goes to the server, not even to repair a dropped passage or after a restart. If the models are missing, refused, or come from another version (update needed), live transcription pauses and says so, with the model installation or update, or **Go back to the server**; a missed passage stays marked in the note.
 
-**Remove the models** deletes them.
-
-Your organization can forbid on-device transcription (managed setting `on_device_transcription_enabled`) or require a model mirror (`speech_models_urls`), see [Security](/en/security): in the first case, the card is hidden, and if the source was chosen, it is unticked with a message; transcription goes through the server. Onboarding offers a one-click check of the computer (about 5 s).
+Your organization can forbid on-device transcription (managed setting `on_device_transcription_enabled`) or require a model mirror (`speech_models_urls`), see [Security](/en/security): in the first case, the card is hidden, and if the source was chosen, the switch turns off with a message; transcription goes through the server. Onboarding offers the same **Install on this computer** button.
 
 ### Live transcription or file only
 
