@@ -22,6 +22,8 @@ import {
 
 import { useServerConnection } from "~/settings/ai/shared/server-connection";
 import { useManagedSettingIds } from "~/settings/managed";
+import { useAiProvidersState } from "~/settings/providers";
+import { useSettingsReady } from "~/settings/queries";
 import { requestSettingFocus } from "~/settings/setting-focus";
 
 // Assistant de configuration d'un serveur (0.9.0) : adresse, clé, puis
@@ -48,11 +50,28 @@ export function ServerWizardDialog({
   kind: WizardKind;
   onClose: () => void;
 }) {
+  // Le brouillon est prérempli une seule fois : il attend le serveur
+  // enregistré (adresse, clé du coffre, fournisseur choisi), qui n'est pas
+  // encore lu au premier rendu.
+  const providers = useAiProvidersState(kind);
+  const settingsReady = useSettingsReady();
+  if (!providers.isReady || !settingsReady) return null;
+  return <WizardBody kind={kind} onClose={onClose} />;
+}
+
+function WizardBody({
+  kind,
+  onClose,
+}: {
+  kind: WizardKind;
+  onClose: () => void;
+}) {
   const { t } = useLingui();
   const connection = useServerConnection(kind);
   const managedIds = useManagedSettingIds();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const addressManaged = managedIds.has(
     `ai_provider:${kind}:${connection.providerId}`,
   );
@@ -81,6 +100,7 @@ export function ServerWizardDialog({
   ) => {
     if (saving) return;
     setSaving(true);
+    setSaveError(null);
     try {
       await applyWizardWrites(
         planWizardWrites(result, managedIds, {
@@ -90,6 +110,9 @@ export function ServerWizardDialog({
       );
       if (options?.focusProtocol) requestSettingFocus("stt-protocol");
       onClose();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setSaveError(t`The server could not be saved: ${message}`);
     } finally {
       setSaving(false);
     }
@@ -141,6 +164,11 @@ export function ServerWizardDialog({
           />
         )}
 
+        {saveError ? (
+          <p role="alert" className="text-destructive text-[13px]">
+            {saveError}
+          </p>
+        ) : null}
         <div className="flex justify-between gap-2">
           {draft.step > 0 ? (
             <button

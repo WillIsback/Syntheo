@@ -70,6 +70,7 @@ vi.mock("~/settings/ai/shared/persist-selection", () => ({
 vi.mock("~/settings/managed", () => ({
   useManagedSettingIds: () => mocks.managed,
   useIsManagedSetting: (id: string) => mocks.managed.has(id),
+  useIntelligenceDisabled: () => ({ managed: false, blocked: false }),
 }));
 vi.mock("~/settings/providers", () => ({
   setAiProvider: mocks.setAiProvider,

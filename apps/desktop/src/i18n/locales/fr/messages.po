@@ -1109,10 +1109,14 @@ msgstr "Vérification : le modèle lit-il les images…"
 msgid "Checking your local database. This is taking longer than expected."
 msgstr "Vérification de votre base locale. Cela prend plus de temps que prévu."
 
-#: src/settings/ai/wizard/check-step.tsx
 #: src/settings/developers/cli.tsx
 msgid "Checking…"
 msgstr "Vérification…"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgctxt "server wizard"
+msgid "Checking…"
+msgstr "Vérification en cours…"
 
 #: src/settings/general/notification.tsx
 msgid "Chime"
@@ -2571,10 +2575,9 @@ msgstr "Bonjour, je suis Syntheo AI. Configurez un modèle de langage et je sera
 msgid "Hidden"
 msgstr "Masquée"
 
-#. placeholder {0}: excluded .map((entry) => entry.reason === "declared_transcription" ? `${entry.id} ${t`(transcription)`}` : entry.id, ) .join(", ")
 #: src/settings/ai/wizard/check-step.tsx
-msgid "Hidden because they cannot write: {0}."
-msgstr "Masqués car ils ne savent pas rédiger : {0}."
+msgid "Hidden because they cannot write: {list}."
+msgstr "Masqués car ils ne savent pas rédiger : {list}."
 
 #: src/settings/general/notification.tsx
 msgid "Hide all notification panels, Dock alerts, and completion sounds."
@@ -6601,6 +6604,10 @@ msgstr "Le serveur n'a pas pu être interrogé : d'après son nom, « {model}�
 #: src/shared/service-error.ts
 msgid "The server could not be reached. Check that it is running and that its address in Settings is correct."
 msgstr "Le serveur est injoignable. Vérifiez qu'il est démarré et que son adresse dans les réglages est correcte."
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "The server could not be saved: {message}"
+msgstr "Le serveur n'a pas pu être enregistré : {message}"
 
 #: src/shared/service-error.ts
 msgid "The server could not process this request ({status}). Check the model and the server settings."

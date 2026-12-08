@@ -21,6 +21,7 @@ vi.mock("./server-connection", () => ({
 }));
 vi.mock("~/settings/managed", () => ({
   useManagedSettingIds: () => mocks.managed,
+  useIntelligenceDisabled: () => ({ managed: false, blocked: false }),
 }));
 
 beforeEach(() => {
@@ -135,4 +136,26 @@ it("tout imposé : pas de bouton", () => {
   render(<ServerSummaryCard kind="stt" />);
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   expect(screen.getByText("Set by your administrator.")).toBeTruthy();
+});
+
+it("rappelle une connexion non chiffrée", () => {
+  mocks.connection = {
+    baseUrl: "http://192.168.1.20:8000/v1",
+    apiKey: "",
+    providerId: "custom",
+    state: { status: "untested" },
+  };
+  render(<ServerSummaryCard kind="llm" model="m" />);
+  expect(document.querySelector("[data-cleartext-notice]")).not.toBeNull();
+});
+
+it("pas de rappel pour une adresse chiffrée", () => {
+  mocks.connection = {
+    baseUrl: "https://ia.example.org/v1",
+    apiKey: "",
+    providerId: "custom",
+    state: { status: "untested" },
+  };
+  render(<ServerSummaryCard kind="llm" model="m" />);
+  expect(document.querySelector("[data-cleartext-notice]")).toBeNull();
 });

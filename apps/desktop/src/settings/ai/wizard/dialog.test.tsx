@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   setAiProvider: vi.fn(),
   setSettingValues: vi.fn(),
   onClose: vi.fn(),
+  ready: true,
 }));
 
 vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "windows" }));
@@ -20,9 +21,13 @@ vi.mock("~/settings/ai/shared/server-connection", () => ({
 vi.mock("~/settings/managed", () => ({
   useManagedSettingIds: () => mocks.managed,
 }));
-vi.mock("~/settings/providers", () => ({ setAiProvider: mocks.setAiProvider }));
+vi.mock("~/settings/providers", () => ({
+  setAiProvider: mocks.setAiProvider,
+  useAiProvidersState: () => ({ isReady: mocks.ready }),
+}));
 vi.mock("~/settings/queries", () => ({
   setSettingValues: mocks.setSettingValues,
+  useSettingsReady: () => mocks.ready,
 }));
 vi.mock("./check-step", () => ({ CheckStep: () => <p>check step</p> }));
 
@@ -45,6 +50,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.connection = { baseUrl: "", apiKey: "", providerId: "custom" };
   mocks.managed = new Set();
+  mocks.ready = true;
 });
 
 afterEach(cleanup);
@@ -181,5 +187,25 @@ it("never writes a managed setting : adresse imposée affichée sans champ", () 
   expect(screen.getByRole("button", { name: "Continue" })).toHaveProperty(
     "disabled",
     false,
+  );
+});
+
+it("attend le serveur enregistré avant de préremplir (« Modifier »)", () => {
+  mocks.ready = false;
+  const view = renderDialog("llm");
+  expect(screen.queryByLabelText("Address")).toBeNull();
+  mocks.ready = true;
+  mocks.connection = {
+    baseUrl: "https://api.example.org/v1",
+    apiKey: "k",
+    providerId: "custom",
+  };
+  view.rerender(
+    <QueryClientProvider client={new QueryClient()}>
+      <ServerWizardDialog kind="llm" onClose={mocks.onClose} />
+    </QueryClientProvider>,
+  );
+  expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe(
+    "https://api.example.org/v1",
   );
 });

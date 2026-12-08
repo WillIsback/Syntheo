@@ -54,7 +54,7 @@ export function CheckStep({
     kind === "llm" && typeof savedLlmModel === "string" && savedLlmModel
       ? savedLlmModel
       : undefined;
-  const { outcome, running, retry, tryModel } = useWizardChecks({
+  const { outcome, recommended, running, retry, tryModel } = useWizardChecks({
     kind,
     baseUrl,
     apiKey,
@@ -72,9 +72,12 @@ export function CheckStep({
         ? outcome.failure.reason === "unauthorized"
           ? ["ok", "failed", "pending"]
           : ["failed", "pending", "pending"]
-        : outcome.status === "llm_ready" || outcome.status === "stt_ready"
-          ? ["ok", "ok", "ok"]
-          : ["ok", "ok", "failed"];
+        : outcome.status === "llm_write_failed" &&
+            outcome.reason === "unauthorized"
+          ? ["ok", "failed", "pending"]
+          : outcome.status === "llm_ready" || outcome.status === "stt_ready"
+            ? ["ok", "ok", "ok"]
+            : ["ok", "ok", "failed"];
   const labels = [
     t`The server answers`,
     noKey ? t`Access without a key accepted` : t`The key is accepted`,
@@ -88,8 +91,10 @@ export function CheckStep({
     (outcome?.status === "llm_ready" || outcome?.status === "stt_ready");
   const keyRefused =
     !running &&
-    outcome?.status === "server_failed" &&
-    outcome.failure.reason === "unauthorized";
+    ((outcome?.status === "server_failed" &&
+      outcome.failure.reason === "unauthorized") ||
+      (outcome?.status === "llm_write_failed" &&
+        outcome.reason === "unauthorized"));
   const askOnDevice =
     kind === "stt" &&
     outcome?.status === "stt_ready" &&
@@ -115,8 +120,18 @@ export function CheckStep({
           (outcome.reason === "no_text" || outcome.reason === "refused")
         ? outcome.usable.filter((id) => id !== outcome.model)
         : [];
-  const recommended = outcome?.status === "llm_ready" ? outcome.model : null;
+  // Modèle coché : celui de la dernière phrase de test réussie ; le badge
+  // « Recommandé » reste sur le modèle recommandé au départ.
+  const checked = outcome?.status === "llm_ready" ? outcome.model : null;
   const excluded = outcome && "excluded" in outcome ? outcome.excluded : [];
+
+  const list = excluded
+    .map((entry) =>
+      entry.reason === "declared_transcription"
+        ? `${entry.id} ${t`(transcription)`}`
+        : entry.id,
+    )
+    .join(", ");
 
   const finish = (model: string) => {
     if (kind === "llm") {
@@ -137,7 +152,7 @@ export function CheckStep({
     <div className="flex flex-col gap-3">
       <h2 className="text-base font-semibold">
         {running || !outcome
-          ? t`Checking…`
+          ? t({ message: "Checking…", context: "server wizard" })
           : ready
             ? t`All set`
             : keyRefused
@@ -204,10 +219,10 @@ export function CheckStep({
                 key={id}
                 type="button"
                 role="radio"
-                aria-checked={id === recommended}
+                aria-checked={id === checked}
                 disabled={running}
                 onClick={() => {
-                  if (id !== recommended) tryModel(id);
+                  if (id !== checked) tryModel(id);
                 }}
                 className="border-border hover:bg-muted aria-checked:border-primary flex items-center justify-between rounded-md border px-3 py-1.5 text-left text-[13px]"
               >
@@ -225,13 +240,7 @@ export function CheckStep({
       {excluded.length > 0 &&
       (models.length > 0 || outcome?.status === "llm_ready") ? (
         <p className="text-muted-foreground text-[12px]">
-          {t`Hidden because they cannot write: ${excluded
-            .map((entry) =>
-              entry.reason === "declared_transcription"
-                ? `${entry.id} ${t`(transcription)`}`
-                : entry.id,
-            )
-            .join(", ")}.`}
+          {t`Hidden because they cannot write: ${list}.`}
         </p>
       ) : null}
 

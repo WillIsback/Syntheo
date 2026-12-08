@@ -1109,8 +1109,12 @@ msgstr "Checking whether the model reads images…"
 msgid "Checking your local database. This is taking longer than expected."
 msgstr "Checking your local database. This is taking longer than expected."
 
-#: src/settings/ai/wizard/check-step.tsx
 #: src/settings/developers/cli.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgctxt "server wizard"
 msgid "Checking…"
 msgstr "Checking…"
 
@@ -2571,10 +2575,9 @@ msgstr "Hi, I'm Syntheo AI. Set up a language model and I'll be ready to help."
 msgid "Hidden"
 msgstr "Hidden"
 
-#. placeholder {0}: excluded .map((entry) => entry.reason === "declared_transcription" ? `${entry.id} ${t`(transcription)`}` : entry.id, ) .join(", ")
 #: src/settings/ai/wizard/check-step.tsx
-msgid "Hidden because they cannot write: {0}."
-msgstr "Hidden because they cannot write: {0}."
+msgid "Hidden because they cannot write: {list}."
+msgstr "Hidden because they cannot write: {list}."
 
 #: src/settings/general/notification.tsx
 msgid "Hide all notification panels, Dock alerts, and completion sounds."
@@ -6601,6 +6604,10 @@ msgstr "The server could not be checked: going by its name, “{model}” reads 
 #: src/shared/service-error.ts
 msgid "The server could not be reached. Check that it is running and that its address in Settings is correct."
 msgstr "The server could not be reached. Check that it is running and that its address in Settings is correct."
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "The server could not be saved: {message}"
+msgstr "The server could not be saved: {message}"
 
 #: src/shared/service-error.ts
 msgid "The server could not process this request ({status}). Check the model and the server settings."

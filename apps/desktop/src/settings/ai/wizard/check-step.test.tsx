@@ -52,8 +52,14 @@ vi.mock("./writes", async (original) => ({
   ...(await original<typeof import("./writes")>()),
   applyWizardWrites: mocks.applyWizardWrites,
 }));
-vi.mock("~/settings/providers", () => ({ setAiProvider: vi.fn() }));
-vi.mock("~/settings/queries", () => ({ setSettingValues: vi.fn() }));
+vi.mock("~/settings/providers", () => ({
+  setAiProvider: vi.fn(),
+  useAiProvidersState: () => ({ isReady: true }),
+}));
+vi.mock("~/settings/queries", () => ({
+  setSettingValues: vi.fn(),
+  useSettingsReady: () => true,
+}));
 vi.mock("~/settings/ai/shared/cleartext-confirmations", () => ({
   confirmCleartextUrl: vi.fn(),
 }));
@@ -386,4 +392,75 @@ it("fermer pendant la vérification n'écrit rien", async () => {
   expect(await screen.findByText("closed")).toBeTruthy();
   expect(mocks.applyWizardWrites).not.toHaveBeenCalled();
   expect((mocks.verify.mock.calls[0]![2] as AbortSignal).aborted).toBe(true);
+});
+
+it("le badge Recommandé reste sur le modèle recommandé après un autre choix", async () => {
+  mocks.verify.mockResolvedValue({
+    status: "llm_ready",
+    model: "qwen4-35b-a3b",
+    usable: ["qwen4-35b-a3b", "mistral-small-3.2"],
+    excluded: [],
+  });
+  mocks.verifyWritingModel.mockResolvedValue({
+    status: "llm_ready",
+    model: "mistral-small-3.2",
+    usable: ["qwen4-35b-a3b", "mistral-small-3.2"],
+    excluded: [],
+  });
+  renderAtCheckStep("llm");
+  await screen.findByText("All set");
+  fireEvent.click(screen.getByRole("radio", { name: /mistral-small-3.2/ }));
+  await waitFor(() =>
+    expect(
+      screen
+        .getByRole("radio", { name: /mistral-small-3.2/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true"),
+  );
+  expect(
+    screen.getByRole("radio", { name: /qwen4-35b-a3b/ }).textContent,
+  ).toMatch(/Recommended/);
+  expect(
+    screen.getByRole("radio", { name: /mistral-small-3.2/ }).textContent,
+  ).not.toMatch(/Recommended/);
+  fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+  await waitFor(() =>
+    expect(mocks.applyWizardWrites).toHaveBeenCalledWith(
+      expect.objectContaining({
+        settings: expect.objectContaining({
+          current_llm_model: "mistral-small-3.2",
+        }),
+      }),
+      expect.anything(),
+    ),
+  );
+});
+
+it("une clé refusée pendant la phrase de test est dite refusée", async () => {
+  mocks.verify.mockResolvedValue({
+    status: "llm_write_failed",
+    model: "m",
+    reason: "unauthorized",
+    usable: ["m"],
+    excluded: [],
+  });
+  renderAtCheckStep("llm");
+  expect(await screen.findByText("The key is refused")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Fix the key" })).toBeTruthy();
+});
+
+it("un enregistrement qui échoue le dit, sans fermer l'assistant", async () => {
+  mocks.verify.mockResolvedValue({
+    status: "llm_ready",
+    model: "m",
+    usable: ["m"],
+    excluded: [],
+  });
+  mocks.applyWizardWrites.mockRejectedValueOnce(new Error("disk full"));
+  renderAtCheckStep("llm");
+  fireEvent.click(await screen.findByRole("button", { name: "Finish" }));
+  expect(
+    await screen.findByText(/The server could not be saved: disk full/),
+  ).toBeTruthy();
+  expect(screen.queryByText("closed")).toBeNull();
 });

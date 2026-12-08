@@ -17,6 +17,8 @@ export function useWizardChecks(
   } | null,
 ): {
   outcome: VerifyOutcome | null;
+  /** Modèle recommandé par la première vérification, gardé après un autre choix. */
+  recommended: string | null;
   running: boolean;
   retry: () => void;
   tryModel: (model: string) => void;
@@ -25,8 +27,13 @@ export function useWizardChecks(
   const [result, setResult] = useState<{
     key: string;
     outcome: VerifyOutcome;
+    recommended: string | null;
   } | null>(null);
-  const [trying, setTrying] = useState<string | null>(null);
+  // Essai d'un autre modèle en cours, rattaché à sa demande : une demande
+  // remplacée (« Réessayer », autre entrée) ne le laisse jamais en suspens.
+  const [trying, setTrying] = useState<{ key: string; model: string } | null>(
+    null,
+  );
   const trial = useRef<AbortController | null>(null);
 
   const kind = input?.kind;
@@ -47,7 +54,12 @@ export function useWizardChecks(
       undefined,
       controller.signal,
     ).then((outcome) => {
-      if (!controller.signal.aborted) setResult({ key, outcome });
+      if (controller.signal.aborted) return;
+      setResult({
+        key,
+        outcome,
+        recommended: outcome.status === "llm_ready" ? outcome.model : null,
+      });
     });
     return () => {
       controller.abort();
@@ -55,7 +67,9 @@ export function useWizardChecks(
     };
   }, [key, kind, baseUrl, apiKey, savedModel]);
 
-  const outcome = result && result.key === key ? result.outcome : null;
+  const current = result && result.key === key ? result : null;
+  const outcome = current?.outcome ?? null;
+  const pending = trying !== null && trying.key === key;
 
   const tryModel = (model: string) => {
     if (
@@ -70,7 +84,8 @@ export function useWizardChecks(
     trial.current?.abort();
     const controller = new AbortController();
     trial.current = controller;
-    setTrying(model);
+    setTrying({ key, model });
+    const recommended = current?.recommended ?? null;
     void verifyWritingModel(
       {
         baseUrl,
@@ -83,14 +98,15 @@ export function useWizardChecks(
       controller.signal,
     ).then((next) => {
       if (controller.signal.aborted) return;
-      setResult({ key, outcome: next });
+      setResult({ key, outcome: next, recommended });
       setTrying(null);
     });
   };
 
   return {
     outcome,
-    running: !!key && (outcome === null || trying !== null),
+    recommended: current?.recommended ?? null,
+    running: !!key && (outcome === null || pending),
     retry: () => setAttempt((value) => value + 1),
     tryModel,
   };

@@ -1,6 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 
+import { isCleartextRemoteUrl } from "@syntheo/provider-validation";
+
+import { CleartextNotice } from "./cleartext-warning";
 import {
   ServerCard,
   ServerFailureBanner,
@@ -9,7 +12,10 @@ import {
 import { useServerConnection } from "./server-connection";
 
 import { openServerWizard } from "~/settings/ai/wizard/open";
-import { useManagedSettingIds } from "~/settings/managed";
+import {
+  useIntelligenceDisabled,
+  useManagedSettingIds,
+} from "~/settings/managed";
 
 // Carte « Mon serveur » (0.9.0) : une ligne de résumé et « Modifier », qui
 // rouvre l'assistant prérempli. Sans serveur, un bouton ouvre l'assistant.
@@ -48,6 +54,9 @@ export function ServerSummaryCard({
     `current_${kind}_model`,
   ].every((id) => managed.has(id));
   const host = hostOf(baseUrl);
+  // Le rappel ne vaut que pour une adresse qui sert : pas pour une synthèse
+  // coupée.
+  const blocked = useIntelligenceDisabled().blocked && kind === "llm";
 
   let summary: ReactNode = null;
   if (!baseUrl) {
@@ -120,6 +129,9 @@ export function ServerSummaryCard({
       }
     >
       {summary}
+      {baseUrl && !blocked && isCleartextRemoteUrl(baseUrl) ? (
+        <CleartextNotice />
+      ) : null}
       {state.status === "failed" ? (
         <ServerFailureBanner
           kind={kind}
