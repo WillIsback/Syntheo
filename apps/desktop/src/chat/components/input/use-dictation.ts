@@ -13,6 +13,7 @@ import {
   getBatchAvailability,
   openTranscriptionSettings,
 } from "~/stt/audio-import-feedback";
+import { notifyDictationUsesServerOnce } from "~/stt/dictation-server-notice";
 import {
   isNoSpeechDetectedError,
   NoSpeechDetectedError,
@@ -37,6 +38,7 @@ export function useDictation({
   const runBatch = useRunBatch(transcriptionSessionId);
   const { serverConn: conn } = useSTTConnection();
   const microphoneDevice = useConfigValue("microphone_device");
+  const onDeviceChosen = !!useConfigValue("stt_on_device");
   const [phase, setPhaseState] = useState<DictationPhase>("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const phaseRef = useRef<DictationPhase>("idle");
@@ -100,6 +102,8 @@ export function useDictation({
       });
       return;
     }
+    // Story 12 : « Sur ce poste » ne transcrit pas la dictée.
+    notifyDictationUsesServerOnce({ onDeviceChosen, serverConfigured: true });
 
     setPhase("starting");
     startInFlightRef.current = true;
@@ -167,6 +171,7 @@ export function useDictation({
     conn,
     disabled,
     microphoneDevice,
+    onDeviceChosen,
     setPhase,
     stopElapsedTimer,
     t,

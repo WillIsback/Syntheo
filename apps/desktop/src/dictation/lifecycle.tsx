@@ -22,6 +22,7 @@ import { useDictationStatus } from "./state";
 import { useSettingsReady } from "~/settings/queries";
 import { useConfigValue } from "~/shared/config";
 import { useListener } from "~/stt/contexts";
+import { notifyDictationUsesServerOnce } from "~/stt/dictation-server-notice";
 import { canStreamFile } from "~/stt/transcription-route";
 import { useRunBatch } from "~/stt/useRunBatch";
 import { useSTTConnection } from "~/stt/useSTTConnection";
@@ -89,6 +90,7 @@ function ActiveDictation({
   const livePreview = useConfigValue("dictation_live_preview");
   const dictionary = useConfigValue("personalization_dictionary_terms");
   const languages = useConfigValue("spoken_languages");
+  const onDeviceChosen = !!useConfigValue("stt_on_device");
   const { serverConn: conn } = useSTTConnection();
   const current = useRef({
     runBatch,
@@ -97,6 +99,7 @@ function ActiveDictation({
     languages,
     dictionary,
     conn,
+    onDeviceChosen,
   });
   current.current = {
     runBatch,
@@ -105,6 +108,7 @@ function ActiveDictation({
     languages,
     dictionary,
     conn,
+    onDeviceChosen,
   };
 
   useMountEffect(() => {
@@ -130,14 +134,25 @@ function ActiveDictation({
         finalTranscript = null;
         const recordingAbort = abort;
         const owner = `${id}:${crypto.randomUUID()}`;
-        const { microphone, livePreview, conn, languages, dictionary } =
-          current.current;
+        const {
+          microphone,
+          livePreview,
+          conn,
+          languages,
+          dictionary,
+          onDeviceChosen,
+        } = current.current;
         // Sans endpoint on-prem, rien ne pourrait transcrire l'enregistrement :
         // on refuse avant d'ouvrir le micro.
         if (!conn)
           throw new Error(
             "Configurez un endpoint de transcription on-prem dans Réglages > IA avant de dicter.",
           );
+        // Story 12 : « Sur ce poste » ne transcrit pas la dictée.
+        notifyDictationUsesServerOnce({
+          onDeviceChosen,
+          serverConfigured: true,
+        });
         useDictationStatus.setState({
           owner,
           error: null,

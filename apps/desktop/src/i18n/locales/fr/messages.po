@@ -1819,6 +1819,10 @@ msgstr "Réglages des périphériques"
 msgid "Dictation"
 msgstr "Dictée"
 
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Dictation needs a transcription server."
+msgstr "La dictée demande un serveur de transcription."
+
 #: src/settings/dictation-shortcut.tsx
 #: src/settings/search-index.ts
 msgid "Dictation shortcut"
@@ -1827,6 +1831,10 @@ msgstr "Raccourci"
 #: src/settings/dictation.tsx
 msgid "Dictation uses your microphone, transcription provider, languages, and dictionary. Audio is never written to disk; it only passes through memory. Your last transcript stays in memory until dictation is disabled or Syntheo closes."
 msgstr "La dictée utilise votre microphone, le fournisseur de transcription, les langues et le dictionnaire. L'audio n'est jamais enregistré sur le disque : il ne transite qu'en mémoire. Votre dernière transcription reste en mémoire jusqu'à ce que la dictée soit désactivée ou que Syntheo se ferme."
+
+#: src/settings/ai/stt/on-device-switch.tsx
+msgid "Dictation uses your server."
+msgstr "La dictée utilise votre serveur."
 
 #: src/settings/search-index.ts
 msgid "dictation, bubble, preview, live text"
@@ -7341,6 +7349,10 @@ msgstr "La transcription sur ce poste n'est pas prête"
 #: src/home/setup-banner-view.tsx
 msgid "Transcription on this computer is not ready: you won't be able to record a meeting."
 msgstr "La transcription sur ce poste n'est pas prête : vous ne pourrez pas enregistrer de réunion."
+
+#: src/stt/dictation-server-notice.ts
+msgid "Transcription on this computer is on, but dictation still goes through your server."
+msgstr "La transcription sur ce poste est allumée, mais la dictée passe encore par votre serveur."
 
 #: src/stt/on-device.ts
 msgid "Transcription on this computer uses the microphone only: the computer's sound (remote participants) is not transcribed."

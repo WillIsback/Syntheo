@@ -197,6 +197,29 @@ describe("OnDeviceCard", () => {
     expect(mocks.setSettings).toHaveBeenCalledWith({ stt_on_device: false });
   });
 
+  // Story 12 : la dictée ne passe pas par ce poste.
+  it("says under the switch that dictation uses the server", async () => {
+    mocks.status = { ...mocks.status, models: installed };
+    mocks.config = { stt_on_device: true };
+    mocks.serverConfigured = true;
+    const { unmount } = setup();
+    expect(await screen.findByText("Dictation uses your server.")).toBeTruthy();
+    unmount();
+    mocks.serverConfigured = false;
+    setup();
+    expect(
+      await screen.findByText("Dictation needs a transcription server."),
+    ).toBeTruthy();
+  });
+
+  it("says nothing about dictation while the switch is off", async () => {
+    mocks.status = { ...mocks.status, models: installed };
+    mocks.serverConfigured = true;
+    setup();
+    await screen.findByText("Off: Syntheo uses your server.");
+    expect(screen.queryByText("Dictation uses your server.")).toBeNull();
+  });
+
   it("says what happens when the switch is off, with or without a server", async () => {
     mocks.status = { ...mocks.status, models: installed };
     mocks.serverConfigured = true;
