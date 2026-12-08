@@ -15,7 +15,7 @@ import { useConfigValues } from "~/shared/config";
 import { isConfiguredSttModel } from "~/stt/capabilities";
 import { getDefaultSttModel } from "~/stt/model-selection";
 
-export type Protocol = (typeof STT_SERVER_PROTOCOLS)[number];
+type Protocol = (typeof STT_SERVER_PROTOCOLS)[number];
 
 // État du serveur de transcription, partagé par la carte « Mon serveur »
 // (résumé, enregistrement du choix d'office) et par « Avancé » (formulaire,

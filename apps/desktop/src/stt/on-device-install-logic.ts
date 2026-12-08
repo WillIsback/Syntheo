@@ -22,7 +22,7 @@ export type OnDeviceInstallPhase =
 
 export type OnDeviceInstallStep = "checking" | "downloading" | "tuning";
 
-export const PROGRESS_WEIGHTS = {
+const PROGRESS_WEIGHTS = {
   checking: 0.05,
   downloading: 0.7,
   tuning: 0.25,
@@ -111,7 +111,7 @@ export function installEntryOf(input: {
   return "ready";
 }
 
-export type IneligibleReason = "not_powerful" | "disk" | "power";
+type IneligibleReason = "not_powerful" | "disk" | "power";
 
 const DISK_REFUSALS = new Set(["not_enough_disk", "disk_unknown"]);
 

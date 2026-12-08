@@ -39,13 +39,13 @@ import { useUsableTranscription } from "~/stt/usable-transcription";
 // est démontée (spec 5.1). Rien n'est enregistré : après un redémarrage,
 // la reprise se déduit de l'état du module (installEntryOf).
 
-export type OnDeviceInstallError = {
+type OnDeviceInstallError = {
   step: OnDeviceInstallStep;
   code: string;
   leftover?: DownloadLeftover;
 };
 
-export type OnDeviceInstallOutcome = {
+type OnDeviceInstallOutcome = {
   probe: Probe | null;
   profile: Profile | null;
   switchDecision: SwitchDecision | null;
@@ -91,7 +91,7 @@ let bound: { queryClient: QueryClient | null; serverConfigured: boolean } = {
 let cancelRequested = false;
 
 /** Lie l'orchestrateur au client de requêtes et à l'état du serveur. */
-export function bindOnDeviceInstall(input: {
+function bindOnDeviceInstall(input: {
   queryClient: QueryClient;
   serverConfigured: boolean;
 }): void {

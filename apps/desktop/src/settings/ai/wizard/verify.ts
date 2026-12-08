@@ -15,7 +15,7 @@ import { getDefaultSttModel } from "~/stt/model-selection";
 // et du modèle. Pour la synthèse, le modèle recommandé passe une phrase de
 // test avant d'être proposé.
 
-export type VerifyDeps = {
+type VerifyDeps = {
   probe: typeof probeServer;
   writeTest: typeof probeWritingModel;
 };

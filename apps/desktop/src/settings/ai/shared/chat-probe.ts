@@ -4,7 +4,7 @@
 
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
-export type SendOutcome =
+type SendOutcome =
   | { kind: "response"; response: Response }
   | { kind: "timeout" }
   | { kind: "network" };

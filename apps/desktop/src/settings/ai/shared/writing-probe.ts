@@ -23,7 +23,7 @@ export type WritingProbeFailure =
   | "unreachable";
 
 export const WRITING_PROBE_MAX_TOKENS = 256;
-export const WRITING_PROBE_TIMEOUT_MS = 30_000;
+const WRITING_PROBE_TIMEOUT_MS = 30_000;
 export const WRITING_PROBE_PROMPT =
   "Answer with one short sentence: are you ready to write meeting summaries?";
 

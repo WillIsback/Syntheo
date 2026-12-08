@@ -275,7 +275,7 @@ export function CheckStep({
           {kind === "llm"
             ? t`Your next meetings will get their summary.`
             : askOnDevice && replaceOnDevice === false
-              ? t`This computer keeps transcribing your meetings. The server is saved: it is used to import files and for dictation, and you can switch to it with the “Transcribe on this computer” switch.`
+              ? t`This computer keeps transcribing your meetings. The server is saved: it is used for dictation, and you can switch to it with the “Transcribe on this computer” switch.`
               : askOnDevice && replaceOnDevice === null
                 ? null
                 : t`Your next meetings will be transcribed by this server.`}

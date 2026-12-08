@@ -25,7 +25,7 @@ export type WizardResult =
     }
   | { kind: "llm"; baseUrl: string; apiKey: string; model: string };
 
-export type WizardWrites = {
+type WizardWrites = {
   provider: {
     type: "stt" | "llm";
     id: string;
