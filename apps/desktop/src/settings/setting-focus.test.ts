@@ -94,6 +94,19 @@ describe("focusSetting", () => {
     ).toBe(true);
   });
 
+  // Story 4 : le serveur est dans « Avancé », replié. Une arrivée par repli
+  // (carte « Sur ce poste » masquée) ouvre la section avant le focus.
+  it("ouvre la section repliée qui contient le réglage visé", () => {
+    const root = mount(
+      `<details><summary>Avancé</summary><div data-setting-id="stt-server"><input aria-label="Adresse" /></div></details>`,
+    );
+
+    expect(focusSetting(root, "stt-on-device-module")).toBe(true);
+
+    expect(root.querySelector("details")?.open).toBe(true);
+    expect(document.activeElement).toBe(root.querySelector("input"));
+  });
+
   it("attend que le réglage soit affiché", () => {
     const root = mount(`<p>Chargement…</p>`);
 
