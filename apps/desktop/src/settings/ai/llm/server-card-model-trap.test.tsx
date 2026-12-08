@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { LlmAdvanced } from "./advanced";
 import { LlmServerCard } from "./server-card";
 
 // Issue 885 : une passerelle qui annonce son modèle de transcription en
@@ -244,4 +245,31 @@ it("falls back to the probed entries, classified, when listing fails", async () 
     }),
   );
   expect(await screen.findByText("Connected · 1 model available")).toBeTruthy();
+});
+
+it("« Avancé » montre toute la liste annoncée, modèles écartés compris", async () => {
+  mocks.listCustomModels.mockResolvedValue({
+    models: [],
+    ignored: [],
+    metadata: {},
+    entries: [...ENTRIES, { id: "bge-m3", type: "embedding" }],
+  });
+  store.reset({
+    current_llm_provider: "custom",
+    current_llm_model: "qwen4-35b-a3b",
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <LlmAdvanced />
+    </QueryClientProvider>,
+  );
+  // Liste chargée : toutes les entrées, dans l'ordre du serveur.
+  expect(await screen.findByRole("radio", { name: /bge-m3/ })).toBeTruthy();
+  expect(
+    screen.getByRole("radio", { name: /nemotron-3.5-asr-streaming/ }),
+  ).toBeTruthy();
+  expect(screen.getByText("All models announced by the server")).toBeTruthy();
 });

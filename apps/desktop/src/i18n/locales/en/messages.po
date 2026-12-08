@@ -559,8 +559,7 @@ msgstr "Adds “Measure rework…” to the summary menu. You paste the version 
 msgid "Adjust"
 msgstr "Adjust"
 
-#: src/settings/ai/shared/server-address.tsx
-#: src/settings/ai/stt/index.tsx
+#: src/settings/ai/shared/advanced-section.tsx
 #: src/settings/automations/add-step-menu.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Advanced"
@@ -614,6 +613,10 @@ msgstr "All events"
 #: src/home/folder-cards.tsx
 msgid "All folders"
 msgstr "All folders"
+
+#: src/settings/ai/llm/advanced.tsx
+msgid "All models announced by the server"
+msgstr "All models announced by the server"
 
 #: src/shared/open-note-dialog.tsx
 msgid "All Notes"
@@ -680,8 +683,8 @@ msgid "Another recording is still running"
 msgstr "Another recording is still running"
 
 #: src/settings/ai/shared/server-address.tsx
-msgid "API key (optional)"
-msgstr "API key (optional)"
+msgid "API key"
+msgstr "API key"
 
 #: src/session/components/living-document/welcome-card.tsx
 #: src/settings/appearance/index.tsx
@@ -1772,7 +1775,7 @@ msgstr "Destination"
 msgid "Detect meetings from microphone activity."
 msgstr "Detect meetings from microphone activity."
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "detected automatically"
 msgstr "detected automatically"
 
@@ -2919,8 +2922,8 @@ msgid "Leave blank to use the meeting date and title."
 msgstr "Leave blank to use the meeting date and title."
 
 #: src/settings/ai/shared/server-address.tsx
-msgid "Leave empty if the server has no authentication"
-msgstr "Leave empty if the server has no authentication"
+msgid "Leave empty if you were not given a key"
+msgstr "Leave empty if you were not given a key"
 
 #: src/shared/open-note-dialog.tsx
 msgid "Leave the folder"
@@ -3399,12 +3402,11 @@ msgstr "Minimize"
 msgid "Missing output"
 msgstr "Missing output"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 msgid "model"
 msgstr "model"
 
-#: src/settings/ai/llm/server-card.tsx
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 #: src/settings/search-index.ts
 msgid "Model"
 msgstr "Model"
@@ -3450,7 +3452,7 @@ msgstr "More"
 msgid "More actions"
 msgstr "More actions"
 
-#: src/settings/ai/llm/index.tsx
+#: src/settings/ai/llm/advanced.tsx
 msgid "More effort gives finer summaries, but slower. Auto leaves it to the server."
 msgstr "More effort gives finer summaries, but slower. Auto leaves it to the server."
 
@@ -3576,7 +3578,7 @@ msgstr "Native components"
 msgid "Needs setup"
 msgstr "Needs setup"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 msgid "Nemotron"
 msgstr "Nemotron"
 
@@ -3826,9 +3828,9 @@ msgstr "No results found."
 msgid "No server yet"
 msgstr "No server yet"
 
-#: src/settings/ai/stt/server-card.tsx
-msgid "No server yet? Install the local transcription service"
-msgstr "No server yet? Install the local transcription service"
+#: src/settings/ai/stt/advanced.tsx
+msgid "No server yet? Transcribe on this computer"
+msgstr "No server yet? Transcribe on this computer"
 
 #: src/shared/palette-settings-group.tsx
 msgid "No setting found."
@@ -4052,11 +4054,11 @@ msgstr "Notifications"
 msgid "npm packages"
 msgstr "npm packages"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 msgid "NVIDIA NeMo-Speech.cpp"
 msgstr "NVIDIA NeMo-Speech.cpp"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http://localhost:9000. Live transcription uses its realtime WebSocket; imported files go through /v1/audio/transcriptions, with the WebSocket as a fallback. NVIDIA's hosted gRPC endpoint is not supported."
 msgstr "NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http://localhost:9000. Live transcription uses its realtime WebSocket; imported files go through /v1/audio/transcriptions, with the WebSocket as a fallback. NVIDIA's hosted gRPC endpoint is not supported."
 
@@ -4105,10 +4107,6 @@ msgstr "on-device transcription is disabled by your organization"
 #: src/stt/live-transcript-interrupted.ts
 msgid "on-device transcription is not available"
 msgstr "on-device transcription is not available"
-
-#: src/settings/ai/llm/server-card.tsx
-msgid "Only on-premise OpenAI-compatible servers are supported (vLLM, Ollama, llama.cpp server, LM Studio…). The address usually ends with /v1, for example http://localhost:8000/v1."
-msgstr "Only on-premise OpenAI-compatible servers are supported (vLLM, Ollama, llama.cpp server, LM Studio…). The address usually ends with /v1, for example http://localhost:8000/v1."
 
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Only your microphone is transcribed: the people in your video calls will not be transcribed on this computer."
@@ -4210,7 +4208,7 @@ msgstr "Open the online documentation"
 msgid "Open the online documentation (opens your web browser)"
 msgstr "Open the online documentation (opens your web browser)"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 msgid "OpenAI compatible (realtime and batch)"
 msgstr "OpenAI compatible (realtime and batch)"
 
@@ -4218,7 +4216,7 @@ msgstr "OpenAI compatible (realtime and batch)"
 msgid "OpenAI, NVIDIA, NeMo-Speech.cpp, transcription server"
 msgstr "OpenAI, NVIDIA, NeMo-Speech.cpp, transcription server"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."
 msgstr "OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."
 
@@ -4518,11 +4516,11 @@ msgstr "Proposed edit to the summary"
 msgid "Proposed summary edit"
 msgstr "Proposed summary edit"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 msgid "protocol"
 msgstr "protocol"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 #: src/settings/search-index.ts
 msgid "Protocol"
 msgstr "Protocol"
@@ -4568,7 +4566,7 @@ msgstr "Ready to go"
 msgid "Ready to paste into a message or a document."
 msgstr "Ready to paste into a message or a document."
 
-#: src/settings/ai/llm/index.tsx
+#: src/settings/ai/llm/advanced.tsx
 #: src/settings/ai/llm/server-card.tsx
 #: src/settings/search-index.ts
 msgid "Reasoning effort"
@@ -5255,18 +5253,15 @@ msgstr "Sent version"
 msgid "Sentences that come from your notes appear in green. When off, your notes are shown in a separate block."
 msgstr "Sentences that come from your notes appear in green. When off, your notes are shown in a separate block."
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 msgid "server address"
 msgstr "server address"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/llm/advanced.tsx
+#: src/settings/ai/stt/advanced.tsx
 #: src/settings/search-index.ts
 msgid "Server address"
 msgstr "Server address"
-
-#: src/settings/ai/llm/server-card.tsx
-msgid "Server address (OpenAI-compatible: vLLM, Ollama, llama.cpp, LM Studio)"
-msgstr "Server address (OpenAI-compatible: vLLM, Ollama, llama.cpp, LM Studio)"
 
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Server error"
@@ -5290,14 +5285,14 @@ msgid "Session title"
 msgstr "Session title"
 
 #. placeholder {0}: managedParts.join(", ")
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 msgid "Set by your administrator: {0}."
 msgstr "Set by your administrator: {0}."
 
 #: src/session/components/note-input/enhanced/index.tsx
 #: src/settings/ai/llm/index.tsx
 #: src/settings/ai/shared/server-summary.tsx
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 #: src/settings/general/update-section.tsx
 #: src/settings/privacy/index.tsx
 msgid "Set by your administrator."
@@ -5979,6 +5974,10 @@ msgstr "Syntheo was closed before the import of {name} finished. Import the file
 msgid "Syntheo will stop listening in {seconds} seconds."
 msgstr "Syntheo will stop listening in {seconds} seconds."
 
+#: src/settings/ai/llm/advanced.tsx
+msgid "Syntheo works with any server that follows the OpenAI format: one run by your organization, by a provider, or on this computer (vLLM, Ollama, llama.cpp, LM Studio…). The address usually ends with /v1."
+msgstr "Syntheo works with any server that follows the OpenAI format: one run by your organization, by a provider, or on this computer (vLLM, Ollama, llama.cpp, LM Studio…). The address usually ends with /v1."
+
 #: src/home/start-button.tsx
 #: src/onboarding/final.tsx
 #: src/session/components/capsule/index.tsx
@@ -6146,8 +6145,8 @@ msgstr "Test result"
 msgid "Test running…"
 msgstr "Test running…"
 
-#: src/settings/ai/llm/server-card.tsx
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/llm/advanced.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "Test the connection to list the models served."
 msgstr "Test the connection to list the models served."
 
@@ -6205,7 +6204,7 @@ msgstr "The agenda could not be proposed. Check the language model, then try aga
 msgid "The agenda is drafted from meeting summaries. It will be available once a meeting in this folder has a summary."
 msgstr "The agenda is drafted from meeting summaries. It will be available once a meeting in this folder has a summary."
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "The API key is optional for servers without authentication. It is kept in your system keychain."
 msgstr "The API key is optional for servers without authentication. It is kept in your system keychain."
 
@@ -6523,6 +6522,10 @@ msgstr "The provider is limiting verifications. Try again in a few moments."
 msgid "The provider rejected this key or its permissions. Check the key and try again."
 msgstr "The provider rejected this key or its permissions. Check the key and try again."
 
+#: src/settings/ai/shared/advanced-section.tsx
+msgid "The same settings as the assistant, in technical form. What you change here shows at once on the card above, and the other way round."
+msgstr "The same settings as the assistant, in technical form. What you change here shows at once on the card above, and the other way round."
+
 #. placeholder {0}: health.message ?? ""
 #: src/settings/ai/llm/server-card.tsx
 msgid "The selected model did not answer: {0}"
@@ -6671,7 +6674,7 @@ msgstr "The server that turns speech into text during your meetings. Audio is ne
 msgid "The server took too long to answer. Try again."
 msgstr "The server took too long to answer. Try again."
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "The server transcribes with the model it loaded, whatever the model chosen here."
 msgstr "The server transcribes with the model it loaded, whatever the model chosen here."
 
@@ -7071,11 +7074,11 @@ msgstr "This recording is using batch transcription, so the transcript isn't ava
 msgid "This result now applies."
 msgstr "This result now applies."
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "This server answers as {detectedLabel}."
 msgstr "This server answers as {detectedLabel}."
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "This server has no diarization model loaded: transcripts will not tell speakers apart."
 msgstr "This server has no diarization model loaded: transcripts will not tell speakers apart."
 
@@ -7614,7 +7617,7 @@ msgstr "Use this computer"
 msgid "Use this computer instead of your server?"
 msgstr "Use this computer instead of your server?"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/advanced.tsx
 msgid "Use this protocol"
 msgstr "Use this protocol"
 
@@ -7709,7 +7712,7 @@ msgstr "View Note"
 msgid "View Syntheo"
 msgstr "View Syntheo"
 
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/stt/use-stt-server.ts
 msgid "vLLM, speaches, faster-whisper-server"
 msgstr "vLLM, speaches, faster-whisper-server"
 

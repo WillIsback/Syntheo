@@ -11,6 +11,7 @@ import {
 import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { LlmAdvanced } from "./advanced";
 import { LlmServerCard } from "./server-card";
 
 import { IMAGE_INPUT_PROBE_QUESTION } from "~/settings/ai/shared/image-input";
@@ -151,6 +152,7 @@ function renderCard() {
   render(
     <QueryClientProvider client={client}>
       <LlmServerCard />
+      <LlmAdvanced />
     </QueryClientProvider>,
   );
 }

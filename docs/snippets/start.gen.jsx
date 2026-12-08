@@ -65,7 +65,7 @@ const SYN_DARK = {
 };
 const SYN_LABELS = {
   "(Unavailable — using the default output)": "(indisponible — sortie par défaut utilisée)",
-  "API key (optional)": "Clé d'API (facultative)",
+  "API key": "Clé d'API",
   "Actions": "Actions",
   "Add language": "Ajouter une langue",
   "Add spoken language": "Ajouter une langue parlée",
@@ -145,7 +145,7 @@ const SYN_LABELS = {
   "Language & Region": "Langue et région",
   "Language and vocabulary": "Langue et vocabulaire",
   "Last dictation": "Dernière dictée",
-  "Leave empty if the server has no authentication": "Laisser vide si le serveur n'a pas d'authentification",
+  "Leave empty if you were not given a key": "Laissez vide si on ne vous a pas donné de clé",
   "Leave the folder": "Sortir du dossier",
   "Listen": "Écouter",
   "Listening time": "Durée d'écoute",
@@ -179,7 +179,7 @@ const SYN_LABELS = {
   "No notes in this folder match.": "Aucune note de ce dossier ne correspond.",
   "No results found.": "Aucun résultat trouvé.",
   "No server yet": "Aucun serveur",
-  "No server yet? Install the local transcription service": "Pas encore de serveur ? Installer le service de transcription en local",
+  "No server yet? Transcribe on this computer": "Pas encore de serveur ? Transcrire sur ce poste",
   "Not tested": "Non testé",
   "Note capsule": "Capsule de la note",
   "Note steps": "Étapes de la note",
@@ -188,7 +188,6 @@ const SYN_LABELS = {
   "Notifications": "Notifications",
   "On Linux (Wayland or X11)": "Sur Linux (Wayland ou X11)",
   "On Wayland, approve the shortcuts in your desktop's prompt. Use Control + Alt + Escape to cancel. On X11, press Escape to cancel. The target app must expose an editable accessibility field.": "Sur Wayland, approuvez les raccourcis dans l'invite de votre environnement de bureau. Utilisez Ctrl + Alt + Échap pour annuler. Sur X11, appuyez sur Échap pour annuler. L'application cible doit exposer un champ d'accessibilité modifiable.",
-  "Only on-premise OpenAI-compatible servers are supported (vLLM, Ollama, llama.cpp server, LM Studio…). The address usually ends with /v1, for example http://localhost:8000/v1.": "Seuls les serveurs compatibles OpenAI hébergés chez vous sont pris en charge (vLLM, Ollama, serveur llama.cpp, LM Studio…). L'adresse se termine en général par /v1, par exemple http://localhost:8000/v1.",
   "Open": "Ouvrir",
   "OpenAI compatible (realtime and batch)": "OpenAI compatible (temps réel et par lots)",
   "OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions.": "OpenAI : un serveur qui parle le protocole vocal d'OpenAI (vLLM, speaches, faster-whisper-server), par exemple http://localhost:8000/v1. La transcription en direct passe par /v1/realtime, les fichiers importés par /v1/audio/transcriptions.",
@@ -228,7 +227,6 @@ const SYN_LABELS = {
   "Select timezone": "Sélectionnez le fuseau horaire",
   "Select...": "Sélectionnez...",
   "Server address": "Adresse du serveur",
-  "Server address (OpenAI-compatible: vLLM, Ollama, llama.cpp, LM Studio)": "Adresse du serveur (compatible OpenAI : vLLM, Ollama, llama.cpp, LM Studio)",
   "Server status": "État des serveurs",
   "Settings": "Paramètres",
   "Shift": "Maj",
@@ -244,6 +242,7 @@ const SYN_LABELS = {
   "Stop when meeting ends": "Arrêter à la fin de la réunion",
   "Storage": "Stockage",
   "Syntheo uses it to recognize you among the participants of your meetings, so you are not counted twice. It stays on this device.": "Syntheo s'en sert pour vous reconnaître parmi les participants de vos réunions, afin de ne pas vous compter deux fois. Elle reste sur cet appareil.",
+  "Syntheo works with any server that follows the OpenAI format: one run by your organization, by a provider, or on this computer (vLLM, Ollama, llama.cpp, LM Studio…). The address usually ends with /v1.": "Syntheo fonctionne avec tout serveur au format OpenAI : celui de votre organisation, d'un fournisseur, ou de ce poste (vLLM, Ollama, llama.cpp, LM Studio…). L'adresse finit généralement par /v1.",
   "Synthesis": "Synthèse",
   "Synthesis · connected": "Synthèse · connectée",
   "System audio": "Audio système",
@@ -1411,13 +1410,13 @@ const SynSrvAddress = ({ server, label }) => {
         <summary>{L("Advanced")}</summary>
         <div className="syn-srv-more">
           <div className="syn-srv-field">
-            <label className="syn-srv-label" htmlFor={`${id}-key`}>{L("API key (optional)")}</label>
+            <label className="syn-srv-label" htmlFor={`${id}-key`}>{L("API key")}</label>
             <input
               id={`${id}-key`}
               type="password"
               className="syn-srv-input"
               value={server.key}
-              placeholder={L("Leave empty if the server has no authentication")}
+              placeholder={L("Leave empty if you were not given a key")}
               autoComplete="off"
               onChange={(e) => server.setKey(e.target.value)}
             />
@@ -1607,7 +1606,7 @@ const SynSectionTranscription = ({ focus }) => {
               L("OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."),
               L("NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http://localhost:9000. Live transcription uses its realtime WebSocket; imported files go through /v1/audio/transcriptions, with the WebSocket as a fallback. NVIDIA's hosted gRPC endpoint is not supported."),
               L("The API key is optional for servers without authentication. It is kept in your system keychain."),
-              L("No server yet? Install the local transcription service"),
+              L("No server yet? Transcribe on this computer"),
             ],
           })}
         </section>,
@@ -1636,7 +1635,7 @@ const SynSectionIntelligence = ({ focus }) => {
             {h(SynSrvChip, { server, connectedLabel: connected && models.length ? LP("{count, plural, one {Connected · # model available} other {Connected · # models available}}", models.length) : undefined })}
           </div>
           {h(SynSrvBanner, { server })}
-          {h(SynSrvAddress, { server, label: L("Server address (OpenAI-compatible: vLLM, Ollama, llama.cpp, LM Studio)") })}
+          {h(SynSrvAddress, { server, label: L("Server address") })}
           {server.saved
             ? h(SynSrvModels, {
                 key: models.join(),
@@ -1651,7 +1650,7 @@ const SynSectionIntelligence = ({ focus }) => {
               })
             : null}
           {h(SynSrvHelp, {
-            lines: [L("Only on-premise OpenAI-compatible servers are supported (vLLM, Ollama, llama.cpp server, LM Studio…). The address usually ends with /v1, for example http://localhost:8000/v1.")],
+            lines: [L("Syntheo works with any server that follows the OpenAI format: one run by your organization, by a provider, or on this computer (vLLM, Ollama, llama.cpp, LM Studio…). The address usually ends with /v1.")],
           })}
         </section>,
       )}

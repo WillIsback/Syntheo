@@ -16,6 +16,7 @@ import { describeProviderCredentialError } from "./provider-credential-error";
 import { FieldLabel, SERVER_INPUT_CLASS } from "./server-card";
 import type { ServerKind } from "./server-connection";
 
+import { useServerWizard } from "~/settings/ai/wizard/open";
 import {
   isKeychainAccessError,
   repairKeychainAccess,
@@ -57,12 +58,16 @@ export function ServerAddressForm(props: {
   selectionManaged?: boolean;
 }) {
   const { providers, isReady } = useAiProvidersState(props.kind);
+  // Remonté après chaque écriture de l'assistant (story 4), jamais pendant
+  // la frappe ici : une clé tirée de l'adresse enregistrée remonterait le
+  // champ après chaque frappe.
+  const revision = useServerWizard((state) => state.revision[props.kind]);
   if (!isReady) return null;
 
   const stored = providers[`${props.kind}:${props.providerId}`];
   return (
     <ServerAddressFields
-      key={`${props.kind}:${props.providerId}`}
+      key={`${props.kind}:${props.providerId}:${revision}`}
       {...props}
       hasSaved={!!stored?.base_url || !!stored?.api_key}
       hasSavedAddress={!!String(stored?.base_url ?? "").trim()}
@@ -313,73 +318,68 @@ function ServerAddressFields({
           }
         </form.Subscribe>
       </div>
-      <details>
-        <summary className="text-muted-foreground hover:text-foreground cursor-pointer text-sm">
-          <Trans>Advanced</Trans>
-        </summary>
-        <div className="mt-2.5 flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel htmlFor={keyId}>
-              <Trans>API key (optional)</Trans>
-            </FieldLabel>
-            <form.Field name="api_key">
-              {(field) => (
-                <input
-                  id={keyId}
-                  type="password"
-                  className={SERVER_INPUT_CLASS}
-                  value={field.state.value}
-                  placeholder={t`Leave empty if the server has no authentication`}
-                  autoComplete="off"
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-              )}
-            </form.Field>
-          </div>
-          {showReset && !managed ? (
-            confirmReset ? (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span>
-                  <Trans>Forget this server's address and key?</Trans>
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={clear.isPending}
-                  onClick={() => void reset()}
-                  className="text-alert-foreground"
-                >
-                  <Trans>Reset</Trans>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setConfirmReset(false)}
-                >
-                  <Trans>Cancel</Trans>
-                </Button>
-              </div>
-            ) : (
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor={keyId}>
+            <Trans>API key</Trans>
+          </FieldLabel>
+          <form.Field name="api_key">
+            {(field) => (
+              <input
+                id={keyId}
+                type="password"
+                className={SERVER_INPUT_CLASS}
+                value={field.state.value}
+                placeholder={t`Leave empty if you were not given a key`}
+                autoComplete="off"
+                onChange={(event) => field.handleChange(event.target.value)}
+              />
+            )}
+          </form.Field>
+        </div>
+        {showReset && !managed ? (
+          confirmReset ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span>
+                <Trans>Forget this server's address and key?</Trans>
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={clear.isPending}
+                onClick={() => void reset()}
+                className="text-alert-foreground"
+              >
+                <Trans>Reset</Trans>
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setConfirmReset(true)}
-                className="text-alert-foreground self-start px-0 hover:bg-transparent"
+                onClick={() => setConfirmReset(false)}
               >
-                <Trans>Reset this server…</Trans>
+                <Trans>Cancel</Trans>
               </Button>
-            )
-          ) : null}
-          {clear.error ? (
-            <p role="alert" className="text-destructive text-[13px]">
-              {clear.error.message}
-            </p>
-          ) : null}
-        </div>
-      </details>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setConfirmReset(true)}
+              className="text-alert-foreground self-start px-0 hover:bg-transparent"
+            >
+              <Trans>Reset this server…</Trans>
+            </Button>
+          )
+        ) : null}
+        {clear.error ? (
+          <p role="alert" className="text-destructive text-[13px]">
+            {clear.error.message}
+          </p>
+        ) : null}
+      </div>
     </>
   );
 }

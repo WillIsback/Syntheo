@@ -203,13 +203,13 @@ const SynSrvAddress = ({ server, label }) => {
         <summary>{L("Advanced")}</summary>
         <div className="syn-srv-more">
           <div className="syn-srv-field">
-            <label className="syn-srv-label" htmlFor={`${id}-key`}>{L("API key (optional)")}</label>
+            <label className="syn-srv-label" htmlFor={`${id}-key`}>{L("API key")}</label>
             <input
               id={`${id}-key`}
               type="password"
               className="syn-srv-input"
               value={server.key}
-              placeholder={L("Leave empty if the server has no authentication")}
+              placeholder={L("Leave empty if you were not given a key")}
               autoComplete="off"
               onChange={(e) => server.setKey(e.target.value)}
             />
@@ -399,7 +399,7 @@ const SynSectionTranscription = ({ focus }) => {
               L("OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."),
               L("NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http://localhost:9000. Live transcription uses its realtime WebSocket; imported files go through /v1/audio/transcriptions, with the WebSocket as a fallback. NVIDIA's hosted gRPC endpoint is not supported."),
               L("The API key is optional for servers without authentication. It is kept in your system keychain."),
-              L("No server yet? Install the local transcription service"),
+              L("No server yet? Transcribe on this computer"),
             ],
           })}
         </section>,
@@ -428,7 +428,7 @@ const SynSectionIntelligence = ({ focus }) => {
             {h(SynSrvChip, { server, connectedLabel: connected && models.length ? LP("{count, plural, one {Connected · # model available} other {Connected · # models available}}", models.length) : undefined })}
           </div>
           {h(SynSrvBanner, { server })}
-          {h(SynSrvAddress, { server, label: L("Server address (OpenAI-compatible: vLLM, Ollama, llama.cpp, LM Studio)") })}
+          {h(SynSrvAddress, { server, label: L("Server address") })}
           {server.saved
             ? h(SynSrvModels, {
                 key: models.join(),
@@ -443,7 +443,7 @@ const SynSectionIntelligence = ({ focus }) => {
               })
             : null}
           {h(SynSrvHelp, {
-            lines: [L("Only on-premise OpenAI-compatible servers are supported (vLLM, Ollama, llama.cpp server, LM Studio…). The address usually ends with /v1, for example http://localhost:8000/v1.")],
+            lines: [L("Syntheo works with any server that follows the OpenAI format: one run by your organization, by a provider, or on this computer (vLLM, Ollama, llama.cpp, LM Studio…). The address usually ends with /v1.")],
           })}
         </section>,
       )}
