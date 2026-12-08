@@ -4139,6 +4139,7 @@ msgstr "Only your microphone is transcribed: the people in your video calls will
 
 #: src/home/live-note-card.tsx
 #: src/home/note-index.tsx
+#: src/home/setup-banner-view.tsx
 #: src/session/move-note.tsx
 #: src/shared/open-note-dialog.tsx
 #: src/sidebar/toast/registry.tsx
@@ -5375,6 +5376,10 @@ msgstr "Set up Intelligence in Settings before regenerating this summary."
 msgid "Set up the model"
 msgstr "Set up the model"
 
+#: src/home/setup-banner-view.tsx
+msgid "Set up transcription"
+msgstr "Set up transcription"
+
 #: src/settings/dictation.tsx
 msgid "Setting up dictation…"
 msgstr "Setting up dictation…"
@@ -5951,6 +5956,10 @@ msgstr "Syntheo is Locked"
 msgid "Syntheo is released under the MIT license. It is derived from Anarlog, by Fastrepl, Inc., also under the MIT license."
 msgstr "Syntheo is released under the MIT license. It is derived from Anarlog, by Fastrepl, Inc., also under the MIT license."
 
+#: src/home/setup-banner-view.tsx
+msgid "Syntheo is tuning transcription for this computer…"
+msgstr "Syntheo is tuning transcription for this computer…"
+
 #: src/settings/general/update-section.tsx
 msgid "Syntheo is up to date."
 msgstr "Syntheo is up to date."
@@ -5975,6 +5984,7 @@ msgstr "Syntheo needs an update"
 msgid "Syntheo needs microphone and system audio to transcribe your meetings, plus Accessibility to read meeting controls, visible chat."
 msgstr "Syntheo needs microphone and system audio to transcribe your meetings, plus Accessibility to read meeting controls, visible chat."
 
+#: src/home/setup-banner-view.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 #: src/stt/audio-import-feedback.ts
 msgid "Syntheo needs to tune itself again for this computer (about 2 minutes)."
@@ -6811,6 +6821,7 @@ msgstr "The transcription models ({0}) are not installed yet."
 msgid "The transcription models of this computer are not installed. Install them or go back to the server in Settings › Transcription."
 msgstr "The transcription models of this computer are not installed. Install them or go back to the server in Settings › Transcription."
 
+#: src/home/setup-banner-view.tsx
 #: src/sidebar/toast/registry.tsx
 msgid "The transcription models of this computer need an update"
 msgstr "The transcription models of this computer need an update"
@@ -7299,6 +7310,10 @@ msgstr "Transcription in progress…"
 msgid "Transcription interrupted {gaps}"
 msgstr "Transcription interrupted {gaps}"
 
+#: src/home/setup-banner-view.tsx
+msgid "Transcription is not ready: you won't be able to record a meeting."
+msgstr "Transcription is not ready: you won't be able to record a meeting."
+
 #: src/settings/search-index.ts
 msgid "transcription model, Whisper, Nemotron, speech recognition"
 msgstr "transcription model, Whisper, Nemotron, speech recognition"
@@ -7318,6 +7333,10 @@ msgstr "Transcription on this computer is in use. Stop the recording, then try a
 #: src/sidebar/toast/registry.tsx
 msgid "Transcription on this computer is not ready"
 msgstr "Transcription on this computer is not ready"
+
+#: src/home/setup-banner-view.tsx
+msgid "Transcription on this computer is not ready: you won't be able to record a meeting."
+msgstr "Transcription on this computer is not ready: you won't be able to record a meeting."
 
 #: src/stt/on-device.ts
 msgid "Transcription on this computer uses the microphone only: the computer's sound (remote participants) is not transcribed."
@@ -7397,6 +7416,7 @@ msgstr "Try it"
 msgid "Try speaking a little closer to the microphone."
 msgstr "Try speaking a little closer to the microphone."
 
+#: src/home/setup-banner-view.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Tune now"
 msgstr "Tune now"
@@ -7575,6 +7595,7 @@ msgstr "up to date as of {coveredDate}"
 msgid "Update"
 msgstr "Update"
 
+#: src/home/setup-banner-view.tsx
 #: src/settings/ai/stt/on-device-card.tsx
 #: src/sidebar/toast/registry.tsx
 #: src/stt/useStartListening.ts

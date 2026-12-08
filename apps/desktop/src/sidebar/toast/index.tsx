@@ -55,6 +55,8 @@ export function ToastNotifications() {
   const onDeviceModelsUpdate = transcription.onDeviceModelsUpdate;
 
   const currentTab = useTabs((state) => state.currentTab);
+  // L'accueil principal (onglet vide) a son propre bandeau (story 7).
+  const isHomeTabActive = currentTab?.type === "empty";
   const devtoolsPreview = useDevtoolsToastPreview((state) => state.preview);
   const clearDevtoolsPreview = useDevtoolsToastPreview(
     (state) => state.clearPreview,
@@ -107,6 +109,7 @@ export function ToastNotifications() {
         onUpdateOnDeviceModels: handleUpdateOnDeviceModels,
         isAiTranscriptionTabActive,
         isAiIntelligenceTabActive,
+        isHomeTabActive,
         onOpenLLMSettings: handleOpenLLMSettings,
         onOpenSTTSettings: handleOpenSTTSettings,
       }),
@@ -120,6 +123,7 @@ export function ToastNotifications() {
       handleUpdateOnDeviceModels,
       isAiTranscriptionTabActive,
       isAiIntelligenceTabActive,
+      isHomeTabActive,
       handleOpenLLMSettings,
       handleOpenSTTSettings,
     ],

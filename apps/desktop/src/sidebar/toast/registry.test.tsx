@@ -164,3 +164,24 @@ describe("sidebar toast registry", () => {
     expect(showToast({ availableUpdate: null })).toBeNull();
   });
 });
+
+// Story 7 : sur l'accueil, le bandeau dit déjà que la transcription n'est
+// pas prête.
+describe("accueil", () => {
+  it("keeps quiet about transcription on the home page, where the banner says it", () => {
+    expect(
+      showToast({ hasSttConfigured: false, isHomeTabActive: true })?.id,
+    ).not.toBe("missing-stt");
+    expect(
+      showToast({
+        onDeviceNotReady: true,
+        onDeviceModelsUpdate: true,
+        isHomeTabActive: true,
+      })?.id,
+    ).not.toBe("on-device-models-update");
+    expect(
+      showToast({ onDeviceNotReady: true, isHomeTabActive: true })?.id,
+    ).not.toBe("on-device-not-ready");
+    expect(showToast({ hasSttConfigured: false })?.id).toBe("missing-stt");
+  });
+});

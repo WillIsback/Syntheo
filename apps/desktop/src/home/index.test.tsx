@@ -56,6 +56,8 @@ vi.mock("~/stt/usable-transcription", () => ({
   useUsableTranscription: () => mocks.transcription,
 }));
 
+// Bandeau de l'accueil : testé à part (setup-banner, home-view).
+vi.mock("./use-setup-banner", () => ({ useHomeSetupBanner: () => null }));
 vi.mock("~/ai/hooks", () => ({
   useLLMConnection: () => ({ conn: mocks.llmConn }),
 }));

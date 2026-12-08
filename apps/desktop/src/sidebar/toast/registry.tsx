@@ -27,6 +27,9 @@ type ToastRegistryParams = {
   onUpdateOnDeviceModels?: () => void;
   isAiTranscriptionTabActive: boolean;
   isAiIntelligenceTabActive: boolean;
+  // Accueil principal : son bandeau dit déjà que la transcription n'est pas
+  // prête (story 7), les toasts de transcription se taisent.
+  isHomeTabActive?: boolean;
   onOpenLLMSettings: () => void;
   onOpenSTTSettings: () => void;
 };
@@ -48,9 +51,12 @@ export function createToastRegistry({
   onUpdateOnDeviceModels,
   isAiTranscriptionTabActive,
   isAiIntelligenceTabActive,
+  isHomeTabActive = false,
   onOpenLLMSettings,
   onOpenSTTSettings,
 }: ToastRegistryParams): ToastRegistryEntry[] {
+  const transcriptionToastHidden =
+    isAiTranscriptionTabActive || isHomeTabActive;
   const hasUsableSttConfigured = hasSttConfigured;
   const hasUsableLlmConfigured = hasLLMConfigured || llmManagedOff;
 
@@ -88,7 +94,7 @@ export function createToastRegistry({
         // (issue 632) ; l'onglet Transcription le dit aussi.
         lifecycle: { type: "persistent", dismissal: "session" },
       },
-      condition: () => !hasUsableSttConfigured && !isAiTranscriptionTabActive,
+      condition: () => !hasUsableSttConfigured && !transcriptionToastHidden,
     },
     {
       toast: {
@@ -103,7 +109,7 @@ export function createToastRegistry({
         lifecycle: { type: "persistent", dismissal: "session" },
       },
       condition: () =>
-        onDeviceNotReady && onDeviceModelsUpdate && !isAiTranscriptionTabActive,
+        onDeviceNotReady && onDeviceModelsUpdate && !transcriptionToastHidden,
     },
     {
       toast: {
@@ -120,9 +126,7 @@ export function createToastRegistry({
       // précédent dit déjà cet état ; le fermer ne doit pas faire apparaître
       // celui-ci.
       condition: () =>
-        onDeviceNotReady &&
-        !onDeviceModelsUpdate &&
-        !isAiTranscriptionTabActive,
+        onDeviceNotReady && !onDeviceModelsUpdate && !transcriptionToastHidden,
     },
     {
       toast: {
