@@ -26,6 +26,20 @@ function Die([string]$Message) {
   throw $Message
 }
 
+# Cherche la somme de $Name dans un manifeste au format sha256sum. Le nom peut
+# être précédé de « ./ » (fichier listé depuis un dossier) ou de « * » (mode
+# binaire).
+function Find-ExpectedSum([string]$Manifest, [string]$Name) {
+  foreach ($Line in ($Manifest -split "\r?\n")) {
+    $Fields = $Line.Trim().TrimStart([char]0xFEFF) -split '\s+', 2
+    if ($Fields.Count -lt 2) { continue }
+    $File = $Fields[1].Trim().TrimStart('*')
+    if ($File.StartsWith('./')) { $File = $File.Substring(2) }
+    if ($File -eq $Name) { return $Fields[0].ToLower() }
+  }
+  return $null
+}
+
 # Windows PowerShell 5.1 default is TLS 1.0; GitHub needs 1.2+.
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Headers = @{ "User-Agent" = "syntheo-install" }
@@ -69,30 +83,33 @@ try {
 
 # Vérifie la somme SHA256 si le manifeste de la release est disponible.
 # Le téléchargement du manifeste est isolé : un manifeste absent ne doit pas
-# masquer un échec de vérification.
+# masquer un échec de vérification. Le manifeste est écrit dans un fichier puis
+# lu en UTF-8 : sous Windows PowerShell 5.1, `.Content` renvoie un tableau
+# d'octets pour une réponse application/octet-stream (issue 901).
+$SumsFile = Join-Path $DownloadDir "SHA256SUMS-windows"
 $Sums = $null
 try {
-  $Sums = (Invoke-WebRequest -UseBasicParsing -Headers $Headers -Uri $SumsUrl).Content
+  Invoke-WebRequest -UseBasicParsing -Headers $Headers -Uri $SumsUrl -OutFile $SumsFile
+  $Sums = [IO.File]::ReadAllText($SumsFile, [Text.Encoding]::UTF8)
 } catch {
-  # Manifeste absent : on continue, comme install.sh sur Linux.
+  # Manifeste absent : on continue, comme install.sh sur Linux, mais on le dit.
+} finally {
+  Remove-Item -Force -ErrorAction SilentlyContinue $SumsFile
 }
-if ($Sums) {
-  $Expected = $null
-  foreach ($Line in @($Sums -split "`n")) {
-    $Fields = $Line.Trim() -split '\s+'
-    if ($Fields.Count -ge 2 -and ($Fields[1] -eq $Asset -or $Fields[1] -eq "./$Asset")) {
-      $Expected = $Fields[0].ToLower()
-      break
-    }
+if ($null -eq $Sums) {
+  Write-Host "SHA256 non vérifié : manifeste SHA256SUMS-windows introuvable pour $Tag." -ForegroundColor Yellow
+} else {
+  $Expected = Find-ExpectedSum $Sums $Asset
+  if (-not $Expected) {
+    Remove-Item -Force $Target
+    Die "le manifeste SHA256SUMS-windows ne mentionne pas $Asset : installation arrêtée"
   }
-  if ($Expected) {
-    $Actual = (Get-FileHash -Algorithm SHA256 -Path $Target).Hash.ToLower()
-    if ($Actual -ne $Expected) {
-      Remove-Item -Force $Target
-      Die "somme SHA256 invalide pour $Asset"
-    }
-    Write-Host "SHA256 vérifié."
+  $Actual = (Get-FileHash -Algorithm SHA256 -Path $Target).Hash.ToLower()
+  if ($Actual -ne $Expected) {
+    Remove-Item -Force $Target
+    Die "somme SHA256 invalide pour $Asset"
   }
+  Write-Host "SHA256 vérifié."
 }
 
 if ($DownloadOnly) {
