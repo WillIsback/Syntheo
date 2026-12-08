@@ -28,6 +28,9 @@
           "French",
           "English"
         ],
+        "customLanguageFiles": {
+          "French": "./windows/nsis/French.nsh"
+        },
         "installerHooks": "./windows/hooks.nsh"
       }
     }
