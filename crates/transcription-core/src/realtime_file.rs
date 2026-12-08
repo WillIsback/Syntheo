@@ -40,12 +40,28 @@ pub async fn run_realtime_file_batch_with(
     options: FileStreamOptions,
 ) -> crate::listener2::Result<BatchRunOutput> {
     let session_id = params.session_id.clone();
+    let options = options_for(&params.base_url, options);
     run_batch_job(
         runtime.clone(),
         session_id,
         transcribe(runtime, params, options),
     )
     .await
+}
+
+/// Vers le module « Sur ce poste », pas de plafond de vitesse (issue 824) :
+/// aucun serveur partagé à ménager. Un rythme choisi par l'appelant est
+/// gardé.
+fn options_for(base_url: &str, options: FileStreamOptions) -> FileStreamOptions {
+    use crate::listener::actors::file_stream::FileStreamPace;
+    if owhisper_client::is_on_device(base_url) && options.pace == FileStreamPace::default() {
+        FileStreamOptions {
+            pace: FileStreamPace::for_local_module(),
+            ..options
+        }
+    } else {
+        options
+    }
 }
 
 async fn transcribe(

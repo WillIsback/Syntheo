@@ -13,6 +13,9 @@ pub const DEFAULT_MAX_SPEED: f64 = 4.0;
 /// Bien en deçà des 90 s d'audio non finalisé qui déclenchent la reconnexion
 /// du listener (`MAX_UNFINALIZED_AUDIO_SAMPLES`).
 pub const DEFAULT_MAX_LEAD: Duration = Duration::from_secs(20);
+/// Module local : aucun serveur partagé à ménager ; la contre-pression du
+/// module et `max_lead` règlent seuls le rythme (issue 824).
+pub const LOCAL_MODULE_MAX_SPEED: f64 = f64::INFINITY;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FileStreamPace {
@@ -32,6 +35,14 @@ impl Default for FileStreamPace {
 }
 
 impl FileStreamPace {
+    /// Rythme vers le module « Sur ce poste » : sans plafond de vitesse.
+    pub fn for_local_module() -> Self {
+        Self {
+            max_speed: LOCAL_MODULE_MAX_SPEED,
+            max_lead: DEFAULT_MAX_LEAD,
+        }
+    }
+
     /// Rythme d'une écoute en direct : le repli quand le serveur refuse
     /// l'accélération.
     pub fn realtime(self) -> Self {
@@ -56,7 +67,13 @@ impl FileStreamPace {
         sample_rate: u32,
     ) -> usize {
         let realtime = start + samples_for(elapsed.as_secs_f64(), sample_rate);
-        let fast = start + samples_for(elapsed.as_secs_f64() * self.max_speed, sample_rate);
+        // Vitesse infinie (module local) : seule l'avance borne l'envoi. Le
+        // produit avec l'infini n'est pas un nombre de secondes utilisable.
+        let fast = if self.max_speed.is_finite() {
+            start + samples_for(elapsed.as_secs_f64() * self.max_speed, sample_rate)
+        } else {
+            usize::MAX
+        };
         let lead = transcribed.max(start) + samples_for(self.max_lead.as_secs_f64(), sample_rate);
         realtime.max(fast.min(lead))
     }
@@ -95,6 +112,30 @@ mod tests {
     use super::*;
 
     const RATE: u32 = 16_000;
+
+    // Story 13 (issue 824) : vers le module local, pas de plafond de vitesse ;
+    // seule l'avance sur la transcription finalisée borne l'envoi.
+    #[test]
+    fn local_module_is_not_capped_at_four_times_real_time() {
+        let pace = FileStreamPace::for_local_module();
+        // La transcription suit : 30 s finalisées après 1 s.
+        let allowed = pace.allowed_position(0, Duration::from_secs(1), 30 * RATE as usize, RATE);
+        assert!(allowed > 4 * RATE as usize, "{allowed}");
+        assert_eq!(allowed, (30 + 20) * RATE as usize);
+    }
+
+    #[test]
+    fn local_module_still_respects_max_lead() {
+        let pace = FileStreamPace::for_local_module();
+        // Finalisation bloquée à 0 : jamais plus de 20 s d'avance.
+        let allowed = pace.allowed_position(0, Duration::from_secs(5), 0, RATE);
+        assert_eq!(allowed, DEFAULT_MAX_LEAD.as_secs() as usize * RATE as usize);
+        // Au tout début (0 s écoulée), l'avance permise est déjà là.
+        assert_eq!(
+            pace.allowed_position(0, Duration::ZERO, 0, RATE),
+            DEFAULT_MAX_LEAD.as_secs() as usize * RATE as usize
+        );
+    }
 
     #[test]
     fn sends_faster_than_realtime_while_the_server_keeps_up() {

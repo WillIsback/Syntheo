@@ -507,3 +507,25 @@ async fn nemo_speech_import_follows_the_announced_diarization() {
         );
     }
 }
+
+// Story 13 (issue 824) : vers le module local, pas de plafond de vitesse.
+#[test]
+fn local_base_uses_the_uncapped_pace() {
+    let options = options_for(
+        owhisper_client::ON_DEVICE_BASE_URL,
+        FileStreamOptions::default(),
+    );
+    assert_eq!(
+        options.pace,
+        crate::listener::actors::file_stream::FileStreamPace::for_local_module()
+    );
+}
+
+#[test]
+fn a_remote_base_keeps_the_default_pace() {
+    let options = options_for("https://asr.example.org/v1", FileStreamOptions::default());
+    assert_eq!(
+        options.pace,
+        crate::listener::actors::file_stream::FileStreamPace::default()
+    );
+}

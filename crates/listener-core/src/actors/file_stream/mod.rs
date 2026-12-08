@@ -18,7 +18,7 @@ mod rest;
 mod tests;
 
 pub use collector::{FILE_STREAM_CHANNEL, words_to_batch_response};
-pub use pace::{DEFAULT_MAX_LEAD, DEFAULT_MAX_SPEED, FileStreamPace};
+pub use pace::{DEFAULT_MAX_LEAD, DEFAULT_MAX_SPEED, FileStreamPace, LOCAL_MODULE_MAX_SPEED};
 pub use rest::{
     RestFileError, SpeakerBounds, rest_file_transcription, supports_rest_file_transcription,
 };
