@@ -36,7 +36,7 @@ import { enqueueDatabaseWrite } from "~/db/write-queue";
 export { parseAiProviders } from "./providers-storage";
 
 export { isKeychainAccessError, repairKeychainAccess } from "~/shared/keychain";
-const EMPTY_PROVIDER_API_KEYS: Record<string, string> = {};
+const EMPTY_PROVIDER_CREDENTIALS: Record<string, AiProviderConfig> = {};
 const EMPTY_ROWS: AppSettingRow[] = [];
 
 export function useAiProviders(
@@ -61,9 +61,12 @@ export function useAiProvidersState(type: AiProviderType): {
   const providerIds = Object.keys(providers).sort((a, b) =>
     a.localeCompare(b, "fr"),
   );
-  const secureApiKeysQuery = useQuery({
-    queryKey: ["ai-provider-api-keys", type, providerIds],
-    queryFn: () => loadSecureAiProviderApiKeys(providerIds, type),
+  // Les adresses lues en direct relancent la lecture : une adresse changée
+  // relit aussi sa clé.
+  const baseUrls = providerIds.map((rowId) => providers[rowId]?.base_url);
+  const credentialsQuery = useQuery({
+    queryKey: ["ai-provider-api-keys", type, providerIds, baseUrls],
+    queryFn: () => loadAiProviderCredentials(providerIds, type),
     enabled: !rowsLoading,
     staleTime: Infinity,
     // Un fournisseur ajouté (première adresse enregistrée) change la clé de
@@ -72,7 +75,12 @@ export function useAiProvidersState(type: AiProviderType): {
     // « Avancé » se refermait (passe QA 0.8.1-1, issue 719).
     placeholderData: keepPreviousData,
   });
-  const secureApiKeys = secureApiKeysQuery.data ?? EMPTY_PROVIDER_API_KEYS;
+  const credentials = credentialsQuery.data ?? EMPTY_PROVIDER_CREDENTIALS;
+  // Une adresse et sa clé viennent toujours de la même lecture (issue 897) :
+  // la clé est écrite dans le coffre avant l'adresse en base, et la requête
+  // en direct suit avec un temps de retard. Mêler les deux enverrait la
+  // nouvelle clé à l'ancien serveur, ou l'ancienne au nouveau. Sans lecture
+  // pour ce fournisseur, la ligne en direct sert seule.
   // Consumers memoize model/transport chains on these objects, so they must
   // keep their identity across renders when nothing changed.
   const resolvedProviders = useMemo(
@@ -80,19 +88,16 @@ export function useAiProvidersState(type: AiProviderType): {
       Object.fromEntries(
         Object.entries(providers).map(([rowId, provider]) => [
           rowId,
-          {
-            ...provider,
-            api_key: secureApiKeys[rowId] ?? provider.api_key,
-          },
+          credentials[rowId] ?? provider,
         ]),
       ),
-    [providers, secureApiKeys],
+    [providers, credentials],
   );
 
   return {
     providers: resolvedProviders,
-    isLoading: rowsLoading || secureApiKeysQuery.isPending,
-    isReady: !rowsLoading && secureApiKeysQuery.data !== undefined,
+    isLoading: rowsLoading || credentialsQuery.isPending,
+    isReady: !rowsLoading && credentialsQuery.data !== undefined,
   };
 }
 
@@ -104,7 +109,36 @@ export function useAiProvider(
   return providerId ? providers[providerRowId(type, providerId)] : undefined;
 }
 
-export async function getStoredAiProvider(
+/**
+ * Adresse et clé de chaque fournisseur, lues ensemble : chaque lecture passe
+ * après les écritures en cours de ce fournisseur (coffre puis base), jamais
+ * entre les deux.
+ */
+export async function loadAiProviderCredentials(
+  providerRowIds: string[],
+  type: AiProviderType,
+): Promise<Record<string, AiProviderConfig>> {
+  const credentials: Record<string, AiProviderConfig> = {};
+  for (const rowId of providerRowIds) {
+    const provider = await getStoredAiProvider(
+      type,
+      rowId.slice(`${type}:`.length),
+    );
+    if (provider) credentials[rowId] = provider;
+  }
+  return credentials;
+}
+
+export function getStoredAiProvider(
+  type: AiProviderType,
+  providerId: string,
+): Promise<AiProviderConfig | undefined> {
+  return enqueueDatabaseWrite(providerStorageId(type, providerId), () =>
+    readStoredAiProvider(type, providerId),
+  );
+}
+
+async function readStoredAiProvider(
   type: AiProviderType,
   providerId: string,
 ): Promise<AiProviderConfig | undefined> {
@@ -358,23 +392,6 @@ export function useClearAiProvider(type: AiProviderType, providerId: string) {
       ]);
     },
   });
-}
-
-export async function loadSecureAiProviderApiKeys(
-  providerRowIds: string[],
-  type: AiProviderType,
-): Promise<Record<string, string>> {
-  const apiKeys: Record<string, string> = {};
-
-  for (const rowId of providerRowIds) {
-    const providerId = rowId.slice(`${type}:`.length);
-    const apiKey = await getProviderApiKey(type, providerId);
-    if (apiKey) {
-      apiKeys[rowId] = apiKey;
-    }
-  }
-
-  return apiKeys;
 }
 
 export async function migratePlaintextAiProviderApiKeys(): Promise<void> {
