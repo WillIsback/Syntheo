@@ -1,0 +1,43 @@
+---
+title: "Use an AI provider"
+sidebarTitle: "AI provider"
+description: "What to ask an OpenAI-compatible AI provider for, how Syntheo checks the connection, and where your notes go."
+---
+
+Some AI providers offer an OpenAI-compatible address and key: Syntheo uses them to write your summaries. Syntheo provides none of these servers, recommends none of them, and has no tie to any of them. The app contains no default address: you enter it yourself, in **Settings › Synthesis**, with "I already have an address and a key".
+
+## What to ask for
+
+- **An OpenAI-compatible address**, in `https://`. It often ends with `/v1`.
+- **A key**, sometimes called an API key or a token. It stays on your computer, stored in the system keychain.
+- **A model that can write**, that is, a chat model. Syntheo picks one among the key's models itself, but a provider that only offers transcription or image models will not do.
+
+## Examples of compatible providers
+
+These examples are hosted in the European Union. They are not recommendations: compare their terms (see [Where your data goes](#where-your-data-goes)). Addresses taken from their documentation on December 8, 2026; check them before entering them.
+
+| Provider | Address to enter | Where the data is hosted |
+| --- | --- | --- |
+| Mistral AI (European endpoint) | `https://api.eu.mistral.ai/v1` | European Union and EFTA, according to Mistral AI's documentation |
+| Scaleway (Generative APIs) | `https://api.scaleway.ai/v1` | France, according to Scaleway's documentation |
+
+## How Syntheo checks the connection
+
+On the wizard's last screen, Syntheo checks three things, in order:
+
+1. **The server answers** at the address you entered.
+2. **The key is accepted.**
+3. **A model writes a test sentence.** Syntheo sets aside the models that cannot write (transcription, embeddings, moderation, images, and so on), then asks the chosen model for a sentence.
+
+If the key has reached its quota or the service is temporarily unavailable, the key is accepted but the test sentence cannot be written. Click "Save anyway": Syntheo will check again at the first summary.
+
+## Where your data goes
+
+- Your notes go directly from your computer to the provider you chose, with no intermediary: Syntheo runs no server.
+- The provider processes this data on your behalf, or on your organization's.
+- Before sending meetings there, check with the provider:
+  - where the data is hosted and processed;
+  - how long it keeps it;
+  - whether it reuses it to train its models, and how to opt out.
+
+See [Data and privacy](/en/data-and-privacy) and [Syntheo Desktop and the GDPR](/en/conformite/rgpd).
