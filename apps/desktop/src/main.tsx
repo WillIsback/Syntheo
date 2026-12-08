@@ -15,6 +15,7 @@ import {
   getCurrentWebviewWindowLabel,
   init as initWindowsPlugin,
 } from "@syntheo/plugin-windows";
+import { useMountEffect } from "@syntheo/ui/hooks/use-mount-effect";
 
 import { AITaskWindowSyncBridge } from "./ai/task-window-sync";
 import { ensureLegacyAutomationsMigrated } from "./automations/migration";
@@ -30,6 +31,7 @@ import { OnDeviceRefusalSync } from "./services/on-device-refusal-sync";
 import { StartupTasks } from "./services/startup-tasks";
 import { TaskManager } from "./services/task-manager";
 import { TrayRecordingSync } from "./services/tray-recording";
+import { useUpdater } from "./services/updater/store";
 import { useRemoteSessionDeletionUndoListener } from "./session/hooks/useDeleteSession";
 import { purgeExpiredDeletedSessions } from "./session/queries";
 import { watchCleartextServerUrls } from "./settings/ai/shared/cleartext-confirmations";
@@ -78,6 +80,8 @@ declare module "@tanstack/react-router" {
 
 function App() {
   const aiTaskStore = useMemo(() => createAITaskStore(), []);
+  // Issue 906 : une synthèse en cours retient l'installation d'une mise à jour.
+  useMountEffect(() => useUpdater.getState().connectActivity(aiTaskStore));
 
   return (
     <>

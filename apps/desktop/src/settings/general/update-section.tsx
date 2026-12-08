@@ -7,7 +7,12 @@ import { streamdownIcons } from "@syntheo/ui/components/streamdown-icons";
 import { Button } from "@syntheo/ui/components/ui/button";
 import { useMountEffect } from "@syntheo/ui/hooks/use-mount-effect";
 
-import { type UpdaterErrorCode, useUpdater } from "~/services/updater/store";
+import {
+  downloadPercent,
+  formatMegabytes,
+  updateErrorMessage,
+} from "~/services/updater/messages";
+import { useUpdater } from "~/services/updater/store";
 import { useIsManagedSetting } from "~/settings/managed";
 import { useSetSettingValue } from "~/settings/queries";
 import { SettingSwitchRow } from "~/settings/setting-row";
@@ -77,53 +82,11 @@ function UpdateNotes({ notes }: { notes: string }) {
   );
 }
 
-// Libellé par code d'erreur (issue 601) : le détail technique est dans le
-// journal, pas à l'écran.
-function UpdateErrorMessage({ code }: { code: UpdaterErrorCode | null }) {
-  switch (code) {
-    // Pas de renvoi vers le téléchargement manuel : il ferait installer à la
-    // main le fichier que la vérification vient de refuser.
-    case "signature":
-      return (
-        <Trans>
-          The update's signature could not be verified: nothing was installed.
-          Try again later; if it happens again, report it.
-        </Trans>
-      );
-    case "offline":
-      return (
-        <Trans>
-          Can't reach the update server. Check your connection, then try again.
-        </Trans>
-      );
-    case "interrupted":
-      return <Trans>The download was interrupted. Try again.</Trans>;
-    case "manifest":
-      return (
-        <Trans>
-          The update information could not be read. Try again later, or use the
-          release page.
-        </Trans>
-      );
-    default:
-      return (
-        <Trans>The update failed. Try again, or use the release page.</Trans>
-      );
-  }
-}
-
-function formatBytes(bytes: number, locale: string): string {
-  return new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit: "megabyte",
-    maximumFractionDigits: 0,
-  }).format(bytes / 1_000_000);
-}
-
 // Mise à jour intégrée (issue 593), Paramètres › Profil : version installée,
-// vérification à la demande, téléchargement, installation et relance, et
-// l'interrupteur de vérification au démarrage. Aucune installation ni relance
-// pendant une écoute ou une finalisation.
+// vérification à la demande, un seul bouton « Mettre à jour » (téléchargement,
+// installation et relance, issue 906), et l'interrupteur de vérification au
+// démarrage. Aucune installation ni relance pendant une écoute, une
+// finalisation ou la rédaction d'une synthèse.
 export function UpdateSection({
   version,
   versionFailed = false,
@@ -143,8 +106,9 @@ export function UpdateSection({
   const supported = useUpdater((state) => state.supported);
   const loadSupport = useUpdater((state) => state.loadSupport);
   const check = useUpdater((state) => state.check);
-  const download = useUpdater((state) => state.download);
+  const updateNow = useUpdater((state) => state.updateNow);
   const install = useUpdater((state) => state.install);
+  const summarizing = useUpdater((state) => state.blocker === "summary");
   const listening = useListener(
     (state) =>
       state.live.status === "active" || state.live.status === "finalizing",
@@ -157,10 +121,7 @@ export function UpdateSection({
 
   const busy =
     phase === "checking" || phase === "downloading" || phase === "installing";
-  const percent =
-    progress?.total && progress.total > 0
-      ? Math.min(100, Math.round((progress.downloaded / progress.total) * 100))
-      : null;
+  const percent = downloadPercent(progress);
 
   return (
     <section
@@ -205,7 +166,7 @@ export function UpdateSection({
             ) : (
               <Trans>
                 Downloading…{" "}
-                {formatBytes(progress?.downloaded ?? 0, i18n.locale)}
+                {formatMegabytes(progress?.downloaded ?? 0, i18n.locale)}
               </Trans>
             )}
           </span>
@@ -222,7 +183,7 @@ export function UpdateSection({
         ) : null}
         {phase === "error" ? (
           <span className="text-destructive block">
-            <UpdateErrorMessage code={error} />
+            {updateErrorMessage(error)}
           </span>
         ) : null}
       </div>
@@ -263,13 +224,18 @@ export function UpdateSection({
           </Button>
         ) : null}
         {update?.installable && phase === "available" ? (
-          <Button onClick={() => void download()}>
-            <Trans>Download the update</Trans>
+          <Button onClick={() => void updateNow()}>
+            <Trans>Update</Trans>
           </Button>
         ) : null}
+        {/* Téléchargée pendant une écoute ou une synthèse, ou lors d'un
+            lancement précédent : jamais de relance sans ce clic. */}
         {phase === "ready" ? (
-          <Button disabled={listening} onClick={() => void install()}>
-            <Trans>Install and restart</Trans>
+          <Button
+            disabled={listening || summarizing}
+            onClick={() => void install()}
+          >
+            <Trans>Restart to finish</Trans>
           </Button>
         ) : null}
         {/* En erreur, les messages renvoient à la page de la version : le lien
@@ -288,9 +254,11 @@ export function UpdateSection({
       </div>
       {phase === "ready" && listening ? (
         <p className="text-muted-foreground text-xs">
-          <Trans>
-            A meeting is being recorded: install the update once it ends.
-          </Trans>
+          <Trans>A meeting is being recorded: restart once it ends.</Trans>
+        </p>
+      ) : phase === "ready" && summarizing ? (
+        <p className="text-muted-foreground text-xs">
+          <Trans>A summary is being written: restart once it is done.</Trans>
         </p>
       ) : null}
       {update && !update.installable && phase === "available" ? (

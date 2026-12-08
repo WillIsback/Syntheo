@@ -136,6 +136,8 @@ vi.mock("./useDismissedToasts", () => ({
 
 import { ToastNotifications } from "./index";
 
+import { useUpdater } from "~/services/updater/store";
+
 const storedValues = new Map<string, string>();
 const localStorageMock = {
   getItem: (key: string) => storedValues.get(key) ?? null,
@@ -397,5 +399,49 @@ describe("ToastNotifications", () => {
       { tab: "intelligence" },
     );
     expect(mocks.openNew).not.toHaveBeenCalled();
+  });
+
+  // Issue 906 : le bouton du toast lance toute la mise à jour, sans ouvrir
+  // les Paramètres, et la progression remplace le bouton.
+  it("runs the whole update from the toast button and shows its progress", async () => {
+    const updateNow = vi.fn(async () => {});
+    const initial = useUpdater.getState();
+    useUpdater.setState({
+      phase: "available",
+      update: {
+        version: "0.9.1",
+        notes: null,
+        date: null,
+        installable: true,
+        releaseUrl: "https://example.invalid/v0.9.1",
+      },
+      updateNow,
+    });
+    try {
+      render(<ToastNotifications />);
+      act(() => vi.advanceTimersByTime(500));
+
+      const calls = mocks.message.mock.calls;
+      const [description, options] = calls[calls.length - 1];
+      expect(description).toBe("Version 0.9.1 is available");
+      expect(options.action.label).toBe("Update");
+      options.action.onClick();
+      expect(updateNow).toHaveBeenCalledOnce();
+      expect(mocks.openNew).not.toHaveBeenCalled();
+      expect(mocks.updateSettingsTabState).not.toHaveBeenCalled();
+
+      act(() => {
+        useUpdater.setState({
+          phase: "downloading",
+          progress: { downloaded: 30, total: 100 },
+        });
+      });
+      const loading = mocks.loading.mock.calls;
+      expect(loading[loading.length - 1]?.[0]).toBe(
+        "Downloading version 0.9.1… 30%",
+      );
+    } finally {
+      useUpdater.setState(initial, true);
+    }
   });
 });
