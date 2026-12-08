@@ -168,7 +168,13 @@ describe("intelligence_disabled", () => {
       expect.objectContaining({ type: "llm" }),
       expect.anything(),
     );
-    expect(screen.queryByRole("note")).toBeNull();
+    // Aucune mention de l'administration ; seul le rappel d'une adresse en
+    // clair (http://gpu.local), qui sert, est une note.
+    expect(
+      screen
+        .queryAllByRole("note")
+        .filter((note) => !note.hasAttribute("data-cleartext-notice")),
+    ).toEqual([]);
   });
 
   // Issue 707 : la politique retirée, la copie d'app_settings reste à vrai.

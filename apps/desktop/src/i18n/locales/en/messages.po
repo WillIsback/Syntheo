@@ -51,6 +51,10 @@ msgstr "(including {0} with a corrected heading)"
 msgid "(measured as a whole)"
 msgstr "(measured as a whole)"
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "(transcription)"
+msgstr "(transcription)"
+
 #: src/settings/general/audio-settings.tsx
 msgid "(Unavailable — using current default)"
 msgstr "(Unavailable — using current default)"
@@ -320,6 +324,14 @@ msgstr "A folder with this name already exists there."
 msgid "A folder with this name already exists."
 msgstr "A folder with this name already exists."
 
+#: src/settings/ai/wizard/key-step.tsx
+msgid "A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the system keychain."
+msgstr "A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the system keychain."
+
+#: src/settings/ai/wizard/key-step.tsx
+msgid "A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the Windows vault."
+msgstr "A long string of letters and numbers, sometimes called an “API key” or a “token”. It stays on this computer, stored in the Windows vault."
+
 #: src/stt/on-device.ts
 msgid "A measurement is already in progress."
 msgstr "A measurement is already in progress."
@@ -345,6 +357,10 @@ msgstr "A model file has been modified. Remove the models and install them again
 msgid "A model update is available ({0} to download)."
 msgstr "A model update is available ({0} to download)."
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "A model wrote a test sentence"
+msgstr "A model wrote a test sentence"
+
 #: src/folders/project/next-meeting-slot.tsx
 msgid "A new proposal replaces your changes to the agenda."
 msgstr "A new proposal replaces your changes to the agenda."
@@ -368,6 +384,10 @@ msgstr "About {size} to download, a few minutes."
 #: src/services/notification-labels.ts
 msgid "Accept"
 msgstr "Accept"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Access without a key accepted"
+msgstr "Access without a key accepted"
 
 #: src/settings/search-index.ts
 msgid "access, authorize, meeting controls, chat"
@@ -515,9 +535,21 @@ msgstr "Added:"
 msgid "Additional spoken languages"
 msgstr "Additional spoken languages"
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Address"
+msgstr "Address"
+
 #: src/settings/automations/step-forms.tsx
 msgid "Address (URL)"
 msgstr "Address (URL)"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Address looks right"
+msgstr "Address looks right"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Address set by your administrator."
+msgstr "Address set by your administrator."
 
 #: src/settings/privacy/index.tsx
 msgid "Adds “Measure rework…” to the summary menu. You paste the version you sent; only counts are kept on this computer, never text, and nothing is sent."
@@ -586,6 +618,10 @@ msgstr "All folders"
 #: src/shared/open-note-dialog.tsx
 msgid "All Notes"
 msgstr "All Notes"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "All set"
+msgstr "All set"
 
 #: src/session/components/living-document/meeting-type-picker.tsx
 msgid "All templates"
@@ -849,6 +885,7 @@ msgid "Available to the next steps"
 msgstr "Available to the next steps"
 
 #: src/instruction/index.tsx
+#: src/settings/ai/wizard/dialog.tsx
 #: src/shared/shortcuts.ts
 #: src/sidebar/custom-sidebar-header.tsx
 msgid "Back"
@@ -1022,6 +1059,10 @@ msgstr "Chat history"
 msgid "chat, messages, note, Teams, Zoom"
 msgstr "chat, messages, note, Teams, Zoom"
 
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Check"
+msgstr "Check"
+
 #: src/settings/developers/cli.tsx
 msgid "Check again"
 msgstr "Check again"
@@ -1069,6 +1110,11 @@ msgid "Checking your local database. This is taking longer than expected."
 msgstr "Checking your local database. This is taking longer than expected."
 
 #: src/settings/developers/cli.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgctxt "server wizard"
 msgid "Checking…"
 msgstr "Checking…"
 
@@ -1381,6 +1427,10 @@ msgstr "Content"
 #: src/folders/project/folder-side-panel.tsx
 msgid "Context"
 msgstr "Context"
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Continue"
+msgstr "Continue"
 
 #: src/instruction/index.tsx
 msgid "Continue in your browser, then return to Syntheo."
@@ -1793,6 +1843,10 @@ msgstr "dictionary"
 msgid "Dictionary"
 msgstr "Dictionary"
 
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Did your IT department or a provider give you a server address?"
+msgstr "Did your IT department or a provider give you a server address?"
+
 #: src/stt/auto-stop.ts
 msgid "Did your meeting end?"
 msgstr "Did your meeting end?"
@@ -1826,6 +1880,10 @@ msgstr "do not disturb, focus, silence, quiet"
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Do not run"
 msgstr "Do not run"
+
+#: src/settings/ai/wizard/key-step.tsx
+msgid "Do you have an access key?"
+msgstr "Do you have an access key?"
 
 #: src/settings/search-index.ts
 msgid "Dock, app switcher, icon"
@@ -1955,6 +2013,7 @@ msgstr "Earlier versions of this note, newest first."
 #: src/main/windows-title-bar.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/note-input/transcript/renderer/selection-floating-menu.tsx
+#: src/settings/ai/shared/server-summary.tsx
 #: src/settings/dictionary/index.tsx
 #: src/sidebar/automations.tsx
 #: src/templates/template-form.tsx
@@ -2243,6 +2302,7 @@ msgstr "Find key decisions."
 
 #: src/meeting-float/overlay/bar.tsx
 #: src/session/components/capsule/index.tsx
+#: src/settings/ai/wizard/check-step.tsx
 msgid "Finish"
 msgstr "Finish"
 
@@ -2266,6 +2326,14 @@ msgstr "Finishing…"
 #: src/settings/search-index.ts
 msgid "first name, last name, identity, signature"
 msgstr "first name, last name, identity, signature"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Fix the address"
+msgstr "Fix the address"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Fix the key"
+msgstr "Fix the key"
 
 #: src/templates/template-icon-picker.tsx
 msgid "Flags"
@@ -2507,6 +2575,10 @@ msgstr "Hi, I'm Syntheo AI. Set up a language model and I'll be ready to help."
 msgid "Hidden"
 msgstr "Hidden"
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Hidden because they cannot write: {list}."
+msgstr "Hidden because they cannot write: {list}."
+
 #: src/settings/general/notification.tsx
 msgid "Hide all notification panels, Dock alerts, and completion sounds."
 msgstr "Hide all notification panels, Dock alerts, and completion sounds."
@@ -2544,6 +2616,10 @@ msgstr "Home capsule"
 #: src/contacts/humans.tsx
 msgid "Human"
 msgstr "Human"
+
+#: src/settings/ai/wizard/key-step.tsx
+msgid "I was not given a key"
+msgstr "I was not given a key"
 
 #: src/settings/search-index.ts
 msgid "icon, taskbar, Dock, attention, flash"
@@ -2706,6 +2782,10 @@ msgstr "Invalid address: use an http:// or https:// URL."
 msgid "Invitee Time Zone:"
 msgstr "Invitee Time Zone:"
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "It was given to you by your IT department or your provider, often by email. It starts with https:// and often ends with /v1. Copy it exactly as it is."
+msgstr "It was given to you by your IT department or your provider, often by email. It starts with https:// and often ends with /v1. Copy it exactly as it is."
+
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
 #: src/settings/general/account-profile.tsx
@@ -2736,6 +2816,10 @@ msgstr "Keep this version"
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Keep unencrypted HTTP"
 msgstr "Keep unencrypted HTTP"
+
+#: src/settings/ai/wizard/key-step.tsx
+msgid "Key"
+msgstr "Key"
 
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Key refused"
@@ -2929,6 +3013,10 @@ msgstr "Live transcript"
 #: src/settings/search-index.ts
 msgid "Live transcript preview"
 msgstr "Live transcript preview"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Live transcription available"
+msgstr "Live transcription available"
 
 #: src/store/zustand/listener/general-live-events.ts
 msgid "Live transcription continues. Free up disk space to resume audio saving. Audio missing during this interruption cannot be recovered."
@@ -3333,6 +3421,10 @@ msgstr "Model name"
 msgid "Model name served by your server"
 msgstr "Model name served by your server"
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Model that will write your summaries"
+msgstr "Model that will write your summaries"
+
 #: src/settings/general/third-party-licenses.tsx
 msgid "Models"
 msgstr "Models"
@@ -3453,8 +3545,7 @@ msgstr "My meetings"
 msgid "My notes"
 msgstr "My notes"
 
-#: src/settings/ai/llm/server-card.tsx
-#: src/settings/ai/stt/server-card.tsx
+#: src/settings/ai/shared/server-summary.tsx
 msgid "My server"
 msgstr "My server"
 
@@ -3685,6 +3776,10 @@ msgstr "No microphone detected. Plug in a microphone or check permissions."
 msgid "No microphone detected. Plug in a microphone, then retry. Audio missing during this interruption cannot be recovered."
 msgstr "No microphone detected. Plug in a microphone, then retry. Audio missing during this interruption cannot be recovered."
 
+#: src/settings/ai/wizard/check-messages.ts
+msgid "No model on this server could write. Ask whoever gave you the address for a chat model."
+msgstr "No model on this server could write. Ask whoever gave you the address for a chat model."
+
 #: src/settings/automations/workflow-test-panel.tsx
 msgid "No note matches this search."
 msgstr "No note matches this search."
@@ -3784,6 +3879,10 @@ msgstr "No transcription service is set up: importing a file requires a transcri
 #: src/chat/components/input/use-dictation.ts
 msgid "No transcription service is set up."
 msgstr "No transcription service is set up."
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "No, keep this computer"
+msgstr "No, keep this computer"
 
 #: src/folders/project/folder-template-field.tsx
 msgid "None"
@@ -4499,6 +4598,10 @@ msgstr "Recent"
 msgid "Recent chats"
 msgstr "Recent chats"
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Recommended"
+msgstr "Recommended"
+
 #: src/settings/general/permissions.tsx
 msgid "Record other participants in meetings."
 msgstr "Record other participants in meetings."
@@ -4642,6 +4745,10 @@ msgstr "Remove the {name} folder filter"
 #: src/shared/open-note-dialog.tsx
 msgid "Remove the Settings filter"
 msgstr "Remove the Settings filter"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Remove the user name, password or anything after “?” from the address."
+msgstr "Remove the user name, password or anything after “?” from the address."
 
 #. placeholder {0}: formatSize(totalBytes, i18n.locale)
 #: src/settings/ai/stt/on-device-switch.tsx
@@ -4859,6 +4966,14 @@ msgstr "Save (automatic)"
 #: src/settings/automations/index.tsx
 msgid "Save & enable"
 msgstr "Save & enable"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Save and choose the protocol"
+msgstr "Save and choose the protocol"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Save anyway"
+msgstr "Save anyway"
 
 #: src/session/components/outer-header/metadata/date.tsx
 msgid "Save date"
@@ -5181,6 +5296,7 @@ msgstr "Set by your administrator: {0}."
 
 #: src/session/components/note-input/enhanced/index.tsx
 #: src/settings/ai/llm/index.tsx
+#: src/settings/ai/shared/server-summary.tsx
 #: src/settings/ai/stt/server-card.tsx
 #: src/settings/general/update-section.tsx
 #: src/settings/privacy/index.tsx
@@ -5191,6 +5307,7 @@ msgstr "Set by your administrator."
 msgid "Set the trigger and the actions. The chat on the right can help you shape the automation."
 msgstr "Set the trigger and the actions. The chat on the right can help you shape the automation."
 
+#: src/settings/ai/shared/server-summary.tsx
 #: src/stt/useStartListening.ts
 msgid "Set up"
 msgstr "Set up"
@@ -5198,6 +5315,10 @@ msgstr "Set up"
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Set up a language model (an OpenAI-compatible endpoint on your infrastructure) to generate a summary of this transcript."
 msgstr "Set up a language model (an OpenAI-compatible endpoint on your infrastructure) to generate a summary of this transcript."
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Set up a server"
+msgstr "Set up a server"
 
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Set up AI summaries"
@@ -5608,6 +5729,10 @@ msgstr "Summary"
 msgid "Summary · v{shownVersion}"
 msgstr "Summary · v{shownVersion}"
 
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Summary by {host}, model {model}."
+msgstr "Summary by {host}, model {model}."
+
 #: src/settings/general/notification.tsx
 #: src/settings/search-index.ts
 msgid "Summary complete"
@@ -5645,6 +5770,14 @@ msgstr "Summary preview"
 #: src/services/enhancer/summary-notification.ts
 msgid "Summary ready"
 msgstr "Summary ready"
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Summary server"
+msgstr "Summary server"
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Summary server · step {step} of 3"
+msgstr "Summary server · step {step} of 3"
 
 #: src/folders/project/folder-template-field.tsx
 msgid "Summary template"
@@ -6056,6 +6189,10 @@ msgstr "The address answered with the status {status}."
 msgid "The address did not answer within {seconds} seconds."
 msgstr "The address did not answer within {seconds} seconds."
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "The address must start with https://"
+msgstr "The address must start with https://"
+
 #: src/automations/action-runners.ts
 msgid "The address redirects to {target}. Syntheo does not follow redirects: use the final address."
 msgstr "The address redirects to {target}. Syntheo does not follow redirects: use the final address."
@@ -6196,6 +6333,14 @@ msgstr "The import was abandoned: {reason}"
 msgid "The JSON body is not valid once the variables are filled in."
 msgstr "The JSON body is not valid once the variables are filled in."
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "The key is accepted"
+msgstr "The key is accepted"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "The key is refused"
+msgstr "The key is refused"
+
 #: src/templates/template-form.tsx
 msgid "The kinds of meeting this template is meant for (team, role, frequency…)."
 msgstr "The kinds of meeting this template is meant for (team, role, frequency…)."
@@ -6263,6 +6408,14 @@ msgstr "The memo edit could not be prepared."
 #: src/store/zustand/listener/muted-channels.ts
 msgid "The microphone and system audio are muted: nothing is being transcribed."
 msgstr "The microphone and system audio are muted: nothing is being transcribed."
+
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The model {model} did not answer in time. The server may be busy."
+msgstr "The model {model} did not answer in time. The server may be busy."
+
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The model {model} did not write a sentence: it probably cannot write. Choose another one."
+msgstr "The model {model} did not write a sentence: it probably cannot write. Choose another one."
 
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "The model accepted the test image and described it (checked on {checkedOn})."
@@ -6388,6 +6541,14 @@ msgstr "The sent version could not be measured: {0}"
 msgid "The sent version still contains HTML codes (such as &eacute;) that could not be read. Drop the file as .docx, or paste it as plain text."
 msgstr "The sent version still contains HTML codes (such as &eacute;) that could not be read. Drop the file as .docx, or paste it as plain text."
 
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The server accepted the key, but the model {model} is temporarily unavailable."
+msgstr "The server accepted the key, but the model {model} is temporarily unavailable."
+
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The server accepted the key, but this key has reached its quota for now."
+msgstr "The server accepted the key, but this key has reached its quota for now."
+
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "The server accepted the test image, but the model did not describe it: it may not read images."
 msgstr "The server accepted the test image, but the model did not describe it: it may not read images."
@@ -6404,6 +6565,22 @@ msgstr "The server answered without describing the test image: going by its name
 msgid "The server answered without describing the test image."
 msgstr "The server answered without describing the test image."
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "The server answers"
+msgstr "The server answers"
+
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The server answers, but it does not accept this key. Check that you copied all of it, without spaces, or ask whoever gave it to you for a new one."
+msgstr "The server answers, but it does not accept this key. Check that you copied all of it, without spaces, or ask whoever gave it to you for a new one."
+
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The server answers, but it is not a summary server Syntheo recognizes. Check the address: it often ends with /v1."
+msgstr "The server answers, but it is not a summary server Syntheo recognizes. Check the address: it often ends with /v1."
+
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The server answers, but it is not a transcription server Syntheo recognizes. Check the address with whoever gave it to you."
+msgstr "The server answers, but it is not a transcription server Syntheo recognizes. Check the address with whoever gave it to you."
+
 #: src/settings/ai/shared/server-card.tsx
 msgid "The server answers, but not as a summary server. Check the address with whoever gave it to you."
 msgstr "The server answers, but not as a summary server. Check the address with whoever gave it to you."
@@ -6411,6 +6588,10 @@ msgstr "The server answers, but not as a summary server. Check the address with 
 #: src/settings/ai/shared/server-card.tsx
 msgid "The server answers, but not as a transcription server. Check the address with whoever gave it to you."
 msgstr "The server answers, but not as a transcription server. Check the address with whoever gave it to you."
+
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The server answers, but Syntheo does not recognize how it transcribes. Save it, then choose the protocol under “Advanced” at the bottom of the page."
+msgstr "The server answers, but Syntheo does not recognize how it transcribes. Save it, then choose the protocol under “Advanced” at the bottom of the page."
 
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "The server could not be checked and “{model}” is not recognized: its images are not attached. Choose Yes if your server serves the vision part of the model."
@@ -6424,6 +6605,10 @@ msgstr "The server could not be checked: going by its name, “{model}” reads 
 msgid "The server could not be reached. Check that it is running and that its address in Settings is correct."
 msgstr "The server could not be reached. Check that it is running and that its address in Settings is correct."
 
+#: src/settings/ai/wizard/dialog.tsx
+msgid "The server could not be saved: {message}"
+msgstr "The server could not be saved: {message}"
+
 #: src/shared/service-error.ts
 msgid "The server could not process this request ({status}). Check the model and the server settings."
 msgstr "The server could not process this request ({status}). Check the model and the server settings."
@@ -6436,15 +6621,21 @@ msgstr "The server did not answer at {host}. Check the address, and that you are
 msgid "The server did not give a clear answer. Try again later."
 msgstr "The server did not give a clear answer. Try again later."
 
+#: src/settings/ai/wizard/check-messages.ts
+msgid "The server does not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it."
+msgstr "The server does not answer at {host}. Check the address, and that you are connected to your organization's network if it requires it."
+
 #: src/shared/service-error.ts
 msgid "The server is busy or the quota is reached. Try again in a few minutes."
 msgstr "The server is busy or the quota is reached. Try again in a few minutes."
 
 #: src/settings/ai/shared/server-card.tsx
+#: src/settings/ai/wizard/check-messages.ts
 msgid "The server is refusing new requests for now: this key has reached its quota. Try again later, or ask for another key."
 msgstr "The server is refusing new requests for now: this key has reached its quota. Try again later, or ask for another key."
 
 #: src/settings/ai/shared/server-card.tsx
+#: src/settings/ai/wizard/check-messages.ts
 msgid "The server ran into a problem (error {status}). It may still be starting: wait a minute, then test again."
 msgstr "The server ran into a problem (error {status}). It may still be starting: wait a minute, then test again."
 
@@ -6485,6 +6676,7 @@ msgid "The server transcribes with the model it loaded, whatever the model chose
 msgstr "The server transcribes with the model it loaded, whatever the model chosen here."
 
 #: src/settings/ai/shared/server-card.tsx
+#: src/settings/ai/wizard/check-messages.ts
 msgid "The service is temporarily unavailable. Try again in a few minutes."
 msgstr "The service is temporarily unavailable. Try again in a few minutes."
 
@@ -6675,6 +6867,10 @@ msgstr "Thinking..."
 msgid "Third-party components included in Syntheo, with their version and license. The transcription models are not shipped with the app: they are downloaded or installed separately."
 msgstr "Third-party components included in Syntheo, with their version and license. The transcription models are not shipped with the app: they are downloaded or installed separately."
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "This address is not encrypted and leads outside your network. Ask for the https:// address."
+msgstr "This address is not encrypted and leads outside your network. Ask for the https:// address."
+
 #: src/settings/automations/advanced-step-proposals.tsx
 msgid "This advanced step runs a program on your computer. It is only added if you confirm."
 msgstr "This advanced step runs a program on your computer. It is only added if you confirm."
@@ -6750,6 +6946,10 @@ msgstr "This computer is not eligible: {0}."
 msgid "This computer is not powerful enough to transcribe a meeting on its own."
 msgstr "This computer is not powerful enough to transcribe a meeting on its own."
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "This computer keeps transcribing your meetings. The server is saved: it is used to import files and for dictation, and you can switch to it with the “Transcribe on this computer” switch."
+msgstr "This computer keeps transcribing your meetings. The server is saved: it is used to import files and for dictation, and you can switch to it with the “Transcribe on this computer” switch."
+
 #. placeholder {0}: approval.sessionTitle
 #: src/chat/components/message/tool/approval.tsx
 msgid "This correction changes another note: {0}"
@@ -6806,6 +7006,10 @@ msgstr "This installation (.deb or MSI) is updated by downloading the new packag
 #: src/settings/automations/workflow-test-panel.tsx
 msgid "This is a real test: these steps really act."
 msgstr "This is a real test: these steps really act."
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "This is not a full address. It must start with https://"
+msgstr "This is not a full address. It must start with https://"
 
 #: src/mesure/beta-data.tsx
 msgid "This is the whole file: counts, local indexes and days since you joined, under a random pseudonym. No text, title, name or date. Nothing is sent: you save the file and choose whether to share it."
@@ -7025,6 +7229,14 @@ msgstr "Transcription · testing…"
 msgid "Transcription · this computer is not ready"
 msgstr "Transcription · this computer is not ready"
 
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Transcription by {host} (no key)."
+msgstr "Transcription by {host} (no key)."
+
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Transcription by {host}, key saved."
+msgstr "Transcription by {host}, key saved."
+
 #: src/session/components/note-input/transcript/screens/empty.tsx
 msgid "Transcription failed"
 msgstr "Transcription failed"
@@ -7081,6 +7293,14 @@ msgstr "Transcription runs on this computer. Nothing leaves it, no server to set
 msgid "Transcription runs on your server"
 msgstr "Transcription runs on your server"
 
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Transcription server"
+msgstr "Transcription server"
+
+#: src/settings/ai/wizard/dialog.tsx
+msgid "Transcription server · step {step} of 3"
+msgstr "Transcription server · step {step} of 3"
+
 #: src/settings/dictation.tsx
 msgid "Transcription server ›"
 msgstr "Transcription server ›"
@@ -7109,6 +7329,7 @@ msgstr "Trigger"
 #: src/contacts/details-sections.tsx
 #: src/onboarding/permissions.tsx
 #: src/settings/ai/stt/on-device-card.tsx
+#: src/settings/ai/wizard/check-step.tsx
 #: src/settings/general/permissions.tsx
 msgid "Try again"
 msgstr "Try again"
@@ -7153,6 +7374,14 @@ msgstr "Type a name"
 #: src/sidebar/toast/undo-delete-toast.tsx
 msgid "Undo"
 msgstr "Undo"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Unencrypted address (http). The audio of your meetings would travel in clear text: ask for the https:// address if there is one."
+msgstr "Unencrypted address (http). The audio of your meetings would travel in clear text: ask for the https:// address if there is one."
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Unencrypted address (http). Your notes would travel in clear text: ask for the https:// address if there is one."
+msgstr "Unencrypted address (http). Your notes would travel in clear text: ask for the https:// address if there is one."
 
 #: src/meeting-float/overlay/dictation.tsx
 msgid "Unencrypted connection to {cleartextHost}: your voice travels in clear text."
@@ -7373,6 +7602,10 @@ msgstr "Use system audio to capture other speakers"
 msgid "Use the other version"
 msgstr "Use the other version"
 
+#: src/settings/ai/wizard/address-step.tsx
+msgid "Use this address anyway"
+msgstr "Use this address anyway"
+
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Use this computer"
 msgstr "Use this computer"
@@ -7384,6 +7617,10 @@ msgstr "Use this computer instead of your server?"
 #: src/settings/ai/stt/server-card.tsx
 msgid "Use this protocol"
 msgstr "Use this protocol"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Use this server instead of this computer?"
+msgstr "Use this server instead of this computer?"
 
 #: src/lock/screen.tsx
 msgid "Use Touch ID or enter your password to view."
@@ -7516,6 +7753,10 @@ msgstr "What are my action items from this meeting?"
 #: src/chat/components/body/empty.tsx
 msgid "What are my outstanding action items across my meetings?"
 msgstr "What are my outstanding action items across my meetings?"
+
+#: src/settings/ai/wizard/address-step.tsx
+msgid "What is the server address?"
+msgstr "What is the server address?"
 
 #: src/templates/template-form.tsx
 msgid "What is this template for?"
@@ -7683,6 +7924,10 @@ msgstr "Written by Syntheo"
 msgid "Yes"
 msgstr "Yes"
 
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Yes, use this server"
+msgstr "Yes, use this server"
+
 #: src/templates/utils.ts
 msgid "you"
 msgstr "you"
@@ -7698,6 +7943,10 @@ msgstr "You and the people in your video calls are transcribed."
 #: src/stt/live-transcript-interrupted.ts
 msgid "you are offline"
 msgstr "you are offline"
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "You can save anyway: Syntheo will check again at the first summary."
+msgstr "You can save anyway: Syntheo will check again at the first summary."
 
 #: src/templates/auto-format-examples-dialog.tsx
 msgid "You can use up to three example summaries."
@@ -7738,6 +7987,14 @@ msgstr "Your folders"
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Your meetings are transcribed here, without a server."
 msgstr "Your meetings are transcribed here, without a server."
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Your next meetings will be transcribed by this server."
+msgstr "Your next meetings will be transcribed by this server."
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "Your next meetings will get their summary."
+msgstr "Your next meetings will get their summary."
 
 #: src/session/components/living-document/index.tsx
 #: src/session/components/living-document/provenance.tsx

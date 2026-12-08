@@ -24,14 +24,9 @@ import { listCustomModels } from "~/settings/ai/shared/list-openai";
 import { classifyModels } from "~/settings/ai/shared/model-capabilities";
 import { PersistAiSelection } from "~/settings/ai/shared/persist-selection";
 import { ServerAddressForm } from "~/settings/ai/shared/server-address";
-import {
-  ModelRadioList,
-  ServerCard,
-  ServerFailureBanner,
-  ServerHelp,
-  ServerStatusChip,
-} from "~/settings/ai/shared/server-card";
+import { ModelRadioList, ServerHelp } from "~/settings/ai/shared/server-card";
 import { useServerConnection } from "~/settings/ai/shared/server-connection";
+import { ServerSummaryCard } from "~/settings/ai/shared/server-summary";
 import { useIsManagedSetting } from "~/settings/managed";
 import { setSettingValues, useSetSettingValue } from "~/settings/queries";
 import { useConfigValues } from "~/shared/config";
@@ -117,12 +112,7 @@ export function LlmServerCard() {
   };
 
   return (
-    <ServerCard
-      title={<Trans>My server</Trans>}
-      status={
-        <ServerStatusChip state={state} connectedLabel={connectedLabel} />
-      }
-    >
+    <ServerSummaryCard kind="llm" model={model} connectedLabel={connectedLabel}>
       {persistDefault ? (
         <PersistAiSelection
           key={`llm:${defaultModel}`}
@@ -130,13 +120,6 @@ export function LlmServerCard() {
           provider={PROVIDER_ID}
           // Un modèle imposé par l'administration n'est jamais écrit.
           model={modelManaged ? undefined : defaultModel}
-        />
-      ) : null}
-      {state.status === "failed" ? (
-        <ServerFailureBanner
-          kind="llm"
-          failure={state.failure}
-          baseUrl={baseUrl}
         />
       ) : null}
       <div data-setting-id="llm-server">
@@ -206,7 +189,7 @@ export function LlmServerCard() {
           </Trans>
         </p>
       </ServerHelp>
-    </ServerCard>
+    </ServerSummaryCard>
   );
 }
 
