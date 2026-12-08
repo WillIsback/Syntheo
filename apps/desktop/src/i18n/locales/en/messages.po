@@ -340,6 +340,11 @@ msgstr "A model file does not match the expected file (damaged or another versio
 msgid "A model file has been modified. Remove the models and install them again."
 msgstr "A model file has been modified. Remove the models and install them again."
 
+#. placeholder {0}: size(models.totalBytes - models.presentBytes)
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "A model update is available ({0} to download)."
+msgstr "A model update is available ({0} to download)."
+
 #: src/folders/project/next-meeting-slot.tsx
 msgid "A new proposal replaces your changes to the agenda."
 msgstr "A new proposal replaces your changes to the agenda."
@@ -523,6 +528,7 @@ msgid "Adjust"
 msgstr "Adjust"
 
 #: src/settings/ai/shared/server-address.tsx
+#: src/settings/ai/stt/index.tsx
 #: src/settings/automations/add-step-menu.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Advanced"
@@ -1155,6 +1161,10 @@ msgstr "Choose the colors of Syntheo. Each palette follows the light or dark the
 #: src/session/move-note.tsx
 msgid "Choose the folder for this note."
 msgstr "Choose the folder for this note."
+
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Choose the folder that contains the model files. Each file is checked against the version expected by this application before it is put in place."
+msgstr "Choose the folder that contains the model files. Each file is checked against the version expected by this application before it is put in place."
 
 #: src/folders/folder-actions.tsx
 msgid "Choose the folder that will contain this folder."
@@ -1834,6 +1844,12 @@ msgstr "Done"
 msgid "Doubtful measurement: read these numbers with care."
 msgstr "Doubtful measurement: read these numbers with care."
 
+#. placeholder {0}: size(models.presentBytes)
+#. placeholder {1}: size(models.totalBytes)
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Download interrupted: {0} of {1} downloaded. You can resume it."
+msgstr "Download interrupted: {0} of {1} downloaded. You can resume it."
+
 #: src/settings/general/update-section.tsx
 msgid "Download progress"
 msgstr "Download progress"
@@ -1919,6 +1935,10 @@ msgstr "e.g. Weekly, HR team"
 #: src/templates/auto-format-examples-dialog.tsx
 msgid "Each example must be 12,000 characters or fewer."
 msgstr "Each example must be 12,000 characters or fewer."
+
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Each file is checked against the version expected by this application before it is put in place. Without network access, install them from a folder that contains them."
+msgstr "Each file is checked against the version expected by this application before it is put in place. Without network access, install them from a folder that contains them."
 
 #: src/settings/automations/add-step-menu.tsx
 msgid "Each new step runs after the previous one."
@@ -2612,6 +2632,10 @@ msgstr "Install and restart"
 msgid "Install command copied"
 msgstr "Install command copied"
 
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Install from a folder…"
+msgstr "Install from a folder…"
+
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Install on this computer"
 msgstr "Install on this computer"
@@ -3061,6 +3085,10 @@ msgstr "Me"
 msgid "Measure"
 msgstr "Measure"
 
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Measure again"
+msgstr "Measure again"
+
 #: src/session/components/living-document/summary-switcher-view.tsx
 msgid "Measure again (rule updated)"
 msgstr "Measure again (rule updated)"
@@ -3082,6 +3110,15 @@ msgstr "Measure rework…"
 #: src/mesure/beta-data.tsx
 msgid "Measured meetings: {0}"
 msgstr "Measured meetings: {0}"
+
+#. placeholder {0}: profileLabels[measured.profile as Profile]
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Measured: {0}."
+msgstr "Measured: {0}."
+
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Measured: this computer is too slow for live transcription."
+msgstr "Measured: this computer is too slow for live transcription."
 
 #: src/mesure/beta-data.tsx
 msgid "Measurements and pseudonym erased from this computer. Measurement is now off."
@@ -3295,6 +3332,17 @@ msgstr "Model name served by your server"
 #: src/settings/general/third-party-licenses.tsx
 msgid "Models"
 msgstr "Models"
+
+#. placeholder {0}: size(models.totalBytes)
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Models installed ({0})."
+msgstr "Models installed ({0})."
+
+#. placeholder {0}: size(models.presentBytes)
+#. placeholder {1}: size(models.totalBytes)
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "Models partly installed: {0} of {1}."
+msgstr "Models partly installed: {0} of {1}."
 
 #: src/session/components/outer-header/overflow/index.tsx
 msgid "More"
@@ -6072,6 +6120,10 @@ msgstr "The command failed (code {code})."
 msgid "The command was not confirmed, so it did not run."
 msgstr "The command was not confirmed, so it did not run."
 
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "The computer is on battery or in power saving mode: plug it in or switch to performance mode, then run the test again."
+msgstr "The computer is on battery or in power saving mode: plug it in or switch to performance mode, then run the test again."
+
 #: src/shared/service-error.ts
 msgid "The connection to the server was interrupted. Try again."
 msgstr "The connection to the server was interrupted. Try again."
@@ -6464,6 +6516,10 @@ msgstr "The test changes neither the last run nor the list of notes already proc
 msgid "The test could not run"
 msgstr "The test could not run"
 
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "The test was interrupted by a recording. Run it again."
+msgstr "The test was interrupted by a recording. Run it again."
+
 #: src/folders/project/folder-thread-card.tsx
 msgid "The thread could not be updated. Check the language model, then try again."
 msgstr "The thread could not be updated. Check the language model, then try again."
@@ -6480,6 +6536,11 @@ msgstr "The transcript was saved, but Syntheo could not start the summary. Try g
 #: src/session/components/note-input/transcript/screens/listening.tsx
 msgid "The transcription is still being written."
 msgstr "The transcription is still being written."
+
+#. placeholder {0}: size(models.totalBytes)
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "The transcription models ({0}) are not installed yet."
+msgstr "The transcription models ({0}) are not installed yet."
 
 #: src/stt/on-device.ts
 msgid "The transcription models of this computer are not installed. Install them or go back to the server in Settings › Transcription."
@@ -6618,6 +6679,16 @@ msgstr "This component ships no license text. The reference text of its license,
 msgid "This computer can also transcribe your meetings on its own, without a server. You can set it up in Settings › Transcription."
 msgstr "This computer can also transcribe your meetings on its own, without a server. You can set it up in Settings › Transcription."
 
+#. placeholder {0}: labels.profile[verdict.profile]
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "This computer can transcribe with a reduced profile: {0}."
+msgstr "This computer can transcribe with a reduced profile: {0}."
+
+#. placeholder {0}: labels.profile[verdict.profile]
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "This computer can transcribe your meetings on its own: {0}."
+msgstr "This computer can transcribe your meetings on its own: {0}."
+
 #: src/onboarding/on-device-proposal.tsx
 msgid "This computer can transcribe your meetings on its own. You can set it up in Settings › Transcription."
 msgstr "This computer can transcribe your meetings on its own. You can set it up in Settings › Transcription."
@@ -6638,6 +6709,10 @@ msgstr "this computer does not allow the transcription program to run from the S
 msgid "This computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount). Ask your administrator."
 msgstr "This computer does not allow the transcription program to run from the Syntheo data folder (application control policy or noexec mount). Ask your administrator."
 
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "This computer has not been measured yet."
+msgstr "This computer has not been measured yet."
+
 #: src/stt/live-transcript-interrupted.ts
 msgid "this computer has not been measured, or is too slow for live transcription"
 msgstr "this computer has not been measured, or is too slow for live transcription"
@@ -6645,6 +6720,11 @@ msgstr "this computer has not been measured, or is too slow for live transcripti
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "This computer is chosen for transcription, but this version of Syntheo does not include transcription on this computer: live transcription is paused."
 msgstr "This computer is chosen for transcription, but this version of Syntheo does not include transcription on this computer: live transcription is paused."
+
+#. placeholder {0}: verdict.reasons.map((r) => labels.refusal[r]).join(", ")
+#: src/settings/ai/stt/on-device-advanced.tsx
+msgid "This computer is not eligible: {0}."
+msgstr "This computer is not eligible: {0}."
 
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "This computer is not powerful enough to transcribe a meeting on its own."
