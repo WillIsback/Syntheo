@@ -9,9 +9,8 @@
 #   -Version <tag>   Release à installer (défaut : latest). Accepte vX.Y.Z.
 #   -DownloadOnly    Télécharge et vérifie l'installeur sans l'exécuter.
 #
-# L'installeur NSIS n'est pas encore signé : Windows SmartScreen affiche un
-# avertissement au premier lancement (Informations complémentaires > Exécuter
-# quand même). Le script vérifie la somme SHA256 publiée dans la release.
+# L'installeur est signé (éditeur : William Derue). Le script vérifie la
+# somme SHA256 publiée dans la release.
 param(
   [string]$Version = "latest",
   [switch]$DownloadOnly
@@ -110,4 +109,3 @@ if ($Process.ExitCode -ne 0) {
 
 Write-Host ""
 Write-Host "Installé. Lancez Syntheo depuis le menu Démarrer (ou la barre des tâches)."
-Write-Host "Paquet non signé : SmartScreen affiche un avertissement au premier lancement."
