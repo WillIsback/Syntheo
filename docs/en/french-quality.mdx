@@ -14,7 +14,7 @@ The word error rate (WER) counts substituted, missing, or added words, divided b
 
 | Transcription engine | Model | WER | 95 % interval | Utterances | Words |
 | --- | --- | --- | --- | --- | --- |
-| [On this computer](/en/on-device-transcription) (`syntheo-speech`), Syntheo 0.8.0 to 0.8.4 | NVIDIA Nemotron 3.5 ASR Streaming 0.6B, reduced-range int8 (shipped models) | 10.22 % | 8.72 to 11.83 % | 150 | 4,480 |
+| [On this computer](/en/on-device-transcription) (`syntheo-speech`), Syntheo 0.8.0 to 0.9.0 | NVIDIA Nemotron 3.5 ASR Streaming 0.6B, reduced-range int8 (shipped models) | 10.22 % | 8.72 to 11.83 % | 150 | 4,480 |
 | Reference, not shipped | Same model, original FP32 weights | 10.42 % | 8.96 to 11.94 % | 150 | 4,480 |
 | [Local transcription service](/en/local-transcription-service) (NVIDIA NeMo-Speech.cpp) | Nemotron 3.5 ASR Streaming 0.6B, `q8_0` quantization | Not measured | — | — | — |
 | OpenAI-compatible server ([Set up transcription and AI](/en/ai-setup)) | The model you choose | Depends on the chosen model, not measured | — | — | — |
@@ -32,7 +32,7 @@ By dataset:
 ## Measurement conditions
 
 - **Date**: FLEURS transcribed on November 22, 2026, MLS on November 28, 2026, with the same models and the same bench. Transcribed again on November 28, 5 FLEURS utterances give text identical to that of November 22 with each model.
-- **Models**: the files of `apps/speech/models/models.json`, byte for byte identical to those Syntheo 0.8.0 to 0.8.4 download. They are quantized from the `altunenes/parakeet-rs` ONNX export (revision `26684938ff242cb4f7a65fad712476c6015a4477`) of `nvidia/nemotron-3.5-asr-streaming-0.6b` (revision `ea30d66debe3740a08b573244286791d423d6b3e`). The FP32 reference is the same export, not quantized.
+- **Models**: the files of `apps/speech/models/models.json`, byte for byte identical to those Syntheo 0.8.0 to 0.9.0 download. They are quantized from the `altunenes/parakeet-rs` ONNX export (revision `26684938ff242cb4f7a65fad712476c6015a4477`) of `nvidia/nemotron-3.5-asr-streaming-0.6b` (revision `ea30d66debe3740a08b573244286791d423d6b3e`). The FP32 reference is the same export, not quantized.
 - **Hardware**: AMD Ryzen 9 9950X (AVX-512 with VNNI), limited to 4 cores, 4 ONNX Runtime 1.31.0 threads.
 - **Run**: each file is transcribed whole, outside real time, without the app's capture chain (microphone, system audio, echo cancellation). Diarization plays no part in the WER.
 - **Audio**: 29.6 min in total (FLEURS 17.5 min, MLS 12.1 min), 16 kHz mono 16-bit PCM WAV.

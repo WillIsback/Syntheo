@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -350,6 +350,69 @@ describe("page d'installation", () => {
       ["en", "## Update"],
     ] as const) {
       expect(read(`docs/${lang}/desktop-installation.mdx`)).toContain(anchor);
+    }
+  });
+});
+
+// Mentions de version périmées (issue 882) : la version courante est la plus
+// récente note du journal (packages/changelog/content/desktop/X.Y.Z.md).
+function versionKey(version: string): number[] {
+  return version.split(".").map(Number);
+}
+
+function compareVersions(a: string, b: string): number {
+  const [x, y] = [versionKey(a), versionKey(b)];
+  for (let i = 0; i < 3; i++) {
+    if (x[i] !== y[i]) return x[i]! - y[i]!;
+  }
+  return 0;
+}
+
+function currentVersion(): string {
+  const notes = readdirSync(
+    join(ROOT, "packages/changelog/content/desktop"),
+  ).flatMap((file) => /^(\d+\.\d+\.\d+)\.md$/.exec(file)?.[1] ?? []);
+  return notes.sort(compareVersions)[notes.length - 1]!;
+}
+
+function docPages(dir = "docs"): string[] {
+  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(
+    (entry) => {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return docPages(path);
+      return /\.mdx?$/.test(entry.name) ? [path] : [];
+    },
+  );
+}
+
+describe("mentions de version", () => {
+  it("docs_no_planned_release_already_shipped", () => {
+    const current = currentVersion();
+    const stale = docPages().flatMap((path) =>
+      [...read(path).matchAll(/(\d+\.\d+\.\d+) \((?:prévue|planned)\)/g)]
+        .filter((match) => compareVersions(match[1]!, current) <= 0)
+        .map((match) => `${path} : ${match[0]}`),
+    );
+    expect(stale).toEqual([]);
+  });
+
+  // Mêmes modèles livrés depuis la 0.8.0 : la plage va jusqu'à la version
+  // courante. Si models.json change, la plage s'arrête à la dernière version
+  // qui livrait ces fichiers et ce test est à revoir.
+  it("docs_speech_model_range_reaches_current_version", () => {
+    const current = currentVersion();
+    for (const path of [
+      "docs/fr/french-quality.mdx",
+      "docs/en/french-quality.mdx",
+      "apps/speech/models/model-card.md",
+    ]) {
+      const ends = [
+        ...norm(read(path)).matchAll(
+          /Syntheo 0\.8\.0 (?:à|to) (\d+\.\d+\.\d+)/g,
+        ),
+      ].map((match) => match[1]);
+      expect(ends.length, path).toBeGreaterThan(0);
+      expect(new Set(ends), path).toEqual(new Set([current]));
     }
   });
 });
