@@ -353,3 +353,17 @@ describe("page d'installation", () => {
     }
   });
 });
+
+// Constat sur l'alpha 0.9.0-5 (issue 888) : la notification « Êtes-vous en
+// réunion ? » apparaît sous Windows quand une visio prend le micro. L'arrêt
+// à la fin de la réunion n'est pas constaté : sa ligne ne change pas.
+describe("capture automatique", () => {
+  it("docs_automatic_capture_matches_windows_detection", () => {
+    expect(read("docs/fr/automatic-capture.mdx")).toContain(
+      "| Détection du microphone | Oui | Oui |",
+    );
+    expect(read("docs/en/automatic-capture.mdx")).toContain(
+      "| Microphone detection | Yes | Yes |",
+    );
+  });
+});
