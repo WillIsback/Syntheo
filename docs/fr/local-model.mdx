@@ -1,0 +1,64 @@
+---
+title: "Faire tourner un modèle sur votre ordinateur"
+sidebarTitle: "Modèle sur votre ordinateur"
+description: "Installer un logiciel gratuit qui fait tourner un modèle d'IA sur votre ordinateur, puis le relier à Syntheo pour écrire vos synthèses sans serveur extérieur."
+---
+
+Votre ordinateur peut écrire lui-même vos synthèses, avec un logiciel gratuit qui fait tourner un modèle d'IA. Quand Syntheo détecte une carte graphique d'au moins 8 Go de mémoire vidéo dédiée, **Paramètres › Synthèse** propose l'option « Faire tourner un modèle sur ce poste », qui ouvre ce guide.
+
+## Ce qu'il faut
+
+- Une carte graphique avec 8 Go de mémoire dédiée ou plus. Plus elle en a, plus le modèle peut être gros, et meilleures sont les synthèses.
+- De l'espace disque pour le modèle : de 5 à 20 Go selon sa taille.
+- Windows 10 version 2004 ou plus récent, ou Windows 11.
+
+## Installer un moteur
+
+Le moteur est le logiciel qui fait tourner le modèle et répond à Syntheo. Choisissez-en un : les deux s'installent avec un installeur Windows et proposent une adresse compatible OpenAI sur votre ordinateur.
+
+### Ollama
+
+1. Téléchargez l'installeur sur [ollama.com](https://ollama.com/download) et lancez-le.
+2. Téléchargez un modèle de discussion qui tient dans la mémoire de votre carte, par exemple dans un terminal : `ollama pull <modèle>`. La page de chaque modèle sur ollama.com indique sa taille.
+3. Ollama démarre son serveur tout seul, en arrière-plan.
+4. L'adresse à saisir dans Syntheo est `http://localhost:11434/v1`.
+
+<Warning>
+  Ollama limite la longueur de texte qu'un modèle lit d'un coup (le « contexte »). La valeur par défaut, souvent 4 096 jetons, coupe le texte d'une longue réunion et appauvrit la synthèse. Augmentez-la dans les réglages d'Ollama (curseur « Context length »), ou avec la variable d'environnement `OLLAMA_CONTEXT_LENGTH` (par exemple `32768`) avant de démarrer Ollama. Un contexte plus long demande plus de mémoire vidéo. Voir la [documentation d'Ollama](https://docs.ollama.com/context-length).
+</Warning>
+
+### LM Studio
+
+1. Téléchargez l'installeur sur [lmstudio.ai](https://lmstudio.ai) et lancez-le.
+2. Dans LM Studio, cherchez un modèle de discussion et téléchargez une version qui tient dans la mémoire de votre carte : LM Studio l'indique à côté de chaque fichier.
+3. Ouvrez l'onglet du serveur local, chargez le modèle et démarrez le serveur.
+4. L'adresse à saisir dans Syntheo est `http://localhost:1234/v1` (port par défaut, modifiable dans LM Studio).
+
+## Relier le modèle à Syntheo
+
+1. Ouvrez **Paramètres › Synthèse**.
+2. Choisissez « J'ai déjà une adresse et une clé ».
+3. Collez l'adresse locale du moteur, par exemple `http://localhost:11434/v1`.
+4. Cochez « On ne m'a pas donné de clé » : un moteur local n'en demande pas.
+5. Laissez Syntheo vérifier la connexion, puis enregistrez.
+
+Une adresse `http://localhost` ne déclenche pas l'avertissement de connexion non chiffrée : elle ne quitte pas votre ordinateur.
+
+## Où vont vos données
+
+- Le modèle tourne sur votre ordinateur : vos notes ne quittent pas le poste pour être résumées.
+- Syntheo ne passe par aucun intermédiaire : il parle directement au moteur, à l'adresse que vous avez saisie.
+- Le moteur télécharge le modèle une fois, depuis Internet ; il n'en a plus besoin ensuite pour écrire vos synthèses.
+
+Voir [Données et confidentialité](/fr/data-and-privacy).
+
+## Vérifier
+
+- Au dernier écran de l'assistant, Syntheo demande au modèle d'écrire une phrase de test : si elle s'affiche, le modèle sait rédiger.
+- Pour vous assurer que rien ne sort, coupez le réseau, puis lancez la synthèse d'une note : elle doit s'écrire quand même.
+
+## En cas de problème
+
+- Syntheo ne joint pas le serveur : le moteur n'est pas démarré. Lancez Ollama, ou démarrez le serveur dans LM Studio.
+- La synthèse est très lente : le modèle est trop gros pour la mémoire de la carte. Prenez une version plus petite.
+- Le modèle n'écrit pas de phrase de test : ce n'est pas un modèle de discussion. Choisissez-en un autre.

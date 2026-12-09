@@ -20,6 +20,8 @@ mod listener2;
 mod live_journal;
 mod local_probe;
 mod on_device;
+mod on_device_commission;
+mod on_device_imports;
 pub use on_device::SpeechBuild;
 mod session_transcript;
 mod stopped_captures;
@@ -191,16 +193,18 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             audio_upload::discard_audio_upload::<tauri::Wry>,
             audio_upload::open_recording_import::<tauri::Wry>,
             local_probe::probe_local_transcription::<tauri::Wry>,
+            local_probe::read_local_hardware::<tauri::Wry>,
             on_device::on_device_status::<tauri::Wry>,
             on_device::on_device_download_models::<tauri::Wry>,
             on_device::on_device_install_models::<tauri::Wry>,
             on_device::on_device_install_progress::<tauri::Wry>,
             on_device::on_device_cancel_install::<tauri::Wry>,
             on_device::on_device_remove_models::<tauri::Wry>,
-            on_device::on_device_commissioning::<tauri::Wry>,
-            on_device::on_device_commission::<tauri::Wry>,
-            on_device::on_device_load::<tauri::Wry>,
-            on_device::on_device_commission_progress::<tauri::Wry>,
+            on_device_commission::on_device_commissioning::<tauri::Wry>,
+            on_device_commission::on_device_commission::<tauri::Wry>,
+            on_device_commission::on_device_cancel_commission::<tauri::Wry>,
+            on_device_commission::on_device_load::<tauri::Wry>,
+            on_device_commission::on_device_commission_progress::<tauri::Wry>,
         ])
         .events(tauri_specta::collect_events![
             CaptureLifecycleEvent,
@@ -251,6 +255,7 @@ pub fn init_with(speech: on_device::SpeechBuild) -> tauri::plugin::TauriPlugin<t
             listener2::load_completed_batches(&batch_registry);
             app.manage(batch_registry);
             app.manage(on_device::OnDevicePolicy::default());
+            app.manage(Arc::new(on_device_imports::OnDeviceImports::default()));
             app.manage(on_device::CompiledSources::of(speech));
             if let Some(dir) = on_device::data_dir(app.app_handle()) {
                 app.manage(Arc::new(syntheo_speech_host::SpeechHost::new(

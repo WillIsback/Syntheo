@@ -11,6 +11,7 @@ import {
 import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { LlmAdvanced } from "./advanced";
 import { LlmServerCard } from "./server-card";
 
 import { IMAGE_INPUT_PROBE_QUESTION } from "~/settings/ai/shared/image-input";
@@ -90,7 +91,9 @@ vi.mock("~/settings/ai/shared/server-address", () => ({
 }));
 
 vi.mock("~/settings/ai/shared/list-openai", () => ({
-  listCustomModels: vi.fn().mockResolvedValue({ models: [LISTED] }),
+  listCustomModels: vi
+    .fn()
+    .mockResolvedValue({ models: [LISTED], entries: [{ id: LISTED }] }),
 }));
 
 vi.mock("./health", () => ({
@@ -149,6 +152,7 @@ function renderCard() {
   render(
     <QueryClientProvider client={client}>
       <LlmServerCard />
+      <LlmAdvanced />
     </QueryClientProvider>,
   );
 }

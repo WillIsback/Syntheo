@@ -6,7 +6,7 @@ description: "Lancez l'image Docker de NVIDIA NeMo-Speech.cpp sur votre poste, s
 
 import { SettingsPath } from "/snippets/start.gen.jsx";
 
-Syntheo ne transcrit rien lui-même : il envoie l'audio à un serveur de transcription. Si vous n'en avez pas, une image Docker prête à l'emploi est publiée : `ghcr.io/willisback/syntheo-transcription`. Elle contient [NVIDIA NeMo-Speech.cpp](https://github.com/NVIDIA/NeMo-Speech.cpp) 0.3.0 (licence Apache-2.0) et ses deux modèles, Nemotron 3.5 ASR Streaming pour la transcription et Nemotron 3 Diarization pour distinguer les intervenants (licence OpenMDW-1.1). Elle reconnaît le français.
+Syntheo peut transcrire sur l'ordinateur lui-même quand le poste le permet (voir [Transcrire sur ce poste](/fr/on-device-transcription)). Sinon, il envoie l'audio à un serveur de transcription. Si vous n'en avez pas, une image Docker prête à l'emploi est publiée : `ghcr.io/willisback/syntheo-transcription`. Elle contient [NVIDIA NeMo-Speech.cpp](https://github.com/NVIDIA/NeMo-Speech.cpp) 0.3.0 (licence Apache-2.0) et ses deux modèles, Nemotron 3.5 ASR Streaming pour la transcription et Nemotron 3 Diarization pour distinguer les intervenants (licence OpenMDW-1.1). Elle reconnaît le français.
 
 Le service tourne sur votre poste et n'écoute que sur celui-ci (`127.0.0.1`). L'audio ne quitte pas la machine.
 

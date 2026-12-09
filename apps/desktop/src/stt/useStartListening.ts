@@ -36,9 +36,11 @@ import {
   getSttModelTranscriptionMode,
   getTranscriptionLanguages,
 } from "~/stt/capabilities";
+import { pauseLocalImportForListening } from "~/stt/local-import-priority";
 import {
   describeOnDeviceUnavailability,
   getSingleStreamReminderMessage,
+  isOnDeviceMeasuring,
   isSingleStreamProfile,
   loadOnDeviceCommissioning,
   ON_DEVICE_BASE_URL,
@@ -66,7 +68,7 @@ export const getCleartextCaptureMessage = (baseUrl: string) => {
 };
 
 export const getNoTranscriptionProviderMessage = () =>
-  t`No transcription provider is set up. Syntheo does not keep audio: set up a transcription endpoint before recording.`;
+  t`Transcription is not set up. Syntheo does not keep audio: set up transcription before recording.`;
 
 /** Action proposée quand « Sur ce poste » ne peut pas servir (issue 763). */
 export const getOnDeviceUnavailabilityActionLabel = (
@@ -81,6 +83,9 @@ export const getOnDeviceUnavailabilityActionLabel = (
 // Délai maximal d'attente des réglages avant de conclure à l'absence de
 // fournisseur (issue 515).
 const CONNECTION_LOADING_TIMEOUT_MS = 5_000;
+
+export const getOnDeviceTuningMessage = () =>
+  t`Syntheo is finishing tuning this computer. Try again in a minute.`;
 
 export const getBatchOnlyCaptureMessage = () =>
   t`This model only transcribes after the recording, which would require keeping the audio. Choose a real-time transcription model.`;
@@ -190,6 +195,16 @@ export function useStartListeningState(
       });
       return;
     }
+    // « Sur ce poste » en cours de réglage (0.9.0) : le module ne peut pas
+    // encore écouter ; la personne réessaie dans une minute. Avec un serveur
+    // et l'interrupteur éteint, l'écoute part sur le serveur.
+    if (conn.baseUrl === ON_DEVICE_BASE_URL && (await isOnDeviceMeasuring())) {
+      toast.info(getOnDeviceTuningMessage(), {
+        id: "on-device-tuning",
+        duration: 8000,
+      });
+      return;
+    }
     // Un modèle « après l'enregistrement » exigerait de conserver l'audio.
     if (
       conn &&
@@ -294,6 +309,9 @@ export function useStartListeningState(
       return;
     }
 
+    // L'écoute passe avant un import local en cours (issue 824) : il se
+    // met en pause et reprendra à la fin de l'écoute.
+    if (conn.baseUrl === ON_DEVICE_BASE_URL) pauseLocalImportForListening();
     let started = false;
     try {
       started = await start(

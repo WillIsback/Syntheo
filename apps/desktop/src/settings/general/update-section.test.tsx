@@ -49,8 +49,10 @@ vi.mock("~/services/updater/store", async () => {
     supported: true,
     loadSupport: vi.fn(),
     check: vi.fn(),
+    blocker: null,
     download: vi.fn(),
     install: vi.fn(),
+    updateNow: vi.fn(),
   }));
   return { useUpdater };
 });
@@ -87,8 +89,10 @@ describe("UpdateSection", () => {
       supported: true,
       loadSupport: vi.fn(),
       check: vi.fn(),
+      blocker: null,
       download: vi.fn(),
       install: vi.fn(),
+      updateNow: vi.fn(),
     } as never);
   });
   afterEach(cleanup);
@@ -106,17 +110,20 @@ describe("UpdateSection", () => {
     );
   });
 
-  it("offers to download an installable update, then to install it", () => {
+  // Issue 906 : un seul bouton fait toute la mise à jour.
+  it("offers one Update button for the whole update, then Restart to finish", () => {
     render(<UpdateSection version="0.7.3" />);
     setUpdater({ phase: "available", update: UPDATE });
     expect(screen.getByRole("status").textContent).toContain(
       "Version 0.7.4 is available.",
     );
     expect(screen.getByRole("listitem").textContent).toBe("Sous-dossiers");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Download the update" }),
-    );
-    expect(useUpdater.getState().download).toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: "Download the update" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(useUpdater.getState().updateNow).toHaveBeenCalled();
+    expect(useUpdater.getState().download).not.toHaveBeenCalled();
 
     setUpdater({
       phase: "downloading",
@@ -125,11 +132,13 @@ describe("UpdateSection", () => {
     expect(screen.getByRole("status").textContent).toContain(
       "Downloading… 25%",
     );
+    expect(screen.queryByRole("button", { name: "Update" })).toBeNull();
 
     setUpdater({ phase: "ready", progress: null });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Install and restart" }),
-    );
+    expect(
+      screen.queryByRole("button", { name: "Install and restart" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Restart to finish" }));
     expect(useUpdater.getState().install).toHaveBeenCalled();
   });
 
@@ -247,18 +256,36 @@ describe("UpdateSection", () => {
     }
   });
 
-  it("never installs during a recording", () => {
+  it("never restarts during a recording", () => {
     mocks.listening = true;
     render(<UpdateSection version="0.7.3" />);
     setUpdater({ phase: "ready", update: UPDATE });
 
-    const install = screen.getByRole("button", { name: "Install and restart" });
-    expect(install.hasAttribute("disabled")).toBe(true);
+    const restart = screen.getByRole("button", { name: "Restart to finish" });
+    expect(restart.hasAttribute("disabled")).toBe(true);
     expect(
-      screen.getByText(
-        "A meeting is being recorded: install the update once it ends.",
-      ),
+      screen.getByText("A meeting is being recorded: restart once it ends."),
     ).toBeTruthy();
+  });
+
+  it("never restarts while a summary is being written", () => {
+    render(<UpdateSection version="0.7.3" />);
+    setUpdater({ phase: "ready", update: UPDATE, blocker: "summary" });
+
+    const restart = screen.getByRole("button", { name: "Restart to finish" });
+    expect(restart.hasAttribute("disabled")).toBe(true);
+    expect(
+      screen.getByText("A summary is being written: restart once it is done."),
+    ).toBeTruthy();
+  });
+
+  it("offers no update action when updates are unavailable", () => {
+    render(<UpdateSection version="0.7.3" />);
+    setUpdater({ phase: "unavailable", update: null });
+    expect(screen.queryByRole("button", { name: "Update" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Restart to finish" }),
+    ).toBeNull();
   });
 
   it("only announces an update for .deb and MSI installs, with a link", () => {
@@ -268,9 +295,7 @@ describe("UpdateSection", () => {
       update: { ...UPDATE, installable: false },
     });
 
-    expect(
-      screen.queryByRole("button", { name: "Download the update" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Update" })).toBeNull();
     fireEvent.click(
       screen.getByRole("button", { name: "Open the download page" }),
     );

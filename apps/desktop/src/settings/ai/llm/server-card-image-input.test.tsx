@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { json2md } from "@syntheo/editor/markdown";
 
+import { LlmAdvanced } from "./advanced";
 import { LlmServerCard } from "./server-card";
 
 import { enhanceTransform } from "~/store/zustand/ai-task/task-configs/enhance-transform";
@@ -77,7 +78,9 @@ vi.mock("~/settings/ai/shared/server-address", () => ({
 }));
 
 vi.mock("~/settings/ai/shared/list-openai", () => ({
-  listCustomModels: vi.fn().mockResolvedValue({ models: [MODEL] }),
+  listCustomModels: vi
+    .fn()
+    .mockResolvedValue({ models: [MODEL], entries: [{ id: MODEL }] }),
 }));
 
 vi.mock("./health", () => ({
@@ -208,6 +211,7 @@ function renderCard() {
   const tree = () => (
     <QueryClientProvider client={client}>
       <LlmServerCard />
+      <LlmAdvanced />
     </QueryClientProvider>
   );
   const view = render(tree());

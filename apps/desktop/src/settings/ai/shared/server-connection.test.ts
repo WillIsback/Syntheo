@@ -20,6 +20,7 @@ describe("toConnectionState", () => {
           latencyMs: 9,
           protocol: "nvidia",
           models: ["m"],
+          entries: [{ id: "m", capability: "transcription" }],
           speakerDiarization: false,
         },
       }),
@@ -28,6 +29,7 @@ describe("toConnectionState", () => {
       latencyMs: 9,
       protocol: "nvidia",
       models: ["m"],
+      entries: [{ id: "m", capability: "transcription" }],
       speakerDiarization: false,
     });
   });
@@ -46,13 +48,20 @@ describe("toConnectionState", () => {
     expect(
       toConnectionState(url, {
         isFetching: false,
-        data: { ok: true, latencyMs: 84, protocol: "openai", models: ["a"] },
+        data: {
+          ok: true,
+          latencyMs: 84,
+          protocol: "openai",
+          models: ["a"],
+          entries: [{ id: "a" }],
+        },
       }),
     ).toEqual({
       status: "connected",
       latencyMs: 84,
       protocol: "openai",
       models: ["a"],
+      entries: [{ id: "a" }],
     });
     expect(
       toConnectionState(url, {

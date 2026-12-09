@@ -101,6 +101,16 @@ export function focusSetting(root: ParentNode, id: SettingId) {
     return false;
   }
 
+  // Réglage dans une section repliée (« Avancé ») : elle s'ouvre d'abord,
+  // sinon le focus et le surlignage tomberaient sur un élément invisible,
+  // par exemple après un repli vers le serveur.
+  for (
+    let section = element.closest("details");
+    section;
+    section = section.parentElement?.closest("details") ?? null
+  ) {
+    section.open = true;
+  }
   element.scrollIntoView?.({ block: "center" });
   findSettingFocusTarget(element).focus({ preventScroll: true });
   highlightSetting(element);

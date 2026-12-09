@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-read-local-hardware"
+description = "Enables the read_local_hardware command without any pre-configured scope."
+commands.allow = ["read_local_hardware"]
+
+[[permission]]
+identifier = "deny-read-local-hardware"
+description = "Denies the read_local_hardware command without any pre-configured scope."
+commands.deny = ["read_local_hardware"]

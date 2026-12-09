@@ -309,6 +309,12 @@
     "~/Téléchargements": "~/Downloads",
     "useState(\"fr\")": "useState(\"en\")"
   },
+  "settings-servers.jsx.tpl": {
+    "12 Go": "12 GB",
+    "/fr/local-model": "/en/local-model",
+    "/fr/ai-providers": "/en/ai-providers",
+    "/fr/public-agent-access": "/en/public-agent-access"
+  },
   "settings.jsx.tpl": {
     "Dans l'app, cette entrée ouvre sa propre vue, décrite dans la page de la documentation qui lui est consacrée.": "In the app, this entry opens its own view, described on its own documentation page.",
     "Cette section n'est pas reproduite ici : la page de la documentation qui la concerne la décrit.": "This section is not replicated here: its documentation page describes it."
@@ -347,7 +353,6 @@
     "`${template.title} (copie)`": "`${template.title} (copy)`"
   },
   "troubleshooting.jsx.tpl": {
-    "<>Cliquez sur « {L(\"Test connection\")} » dans la carte du serveur. La pastille d'état indique « {L(\"Unreachable\")} », « {L(\"Key refused\")} » ou « {L(\"Invalid address\")} », et le message dit quoi vérifier. Dans la reproduction, changez le port de l'adresse pour voir un échec.</>": "<>Click “{L(\"Test connection\")}” on the server card. The status pill shows “{L(\"Unreachable\")}”, “{L(\"Key refused\")}” or “{L(\"Invalid address\")}”, and the message says what to check. In the replica, change the port in the address to see a failure.</>",
     "\"Synthèse, chat\", \"llm\", \"Le texte utile à la tâche : transcription, notes, consignes du modèle de synthèse, question du chat. Pour la synthèse, les images collées dans la note (10 au plus, réduites si besoin), si le modèle lit les images ; dans le chat, les images d'un dossier qu'il lit pour répondre (10 au plus par question, réduites si besoin), aux mêmes conditions ; pour le vérifier, une image de test fournie par Syntheo ; par l'outil de lecture d'une réunion du chat, les images collées sans pièce jointe, en entier, sans plafond et même si le modèle ne lit pas les images (voir plus bas).\", \"Synthèse, chat, « Proposer des sections », fil rouge et ordre du jour d'un dossier, étape « Générer » d'une automatisation\"": "\"Summary, chat\", \"llm\", \"The text the task needs: transcript, notes, summary template instructions, chat question. For the summary, the images pasted in the note (10 at most, downscaled if needed), if the model reads images; in the chat, the folder images it reads to answer (10 at most per question, downscaled if needed), under the same condition; to check that, a test image provided by Syntheo; through the chat's tool for reading a meeting, the images pasted without an attachment, whole, with no cap and even if the model does not read images (see below).\", \"Summary, chat, “Suggest sections”, a folder's running thread and agenda, an automation's “Generate” step\"",
     "<>« {L(\"Microphone\")} » et « {L(\"System audio\")} » : une ligne en rouge signifie que le test réel de la source a échoué. Corrigez la cause, puis cliquez sur la flèche pour relancer le test.</>": "<>“{L(\"Microphone\")}” and “{L(\"System audio\")}”: a red row means the real test of that source failed. Fix the cause, then click the arrow to run the test again.</>",
     "\"Webhooks des Paramètres\", \"hooks\", \"Les événements de réunion (note, synthèses, participants, transcription).\", \"À chaque événement, si vous avez ajouté un point de terminaison\"": "\"Webhooks in Settings\", \"hooks\", \"Meeting events (note, summaries, participants, transcript).\", \"On each event, if you added an endpoint\"",
@@ -361,7 +366,6 @@
     "\"Écoute d'une réunion\", \"stt\", \"L'audio de la capture : micro et son système.\", \"Pendant la transcription\"": "\"Listening to a meeting\", \"stt\", \"The captured audio: microphone and system sound.\", \"During transcription\"",
     "<code>app.db</code> : transcriptions, notes, synthèses, contacts, dossiers, automatisations, réglages": "<code>app.db</code>: transcripts, notes, summaries, contacts, folders, automations, settings",
     "\"Du silence à la place du micro : ce qu'il capte ne quitte pas votre poste. Le son système reste envoyé.\"": "\"Silence instead of the microphone: what it picks up does not leave your computer. System sound is still sent.\"",
-    "<>Choisissez un modèle sous « {L(\"Model\")} ». Le vôtre n'y est pas ? « {L(\"Enter another name\")} ».</>": "<>Choose a model under “{L(\"Model\")}”. Yours is not listed? “{L(\"Enter another name\")}”.</>",
     "<>L'URL de base se termine en général par <code>/v1</code>, sans identifiant ni <code>?…</code>.</>": "<>The base URL usually ends with <code>/v1</code>, with no ID and no <code>?…</code>.</>",
     "<>L'audio n'est pas conservé : le bandeau en haut de la marge indique les périodes manquantes.</>": "<>The audio is not kept: the banner at the top of the margin shows the missing periods.</>",
     "<>Une synthèse nécessite un serveur de synthèse : sa pastille doit indiquer « Connecté ».</>": "<>A summary needs a summary server: its pill must show “Connected”.</>",
@@ -406,6 +410,8 @@
     "<dt>Quand</dt>": "<dt>When</dt>",
     "\"Hors ligne\"": "\"Offline\"",
     ">À vérifier<": ">To check<",
-    "Votre poste": "Your computer"
+    "Votre poste": "Your computer",
+    "<>Dans « {L(\"Advanced\")} », en bas de la page, cliquez sur « {L(\"Test connection\")} ». La pastille d'état indique « {L(\"Unreachable\")} », « {L(\"Key refused\")} » ou « {L(\"Invalid address\")} », et le message dit quoi vérifier. Dans la reproduction, changez le port de l'adresse pour voir un échec.</>": "<>In “{L(\"Advanced\")}”, at the bottom of the page, click “{L(\"Test connection\")}”. The status pill shows “{L(\"Unreachable\")}”, “{L(\"Key refused\")}” or “{L(\"Invalid address\")}”, and the message says what to check. In the replica, change the port in the address to see a failure.</>",
+    "<>Dans « {L(\"Advanced\")} », choisissez un modèle sous « {L(\"All models announced by the server\")} ». Le vôtre n'y est pas ? « {L(\"Enter another name\")} ».</>": "<>In “{L(\"Advanced\")}”, choose a model under “{L(\"All models announced by the server\")}”. Yours is not listed? “{L(\"Enter another name\")}”.</>"
   }
 }

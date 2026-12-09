@@ -4,38 +4,55 @@ sidebarTitle: "On this computer"
 description: "Transcribe meetings without a server: transcription program shipped with Syntheo, models to install, measured commissioning, profiles, network and licenses."
 ---
 
-The **On this computer** source transcribes your meetings without a server: a transcription program, `syntheo-speech`, shipped with Syntheo, runs on your computer, and audio never leaves it. It serves the live transcription of a recording; dictation and imported files still go through the configured server (see [Set up transcription and AI](/en/ai-setup)).
+The **On this computer** source transcribes your meetings without a server: a transcription program, `syntheo-speech`, shipped with Syntheo, runs on your computer, and audio never leaves it. It serves the live transcription of a recording and imported recordings. Dictation still goes through your server: the card says so under the switch ("Dictation uses your server."), see [Set up transcription and AI](/en/ai-setup).
 
-The program is installed with Syntheo. Its models (about 1.1 GB) are installed separately, once, from the **On this computer** card.
+The program is installed with Syntheo. Its models (about 1.1 GB) are installed separately, once, from the **On this computer** card of **Settings → Transcription**.
 
 ## What you need
 
 - An x86-64 processor with AVX2 instructions (Linux or Windows).
 - 1.5 GB of free memory and 2 GB of free disk space (the models take about 1.1 GB).
-- A computer fast enough for real time: commissioning checks it (see below).
+- A computer fast enough for real time: installation checks it (see below).
 
-**Test this computer**, in the **On this computer** card of **Settings → Transcription**, measures the processor, memory and disk in a few seconds and tells whether the computer can work. Onboarding offers the same one-click check (about 5 s). On battery or in power saving mode, plug in or switch to performance mode, then run the test again.
+When the computer is not suitable, the card says so ("Not possible here") with the reason, for example "This computer is not powerful enough to transcribe a meeting on its own.", and points to a transcription server. On battery, plug in, then click "Try again".
 
-## Install the models
+## Install
 
-In **Settings → Transcription**, **On this computer** card:
+In the **On this computer** card, click **Install on this computer**. Onboarding offers the same button; while transcription is not ready, the main home banner points to this page ("Set up transcription"). Syntheo runs three steps, shown one after another:
 
-- **Download the models (1.1 GB)** downloads them from Syntheo's sources (see [Network and data](#network-and-data)). An interrupted download resumes where it stopped; **Cancel** interrupts it.
-- **Install from a folder…** copies them from a folder on this computer, for a computer without network access or a folder prepared by your organization (on Windows, a `\\server\share` network path is refused; copy the folder to the computer first). The folder holds the model files, directly or in a `models` subfolder, either flat like the files of the GitHub release (`encoder.onnx`, `nemotron3_diar_v3.onnx`…) or as a tree like the Hugging Face repository (`nemotron/…`, `diar/…`). Each file is checked before it is put in place.
+1. **Check that this computer is suitable**: processor, memory and disk, in a few seconds.
+2. **Download the transcription** (about 1.1 GB, with the progress) from Syntheo's sources (see [Network and data](#network-and-data)). An interrupted download resumes where it stopped ("Resume the installation").
+3. **Tune the transcription for this computer**: the measurement described below, about one to three minutes.
 
-Each file is compared with the version this version of Syntheo expects (size and SHA-256 checksum) before it is put in place; a different file is refused. The card shows the progress, then Syntheo measures the computer (see below).
+"Cancel" stops the installation at any time. If it fails, the card says why and offers "Try again".
 
-When a new version of Syntheo expects other models, the card says so (**A model update is available**, with the size to download): **Update the models** downloads only the files that changed, then Syntheo measures the computer again.
+Each file is compared with the version this version of Syntheo expects (size and SHA-256 checksum) before it is put in place; a different file is refused.
+
+At the end:
+
+- without a transcription server, the **Transcribe on this computer** switch turns on: your meetings are transcribed on the computer;
+- if a server is already set up, the card asks "Use this computer instead of your server?" ("Use this computer" or "Keep my server") and leaves the switch off until you choose;
+- with the microphone only, the card says so: "Only your microphone is transcribed: the people in your video calls will not be transcribed on this computer." A reminder also says so at the start of each recording.
+
+The **Transcribe on this computer** switch then picks the source: on, meetings are transcribed here; off, Syntheo uses your server. The "Uninstall" link, under the switch, removes the models after confirmation. Installing and uninstalling are refused during a recording.
+
+### Details under "Advanced"
+
+The "Advanced" section, collapsed at the bottom of the **Transcription** page, holds the technical detail: the computer's verdict (AVX2 instructions, memory, disk) and the state of the models; while the models are not installed, **Install from a folder…**; once installed, the measured profile and "Measure again". **Install from a folder…** copies the models from a folder on this computer, for a computer without network access or a folder prepared by your organization (on Windows, a `\\server\share` network path is refused; copy the folder to the computer first). The folder holds the model files, directly or in a `models` subfolder, either flat like the files of the GitHub release (`encoder.onnx`, `nemotron3_diar_v3.onnx`…) or as a tree like the Hugging Face repository (`nemotron/…`, `diar/…`). Each file is checked before it is put in place.
+
+### After a Syntheo update
+
+When a new version of Syntheo expects other models, the card says so (**A model update is available**, with the size to download): **Update the models** downloads only the files that changed, then Syntheo tunes the computer again.
 
 While the installed models come from another version, the **On this computer** source is not used: the status at the bottom of the settings menu shows **Transcription · models need an update**, a message also says so when a recording starts, and one click takes you to the **Update the models** button.
 
 If you start the update without a connection and nothing was downloaded, the card says so ("The models were not installed: no connection to the download server. Nothing was downloaded and the current models are kept."): the current models stay in place; try again once connected. The card promises a resume only when a partial download remains.
 
-**Remove the models** deletes them. Installing and removing are refused during a recording.
+When only the measurement needs redoing and the **Transcribe on this computer** switch is on, Syntheo tunes the computer on its own, once per launch, on mains power and outside a recording. Otherwise, the card and the home screen offer it ("Syntheo needs to tune itself again for this computer (about 2 minutes).", "Tune now" button). With the switch off, the card offers "Resume the installation".
 
 ## Commissioning
 
-After installation, Syntheo **measures this computer**, from under a minute to about three minutes depending on how many profiles it tries (each profile is measured over 30 s): it transcribes a 30-second audio sample shipped with the app, in two streams like a recording, and keeps the first profile that keeps up in real time, in this order:
+At the **Tune the transcription for this computer** step, Syntheo measures the computer, from under a minute to about three minutes depending on how many profiles it tries (each profile is measured over 30 s): it transcribes a 30-second audio sample shipped with the app, in two streams like a recording, and keeps the first profile that keeps up in real time, in this order:
 
 | Profile | What is transcribed |
 | --- | --- |
@@ -44,13 +61,11 @@ After installation, Syntheo **measures this computer**, from under a minute to a
 | Microphone only, with speakers | Your microphone only: the computer's sound (remote participants) is not transcribed |
 | Microphone only, without speakers | Your microphone only, without telling speakers apart |
 
-A profile keeps up in real time when its final text arrives less than 2 s after speech ends (at the 95th percentile, end-of-sentence wait deducted), without falling behind during the measurement. The card shows the progress ("Measuring profile 2 of 4…"), then the profile kept. If none keeps up, the computer is not offered.
+A profile keeps up in real time when its final text arrives less than 2 s after speech ends (at the 95th percentile, end-of-sentence wait deducted), without falling behind during the measurement. The card shows the "Tune the transcription for this computer" step with a progress bar, then the profile kept. If none keeps up, the computer is not offered.
 
-**Example: a 2019 laptop.** On an Intel Core i7-10510U (4 cores, no VNNI), Syntheo keeps **Microphone and system audio, without speakers** on mains power or in performance mode, and **Microphone only, without speakers** in power-saving mode. On such a computer, plug it in or switch to performance mode before **Measure again**.
+**Example: a 2019 laptop.** On an Intel Core i7-10510U (4 cores, no VNNI), Syntheo keeps **Microphone and system audio, without speakers** on mains power or in performance mode, and **Microphone only, without speakers** in power-saving mode. On such a computer, plug it in or switch to performance mode before measuring again.
 
-**Measure again** repeats the measurement, for example after a hardware change. A new version of the transcription program or of the models is measured again.
-
-Once the computer is measured, tick **Use this computer for transcription instead of the server**. With the microphone only, a reminder says so at the start of each recording.
+"Measure again", under "Advanced", repeats the measurement, for example after a hardware change. A new version of the transcription program or of the models is measured again.
 
 ## During a recording
 
@@ -60,7 +75,7 @@ Once the computer is measured, tick **Use this computer for transcription instea
 
 ## Network and data
 
-- **Model download**: only when you choose **Download the models**, over HTTPS, from Syntheo's sources, in order: the `speech-models-1` release of Syntheo's GitHub repository (`github.com`, which redirects to `release-assets.githubusercontent.com`), then Syntheo's Hugging Face repository (`huggingface.co`, which redirects to its content servers under `hf.co`, for example `cas-bridge.xethub.hf.co` or `us.aws.cdn.hf.co` depending on the region) as a fallback. HTTPS redirects are followed (5 at most), so an egress filter must allow these hosts. An organization can replace them with its own mirror (see [Require a model mirror](#require-a-model-mirror)). Only the model files are requested; nothing about your meetings is sent.
+- **Model download**: only when you click **Install on this computer** or **Update the models**, over HTTPS, from Syntheo's sources, in order: the `speech-models-1` release of Syntheo's GitHub repository (`github.com`, which redirects to `release-assets.githubusercontent.com`), then Syntheo's Hugging Face repository (`huggingface.co`, which redirects to its content servers under `hf.co`, for example `cas-bridge.xethub.hf.co` or `us.aws.cdn.hf.co` depending on the region) as a fallback. HTTPS redirects are followed (5 at most), so an egress filter must allow these hosts. An organization can replace them with its own mirror (see [Require a model mirror](#require-a-model-mirror)). Only the model files are requested; nothing about your meetings is sent.
 - **Install from a folder**: no connection.
 - **During a recording**: the program only listens on the loopback (`127.0.0.1`) and opens no outbound connection. The app and the program authenticate each other on every connection; another program on the computer can neither receive the audio by posing as it nor connect to it.
 - The program only logs durations and counts, never transcribed text.
@@ -70,11 +85,11 @@ See also [Data and privacy](/en/data-and-privacy) and, for the threat model, [Se
 
 ## Forbid the source
 
-An organization can forbid on-device transcription with the managed setting `on_device_transcription_enabled` set to `false` in `managed_settings.json` (see [Security](/en/security#enterprise-deployment)). The **On this computer** card no longer appears; if the source was chosen, it is unticked with a message, and transcription goes through the configured server. The program stays installed with Syntheo but is never launched.
+An organization can forbid on-device transcription with the managed setting `on_device_transcription_enabled` set to `false` in `managed_settings.json` (see [Security](/en/security#enterprise-deployment)). The **On this computer** card no longer appears; if the source was chosen, the switch turns off with a message, and transcription goes through the configured server. The program stays installed with Syntheo but is never launched.
 
 ## Computers with application control
 
-Before each launch, Syntheo copies the transcription program into a private folder of its data folder (`%APPDATA%\fr.willisback.syntheo\speech` on Windows, `~/.local/share/fr.willisback.syntheo/speech` on Linux), checks it and runs it from this copy. A policy that only allows running programs from some paths (AppLocker or Software Restriction Policies with the default path rules, which only allow `Program Files` and `Windows`) or a home folder mounted without execute permission (`noexec`) therefore blocks the program: the card and the recording say that the computer does not allow it to run (code `execution_blocked`). Nothing falls back automatically: found during the measurement, the block prevents keeping the computer, the **Use this computer for transcription instead of the server** box stays unticked and the server stays in use; occurring later, during a recording, it pauses live transcription, and **Go back to the server** (or unticking the box) switches back to the server. On Windows, a publisher rule on Syntheo's signature allows the copy, which stays signed.
+Before each launch, Syntheo copies the transcription program into a private folder of its data folder (`%APPDATA%\fr.willisback.syntheo\speech` on Windows, `~/.local/share/fr.willisback.syntheo/speech` on Linux), checks it and runs it from this copy. A policy that only allows running programs from some paths (AppLocker or Software Restriction Policies with the default path rules, which only allow `Program Files` and `Windows`) or a home folder mounted without execute permission (`noexec`) therefore blocks the program: the card and the recording say that the computer does not allow it to run (code `execution_blocked`). Nothing falls back automatically: found during the measurement, the block prevents keeping the computer, the **Transcribe on this computer** switch stays off and the server stays in use; occurring later, during a recording, it pauses live transcription, and **Go back to the server** (or turning the switch off) switches back to the server. On Windows, a publisher rule on Syntheo's signature allows the copy, which stays signed.
 
 ## Require a model mirror
 

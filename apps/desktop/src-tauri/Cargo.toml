@@ -83,6 +83,8 @@ chrono = { workspace = true }
 dirs = { workspace = true }
 # Protocole `asset` de l'application (src/asset_protocol.rs), mêmes versions que tauri.
 http-range = "0.1.5"
+# Garde d'adresse des serveurs d'inférence (src/server_certificate.rs, issue 900).
+owhisper-client = { workspace = true }
 percent-encoding = "2.3"
 pico-args = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
@@ -118,3 +120,10 @@ tempfile = { workspace = true }
 url = { workspace = true }
 urlpattern = "0.6"
 wiremock = { workspace = true }
+
+# Test du magasin de certificats du poste (tests/http_native_roots.rs, issue
+# 891) : AC et certificat générés à l'exécution, serveur TLS local.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }

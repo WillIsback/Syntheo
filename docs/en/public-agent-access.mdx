@@ -1,0 +1,30 @@
+---
+title: "Connect your personal access as a French State employee"
+sidebarTitle: "French State employee access"
+description: "Connect Syntheo to your personal access as a French State employee, step by step, with the Settings › Synthesis wizard."
+hidden: true
+---
+
+As a French State employee, you can connect Syntheo to the personal access that the public platform described in [Server provided by your organization](/en/organization-server#who-is-entitled) gives you. That page says who is entitled, what the platform guarantees, what it does not cover, and who is responsible for what: read it before you start. This one only describes the setup in Syntheo.
+
+<Warning>
+  Only send meetings there with your administration's prior approval: see [To validate before sending meetings there](/en/organization-server#to-validate-before-sending-meetings-there).
+</Warning>
+
+<Steps>
+  <Step title="Create your key">
+    Follow step 1 of [Connect a computer](/en/organization-server#connect-a-computer). The key is shown only once: keep it at hand for step 4.
+  </Step>
+  <Step title="Open the wizard">
+    In **Settings › Synthesis**, choose "I already have an address and a key".
+  </Step>
+  <Step title="Address screen">
+    Paste the address given in [Connect a computer](/en/organization-server#connect-a-computer), exactly as it is, then click "Continue".
+  </Step>
+  <Step title="Key screen">
+    Paste your key, then click "Check". Syntheo stores it in the Windows vault; it only leaves your computer to be presented to the server.
+  </Step>
+  <Step title="Check">
+    Syntheo checks that the server answers and that the key is accepted, then picks a model that can write and has it write a test sentence. If the key is accepted but the test sentence could not be written (quota reached, model temporarily unavailable), click "Save anyway": Syntheo will check again at the first summary. If the server refuses the check itself because the key has reached its quota, click "Try again" later, or create another key.
+  </Step>
+</Steps>

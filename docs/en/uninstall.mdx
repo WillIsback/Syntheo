@@ -64,7 +64,7 @@ With options:
 
 The script runs the uninstaller of the `.exe` installer or of the `.msi` (a `.msi` installed for the whole machine may ask for elevation), removes the launch at startup and, in a full uninstall, the `%APPDATA%\syntheo`, `%APPDATA%\fr.willisback.syntheo`, and `%LOCALAPPDATA%\fr.willisback.syntheo` folders, along with the API keys in Credential Manager.
 
-You can also uninstall the app alone from **Settings → Apps → Installed apps → Syntheo**. Your data is then kept.
+You can also uninstall from **Settings → Apps → Installed apps → Syntheo**. If you leave everything unticked, your data is kept. If you tick “Delete the application data”, the uninstaller also removes `%APPDATA%\syntheo`, `%APPDATA%\fr.willisback.syntheo`, `%LOCALAPPDATA%\fr.willisback.syntheo`, and the API keys in Credential Manager. A Syntheo update never deletes your data. The `.msi` has no such box: use the script with `-Purge`.
 
 ## Uninstall by hand
 

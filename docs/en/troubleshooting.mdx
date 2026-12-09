@@ -11,9 +11,9 @@ Choose your symptom in the checker below. It lists the points to check and opens
 
 ## The transcription or summary server is unreachable
 
-Apart from live transcription "On this computer", Syntheo depends on the servers whose address you entered in **Settings → Transcription** and **Settings → Synthesis**.
+Apart from transcription "On this computer", Syntheo depends on the servers whose address you entered in **Settings → Transcription** and **Settings → Synthesis**.
 
-Start by clicking "Test connection" on the server card. The status pill and the message shown say what to check: "Unreachable", "Key refused", "Route not found" or "Server error"; an address refused while typing is not saved and the reason shows under the field. See [The server card](/en/ai-setup#the-server-card).
+Start by clicking "Test connection", in the "Advanced" section at the bottom of the server page. The status pill and the message shown say what to check: "Unreachable", "Key refused", "Route not found" or "Server error"; an address refused while typing is not saved and the reason shows under the field. See [The server card](/en/ai-setup#the-server-card).
 
 Check, in order:
 
@@ -42,7 +42,7 @@ Syntheo accepts an `http://` URL only for a server on your computer or on a priv
 - the range `100.64.x.x` to `100.127.x.x` (used in particular by Tailscale);
 - Tailscale (MagicDNS) names ending in `.ts.net`.
 
-For any other address, including an internal domain name such as `serveur.entreprise.lan`, use `https://`. Otherwise, Syntheo refuses the URL with the message "Use HTTPS: plain HTTP is only accepted on this computer or a private network.". Put your server behind a reverse proxy with a certificate (Caddy, nginx, Traefik), or use its private IP address directly.
+For any other address, including an internal domain name such as `serveur.entreprise.lan`, use `https://`. Otherwise, Syntheo refuses the URL with the message "This address is not encrypted and leads outside your network. Ask for the https:// address.". Put your server behind a reverse proxy with a certificate (Caddy, nginx, Traefik), or use its private IP address directly.
 
 Except for `localhost`, `127.x.x.x`, and `[::1]`, a plain HTTP address is saved only after you confirm it, and the server card then flags the connection as unencrypted. To remove this warning, switch the server to HTTPS: see [Switch your server to HTTPS](/en/ai-setup#switch-your-server-to-https).
 

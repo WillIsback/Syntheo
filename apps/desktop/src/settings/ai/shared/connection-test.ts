@@ -1,5 +1,10 @@
 import { validateProviderBaseUrl } from "@syntheo/provider-validation";
 
+import {
+  type CertificateCheck,
+  checkServerCertificate,
+} from "./certificate-check";
+import { type ListedModel, toListedModel } from "./model-capabilities";
 import { describeProviderCredentialError } from "./provider-credential-error";
 
 import { providerFetch } from "~/ai/provider-fetch";
@@ -15,9 +20,12 @@ export type ServerProtocol = "openai" | "nvidia";
 export type ServerProbeFailure =
   | "invalid_url"
   | "unreachable"
+  // Le poste ne reconnaît pas le certificat du serveur (issue 900).
+  | "certificate"
   | "unauthorized"
   | "not_found"
-  | "server_error";
+  | "server_error"
+  | "rate_limited";
 
 export type ServerProbeResult =
   | {
@@ -27,6 +35,9 @@ export type ServerProbeResult =
       // reconnu (seule la route temps réel répond).
       protocol: ServerProtocol | null;
       models: string[];
+      // Les mêmes modèles avec ce que le serveur en dit (`capability`,
+      // `type`…), dans son ordre.
+      entries: ListedModel[];
       // NeMo-Speech.cpp : le modèle de transcription annonce s'il peut
       // distinguer les intervenants (`speaker_diarization`, faux sans
       // `--diar-model`, issue 574). Absent quand le serveur ne le dit pas.
@@ -55,11 +66,13 @@ export async function probeServer(
     signal,
     now = () => performance.now(),
     timeoutMs = DEFAULT_TIMEOUT_MS,
+    checkCertificate = checkServerCertificate,
   }: {
     fetcher?: Fetcher;
     signal?: AbortSignal;
     now?: () => number;
     timeoutMs?: number;
+    checkCertificate?: CertificateCheck;
   } = {},
 ): Promise<ServerProbeResult> {
   let url: URL;
@@ -77,7 +90,14 @@ export async function probeServer(
     ? { Authorization: `Bearer ${apiKey.trim()}` }
     : {};
   const request = (target: string) =>
-    timedRequest(target, { headers, fetcher, signal, now, timeoutMs });
+    timedRequest(target, {
+      headers,
+      fetcher,
+      signal,
+      now,
+      timeoutMs,
+      checkCertificate,
+    });
 
   // Le transcripteur OpenAI s'adresse en `/v1` ou `/v1/realtime` : la liste
   // des modèles vit toujours à côté, en `/v1/models`. NeMo-Speech.cpp
@@ -86,7 +106,12 @@ export async function probeServer(
   if (type === "stt") base = base.replace(/\/realtime$/, "");
 
   const models = await request(`${base}/models`);
-  if (models.kind === "network") return { ok: false, reason: "unreachable" };
+  if (models.kind !== "response") return networkFailure(models);
+  // Quota de la clé atteint : le serveur répond, mais refuse pour l'instant de
+  // nouvelles demandes. Ni une route absente ni une clé refusée.
+  if (models.status === 429) {
+    return { ok: false, reason: "rate_limited", status: 429 };
+  }
   if (type === "llm" && isRefusal(models.status)) {
     return { ok: false, reason: "unauthorized", status: models.status };
   }
@@ -97,17 +122,17 @@ export async function probeServer(
         ok: true,
         latencyMs: models.latencyMs,
         protocol: "nvidia",
-        models: nemo,
+        ...withIds(nemo),
         ...nemoSpeechDiarization(models.body),
       };
     }
-    const ids = modelIds(models.body);
-    if (ids) {
+    const entries = modelEntries(models.body);
+    if (entries) {
       return {
         ok: true,
         latencyMs: models.latencyMs,
         protocol: "openai",
-        models: ids,
+        ...withIds(entries),
       };
     }
   }
@@ -134,15 +159,13 @@ export async function probeServer(
         const authUrl = `${url.origin}/v1/models`;
         const auth =
           authUrl === `${base}/models` ? models : await request(authUrl);
-        if (auth.kind === "network") {
-          return { ok: false, reason: "unreachable" };
-        }
+        if (auth.kind !== "response") return networkFailure(auth);
         if (!isRefusal(auth.status)) {
           return {
             ok: true,
             latencyMs: health.latencyMs,
             protocol: "nvidia",
-            models: (auth.ok ? nemoSpeechModels(auth.body) : null) ?? [],
+            ...withIds((auth.ok ? nemoSpeechModels(auth.body) : null) ?? []),
             ...(auth.ok ? nemoSpeechDiarization(auth.body) : {}),
           };
         }
@@ -158,9 +181,7 @@ export async function probeServer(
       // ici est un vrai refus de clé ; toute autre réponse (426, 400, 404 d'une
       // route réservée au WebSocket…) montre que la clé a passé le contrôle.
       const realtime = await request(realtimeUrl(url, protocol));
-      if (realtime.kind === "network") {
-        return { ok: false, reason: "unreachable" };
-      }
+      if (realtime.kind !== "response") return networkFailure(realtime);
       if (isRefusal(realtime.status)) {
         return { ok: false, reason: "unauthorized", status: realtime.status };
       }
@@ -172,6 +193,7 @@ export async function probeServer(
         latencyMs: realtime.latencyMs,
         protocol,
         models: [],
+        entries: [],
       };
     }
   }
@@ -181,8 +203,10 @@ export async function probeServer(
     : { ok: false, reason: "not_found", status: models.status };
 }
 
+type NetworkFailure = { kind: "network" } | { kind: "certificate" };
+
 type TimedResponse =
-  | { kind: "network" }
+  | NetworkFailure
   | {
       kind: "response";
       ok: boolean;
@@ -199,12 +223,14 @@ async function timedRequest(
     signal,
     now,
     timeoutMs,
+    checkCertificate,
   }: {
     headers: Record<string, string>;
     fetcher: Fetcher;
     signal?: AbortSignal;
     now: () => number;
     timeoutMs: number;
+    checkCertificate: CertificateCheck;
   },
 ): Promise<TimedResponse> {
   const controller = new AbortController();
@@ -234,14 +260,30 @@ async function timedRequest(
       body,
     };
   } catch {
-    return { kind: "network" };
+    // Délai dépassé ou abandon : le serveur n'a pas répondu. Sinon, le
+    // plugin ne dit pas pourquoi : on demande si c'est le certificat.
+    if (controller.signal.aborted) return { kind: "network" };
+    return (await checkCertificate(target))
+      ? { kind: "certificate" }
+      : { kind: "network" };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
   }
 }
 
-function modelIds(body: unknown): string[] | null {
+function networkFailure(failure: NetworkFailure): ServerProbeResult {
+  return {
+    ok: false,
+    reason: failure.kind === "certificate" ? "certificate" : "unreachable",
+  };
+}
+
+function withIds(entries: ListedModel[]) {
+  return { models: entries.map((entry) => entry.id), entries };
+}
+
+function modelEntries(body: unknown): ListedModel[] | null {
   if (!body || typeof body !== "object") return null;
   const record = body as { data?: unknown; models?: unknown };
   const list = Array.isArray(record.data)
@@ -254,12 +296,15 @@ function modelIds(body: unknown): string[] | null {
   return list
     .map((entry) =>
       typeof entry === "string"
-        ? entry
+        ? toListedModel({ id: entry })
         : entry && typeof entry === "object" && "id" in entry
-          ? String((entry as { id: unknown }).id)
-          : "",
+          ? toListedModel({
+              ...entry,
+              id: String((entry as { id: unknown }).id),
+            })
+          : null,
     )
-    .filter((id) => id.length > 0)
+    .filter((entry): entry is ListedModel => entry !== null)
     .slice(0, MAX_MODELS);
 }
 
@@ -276,7 +321,7 @@ function isNemoSpeechReadiness(body: unknown): boolean {
 // (`transcription`, `diarization`…), ce qu'aucun serveur OpenAI ne fait : c'est
 // ce qui le distingue d'un serveur OpenAI-compatible. Seuls les modèles de
 // transcription sont proposés.
-function nemoSpeechModels(body: unknown): string[] | null {
+function nemoSpeechModels(body: unknown): ListedModel[] | null {
   if (!body || typeof body !== "object") return null;
   const list = (body as { data?: unknown }).data;
   if (!Array.isArray(list)) return null;
@@ -287,8 +332,8 @@ function nemoSpeechModels(body: unknown): string[] | null {
   if (entries.length === 0) return null;
   return entries
     .filter((entry) => entry.capability === "transcription")
-    .map((entry) => String(entry.id))
-    .filter((id) => id.length > 0)
+    .map((entry) => toListedModel({ ...entry, id: String(entry.id) }))
+    .filter((entry): entry is ListedModel => entry !== null)
     .slice(0, MAX_MODELS);
 }
 

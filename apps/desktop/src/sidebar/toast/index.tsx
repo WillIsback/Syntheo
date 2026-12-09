@@ -1,4 +1,6 @@
+import { useLingui } from "@lingui/react";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useShallow } from "zustand/shallow";
 
 import {
   toast as notificationToast,
@@ -12,6 +14,7 @@ import {
   getToastToShow,
 } from "./registry";
 import type { ToastType } from "./types";
+import { createUpdateToast } from "./update-toast";
 import { useDismissedToasts } from "./useDismissedToasts";
 
 import {
@@ -36,8 +39,32 @@ export function ToastNotifications() {
   const shouldShowToast = useShouldShowToast();
   useStartupUpdateCheck();
   useTrayUpdateCheck();
-  const availableUpdate = useUpdater((state) =>
-    state.phase === "available" && state.update ? state.update.version : null,
+  const { i18n } = useLingui();
+  const updateState = useUpdater(
+    useShallow((state) => ({
+      phase: state.phase,
+      version: state.update?.version ?? null,
+      installable: state.update?.installable ?? false,
+      progress: state.progress,
+      blocker: state.blocker,
+      error: state.error,
+      failedStep: state.failedStep,
+    })),
+  );
+  // Issue 906 : le bouton du toast fait toute la mise à jour.
+  const updateToast = useMemo(
+    () =>
+      createUpdateToast(
+        updateState,
+        {
+          onUpdate: () => useUpdater.getState().updateNow(),
+          onRestart: () => useUpdater.getState().install(),
+          onOpenUpdate: openUpdateSettings,
+          onRetry: () => useUpdater.getState().retry(),
+        },
+        i18n.locale,
+      ),
+    [updateState, i18n.locale],
   );
 
   const { current_llm_provider, current_llm_model } = useConfigValues([
@@ -55,6 +82,8 @@ export function ToastNotifications() {
   const onDeviceModelsUpdate = transcription.onDeviceModelsUpdate;
 
   const currentTab = useTabs((state) => state.currentTab);
+  // L'accueil principal (onglet vide) a son propre bandeau (story 7).
+  const isHomeTabActive = currentTab?.type === "empty";
   const devtoolsPreview = useDevtoolsToastPreview((state) => state.preview);
   const clearDevtoolsPreview = useDevtoolsToastPreview(
     (state) => state.clearPreview,
@@ -97,8 +126,7 @@ export function ToastNotifications() {
   const registry = useMemo(
     () =>
       createToastRegistry({
-        availableUpdate,
-        onOpenUpdate: openUpdateSettings,
+        updateToast,
         hasLLMConfigured,
         llmManagedOff,
         hasSttConfigured,
@@ -107,11 +135,12 @@ export function ToastNotifications() {
         onUpdateOnDeviceModels: handleUpdateOnDeviceModels,
         isAiTranscriptionTabActive,
         isAiIntelligenceTabActive,
+        isHomeTabActive,
         onOpenLLMSettings: handleOpenLLMSettings,
         onOpenSTTSettings: handleOpenSTTSettings,
       }),
     [
-      availableUpdate,
+      updateToast,
       hasLLMConfigured,
       llmManagedOff,
       hasSttConfigured,
@@ -120,6 +149,7 @@ export function ToastNotifications() {
       handleUpdateOnDeviceModels,
       isAiTranscriptionTabActive,
       isAiIntelligenceTabActive,
+      isHomeTabActive,
       handleOpenLLMSettings,
       handleOpenSTTSettings,
     ],

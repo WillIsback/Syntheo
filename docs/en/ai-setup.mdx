@@ -21,7 +21,7 @@ You need:
 
 - a real-time transcription server, for example vLLM with a Realtime model (Voxtral Realtime), speaches (formerly faster-whisper-server), or NVIDIA NeMo-Speech.cpp with Nemotron ASR (see [Install the local transcription service](/en/local-transcription-service));
 - an OpenAI-compatible LLM server, for example vLLM, Ollama, llama.cpp server, LM Studio, SGLang, or TGI;
-- the base URL of each server and, if the server requires one, its API key.
+- the address of each server and, if the server requires one, its key.
 
 Sample base URLs for a server running on the same computer, with the default ports:
 
@@ -38,22 +38,26 @@ Sample base URLs for a server running on the same computer, with the default por
 The ports depend on how you start each server. If two servers run on the same machine, give them different ports.
 
 <Note>
-  Syntheo accepts plain HTTP only to a private host: `localhost`, `[::1]`, `.local` names, and the IPv4 addresses `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, and `100.64.0.0/10` (the range Tailscale uses), as well as Tailscale `.ts.net` names. Everywhere else, including for an internal host name such as `gpu.entreprise.lan`, the URL must use HTTPS; otherwise saving is refused with the message "Use HTTPS: plain HTTP is only accepted on this computer or a private network.". The URL must contain neither credentials nor query parameters.
+  Syntheo accepts plain HTTP only to a private host: `localhost`, `[::1]`, `.local` names, and the IPv4 addresses `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, and `100.64.0.0/10` (the range Tailscale uses), as well as Tailscale `.ts.net` names. Everywhere else, including for an internal host name such as `gpu.entreprise.lan`, the URL must use HTTPS; otherwise saving is refused with the message "This address is not encrypted and leads outside your network. Ask for the https:// address.". The URL must contain neither credentials nor query parameters.
 
-  Outside this machine (`localhost`, `127.0.0.0/8`, `[::1]`), a plain HTTP address is saved only after you confirm it ("Use unencrypted HTTP anyway"), and the card then shows a permanent reminder that the connection is not encrypted: the audio, your notes, and the API key travel in clear text on the network, and on another network, or with Tailscale stopped, another machine can answer at the same address. The same reminder appears when a meeting starts and in the dictation panel. Only the server in use counts: the address of the selected provider and, for transcription, not while **On this computer** is chosen. A plain HTTP address of the server in use that was never confirmed, for example one saved by a version before 0.8.1, is flagged at launch, and again when it becomes the address in use (another provider selected, **On this computer** unchecked), until you confirm it ("Keep unencrypted HTTP") or change it. Dictation still goes to the transcription server in that mode, so its panel keeps the reminder. The message says which server it is about: transcription or language model. See [Switch your server to HTTPS](#switch-your-server-to-https).
+  Outside this machine (`localhost`, `127.0.0.0/8`, `[::1]`), a plain HTTP address is saved only after you confirm it ("Use this address anyway"), and the card then shows a permanent reminder that the connection is not encrypted: the audio, your notes, and the key travel in clear text on the network: someone on the same network could read them, or pretend to be the server. The same reminder appears when a meeting starts and in the dictation panel. Only the server in use counts: the address of the selected provider and, for transcription, not while **On this computer** is chosen. A plain HTTP address of the server in use that was never confirmed, for example one saved by a version before 0.8.1, is flagged at launch, and again when it becomes the address in use (another provider selected, **On this computer** turned off), until you confirm it ("Keep this address") or change it. Dictation still goes to the transcription server in that mode, so its panel keeps the reminder. The message says which server it is about: transcription or summary. See [Switch your server to HTTPS](#switch-your-server-to-https).
 </Note>
 
 Open **Settings** (<Kbd keys="Ctrl+," />). Both servers are in the "My servers" group: **Transcription** and **Synthesis**. A pill next to each entry shows the server's status, repeated at the bottom of the menu (for example "Transcription · connected").
 
+## Add a server: the wizard
+
+A server is added with a three-screen wizard, the same for transcription and for synthesis:
+
+1. **Address** ("What is the server address?"): paste the address exactly as it was given to you. It starts with `https://` and often ends with `/v1`. A `http://` address to another computer asks for confirmation ("Use this address anyway"), see the note above.
+2. **Key** ("Do you have an access key?"): paste the key, or check "I was not given a key" for a server without authentication. The key is stored in the system keychain.
+3. **Check**: Syntheo checks that the server answers, that the key is accepted and, for synthesis, that a model writes a test sentence. A failure says what to do, with "Fix the address", "Fix the key", or "Try again". For synthesis, when the key is accepted but the test sentence could not be written (quota reached, model temporarily unavailable or too slow), "Save anyway" keeps the server: Syntheo will check again at the first summary.
+
 ## The server card
 
-Each page shows a "My server" card. It works the same way for transcription and for synthesis:
+Once the server is added, the "My server" card shrinks to a summary line, for example "Transcription by gpu.example.com, key saved." or "Summary by gpu.example.com, model …", and an "Edit" button, which reopens the wizard prefilled with the current address. The saved key is never shown again: leave the field empty to keep it. If the new address points to another machine, enter the key for that server: the saved key is not sent there. When your administrator enforces the server, the card shows "Set by your administrator." instead of the button.
 
-- **"Server address"**: the base address of your server. It is saved automatically as you type.
-- **"Test connection"**: queries the server and shows the result in the status pill. Syntheo also tests the connection as soon as an address is saved.
-- **"Model"**: the served models, as radio buttons. Click a model to choose it. If yours does not appear, click "Enter another name", type its exact identifier, then press Enter or leave the field: the name is saved at that moment.
-- **"Advanced"** (collapsed): the "API key (optional)" field and "Reset this server…", which forgets the address and the key after confirmation ("Forget this server's address and key?").
-- **"Help"** (collapsed): a reminder of the protocols and typical addresses. On the Transcription page, the "No server yet? Install the local transcription service" link opens [that page](/en/local-transcription-service), which also gives the minimum requirements.
+At the bottom of the page, the collapsed **"Advanced"** section holds the same settings in technical form: "Server address" and "Test connection", "API key", "Reset this server…" (which forgets the address and the key after confirmation), the protocol and the raw list of models, then "Help", a reminder of the protocols and typical addresses. What you change in "Advanced" shows at once on the card, and the other way round.
 
 The status pill takes one of these values:
 
@@ -64,14 +68,14 @@ The status pill takes one of these values:
 | "Testing…" | Syntheo is querying the server. |
 | "Connected · … ms" | The server answers; the pill shows the measured latency. For synthesis, it shows the number of available models instead ("Connected · … models available"). |
 | "Unreachable" | The server did not answer. |
-| "Key refused" | The server refused the API key. |
+| "Key refused" | The server refused the key. |
 | "Route not found" | The server answers, but not on the expected route: the address does not lead to the API (for example without `/v1` for synthesis). |
 | "Server error" | The server answered with an error (HTTP 5xx); it may still be starting. |
-| "Invalid address" | An address saved earlier is no longer accepted (see the note above). While typing, a refused address is not saved: the reason shows under the field, for example "Enter a valid base URL.". |
+| "Invalid address" | An address saved earlier is no longer accepted (see the note above). |
 
 The reminder at the bottom of the settings menu gives the same reason, for example "Transcription · route not found".
 
-If something fails, a message under the card title says what to do, for example: "The server did not answer at localhost:8000/v1. Check that it is running and that you are on the right network (VPN, Tailscale), then test again."
+If something fails, a message under the card title says what to do, for example: "The server did not answer at localhost:8000. Check the address, and that you are connected to your organization's network if it requires it, then test again."
 
 ## Set up transcription
 
@@ -81,28 +85,28 @@ If something fails, a message under the card title says what to do, for example:
 
     <SettingsPath steps={["Settings", "My servers", "Transcription"]} />
   </Step>
-  <Step title="Enter the server address">
-    In "Server address", enter your server's address, for example `http://localhost:8000/v1` for vLLM or speaches, or `http://localhost:9000` for NVIDIA NeMo-Speech.cpp. For NeMo-Speech.cpp, enter the server root: Syntheo adds the `/v1/audio/transcriptions/realtime` path itself.
+  <Step title="Start the wizard">
+    In the "My server" card, click "Set up a server". If the computer can transcribe on its own, the **On this computer** card above also offers to transcribe without a server (see [Transcribe on this computer](#transcribe-on-this-computer)).
   </Step>
-  <Step title="Enter the API key (optional)">
-    If your server requires a key, open "Advanced" and fill in "API key (optional)". Leave the field empty for a server without authentication.
+  <Step title="Address and key">
+    Enter your server's address, for example `http://localhost:8000/v1` for vLLM or speaches, or `http://localhost:9000` for NVIDIA NeMo-Speech.cpp (the server root: Syntheo adds the `/v1/audio/transcriptions/realtime` path itself). Then the key, or "I was not given a key".
   </Step>
-  <Step title="Test the connection">
-    Click "Test connection". Syntheo detects the server's protocol:
+  <Step title="Check">
+    Syntheo checks that the server answers, that the key is accepted, and detects the protocol:
 
     - **"OpenAI compatible (realtime and batch)"**: for vLLM, speaches, or faster-whisper-server. Live transcription goes through the `/v1/realtime` WebSocket; importing an audio file goes through `/v1/audio/transcriptions`.
-    - **"NVIDIA NeMo-Speech.cpp"**: for a `nemo-speech serve` server installed on your side, with the Nemotron ASR Streaming and Nemotron Diarization models. Live transcription goes through its `/v1/audio/transcriptions/realtime` WebSocket; importing an audio file goes through `/v1/audio/transcriptions`, with the WebSocket as a fallback if that request fails. The gRPC endpoint hosted by NVIDIA is not supported.
+    - **"NVIDIA NeMo-Speech.cpp"**: for a `nemo-speech serve` server installed on your side, with the Nemotron ASR Streaming and Nemotron Diarization models. Live transcription goes through its `/v1/audio/transcriptions/realtime` WebSocket; importing an audio file goes through `/v1/audio/transcriptions`, with the WebSocket as a fallback if that request fails. NVIDIA's hosted gRPC endpoint is not supported.
 
-    Under "Protocol", the words "detected automatically" confirm the choice. If the server answers with the other protocol, Syntheo says so ("This server answers as…"): click "Use this protocol". Each protocol keeps its own address: "Use this protocol" copies the address you entered to the detected protocol.
+    If Syntheo does not recognize how the server transcribes, "Save and choose the protocol" keeps the server and opens "Advanced" on the protocol choice. If **On this computer** already transcribes your meetings, the wizard asks "Use this server instead of this computer?": otherwise, the server is used for dictation.
   </Step>
-  <Step title="Choose the model">
-    With the OpenAI protocol, the "Model" list shows the models your server publishes. Syntheo preselects the first one; click another one to change it.
+  <Step title='Protocol and model, under "Advanced"'>
+    Under "Protocol", the "detected automatically" mention confirms the choice. If the server answers with the other protocol, Syntheo says so ("This server answers as…"): click "Use this protocol". Each protocol keeps its own address.
 
-    NeMo-Speech.cpp publishes the model it loaded in `/v1/models`: after the test, Syntheo offers it and keeps it. The server always transcribes with that model, whatever the one you choose. Before the first test, Syntheo shows the reference model `nemotron-3.5-asr-streaming-0.6b`. Speakers are told apart when the server loaded a diarization model.
+    With the OpenAI protocol, the "Model" list shows the models your server publishes; Syntheo preselects the first one. If yours does not appear, click "Enter another name". NeMo-Speech.cpp publishes the model it loaded in `/v1/models`, and always transcribes with it, whichever one you choose. Speakers are told apart if the server loaded a diarization model.
   </Step>
 </Steps>
 
-In the replica below, change the "Server address": Syntheo saves it, then tests it. Try `http://localhost:9000` (a NeMo-Speech.cpp server, then "Use this protocol"), a port where nothing listens such as `http://localhost:8001/v1` ("Unreachable"), or `http://gpu.entreprise.lan/v1` (HTTP refused). Open "Advanced" and "Help", then click another model.
+In the replica below, the card summarizes the sample server. Click "Edit" (here it opens "Advanced"; in the app, it reopens the wizard), then change the "Server address": try `http://localhost:9000` (a NeMo-Speech.cpp server, then "Use this protocol"), a port where nothing listens such as `http://localhost:8001/v1` ("Unreachable"), or `http://gpu.entreprise.lan/v1` (refused address). "Reset this server…" brings the card back to the "Set up a server" button.
 
 <AppSettings section="transcription" />
 
@@ -112,20 +116,19 @@ The details (requirements, commissioning, profiles, network, licenses) are on th
 
 The **On this computer** card, above the server card, prepares transcription without a server: the transcription program shipped with Syntheo runs on your computer, and audio never leaves it.
 
-1. **Test this computer** measures the processor, memory and disk in a few seconds. The verdict says whether the computer can transcribe on its own, with a reduced profile (for example without telling speakers apart), or why it cannot. On battery or in power saving mode, plug in or switch to performance mode, then run the test again.
-2. **Download the models (1.1 GB)** or **Install from a folder…** installs the program's models. Each file is compared with the version Syntheo expects before it is put in place; an interrupted download resumes where it stopped.
-3. After installation, Syntheo **measures this computer**, from under a minute to about three minutes: it transcribes an audio sample shipped with the app and keeps the most complete profile that keeps up in real time (microphone and system audio with speakers, then without, then the microphone only). With the microphone only, the computer's sound, and so remote participants, is not transcribed; a reminder says so at the start of each recording. **Measure again** repeats the measurement, for example after a hardware change. A computer that is too slow is not offered.
-4. Once the computer is measured, tick **Use this computer for transcription instead of the server**.
+1. Click **Install on this computer**. Syntheo runs three steps: "Check that this computer is suitable", "Download the transcription" (about 1.1 GB), and "Tune the transcription for this computer" (about one to three minutes). "Cancel" stops it; an interrupted download resumes where it stopped.
+2. Tuning keeps the most complete profile that keeps up in real time (microphone and system audio with speakers, then without, then the microphone only). With the microphone only, the card says so: the people in your video calls will not be transcribed on this computer; a reminder also says so at the start of each recording. A computer that is too slow is not offered ("Not possible here").
+3. At the end, the **Transcribe on this computer** switch turns on. If a server is already set up, the card first asks "Use this computer instead of your server?" and leaves the switch off until you choose.
+
+The switch then picks the source: on, meetings are transcribed on the computer; off, Syntheo uses your server. The technical detail (the computer's verdict, the state of the models, "Measure again", "Install from a folder…") is in the "Advanced" section, at the bottom of the page, and the "Uninstall" link removes the models.
 
 During a recording, if the computer falls more than 2 s behind, Syntheo spaces out speaker recognition, then turns it off, and restores it once the delay drops: transcription goes on. After such a change, speakers may get new labels.
 
-On-device transcription only serves the live transcription of a recording: dictation and imported files still go through the configured server.
+On-device transcription serves the live transcription of a recording and imported recordings. Dictation still goes through your server: under the switch, when it is on, the card says so ("Dictation uses your server.").
 
 The audio of an "On this computer" recording never goes to the server, not even to repair a dropped passage or after a restart. If the models are missing, refused, or come from another version (update needed), live transcription pauses and says so, with the model installation or update, or **Go back to the server**; a missed passage stays marked in the note.
 
-**Remove the models** deletes them.
-
-Your organization can forbid on-device transcription (managed setting `on_device_transcription_enabled`) or require a model mirror (`speech_models_urls`), see [Security](/en/security): in the first case, the card is hidden, and if the source was chosen, it is unticked with a message; transcription goes through the server. Onboarding offers a one-click check of the computer (about 5 s).
+Your organization can forbid on-device transcription (managed setting `on_device_transcription_enabled`) or require a model mirror (`speech_models_urls`), see [Security](/en/security): in the first case, the card is hidden, and if the source was chosen, the switch turns off with a message; transcription goes through the server. Onboarding offers the same **Install on this computer** button.
 
 ### Live transcription or file only
 
@@ -146,28 +149,33 @@ Dictation in other apps uses the same transcription server as meetings.
 
     <SettingsPath steps={["Settings", "My servers", "Synthesis"]} />
   </Step>
-  <Step title="Enter the server address">
-    Syntheo accepts any server that exposes the OpenAI API (`/v1/chat/completions` and `/v1/models`), not just vLLM. In "Server address (OpenAI-compatible: vLLM, Ollama, llama.cpp, LM Studio)", enter for example `http://localhost:11434/v1` for Ollama or `http://localhost:8080/v1` for llama.cpp server. Keep the `/v1` suffix.
+  <Step title="Choose where your summaries will come from">
+    Without a server, the "How do you want to get your summaries?" card offers:
+
+    - "I already have an address and a key": someone gave them to you (IT department, provider, organization). "Set up" opens the wizard.
+    - "Run a model on this computer", only when Syntheo detects a graphics card with at least 8 GB of dedicated video memory: "See the guide" opens [Run a model on your computer](/en/local-model).
+    - "Use an AI provider": "See compatible providers" opens [Use an AI provider](/en/ai-providers).
+
+    A French State employee? "Connect your personal access", at the bottom of the card, opens the walkthrough for your personal access.
   </Step>
-  <Step title="Enter the API key (optional)">
-    Open "Advanced" and fill in "API key (optional)" only if your server requires one (for example vLLM started with `--api-key`). It is sent in the `Authorization: Bearer` header.
+  <Step title="Address, key, and check">
+    Syntheo accepts any server that exposes the OpenAI API (`/v1/chat/completions` and `/v1/models`). Enter for example `http://localhost:11434/v1` for Ollama or `http://localhost:8080/v1` for llama.cpp server, keeping the `/v1` suffix. Then the key (sent in the `Authorization: Bearer` header), or "I was not given a key".
+
+    During the check, Syntheo sets aside the models that cannot write (transcription, embeddings, moderation, images…), picks a chat model, and has it write a test sentence. The "Model that will write your summaries" list lets you pick another one.
   </Step>
-  <Step title="Test the connection and choose the model">
-    Click "Test connection". Syntheo reads the list from `/v1/models`: only the models loaded by your server appear. Click the model to use.
-  </Step>
-  <Step title="Check whether the model reads images">
+  <Step title='Check whether the model reads images, under "Advanced"'>
     "The model reads images" decides whether the images pasted in the note are attached when the summary is generated and, in the chat, whether the images of a folder the chat reads are attached to your question. When the model reads images, an image it cites appears in the summary where it cites it; during generation, its marker ("[Image 1]") shows as text. An image of the note that the summary does not place (marker left out by the model, image left out for lack of room in the request, model that does not read images) is added at the end of the summary. In "Automatic", Syntheo asks your server, once per address and model, and keeps the result: it first reads what the server publishes (Ollama, LM Studio, llama.cpp server), otherwise it sends a minimal request with a small test image that Syntheo provides and asks the model the color of the disc it shows. The text under the choice says where the result comes from: "Announced by the server" when the server publishes it, "The model accepted the test image and described it" when the model named the right color. "Test connection" runs the check again; the kept result stays in place until the server gives a clear answer. Without a clear answer (error, empty answer or one unrelated to the image), Syntheo goes by the model name. "Yes" and "No" force the choice, for example when your server serves the vision part of a model the check does not recognize; no check is sent then. "Test with an image" always sends the test image, even when the server publishes the answer, and shows what the model made of it. Its outcome appears apart, after "Last test:", followed by what applies: a clear outcome replaces the kept result ("This result now applies."); otherwise the kept result stays in effect, and a forced "Yes" or "No" always applies. The last test belongs to the server and model it was run on: it is no longer shown once you pick another model. When the server answers but the model does not describe the image, the card says so: "The server answered without describing the test image".
   </Step>
   <Step title="Set the reasoning effort (optional)">
-    "Reasoning effort" offers "Auto", "Low", "Medium", and "High". "Auto" lets the server decide. More effort gives finer summaries, but slower ones. The other values only apply with a model that can reason and a server that accepts this parameter.
+    Under "Advanced", "Reasoning effort" offers "Auto", "Low", "Medium", and "High". "Auto" lets the server decide. More effort gives finer summaries, but slower ones. The other values only apply with a model that can reason and a server that accepts this parameter.
   </Step>
 </Steps>
 
 If the server answers but the chosen model fails, the card shows "The selected model did not answer:" followed by the cause. The same model serves for summaries, the chat, generated titles, and section suggestions for summary templates.
 
-Does your organization provide a model server, for example Albert API for French State employees? See [Server provided by your organization](/en/organization-server).
+Does your organization provide a model server? See [Server provided by your organization](/en/organization-server).
 
-In the replica below, the Synthesis page is connected to Ollama. Enter `http://localhost:1234/v1` (LM Studio) to see the model list change. Choose "High" in "Reasoning effort", then another model: the effort goes back to "Auto", because it depends on the model.
+In the replica below, no server is connected yet. "Set up", under "I already have an address and a key", simulates the wizard with Ollama on this computer: the card then shrinks to the summary. Under "Advanced", choose "High" in "Reasoning effort", then another model: the effort goes back to "Auto", because it depends on the model.
 
 <AppSettings section="intelligence" focus="effort" />
 
@@ -196,9 +204,9 @@ API keys are stored in the system keychain, never in plain text in the local dat
 
 | Symptom | What to check |
 | --- | --- |
-| "Use HTTPS: plain HTTP is only accepted on this computer or a private network." | The host is not recognized as private: switch to HTTPS (reverse proxy, VPN) or use a private address. |
+| "This address is not encrypted and leads outside your network. Ask for the https:// address." | The host is not recognized as private: switch to HTTPS (reverse proxy, VPN) or use a private address. |
 | The pill shows "Unreachable" | The server did not answer. Check that it is running and that you are on the right network (VPN, Tailscale), then test again. |
-| The pill shows "Key refused" | Check the key in "Advanced", then test again. |
+| The pill shows "Key refused" | Click "Edit", then fix the key in the wizard ("Fix the key"). |
 | The pill shows "Route not found" | Check the address (for synthesis, it ends with `/v1`), then test again. |
 | The pill shows "Server error" | The server may still be starting: wait a minute, then test again. |
 | The synthesis model list is empty | Check that `base URL/models` answers (for example `curl http://localhost:11434/v1/models`) and that the address ends with `/v1`. |

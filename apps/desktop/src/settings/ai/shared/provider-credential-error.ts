@@ -16,17 +16,17 @@ export function describeProviderCredentialErrorCode(
     case "url_with_credentials":
       return t`Enter a base URL without credentials or query parameters.`;
     case "https_required":
-      return t`Use HTTPS: plain HTTP is only accepted on this computer or a private network.`;
+      return t`This address is not encrypted and leads outside your network. Ask for the https:// address.`;
     case "invalid_api_key":
-      return t`Enter a valid API key.`;
+      return t`Enter a valid key.`;
     case "key_rejected":
-      return t`The provider rejected this key or its permissions. Check the key and try again.`;
+      return t`The server refused this key. Check that you copied all of it, or ask for a new one.`;
     case "rate_limited":
-      return t`The provider is limiting verifications. Try again in a few moments.`;
+      return t`The server is limiting checks for now. Try again in a few moments.`;
     case "verification_unavailable":
-      return t`This key could not be verified with the provider. Check the connection and try again.`;
+      return t`This key could not be checked with the server. Check your connection and try again.`;
     case "key_not_confirmed":
-      return t`The provider did not confirm this key. Check the key and the connection.`;
+      return t`The server did not confirm this key. Check the key and your connection.`;
     case "network":
       return t`This key could not be verified. Check your connection and try again.`;
   }

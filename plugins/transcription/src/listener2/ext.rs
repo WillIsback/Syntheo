@@ -26,14 +26,7 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
         &self,
         params: TranscriptionParams,
     ) -> Result<(), core::Error> {
-        // Revalidée ici, pas seulement à l'enregistrement (issue 646).
-        crate::validate_base_url(&params.base_url).map_err(core::Error::BatchError)?;
-        // Le module « Sur ce poste » ne transcrit qu'en direct (issue 684).
-        if owhisper_client::is_on_device(&params.base_url) {
-            return Err(core::Error::BatchError(
-                "on-device transcription does not support imported files yet".to_owned(),
-            ));
-        }
+        check_batch_start(&params.base_url)?;
         let state = self.manager.state::<crate::SharedState>();
         let guard = state.lock().await;
         let app = guard.app.clone();
@@ -92,7 +85,22 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
             },
         });
 
+        // Import local inscrit avant de rendre la main : la fin d'une écoute
+        // qui suit ne coupe plus le module sous lui.
+        let on_device_import = if owhisper_client::is_on_device(&params.base_url) {
+            match self
+                .manager
+                .try_state::<Arc<crate::on_device_imports::OnDeviceImports>>()
+            {
+                Some(imports) => Some(imports.inner().enter().await),
+                None => None,
+            }
+        } else {
+            None
+        };
+
         let task = tokio::spawn({
+            let app = app.clone();
             let runtime = runtime.clone();
             let registry = registry.clone();
             let control = control.clone();
@@ -106,11 +114,28 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Listener2<'a, R, M> {
                 // d'une écoute en direct (issue 463).
                 let _ = match batch_params.provider {
                     core::BatchProvider::Realtime => {
-                        syntheo_transcription_core::realtime_file::run_realtime_file_batch(
+                        // « Sur ce poste » (issue 824) : le fichier joint le
+                        // module local, démarré ou relancé au besoin.
+                        let on_device = on_device_access(&app, &batch_params.base_url);
+                        let local = on_device.is_some();
+                        let options = syntheo_transcription_core::listener::actors::file_stream::FileStreamOptions {
+                            on_device,
+                            ..Default::default()
+                        };
+                        let result = syntheo_transcription_core::realtime_file::run_realtime_file_batch_with(
                             runtime,
                             batch_params,
+                            options,
                         )
-                        .await
+                        .await;
+                        // Import local terminé : le module s'arrête, comme à
+                        // la fin d'une écoute, sauf si une écoute ou un autre
+                        // import local s'en sert.
+                        drop(on_device_import);
+                        if local {
+                            stop_on_device_unless_listening(&app).await;
+                        }
+                        result
                     }
                     core::BatchProvider::OpenAI => core::run_batch(runtime, batch_params).await,
                 };
@@ -641,9 +666,55 @@ fn spawn_idle_timeout_monitor(
     })
 }
 
+/// Arrête le module « Sur ce poste » après un import local, sauf pendant une
+/// écoute (qui l'arrêtera à sa fin) ou un autre import local.
+async fn stop_on_device_unless_listening<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use crate::{CaptureState, ListenerPluginExt};
+    let listening = app.listener().capture_state_checked().await != Some(CaptureState::Inactive);
+    crate::on_device_imports::stop_module_unless_in_use(app, listening).await;
+}
+
+/// Contrôles avant tout import. L'adresse est revalidée ici, pas seulement à
+/// l'enregistrement (issue 646). Un import « Sur ce poste » passe : il
+/// rejoint le module local par le flux temps réel (issue 824), plus de refus
+/// en tête (issue 896).
+fn check_batch_start(base_url: &str) -> Result<(), core::Error> {
+    crate::validate_base_url(base_url).map_err(core::Error::BatchError)
+}
+
+/// Accès au module « Sur ce poste » pour l'envoi d'un fichier, si la source
+/// choisie est le module local.
+fn on_device_access<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    base_url: &str,
+) -> Option<syntheo_transcription_core::listener::actors::file_stream::OnDeviceAccess> {
+    if !owhisper_client::is_on_device(base_url) {
+        return None;
+    }
+    let target_app = app.clone();
+    Some(
+        syntheo_transcription_core::listener::actors::file_stream::OnDeviceAccess {
+            profile: crate::on_device::profile(app),
+            target: Arc::new(move || {
+                let app = target_app.clone();
+                Box::pin(async move { crate::on_device::target(&app).await })
+            }),
+        },
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // QA 0.9.0-1 (issue 896) : le refus de l'issue 684 restait en tête du
+    // démarrage et coupait la voie locale de l'issue 824.
+    #[test]
+    fn start_accepts_an_on_device_import() {
+        assert!(check_batch_start(owhisper_client::ON_DEVICE_BASE_URL).is_ok());
+        assert!(check_batch_start("https://api.example.com/v1").is_ok());
+        assert!(check_batch_start("http://api.example.com/v1").is_err());
+    }
 
     fn make_control() -> Arc<BatchSessionControl> {
         let (last_activity_tx, _) = tokio::sync::watch::channel(Instant::now());

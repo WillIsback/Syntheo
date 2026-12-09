@@ -23,6 +23,7 @@ import {
   getCaptureReminderMessage,
   getCleartextCaptureMessage,
   getNoTranscriptionProviderMessage,
+  getOnDeviceTuningMessage,
   getPostCaptureAction,
   getPostCaptureRepairReasons,
   sendMeetingRecordingDisclosure,
@@ -36,6 +37,7 @@ import { playCompletionSound } from "~/shared/completion-sound";
 import { listenerStore } from "~/store/zustand/listener/instance";
 import { useLiveTitle } from "~/store/zustand/live-title";
 import { useLiveTranscriptionLanguages } from "~/store/zustand/live-transcription-languages";
+import { ON_DEVICE_BASE_URL } from "~/stt/on-device";
 
 vi.mock("./capture-completion", () => ({
   completeCaptureTranscript: vi.fn().mockResolvedValue(undefined),
@@ -44,6 +46,7 @@ vi.mock("./capture-completion", () => ({
 }));
 
 const m = vi.hoisted(() => ({
+  onDeviceCommissionProgress: vi.fn(),
   emptyCapture: vi.fn(),
   queueAutoEnhance: vi.fn(),
   queueAutoEnhanceIfSummaryEmpty: vi.fn(),
@@ -124,6 +127,7 @@ vi.mock("@syntheo/plugin-transcription", () => ({
     })),
     deleteTranscribedCaptureAudio: m.deleteTranscribedCaptureAudio,
     getCaptureSnapshot: m.getCaptureSnapshot,
+    onDeviceCommissionProgress: m.onDeviceCommissionProgress,
   },
   events: {
     captureLifecycleEvent: { listen: vi.fn(async () => () => {}) },
@@ -474,6 +478,10 @@ describe("useStartListening", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
+    m.onDeviceCommissionProgress.mockResolvedValue({
+      status: "ok",
+      data: null,
+    });
     m.getCaptureSnapshot.mockResolvedValue({
       status: "ok",
       data: { activeSessionId: null, finalizingSessionIds: [] },
@@ -638,6 +646,52 @@ describe("useStartListening", () => {
     // Issue 763 : « Sur ce poste » choisi avec des modèles d'une autre
     // version : le toast mène à la mise à jour des modèles, pas à la
     // configuration d'un endpoint.
+    test("tells_to_retry_while_this_computer_is_being_tuned", async () => {
+      m.useSTTConnection.mockReturnValue({
+        conn: {
+          provider: "nvidia",
+          model: "x",
+          baseUrl: ON_DEVICE_BASE_URL,
+          apiKey: "",
+        },
+      });
+      m.onDeviceCommissionProgress.mockResolvedValue({
+        status: "ok",
+        data: { current: 2, total: 4 },
+      });
+      await startListening();
+      expect(m.start).not.toHaveBeenCalled();
+      expect(m.toastInfo).toHaveBeenCalledWith(
+        getOnDeviceTuningMessage(),
+        expect.objectContaining({ id: "on-device-tuning", duration: 8000 }),
+      );
+    });
+
+    // Point d'attention 1 de la relecture du plan 0.9.0 : une réunion qui
+    // démarre pendant le réglage n'est jamais perdue.
+    test("start listening during tuning shows the tuning message and keeps the meeting", async () => {
+      m.onDeviceCommissionProgress.mockResolvedValue({
+        status: "ok",
+        data: { current: 1, total: 4 },
+      });
+      // Interrupteur éteint, serveur configuré : l'écoute part sur le
+      // serveur, la mesure en cours n'y change rien.
+      m.useSTTConnection.mockReturnValue({
+        conn: {
+          provider: "custom",
+          model: "whisper",
+          baseUrl: "https://asr.example.org/v1",
+          apiKey: "",
+        },
+      });
+      await startListening();
+      expect(m.onDeviceCommissionProgress).not.toHaveBeenCalled();
+      expect(m.toastInfo).not.toHaveBeenCalledWith(
+        getOnDeviceTuningMessage(),
+        expect.anything(),
+      );
+    });
+
     test("on_device_models_update_points_to_the_update_not_a_provider", async () => {
       m.useSTTConnection.mockReturnValue({
         conn: null,

@@ -1,192 +1,72 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { useEffect, useRef } from "react";
 
-import { providerCredentialIdentity } from "@syntheo/provider-validation";
 import { cn } from "@syntheo/utils";
 
 import { useConnectionHealth } from "./health";
-import { ImageInputSetting } from "./image-input-setting";
-import { connectedModelsLabel } from "./labels";
-import { getPreferredProviderModel } from "./selection";
-import { LLM_BASE_URL_PLACEHOLDER } from "./shared";
+import { PROVIDER_ID, useLlmServer } from "./use-llm-server";
 
 import {
   normalizeReasoningEffort,
   type ReasoningEffort,
 } from "~/ai/reasoning-effort";
-import { imageInputKey } from "~/settings/ai/shared/image-input";
-import { removeNonStreamingModels } from "~/settings/ai/shared/list-common";
-import { listCustomModels } from "~/settings/ai/shared/list-openai";
 import { PersistAiSelection } from "~/settings/ai/shared/persist-selection";
-import { ServerAddressForm } from "~/settings/ai/shared/server-address";
-import {
-  ModelRadioList,
-  ServerCard,
-  ServerFailureBanner,
-  ServerHelp,
-  ServerStatusChip,
-} from "~/settings/ai/shared/server-card";
-import { useServerConnection } from "~/settings/ai/shared/server-connection";
-import { setSettingValues, useSetSettingValue } from "~/settings/queries";
+import { ServerSummaryCard } from "~/settings/ai/shared/server-summary";
+import { useSetSettingValue } from "~/settings/queries";
 import { useConfigValues } from "~/shared/config";
 
-const PROVIDER_ID = "custom";
-
+// Carte « Mon serveur » de la synthèse : résumé, « Modifier », choix d'office
+// du modèle. Le formulaire technique est dans « Avancé » (advanced.tsx).
 export function LlmServerCard() {
   const { t } = useLingui();
-  const connection = useServerConnection("llm");
-  const { state, baseUrl, apiKey } = connection;
-  const { current_llm_provider, current_llm_model } = useConfigValues([
-    "current_llm_provider",
-    "current_llm_model",
-  ] as const);
-  const model =
-    current_llm_provider === PROVIDER_ID ? (current_llm_model ?? "") : "";
-
-  // Même filtrage qu'avant (modèles de discussion en streaming), sur la
-  // liste que le serveur publie en `/v1/models`.
-  const listed = useQuery({
-    queryKey: [
-      "llm-server-models",
-      baseUrl,
-      providerCredentialIdentity({ provider: PROVIDER_ID, baseUrl, apiKey }),
-    ],
-    queryFn: async () =>
-      removeNonStreamingModels(await listCustomModels(baseUrl, apiKey)),
-    enabled: state.status === "connected" && !connection.disabled,
-    retry: false,
-    staleTime: 60_000,
-  });
-  const models =
-    listed.data && listed.data.models.length > 0
-      ? listed.data.models
-      : state.status === "connected"
-        ? state.models
-        : [];
-  const defaultModel =
-    baseUrl && models.length > 0
-      ? getPreferredProviderModel(model || undefined, models)
-      : "";
-  const persistDefault =
-    !!defaultModel &&
-    (current_llm_provider !== PROVIDER_ID || (!model && !!defaultModel));
-
+  const {
+    state,
+    model,
+    defaultModel,
+    modelManaged,
+    persistDefault,
+    connectedLabel,
+    connection,
+  } = useLlmServer();
   const health = useConnectionHealth();
-  // Demande de nouvelle détection des images, pour le serveur et le modèle
-  // testés seulement (issue 768).
-  const [imageRecheck, setImageRecheck] = useState<{
-    key: string;
-    count: number;
-  } | null>(null);
-  const imageKey = imageInputKey(baseUrl, model);
-  const connectedLabel =
-    state.status === "connected" && models.length > 0
-      ? connectedModelsLabel(models.length)
-      : undefined;
-
-  const chooseModel = (next: string) => {
-    // L'effort dépend du modèle : un niveau resté d'un autre modèle pourrait
-    // être refusé par le nouveau.
-    void setSettingValues({
-      current_llm_provider: PROVIDER_ID,
-      current_llm_model: next,
-      current_llm_reasoning_effort: "default",
-    }).catch((error) => {
-      console.error("[settings] failed to update LLM selection", error);
-    });
-  };
+  // Issue 908 : la sonde du serveur reste 5 min en cache. Si le modèle
+  // échoue après elle (certificat retiré, serveur arrêté), « Connecté » est
+  // périmé : la carte refait la sonde, qui reconnaît un certificat refusé
+  // (issue 900), et ne parle du modèle qu'une fois le serveur confirmé.
+  const modelFailedAt =
+    model && state.status === "connected" && health.status === "error"
+      ? (health.failedAt ?? 0)
+      : null;
+  const probeIsStale =
+    modelFailedAt !== null && connection.checkedAt < modelFailedAt;
+  // Une seule nouvelle sonde par échec du modèle.
+  const retestedFor = useRef<number | null>(null);
+  const { test } = connection;
+  useEffect(() => {
+    if (!probeIsStale || retestedFor.current === modelFailedAt) return;
+    retestedFor.current = modelFailedAt;
+    test();
+  }, [probeIsStale, modelFailedAt, test]);
 
   return (
-    <ServerCard
-      title={<Trans>My server</Trans>}
-      status={
-        <ServerStatusChip state={state} connectedLabel={connectedLabel} />
-      }
-    >
+    <ServerSummaryCard kind="llm" model={model} connectedLabel={connectedLabel}>
       {persistDefault ? (
         <PersistAiSelection
           key={`llm:${defaultModel}`}
           type="llm"
           provider={PROVIDER_ID}
-          model={model || defaultModel}
+          // Un modèle imposé par l'administration n'est jamais écrit.
+          model={modelManaged ? undefined : defaultModel}
         />
       ) : null}
-      {state.status === "failed" ? (
-        <ServerFailureBanner
-          kind="llm"
-          failure={state.failure}
-          baseUrl={baseUrl}
-        />
-      ) : null}
-      <div data-setting-id="llm-server">
-        <ServerAddressForm
-          kind="llm"
-          providerId={PROVIDER_ID}
-          label={
-            <Trans>
-              Server address (OpenAI-compatible: vLLM, Ollama, llama.cpp, LM
-              Studio)
-            </Trans>
-          }
-          placeholder={LLM_BASE_URL_PLACEHOLDER}
-          testing={state.status === "testing"}
-          onTest={() => {
-            // Le test de connexion refait aussi la détection des images
-            // (issue 754) : le serveur a pu changer de modèle servi. Le
-            // résultat gardé reste en place jusqu'à une réponse nette ; il
-            // était effacé sans être refait, et la synthèse suivante partait
-            // sans image (issue 768).
-            if (model) {
-              setImageRecheck((current) => ({
-                key: imageKey,
-                count: current?.key === imageKey ? current.count + 1 : 1,
-              }));
-            }
-            connection.test();
-          }}
-          isCurrentProvider={current_llm_provider === PROVIDER_ID}
-        />
-      </div>
-      {baseUrl ? (
-        <div data-setting-id="llm-model">
-          <ModelRadioList
-            label={t`Model`}
-            models={models.map((id) => ({ id }))}
-            value={model}
-            onChange={chooseModel}
-            footer={
-              state.status === "connected"
-                ? undefined
-                : t`Test the connection to list the models served.`
-            }
-          />
-        </div>
-      ) : null}
-      {baseUrl && model ? (
-        <ImageInputSetting
-          baseUrl={baseUrl}
-          apiKey={apiKey}
-          model={model}
-          connected={state.status === "connected"}
-          recheck={imageRecheck?.key === imageKey ? imageRecheck.count : 0}
-        />
-      ) : null}
-      {model && state.status === "connected" && health.status === "error" ? (
+      {modelFailedAt !== null && !probeIsStale ? (
         <p role="alert" className="text-alert-foreground text-[13px]">
-          {t`The selected model did not answer: ${health.message ?? ""}`}
+          {health.message
+            ? t`The selected model did not answer: ${health.message}`
+            : t`The selected model did not answer.`}
         </p>
       ) : null}
-      <ServerHelp>
-        <p>
-          <Trans>
-            Only on-premise OpenAI-compatible servers are supported (vLLM,
-            Ollama, llama.cpp server, LM Studio…). The address usually ends with
-            /v1, for example http://localhost:8000/v1.
-          </Trans>
-        </p>
-      </ServerHelp>
-    </ServerCard>
+    </ServerSummaryCard>
   );
 }
 

@@ -8,7 +8,7 @@ Syntheo connects to an OpenAI-compatible server: your own, or one your organizat
 ## Who provides what
 
 - **The organization** provides the server address, in `https://`, and says who may use it and for which data.
-- **The user** enters the address in **Settings › Synthesis**, "My server" card, and their personal API key under "Advanced". The key is stored in the system keychain.
+- **The user** enters the address and their personal key in **Settings › Synthesis**, with the "I already have an address and a key" wizard. The key is stored in the system keychain.
 - **Syntheo** sends requests straight from the computer to the server. There is no intermediary, no account and no telemetry.
 
 A server run by a third party, even your own organization, processes your transcripts on behalf of the data controller: see [Data and privacy](/en/data-and-privacy) and [Syntheo Desktop and the GDPR](/en/conformite/rgpd).
@@ -69,10 +69,10 @@ Article 28 requires a contract or legal act between the controller and its proce
     In a browser, sign in to the Albert API playground (`albert.playground.etalab.gouv.fr`) with ProConnect, then create a key. It is shown only once, expires after one year at most, and revoking it is final. Do not share it.
   </Step>
   <Step title="Enter the address and the key">
-    In **Settings › Synthesis**, "My server" card, enter `https://albert.api.etalab.gouv.fr/v1`. Paste the key under "Advanced", then click "Test connection".
+    In **Settings › Synthesis**, choose "I already have an address and a key". The wizard asks for the address, `https://albert.api.etalab.gouv.fr/v1`, then the key, and checks the connection. The detailed walkthrough is on the [Connect your personal access as a French State employee](/en/public-agent-access) page.
   </Step>
   <Step title="Pick a chat model">
-    Pick a model made for chat. Leave out code, OCR, embedding and rerank models. Prefer a model's identifier to its aliases (`openweight-…`), which may change without notice. Models are retired on a schedule published by Albert API: check it, and switch models before a retirement.
+    The wizard keeps a model that can write and sets aside OCR, embedding and rerank models; you can pick another one in the "Model that will write your summaries" list. Avoid code models there. Prefer a model's identifier to its aliases (`openweight-…`), which may change without notice. Models are retired on a schedule published by Albert API: check it, and switch models before a retirement.
   </Step>
 </Steps>
 
@@ -80,7 +80,7 @@ Article 28 requires a contract or legal act between the controller and its proce
 
 - From the computers: HTTPS (port 443) to `albert.api.etalab.gouv.fr`. In the browser, to create keys: `albert.playground.etalab.gouv.fr` and the ProConnect domains.
 - Syntheo honors the `HTTPS_PROXY` and `NO_PROXY` variables. PAC files are not guaranteed: test on a typical computer.
-- Syntheo only trusts public certificate authorities. A proxy that inspects TLS will probably block the connection: exempt `albert.api.etalab.gouv.fr` from inspection.
+- Syntheo trusts the certificate authorities installed on the computer (Windows certificate store) in addition to public ones. A proxy that inspects TLS therefore works if its authority is deployed on the computer. If it is missing, "Test connection" shows "Certificate not recognized" and the message "This computer does not recognize this server's certificate. The IT department must install its certificate authority on this computer."
 
 ### Limits
 
@@ -106,7 +106,6 @@ Service contact: `albert.api@numerique.gouv.fr`. Service status: `albert.status.
 Syntheo is distributed under the MIT license. An organization can copy the project to its internal forge and adapt it to its ecosystem, for example:
 
 - prefill the address of its model server, or lock it;
-- add its internal certificate authorities;
 - plug in its own deployment, logging or monitoring tools.
 
 The license only asks to keep the copyright notices and the license text (`LICENSE` and `NOTICE.md` files).

@@ -10,6 +10,7 @@ import {
   useOwnerFirstName,
   useRecentNotes,
 } from "./queries";
+import { useHomeSetupBanner } from "./use-setup-banner";
 
 import { useLLMConnection } from "~/ai/hooks";
 import { useFolderSelection } from "~/folders/selection";
@@ -47,6 +48,7 @@ export function HomePage() {
   // Ligne du bas : où se font la transcription et la synthèse (QA 0.8.0-3).
   const transcription = useUsableTranscription();
   const { conn: llmConn } = useLLMConnection();
+  const setupBanner = useHomeSetupBanner(transcription);
   const processing = useMemo(
     () => ({
       transcription: transcription.active,
@@ -120,6 +122,7 @@ export function HomePage() {
         onOpenFolder={openFolder}
         onOpenAllFolders={openAllFolders}
         processing={processing}
+        setupBanner={setupBanner}
         liveNote={
           liveSessionId ? (
             <HomeLiveNoteCard sessionId={liveSessionId} onOpen={openNote} />

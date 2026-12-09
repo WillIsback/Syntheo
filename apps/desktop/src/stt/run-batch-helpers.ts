@@ -117,7 +117,7 @@ export async function reconcileRefinedSpeakerClusters(
   return result.data.map(toSpeakerHintWithId);
 }
 
-const STOPPED_TRANSCRIPTION_ERROR_MESSAGE = "Transcription stopped.";
+export const STOPPED_TRANSCRIPTION_ERROR_MESSAGE = "Transcription stopped.";
 export const EMPTY_CURRENT_CAPTURE_TRANSCRIPT_ERROR_MESSAGE =
   "Batch transcription did not include the current recording.";
 export const INCOMPLETE_BATCH_TRANSCRIPT_ERROR_MESSAGE =

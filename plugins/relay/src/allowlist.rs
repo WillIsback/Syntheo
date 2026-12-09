@@ -195,6 +195,7 @@ pub(crate) const ALLOWED_COMMANDS: &[&str] = &[
     "plugin:transcription|on_device_load",
     "plugin:transcription|on_device_status",
     "plugin:transcription|parse_subtitle",
+    "plugin:transcription|read_local_hardware",
     "plugin:transcription|reconcile_refined_speaker_clusters",
     "plugin:transcription|release_live_transcript",
     "plugin:transcription|render_session_transcript",
@@ -305,6 +306,10 @@ pub(crate) const EXCLUDED_COMMANDS: &[(&str, &str)] = &[
         "écrit dans la configuration des agents",
     ),
     (
+        "server_certificate_rejected",
+        "requête réseau vers une adresse au choix (issue 900)",
+    ),
+    (
         "updater_install",
         "installe une version et relance l'application",
     ),
@@ -339,6 +344,10 @@ pub(crate) const EXCLUDED_COMMANDS: &[(&str, &str)] = &[
     (
         "plugin:transcription|on_device_commission",
         "occupe tous les cœurs (issue 686)",
+    ),
+    (
+        "plugin:transcription|on_device_cancel_commission",
+        "décision locale (0.9.0)",
     ),
 ];
 

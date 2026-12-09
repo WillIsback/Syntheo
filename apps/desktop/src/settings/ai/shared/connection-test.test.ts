@@ -47,6 +47,7 @@ describe("probeServer", () => {
       latencyMs: 42,
       protocol: "openai",
       models: ["qwen3", "mistral-small"],
+      entries: [{ id: "qwen3" }, { id: "mistral-small" }],
     });
     const init = fetcher.mock.calls[0]?.[1] ?? {};
     expect(new Headers(init.headers).get("Authorization")).toBe(
@@ -125,6 +126,9 @@ describe("probeServer", () => {
       latencyMs: 42,
       protocol: "nvidia",
       models: [NEMO_MODEL],
+      entries: [
+        { id: NEMO_MODEL, capability: "transcription", ownedBy: "local" },
+      ],
       speakerDiarization: true,
     });
   });
@@ -333,6 +337,7 @@ describe("probeServer", () => {
         latencyMs: 42,
         protocol: null,
         models: [],
+        entries: [],
       });
       // La clé est vérifiée sur la route qu'utilise la transcription.
       expect(fetcher.mock.calls.map(([url]) => url)).toContain(
@@ -392,6 +397,36 @@ describe("probeServer", () => {
     expect(result).toEqual({ ok: false, reason: "unreachable" });
   });
 
+  test("distingue un certificat refusé d'un serveur injoignable (issue 900)", async () => {
+    const fetcher = vi.fn(async () => {
+      throw "error sending request for url (https://ia.example.org/v1/models)";
+    });
+    const checkCertificate = vi.fn(async () => true);
+
+    const result = await probeServer(
+      { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "cle" },
+      { fetcher, now: clock(), checkCertificate },
+    );
+
+    expect(result).toEqual({ ok: false, reason: "certificate" });
+    expect(checkCertificate).toHaveBeenCalledWith(
+      "https://ia.example.org/v1/models",
+    );
+  });
+
+  test("un refus de connexion en https reste injoignable", async () => {
+    const fetcher = vi.fn(async () => {
+      throw "error sending request for url (https://ia.example.org/v1/models)";
+    });
+
+    const result = await probeServer(
+      { type: "stt", baseUrl: "https://ia.example.org", apiKey: "" },
+      { fetcher, now: clock(), checkCertificate: async () => false },
+    );
+
+    expect(result).toEqual({ ok: false, reason: "unreachable" });
+  });
+
   test("signale une clé refusée", async () => {
     const fetcher = vi.fn(async () => new Response(null, { status: 401 }));
 
@@ -432,16 +467,91 @@ describe("probeServer", () => {
         }),
     );
 
+    const checkCertificate = vi.fn(async () => true);
     const pending = probeServer(
-      { type: "llm", baseUrl: "http://localhost:8000/v1", apiKey: "" },
-      { fetcher, now: clock(), timeoutMs: 1_000 },
+      { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "" },
+      { fetcher, now: clock(), timeoutMs: 1_000, checkCertificate },
     );
     await vi.advanceTimersByTimeAsync(1_000);
 
+    // Délai dépassé : injoignable, sans diagnostic de certificat.
     await expect(pending).resolves.toEqual({
       ok: false,
       reason: "unreachable",
     });
+    expect(checkCertificate).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+
+  test("rend les entrées brutes avec leurs métadonnées (synthèse)", async () => {
+    const fetcher = vi.fn(
+      routes({
+        "https://ia.example.org/v1/models": () =>
+          Response.json({
+            data: [
+              { id: "nemotron-3.5-asr-streaming", capability: "transcription" },
+              { id: "qwen4-35b-a3b" },
+            ],
+          }),
+      }),
+    );
+    const result = await probeServer(
+      { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "" },
+      { fetcher, now: clock() },
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      protocol: "openai",
+      models: ["nemotron-3.5-asr-streaming", "qwen4-35b-a3b"],
+      entries: [
+        { id: "nemotron-3.5-asr-streaming", capability: "transcription" },
+        { id: "qwen4-35b-a3b" },
+      ],
+    });
+  });
+
+  test("un 429 est un quota atteint, pas une route absente", async () => {
+    const fetcher = vi.fn(
+      routes({
+        "https://ia.example.org/v1/models": () =>
+          new Response(null, { status: 429 }),
+      }),
+    );
+    expect(
+      await probeServer(
+        { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "k" },
+        { fetcher, now: clock() },
+      ),
+    ).toEqual({ ok: false, reason: "rate_limited", status: 429 });
+  });
+
+  test("un 429 côté transcription est aussi un quota atteint", async () => {
+    const fetcher = vi.fn(
+      routes({
+        "https://asr.example.org/v1/models": () =>
+          new Response(null, { status: 429 }),
+      }),
+    );
+    expect(
+      await probeServer(
+        { type: "stt", baseUrl: "https://asr.example.org/v1", apiKey: "k" },
+        { fetcher, now: clock() },
+      ),
+    ).toEqual({ ok: false, reason: "rate_limited", status: 429 });
+  });
+
+  test("un 503 reste une erreur du serveur avec son statut", async () => {
+    const fetcher = vi.fn(
+      routes({
+        "https://ia.example.org/v1/models": () =>
+          new Response(null, { status: 503 }),
+      }),
+    );
+    expect(
+      await probeServer(
+        { type: "llm", baseUrl: "https://ia.example.org/v1", apiKey: "" },
+        { fetcher, now: clock() },
+      ),
+    ).toEqual({ ok: false, reason: "server_error", status: 503 });
   });
 });

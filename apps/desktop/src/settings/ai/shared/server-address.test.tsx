@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -66,6 +67,8 @@ vi.mock("@syntheo/plugin-opener2", () => ({
 
 import { ServerAddressForm } from "./server-address";
 
+import { useServerWizard } from "~/settings/ai/wizard/open";
+
 function renderForm(
   managed?: boolean,
   selectionManaged?: boolean,
@@ -116,7 +119,7 @@ describe("ServerAddressForm, HTTP clair", () => {
 
       const confirm = await screen.findByRole(
         "button",
-        { name: "Use unencrypted HTTP anyway" },
+        { name: "Use this address anyway" },
         { timeout: 2000 },
       );
       expect(mocks.mutateAsync).not.toHaveBeenCalled();
@@ -155,7 +158,7 @@ describe("ServerAddressForm, HTTP clair", () => {
         { timeout: 2000 },
       );
       expect(
-        screen.queryByRole("button", { name: "Use unencrypted HTTP anyway" }),
+        screen.queryByRole("button", { name: "Use this address anyway" }),
       ).toBeNull();
       expect(screen.queryByRole("note")).toBeNull();
     },
@@ -169,7 +172,7 @@ describe("ServerAddressForm, HTTP clair", () => {
       "Unencrypted connection",
     );
     expect(
-      screen.queryByRole("button", { name: "Use unencrypted HTTP anyway" }),
+      screen.queryByRole("button", { name: "Use this address anyway" }),
     ).toBeNull();
   });
 });
@@ -221,7 +224,7 @@ describe("ServerAddressForm, rappel du serveur qui sert", () => {
     expect(
       await screen.findByRole(
         "button",
-        { name: "Use unencrypted HTTP anyway" },
+        { name: "Use this address anyway" },
         { timeout: 2000 },
       ),
     ).toBeTruthy();
@@ -263,7 +266,7 @@ describe("ServerAddressForm, adresse gérée", () => {
   it("garde la clé API saisissable, sans toucher à l'adresse", async () => {
     renderForm(true);
 
-    fireEvent.change(screen.getByLabelText("API key (optional)"), {
+    fireEvent.change(screen.getByLabelText("API key"), {
       target: { value: "sk-poste" },
     });
 
@@ -276,7 +279,7 @@ describe("ServerAddressForm, adresse gérée", () => {
       { timeout: 2000 },
     );
     expect(
-      screen.queryByRole("button", { name: "Use unencrypted HTTP anyway" }),
+      screen.queryByRole("button", { name: "Use this address anyway" }),
     ).toBeNull();
   });
 
@@ -285,7 +288,7 @@ describe("ServerAddressForm, adresse gérée", () => {
   // périmée par-dessus celle qu'impose désormais la politique.
   it("enregistre la clé avec l'adresse imposée en vigueur, pas celle du montage", async () => {
     const view = renderForm(true);
-    fireEvent.change(screen.getByLabelText("API key (optional)"), {
+    fireEvent.change(screen.getByLabelText("API key"), {
       target: { value: "sk-1" },
     });
     await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalled(), {
@@ -297,7 +300,7 @@ describe("ServerAddressForm, adresse gérée", () => {
       "stt:openai": { base_url: "https://asr2.example.com/v1", api_key: "" },
     };
     view.rerender();
-    fireEvent.change(screen.getByLabelText("API key (optional)"), {
+    fireEvent.change(screen.getByLabelText("API key"), {
       target: { value: "sk-2" },
     });
 
@@ -401,5 +404,42 @@ describe("ServerAddressForm, premier enregistrement", () => {
         ).toBeTruthy(),
       { timeout: 2000 },
     );
+  });
+});
+
+// Story 4 : « Avancé » suit l'assistant sans recharger, sans jamais remonter
+// le champ pendant la frappe.
+describe("lien avec l'assistant", () => {
+  afterEach(cleanup);
+
+  it("affiche la nouvelle adresse après l'assistant", () => {
+    mocks.saved = {
+      "stt:openai": { base_url: "https://ancien.example.org/v1", api_key: "" },
+    };
+    const view = renderForm();
+    const input = () =>
+      screen.getByLabelText("Server address") as HTMLInputElement;
+    expect(input().value).toBe("https://ancien.example.org/v1");
+    mocks.saved = {
+      "stt:openai": {
+        base_url: "https://nouveau.example.org/v1",
+        api_key: "k",
+      },
+    };
+    act(() => useServerWizard.getState().bump("stt"));
+    view.rerender();
+    expect(input().value).toBe("https://nouveau.example.org/v1");
+  });
+
+  it("aucun « Avancé » imbriqué : la clé et « Réinitialiser » sont visibles", () => {
+    mocks.saved = {
+      "stt:openai": { base_url: "https://asr.example.com/v1", api_key: "" },
+    };
+    renderForm();
+    expect(screen.queryByText("Advanced")).toBeNull();
+    expect(screen.getByLabelText("API key")).toBeTruthy();
+    expect(
+      (screen.getByLabelText("API key") as HTMLInputElement).placeholder,
+    ).toBe("Leave empty if you were not given a key");
   });
 });

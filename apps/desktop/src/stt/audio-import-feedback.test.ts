@@ -27,25 +27,38 @@ vi.mock("~/store/zustand/tabs", () => ({
 describe("getAudioImportAvailability", () => {
   it("imports by batch with a batch-capable OpenAI-protocol model", () => {
     expect(
-      getAudioImportAvailability({ provider: "openai", model: "whisper-1" }),
-    ).toEqual({ status: "ready", route: "batch" });
+      getAudioImportAvailability(
+        { provider: "openai", model: "whisper-1" },
+        { active: false, usable: false },
+      ),
+    ).toEqual({ status: "ready", route: "batch", target: "server" });
   });
 
   it("imports through the real-time stream with a live-only NVIDIA model", () => {
-    const availability = getAudioImportAvailability({
-      provider: "nvidia",
-      model: "nemotron-3.5-asr-streaming-0.6b",
-    });
+    const availability = getAudioImportAvailability(
+      {
+        provider: "nvidia",
+        model: "nemotron-3.5-asr-streaming-0.6b",
+      },
+      { active: false, usable: false },
+    );
 
-    expect(availability).toEqual({ status: "ready", route: "realtime" });
+    expect(availability).toEqual({
+      status: "ready",
+      route: "realtime",
+      target: "server",
+    });
     expect(describeAudioImportUnavailable(availability)).toBeNull();
   });
 
   it("refuses a model with neither batch nor real-time transcription", () => {
-    const availability = getAudioImportAvailability({
-      provider: "unknown",
-      model: "unknown-model",
-    });
+    const availability = getAudioImportAvailability(
+      {
+        provider: "unknown",
+        model: "unknown-model",
+      },
+      { active: false, usable: false },
+    );
 
     expect(availability).toEqual({ status: "unsupported" });
     expect(describeAudioImportUnavailable(availability)).toBe(
@@ -54,9 +67,50 @@ describe("getAudioImportAvailability", () => {
   });
 
   it("refuses when no transcription service is set up", () => {
-    expect(getAudioImportAvailability(null)).toEqual({
+    expect(
+      getAudioImportAvailability(null, { active: false, usable: false }),
+    ).toEqual({
       status: "no_provider",
     });
+  });
+});
+
+// Story 13 (issue 824) : « Sur ce poste » transcrit aussi un fichier importé.
+describe("import par « Sur ce poste »", () => {
+  const localConn = {
+    provider: "nvidia",
+    model: "nemotron-3.5-asr-streaming-0.6b",
+  };
+  const nvidiaConn = { provider: "openai", model: "whisper-1" };
+
+  it("imports through this computer even when a server is configured", () => {
+    expect(
+      getAudioImportAvailability(localConn, { active: true, usable: true }),
+    ).toEqual({ status: "ready", route: "realtime", target: "on_device" });
+  });
+
+  it("says the computer is not ready instead of asking for a server", () => {
+    const availability = getAudioImportAvailability(null, {
+      active: true,
+      usable: false,
+    });
+    expect(availability).toEqual({ status: "on_device_not_ready" });
+    expect(describeAudioImportUnavailable(availability)).not.toMatch(/server/i);
+  });
+
+  it("names missing models when that is the reason", () => {
+    expect(
+      describeAudioImportUnavailable({
+        status: "on_device_not_ready",
+        reason: "models_missing",
+      }),
+    ).toMatch(/models of this computer are not installed/);
+  });
+
+  it("keeps the server route when this computer is off", () => {
+    expect(
+      getAudioImportAvailability(nvidiaConn, { active: false, usable: false }),
+    ).toEqual({ status: "ready", route: "batch", target: "server" });
   });
 });
 
@@ -110,6 +164,31 @@ describe("describeAudioImportError", () => {
         /longer than 6 hours/,
       );
     }
+  });
+
+  // QA 0.9.0-1 (issue 896) : un échec du module local ne s'affiche jamais
+  // en anglais brut.
+  it("explains an on-device import failure without the raw text", () => {
+    const crashing = describeAudioImportError(
+      new Error("on-device transcription unavailable (crashing)"),
+    );
+    expect(crashing).toBe(
+      "Transcription on this computer could not process the file: the transcription module of this computer keeps stopping.",
+    );
+    expect(
+      describeAudioImportError(
+        new Error("on-device transcription unavailable (something_new)"),
+      ),
+    ).toBe(
+      "Transcription on this computer could not process the file: on-device transcription is not available.",
+    );
+    expect(
+      describeAudioImportError(
+        new Error("on-device transcription module could not be authenticated"),
+      ),
+    ).toBe(
+      "Transcription on this computer could not process the file: the transcription module of this computer could not be authenticated.",
+    );
   });
 
   // Issue 713 : un message brut du serveur reste traduit, après la règle

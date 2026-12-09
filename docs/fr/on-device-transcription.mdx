@@ -4,38 +4,55 @@ sidebarTitle: "Sur ce poste"
 description: "Transcrire les réunions sans serveur : programme de transcription livré avec Syntheo, modèles à installer, mise en service mesurée, profils, réseau et licences."
 ---
 
-La source **Sur ce poste** transcrit vos réunions sans serveur : un programme de transcription, `syntheo-speech`, livré avec Syntheo, tourne sur votre ordinateur, et l'audio ne le quitte pas. Elle sert à la transcription en direct d'une écoute ; la dictée et l'import d'un fichier passent toujours par le serveur configuré (voir [Configurer la transcription et l'IA](/fr/ai-setup)).
+La source **Sur ce poste** transcrit vos réunions sans serveur : un programme de transcription, `syntheo-speech`, livré avec Syntheo, tourne sur votre ordinateur, et l'audio ne le quitte pas. Elle sert à la transcription en direct d'une écoute et à l'import d'un enregistrement. La dictée passe toujours par votre serveur : sous l'interrupteur, la carte l'indique (« La dictée utilise votre serveur. »), voir [Configurer la transcription et l'IA](/fr/ai-setup).
 
-Le programme est installé avec Syntheo. Ses modèles (environ 1,1 Go) s'installent à part, une fois, depuis la carte **Sur ce poste**.
+Le programme est installé avec Syntheo. Ses modèles (environ 1,1 Go) s'installent à part, une fois, depuis la carte **Sur ce poste** de **Paramètres → Transcription**.
 
 ## Ce qu'il faut
 
 - Un processeur x86-64 avec les instructions AVX2 (Linux ou Windows).
 - 1,5 Go de mémoire libre et 2 Go d'espace disque libre (les modèles en occupent environ 1,1 Go).
-- Un poste assez rapide pour le temps réel : la mise en service le vérifie (voir plus bas).
+- Un poste assez rapide pour le temps réel : l'installation le vérifie (voir plus bas).
 
-**Tester ce poste**, dans la carte **Sur ce poste** de **Paramètres → Transcription**, mesure le processeur, la mémoire et le disque en quelques secondes et dit si le poste peut convenir. L'accueil propose la même vérification d'un clic (environ 5 s). Sur batterie ou en mode économie d'énergie, branchez le secteur ou passez en mode performance, puis relancez le test.
+Quand le poste ne convient pas, la carte l'annonce (« Pas possible ici ») avec la raison, par exemple « Ce poste n'est pas assez puissant pour transcrire seul pendant une réunion. », et renvoie vers un serveur de transcription. Sur batterie, branchez le secteur, puis cliquez sur « Réessayer ».
 
-## Installer les modèles
+## Installer
 
-Dans **Paramètres → Transcription**, carte **Sur ce poste** :
+Dans la carte **Sur ce poste**, cliquez sur **Installer sur ce poste**. L'accueil propose le même bouton ; tant que la transcription n'est pas prête, le bandeau de l'accueil principal renvoie vers cette page (« Régler la transcription »). Syntheo enchaîne trois étapes, affichées l'une après l'autre :
 
-- **Télécharger les modèles (1,1 Go)** les télécharge depuis les sources de Syntheo (voir [Réseau et données](#réseau-et-données)). Un téléchargement interrompu reprend là où il s'était arrêté ; **Annuler** l'interrompt.
-- **Installer depuis un dossier…** les copie depuis un dossier de ce poste, pour un poste sans accès au réseau ou un dossier préparé par votre organisation (sous Windows, un chemin réseau `\\serveur\partage` est refusé ; copiez d'abord le dossier sur le poste). Le dossier contient les fichiers des modèles, directement ou dans un sous-dossier `models`, soit à plat comme les fichiers de la release GitHub (`encoder.onnx`, `nemotron3_diar_v3.onnx`…), soit en arborescence comme le dépôt Hugging Face (`nemotron/…`, `diar/…`). Chaque fichier est vérifié avant d'être mis en place.
+1. **Vérifier que ce poste convient** : processeur, mémoire et disque, en quelques secondes.
+2. **Télécharger la transcription** (environ 1,1 Go, avec la progression) depuis les sources de Syntheo (voir [Réseau et données](#réseau-et-données)). Un téléchargement interrompu reprend là où il s'était arrêté (« Reprendre l'installation »).
+3. **Régler la transcription pour ce poste** : la mesure décrite plus bas, d'une à trois minutes environ.
 
-Chaque fichier est comparé à la version attendue par cette version de Syntheo (taille et empreinte SHA-256) avant d'être mis en place ; un fichier différent est refusé. La carte affiche l'avancement, puis Syntheo mesure le poste (voir plus bas).
+« Annuler » interrompt l'installation à tout moment. En cas d'échec, la carte dit pourquoi et propose « Réessayer ».
 
-Quand une nouvelle version de Syntheo attend d'autres modèles, la carte l'indique (**Une mise à jour des modèles est disponible**, avec la taille à télécharger) : **Mettre à jour les modèles** télécharge seulement les fichiers qui ont changé, puis Syntheo mesure de nouveau le poste.
+Chaque fichier est comparé à la version attendue par cette version de Syntheo (taille et empreinte SHA-256) avant d'être mis en place ; un fichier différent est refusé.
+
+À la fin :
+
+- sans serveur de transcription, l'interrupteur **Transcrire sur ce poste** s'allume : vos réunions sont transcrites sur le poste ;
+- si un serveur est déjà configuré, la carte demande « Utiliser ce poste à la place de votre serveur ? » (« Utiliser ce poste » ou « Garder mon serveur ») et laisse l'interrupteur éteint tant que vous n'avez pas choisi ;
+- en micro seul, la carte le dit : « Seul votre micro est transcrit : vos interlocuteurs en visio ne seront pas transcrits sur ce poste. » Un rappel le dit aussi au début de chaque écoute.
+
+L'interrupteur **Transcrire sur ce poste** choisit ensuite la source : allumé, les réunions sont transcrites ici ; éteint, Syntheo utilise votre serveur. Le lien « Désinstaller », sous l'interrupteur, retire les modèles après confirmation. Installer et désinstaller sont refusés pendant une écoute.
+
+### Détails dans « Avancé »
+
+La section « Avancé », repliée en bas de la page **Transcription**, réunit le détail technique : le verdict du poste (instructions AVX2, mémoire, disque) et l'état des modèles ; tant que les modèles ne sont pas installés, **Installer depuis un dossier…** ; une fois installés, le profil mesuré et « Mesurer à nouveau ». **Installer depuis un dossier…** copie les modèles depuis un dossier de ce poste, pour un poste sans accès au réseau ou un dossier préparé par votre organisation (sous Windows, un chemin réseau `\\serveur\partage` est refusé ; copiez d'abord le dossier sur le poste). Le dossier contient les fichiers des modèles, directement ou dans un sous-dossier `models`, soit à plat comme les fichiers de la release GitHub (`encoder.onnx`, `nemotron3_diar_v3.onnx`…), soit en arborescence comme le dépôt Hugging Face (`nemotron/…`, `diar/…`). Chaque fichier est vérifié avant d'être mis en place.
+
+### Après une mise à jour de Syntheo
+
+Quand une nouvelle version de Syntheo attend d'autres modèles, la carte l'indique (**Une mise à jour des modèles est disponible**, avec la taille à télécharger) : **Mettre à jour les modèles** télécharge seulement les fichiers qui ont changé, puis Syntheo règle de nouveau le poste.
 
 Tant que les modèles en place viennent d'une autre version, la source **Sur ce poste** ne sert pas : l'état en bas du menu des paramètres affiche **Transcription · modèles à mettre à jour**, un message le dit aussi au démarrage d'une écoute, et un clic mène au bouton **Mettre à jour les modèles**.
 
 Si la mise à jour est lancée sans connexion et que rien n'a été téléchargé, la carte le dit (« Les modèles n'ont pas été installés : aucune connexion au serveur de téléchargement. Rien n'a été téléchargé et les modèles actuels sont conservés. ») : les modèles actuels restent en place, réessayez une fois la connexion rétablie. La carte ne promet une reprise que s'il reste un téléchargement partiel.
 
-**Retirer les modèles** les supprime. Installer et retirer sont refusés pendant une écoute.
+Quand seule la mesure est à refaire et que l'interrupteur **Transcrire sur ce poste** est allumé, Syntheo règle le poste de lui-même, une fois par lancement, sur secteur et hors écoute. Sinon, la carte et l'accueil le proposent (« Syntheo doit se régler à nouveau pour ce poste (environ 2 minutes). », bouton « Régler maintenant »). Interrupteur éteint, la carte propose « Reprendre l'installation ».
 
 ## Mise en service
 
-Après l'installation, Syntheo **mesure ce poste**, de moins d'une minute à environ trois minutes selon le nombre de profils essayés (chaque profil est mesuré sur 30 s) : il transcrit un audio de 30 s fourni avec l'application, en deux flux comme une écoute, et retient le premier profil qui tient le temps réel, dans cet ordre :
+À l'étape **Régler la transcription pour ce poste**, Syntheo mesure le poste, de moins d'une minute à environ trois minutes selon le nombre de profils essayés (chaque profil est mesuré sur 30 s) : il transcrit un audio de 30 s fourni avec l'application, en deux flux comme une écoute, et retient le premier profil qui tient le temps réel, dans cet ordre :
 
 | Profil | Ce qui est transcrit |
 | --- | --- |
@@ -44,13 +61,11 @@ Après l'installation, Syntheo **mesure ce poste**, de moins d'une minute à env
 | Micro seul, avec les intervenants | Votre micro seulement : le son de l'ordinateur (participants à distance) n'est pas transcrit |
 | Micro seul, sans les intervenants | Votre micro seulement, sans distinguer les intervenants |
 
-Un profil tient le temps réel quand ses textes définitifs arrivent moins de 2 s après la fin de la parole (au 95e centile, l'attente de fin de phrase déduite), sans prendre de retard au fil de la mesure. La carte affiche l'avancement (« Mesure du profil 2 sur 4… »), puis le profil retenu. Si aucun ne tient, le poste n'est pas proposé.
+Un profil tient le temps réel quand ses textes définitifs arrivent moins de 2 s après la fin de la parole (au 95e centile, l'attente de fin de phrase déduite), sans prendre de retard au fil de la mesure. La carte affiche l'étape « Régler la transcription pour ce poste » avec une barre de progression, puis le profil retenu. Si aucun ne tient, le poste n'est pas proposé.
 
-**Exemple : un portable de 2019.** Sur un Intel Core i7-10510U (4 cœurs, sans VNNI), Syntheo retient **Micro et son du poste, sans les intervenants** sur secteur ou en mode performance, et **Micro seul, sans les intervenants** en mode économie d'énergie. Sur un tel poste, branchez le secteur ou passez en mode performance avant **Mesurer à nouveau**.
+**Exemple : un portable de 2019.** Sur un Intel Core i7-10510U (4 cœurs, sans VNNI), Syntheo retient **Micro et son du poste, sans les intervenants** sur secteur ou en mode performance, et **Micro seul, sans les intervenants** en mode économie d'énergie. Sur un tel poste, branchez le secteur ou passez en mode performance avant de mesurer à nouveau.
 
-**Mesurer à nouveau** refait la mesure, par exemple après un changement de matériel. Une nouvelle version du programme de transcription ou des modèles se mesure à nouveau.
-
-Une fois le poste mesuré, cochez **Utiliser ce poste pour la transcription, à la place du serveur**. En micro seul, un rappel le dit au début de chaque écoute.
+« Mesurer à nouveau », dans « Avancé », refait la mesure, par exemple après un changement de matériel. Une nouvelle version du programme de transcription ou des modèles se mesure à nouveau.
 
 ## Pendant une écoute
 
@@ -60,7 +75,7 @@ Une fois le poste mesuré, cochez **Utiliser ce poste pour la transcription, à 
 
 ## Réseau et données
 
-- **Téléchargement des modèles** : seulement quand vous choisissez **Télécharger les modèles**, en HTTPS, vers les sources de Syntheo, dans l'ordre : la release `speech-models-1` du dépôt GitHub de Syntheo (`github.com`, qui redirige vers `release-assets.githubusercontent.com`), puis le dépôt Hugging Face de Syntheo (`huggingface.co`, qui redirige vers ses serveurs de contenu sous `hf.co`, par exemple `cas-bridge.xethub.hf.co` ou `us.aws.cdn.hf.co` selon la région) en secours. Les redirections HTTPS sont suivies (5 au plus) ; un filtrage des sorties doit donc autoriser ces hôtes. Une organisation peut les remplacer par son propre miroir (voir [Imposer un miroir des modèles](#imposer-un-miroir-des-modèles)). Seuls les fichiers des modèles sont demandés ; rien de vos réunions n'est envoyé.
+- **Téléchargement des modèles** : seulement quand vous cliquez sur **Installer sur ce poste** ou **Mettre à jour les modèles**, en HTTPS, vers les sources de Syntheo, dans l'ordre : la release `speech-models-1` du dépôt GitHub de Syntheo (`github.com`, qui redirige vers `release-assets.githubusercontent.com`), puis le dépôt Hugging Face de Syntheo (`huggingface.co`, qui redirige vers ses serveurs de contenu sous `hf.co`, par exemple `cas-bridge.xethub.hf.co` ou `us.aws.cdn.hf.co` selon la région) en secours. Les redirections HTTPS sont suivies (5 au plus) ; un filtrage des sorties doit donc autoriser ces hôtes. Une organisation peut les remplacer par son propre miroir (voir [Imposer un miroir des modèles](#imposer-un-miroir-des-modèles)). Seuls les fichiers des modèles sont demandés ; rien de vos réunions n'est envoyé.
 - **Installation depuis un dossier** : aucune connexion.
 - **Pendant une écoute** : le programme n'écoute que sur la boucle locale (`127.0.0.1`) et n'ouvre aucune connexion vers l'extérieur. L'application et le programme s'authentifient l'un l'autre à chaque connexion ; un autre programme du poste ne peut ni recevoir l'audio en se faisant passer pour lui, ni s'y connecter.
 - Le programme ne journalise que des durées et des nombres, jamais de texte transcrit.
@@ -70,11 +85,11 @@ Voir aussi [Données et confidentialité](/fr/data-and-privacy) et, pour le mod�
 
 ## Interdire la source
 
-Une organisation peut interdire la transcription sur le poste avec le réglage géré `on_device_transcription_enabled` à `false` dans `managed_settings.json` (voir [Sécurité](/fr/security#déploiement-en-entreprise)). La carte **Sur ce poste** n'apparaît plus ; si la source était choisie, elle est décochée avec un message, et la transcription passe par le serveur configuré. Le programme reste installé avec Syntheo, mais n'est jamais lancé.
+Une organisation peut interdire la transcription sur le poste avec le réglage géré `on_device_transcription_enabled` à `false` dans `managed_settings.json` (voir [Sécurité](/fr/security#déploiement-en-entreprise)). La carte **Sur ce poste** n'apparaît plus ; si la source était choisie, l'interrupteur s'éteint avec un message, et la transcription passe par le serveur configuré. Le programme reste installé avec Syntheo, mais n'est jamais lancé.
 
 ## Postes à contrôle des applications
 
-Avant chaque lancement, Syntheo copie le programme de transcription dans un dossier privé de son dossier de données (`%APPDATA%\fr.willisback.syntheo\speech` sous Windows, `~/.local/share/fr.willisback.syntheo/speech` sous Linux), le vérifie et l'exécute depuis cette copie. Une politique qui n'autorise l'exécution que depuis certains chemins (AppLocker ou stratégies de restriction logicielle avec les règles de chemin par défaut, qui n'autorisent que `Program Files` et `Windows`) ou un dossier personnel monté sans droit d'exécution (`noexec`) bloque donc le programme : la carte et l'écoute indiquent que le poste n'autorise pas son exécution (code `execution_blocked`). Aucun repli n'est automatique : constaté pendant la mesure, le blocage empêche de retenir le poste, la case **Utiliser ce poste pour la transcription, à la place du serveur** reste décochée et le serveur reste utilisé ; survenu plus tard, pendant une écoute, il met la transcription en direct en pause, et **Revenir au serveur** (ou décocher la case) repasse sur le serveur. Sous Windows, une règle d'éditeur sur la signature de Syntheo autorise la copie, qui reste signée.
+Avant chaque lancement, Syntheo copie le programme de transcription dans un dossier privé de son dossier de données (`%APPDATA%\fr.willisback.syntheo\speech` sous Windows, `~/.local/share/fr.willisback.syntheo/speech` sous Linux), le vérifie et l'exécute depuis cette copie. Une politique qui n'autorise l'exécution que depuis certains chemins (AppLocker ou stratégies de restriction logicielle avec les règles de chemin par défaut, qui n'autorisent que `Program Files` et `Windows`) ou un dossier personnel monté sans droit d'exécution (`noexec`) bloque donc le programme : la carte et l'écoute indiquent que le poste n'autorise pas son exécution (code `execution_blocked`). Aucun repli n'est automatique : constaté pendant la mesure, le blocage empêche de retenir le poste, l'interrupteur **Transcrire sur ce poste** reste éteint et le serveur reste utilisé ; survenu plus tard, pendant une écoute, il met la transcription en direct en pause, et **Revenir au serveur** (ou éteindre l'interrupteur) repasse sur le serveur. Sous Windows, une règle d'éditeur sur la signature de Syntheo autorise la copie, qui reste signée.
 
 ## Imposer un miroir des modèles
 

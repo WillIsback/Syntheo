@@ -18,8 +18,7 @@ export function ConfigError() {
         </p>
         <p className="text-muted-foreground text-sm leading-relaxed">
           <Trans>
-            Set up a language model (an OpenAI-compatible endpoint on your
-            infrastructure) to generate a summary of this transcript.
+            Connect a summary server to generate a summary of this transcript.
           </Trans>
         </p>
       </div>

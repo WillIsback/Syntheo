@@ -11,11 +11,17 @@ import {
   shouldIgnoreCommonKeywords,
   sortModelsByRecency,
 } from "./list-common";
+import { type ListedModel, toListedModel } from "./model-capabilities";
 
 const OpenAIModelSchema = Schema.Struct({
   data: Schema.Array(
+    // Un champ de métadonnées inattendu ne doit pas faire tomber la liste.
     Schema.Struct({
       id: Schema.String,
+      type: Schema.optional(Schema.Unknown),
+      capability: Schema.optional(Schema.Unknown),
+      owned_by: Schema.optional(Schema.Unknown),
+      task: Schema.optional(Schema.Unknown),
     }),
   ),
 });
@@ -47,10 +53,13 @@ export function listCustomModels(
 }
 
 export function processCustomModels(
-  data: readonly { id: string }[],
+  data: readonly unknown[],
 ): ListModelsResult {
+  const entries = data
+    .map(toListedModel)
+    .filter((entry): entry is ListedModel => entry !== null);
   const result = partition(
-    data,
+    entries,
     (model) => {
       const reasons: ModelIgnoreReason[] = [];
       if (shouldIgnoreCommonKeywords(model.id)) {
@@ -65,9 +74,10 @@ export function processCustomModels(
     models: sortModelsByRecency(result.models),
     ignored: result.ignored,
     metadata: extractMetadataMap(
-      data,
+      entries,
       (model) => model.id,
       () => ({ input_modalities: ["text"] }),
     ),
+    entries,
   };
 }

@@ -15,6 +15,7 @@ import {
   EMPTY_CURRENT_CAPTURE_TRANSCRIPT_ERROR_MESSAGE,
   INCOMPLETE_BATCH_TRANSCRIPT_ERROR_MESSAGE,
   type RunOptions,
+  STOPPED_TRANSCRIPTION_ERROR_MESSAGE,
   getSessionSpeakerCount,
   isRecoveryNoSpeechError,
   isTerminalBatchSaveError,
@@ -31,7 +32,11 @@ import {
 import { useSTTConnection } from "./useSTTConnection";
 
 import { deleteProcessedAudioForRetention } from "~/services/audio-retention";
-import { useSession, useSessionParticipants } from "~/session/queries";
+import {
+  isSessionDeleted,
+  useSession,
+  useSessionParticipants,
+} from "~/session/queries";
 import { useConfigValue } from "~/shared/config";
 import { id } from "~/shared/utils";
 import {
@@ -41,6 +46,11 @@ import {
 import type { BatchPersistCallback } from "~/store/zustand/listener/transcript";
 import { serializeBatchResumeContext } from "~/stt/batch-resume-context";
 import { getTranscriptionLanguages } from "~/stt/capabilities";
+import {
+  LocalImportCancelled,
+  runLocalImport,
+} from "~/stt/local-import-priority";
+import { ON_DEVICE_BASE_URL } from "~/stt/on-device";
 import type { SpeakerHintWithId, WordWithId } from "~/stt/types";
 
 export {
@@ -59,19 +69,35 @@ export const useRunBatch = (sessionId: string) => {
 
   const startTranscription = useListener((state) => state.startTranscription);
   const stopTranscription = useListener((state) => state.stopTranscription);
-  const { serverConn: conn } = useSTTConnection();
+  // « Sur ce poste » allumé (issue 824) : un fichier importé (flux temps
+  // réel permis) ou la reprise d'un import temps réel passe par le module
+  // local, jamais par le serveur configuré à côté. La dictée et les autres
+  // usages par lot restent sur le serveur : le module ne fait pas de lot.
+  const { conn: listeningConn, serverConn } = useSTTConnection();
+  const localConn =
+    listeningConn?.baseUrl === ON_DEVICE_BASE_URL ? listeningConn : null;
+  const connectionFor = useCallback(
+    (options?: RunOptions) =>
+      localConn &&
+      (options?.allowRealtimeStream === true ||
+        options?.resume?.provider === "realtime")
+        ? localConn
+        : serverConn,
+    [localConn, serverConn],
+  );
   const aiLanguage = useConfigValue("ai_language");
   const spokenLanguages = useConfigValue("spoken_languages");
   const dictionaryTerms = useConfigValue("personalization_dictionary_terms");
   // Règle audio de Syntheo : l'audio traité est toujours supprimé.
   const audioRetention = "none" as const;
 
-  return useCallback(
+  const runOnce = useCallback(
     async (filePath: string, options?: RunOptions) => {
+      const conn = connectionFor(options);
       options?.signal?.throwIfAborted();
       if (!startTranscription) {
         throw new Error(
-          t`The transcription service is not available. Set up your transcription provider.`,
+          t`The transcription service is not available. Set up transcription in Settings › Transcription.`,
         );
       }
 
@@ -143,8 +169,8 @@ export const useRunBatch = (sessionId: string) => {
         const model = selectedProviderLabel(conn, selectedModel);
         throw new Error(
           selectedTarget
-            ? t`${model} can't transcribe the selected languages. Choose languages it supports, or set up another transcription provider.`
-            : t`${model} can't transcribe a recording afterwards. Choose a model that transcribes files, or set up another transcription provider.`,
+            ? t`${model} can't transcribe the selected languages. Choose languages it supports, or set up another transcription server.`
+            : t`${model} can't transcribe a recording afterwards. Choose a model that transcribes files, or set up another transcription server.`,
         );
       }
 
@@ -376,7 +402,7 @@ export const useRunBatch = (sessionId: string) => {
       })();
     },
     [
-      conn,
+      connectionFor,
       aiLanguage,
       dictionaryTerms,
       session,
@@ -386,5 +412,26 @@ export const useRunBatch = (sessionId: string) => {
       stopTranscription,
       sessionId,
     ],
+  );
+
+  // « Sur ce poste » (issue 824) : l'écoute passe avant l'import local, qui
+  // attend sa fin ou se met en pause puis repart tout seul.
+  return useCallback(
+    (filePath: string, options?: RunOptions) =>
+      connectionFor(options)?.baseUrl === ON_DEVICE_BASE_URL
+        ? runLocalImport(
+            (signal) => runOnce(filePath, { ...options, signal }),
+            options?.signal,
+            // Issue 902 : note supprimée pendant l'attente, import arrêté
+            // comme une transcription arrêtée (aucun message).
+            { isGone: () => isSessionDeleted(sessionId) },
+          ).catch((error: unknown) => {
+            if (error instanceof LocalImportCancelled) {
+              throw new Error(STOPPED_TRANSCRIPTION_ERROR_MESSAGE);
+            }
+            throw error;
+          })
+        : runOnce(filePath, options),
+    [connectionFor, runOnce, sessionId],
   );
 };

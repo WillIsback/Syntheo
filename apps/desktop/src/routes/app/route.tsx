@@ -10,6 +10,7 @@ import {
   shouldCheckOnboarding,
 } from "./-resolve-entry-path";
 
+import { ServerWizardHost } from "~/settings/ai/wizard/host";
 import { useDeeplinkHandler } from "~/shared/hooks/useDeeplinkHandler";
 import { useRoundedWindowFrame } from "~/shared/hooks/useWindowControlsGutter";
 import { ListenerProvider } from "~/stt/contexts";
@@ -50,6 +51,7 @@ function Component() {
     <TooltipProvider>
       <ListenerProvider store={listenerStore}>
         <Outlet />
+        <ServerWizardHost />
       </ListenerProvider>
     </TooltipProvider>
   );

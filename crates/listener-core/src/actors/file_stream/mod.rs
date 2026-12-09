@@ -18,7 +18,7 @@ mod rest;
 mod tests;
 
 pub use collector::{FILE_STREAM_CHANNEL, words_to_batch_response};
-pub use pace::{DEFAULT_MAX_LEAD, DEFAULT_MAX_SPEED, FileStreamPace};
+pub use pace::{DEFAULT_MAX_LEAD, DEFAULT_MAX_SPEED, FileStreamPace, LOCAL_MODULE_MAX_SPEED};
 pub use rest::{
     RestFileError, SpeakerBounds, rest_file_transcription, supports_rest_file_transcription,
 };
@@ -61,7 +61,33 @@ pub struct FileStreamParams {
     pub self_human_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy)]
+/// Cible du lancement en cours du module « Sur ce poste » (port et jeton),
+/// démarré ou relancé au besoin.
+pub type OnDeviceTargetFn = Arc<
+    dyn Fn() -> futures_util::future::BoxFuture<
+            'static,
+            Result<owhisper_client::OnDeviceTarget, owhisper_client::OnDeviceError>,
+        > + Send
+        + Sync,
+>;
+
+/// Accès au module « Sur ce poste » pour l'envoi d'un fichier (issue 824) :
+/// fourni par l'appelant, qui seul sait démarrer le module.
+#[derive(Clone)]
+pub struct OnDeviceAccess {
+    pub profile: Option<owhisper_client::OnDeviceProfile>,
+    pub target: OnDeviceTargetFn,
+}
+
+impl std::fmt::Debug for OnDeviceAccess {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OnDeviceAccess")
+            .field("profile", &self.profile)
+            .finish_non_exhaustive()
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct FileStreamOptions {
     pub pace: FileStreamPace,
     pub retry_base_delay: Duration,
@@ -71,6 +97,8 @@ pub struct FileStreamOptions {
     /// Fin du fichier envoyée : attente de la transcription restante.
     pub tail_idle: Duration,
     pub tail_max: Duration,
+    /// Module « Sur ce poste » : sans accès, une adresse locale est refusée.
+    pub on_device: Option<OnDeviceAccess>,
 }
 
 impl Default for FileStreamOptions {
@@ -82,6 +110,7 @@ impl Default for FileStreamOptions {
             max_failures_without_progress: 5,
             tail_idle: Duration::from_secs(4),
             tail_max: Duration::from_secs(60),
+            on_device: None,
         }
     }
 }
@@ -181,19 +210,32 @@ pub async fn stream_file_transcription(
     if !supports_file_stream(&params.base_url, &params.model, &params.languages) {
         return Err(FileStreamError::Unsupported);
     }
+    // Module « Sur ce poste » sans accès fourni par l'appelant : refus net,
+    // sans tentative (rien ne pourrait le démarrer).
+    if owhisper_client::is_on_device(&params.base_url) && options.on_device.is_none() {
+        return Err(FileStreamError::Rejected(
+            DegradedError::OnDeviceUnavailable {
+                reason: owhisper_client::OnDeviceErrorKind::Unavailable
+                    .code()
+                    .to_owned(),
+                permanent: true,
+            },
+        ));
+    }
 
     let collector = Arc::new(Mutex::new(Collector::default()));
     let mut driver = Driver {
         runtime: Arc::new(FileStreamRuntime {
             collector: collector.clone(),
+            on_device: options.on_device.clone(),
         }),
         collector,
         live_transcript: Default::default(),
         params,
         samples,
+        pace: options.pace,
         options,
         observer,
-        pace: options.pace,
         reported: 0.0,
         last_report: None,
     };
@@ -292,9 +334,10 @@ impl Driver {
                         failures = 0;
                     } else {
                         failures += 1;
-                        if self.pace.is_accelerated() {
+                        let next = self.pace.after_attempt_without_progress();
+                        if next != self.pace {
                             tracing::warn!("file_stream_falls_back_to_realtime_pace");
-                            self.pace = self.pace.realtime();
+                            self.pace = next;
                         }
                         self.give_up_after(failures, &degraded)?;
                     }
@@ -637,9 +680,17 @@ fn classify_spawn_failure(error: &ractor::SpawnErr) -> DegradedError {
 }
 
 fn is_permanent(degraded: &DegradedError) -> bool {
+    // Un refus durable du module « Sur ce poste » (bloqué, désactivé, en
+    // plantage…) n'est pas retenté, comme pendant une écoute.
     matches!(
         degraded,
-        DegradedError::AuthenticationFailed { .. } | DegradedError::ProviderConfiguration { .. }
+        DegradedError::AuthenticationFailed { .. }
+            | DegradedError::ProviderConfiguration { .. }
+            | DegradedError::OnDeviceUnavailable {
+                permanent: true,
+                ..
+            }
+            | DegradedError::OnDeviceAuthenticationFailed
     )
 }
 

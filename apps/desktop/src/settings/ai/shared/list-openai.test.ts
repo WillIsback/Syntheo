@@ -23,3 +23,30 @@ test("discovers models from an authenticated local provider that rejects foreign
   );
   expect(result.models).toEqual(["mtplx-qwen38-27b-optimized-quality"]);
 });
+
+test("rend les entrées brutes dans l'ordre du serveur, modèles écartés compris", async () => {
+  vi.mocked(tauriFetch).mockResolvedValue(
+    Response.json({
+      data: [
+        { id: "nemotron-3.5-asr-streaming", capability: "transcription" },
+        { id: "qwen4-35b-a3b", owned_by: "vllm" },
+        { id: "bge-m3", type: "embedding" },
+      ],
+    }),
+  );
+  const result = await listCustomModels("https://ia.example.org/v1", "k");
+  expect(result.entries).toEqual([
+    { id: "nemotron-3.5-asr-streaming", capability: "transcription" },
+    { id: "qwen4-35b-a3b", ownedBy: "vllm" },
+    { id: "bge-m3", type: "embedding" },
+  ]);
+});
+
+test("un champ type inattendu ne fait pas échouer la liste", async () => {
+  vi.mocked(tauriFetch).mockResolvedValue(
+    Response.json({ data: [{ id: "a", type: 7 }] }),
+  );
+  expect(
+    (await listCustomModels("https://ia.example.org/v1", "")).models,
+  ).toEqual(["a"]);
+});
