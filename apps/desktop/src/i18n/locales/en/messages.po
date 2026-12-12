@@ -324,6 +324,11 @@ msgstr "1 result"
 msgid "A folder cannot be moved into one of its own subfolders."
 msgstr "A folder cannot be moved into one of its own subfolders."
 
+#: src/session/components/folder-picker.tsx
+#: src/sidebar/folder-name-dialog.tsx
+msgid "A folder name can be at most {MAX_FOLDER_NAME_LENGTH} characters long."
+msgstr "A folder name can be at most {MAX_FOLDER_NAME_LENGTH} characters long."
+
 #: src/folders/folder-actions.tsx
 msgid "A folder with this name already exists there."
 msgstr "A folder with this name already exists there."
