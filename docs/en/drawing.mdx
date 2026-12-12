@@ -1,0 +1,96 @@
+---
+title: "Draw in a note"
+description: "Sketch during the meeting: Syntheo tidies the sketch up in the summary."
+---
+
+import { Kbd, SettingsPath } from "/snippets/en/organize.gen.jsx";
+
+Drawing mode opens a whiteboard-like surface in the middle of the note. Sketch a diagram, a flow or an org chart by hand, without trying to make it pretty. When the summary is generated, Syntheo reads the sketch and redraws it cleanly, with the details the meeting added.
+
+## Open a drawing
+
+Three ways open a drawing at the cursor:
+
+- type <Kbd keys="/" /> in the note, then choose "Drawing" (the menu also finds it with "draw" or "sketch");
+- while listening, click the "Draw" pencil in the capsule: listening goes on;
+- press <Kbd keys="Ctrl+Shift+D" /> ("Open a drawing in the note").
+
+The frame first spans the width of the note. Drag its "Resize drawing" handle to make it taller.
+
+## Draw
+
+The "Drawing tools" bar offers:
+
+- **Pen**: a freehand line that follows stylus pressure;
+- **Rectangle** and **Ellipse**: drag to draw the shape; Shift makes a square or a circle;
+- **Arrow**: drag from one shape to another. An end released on a shape, or close to it, snaps to it;
+- **Text**: click, type, then Enter. A text placed inside a shape becomes its label; placed near an arrow, it becomes the arrow's label;
+- **Eraser**: erases a whole element;
+- four inks: "Green ink", "Black ink", "Red ink" and "Ochre ink";
+- "Undo" (<Kbd keys="Ctrl+Z" />) and "Redo" (<Kbd keys="Ctrl+Shift+Z" /> or <Kbd keys="Ctrl+Y" />).
+
+<Frame caption="A sketch being edited, with the “Drawing tools” bar.">
+  <img className="block dark:hidden" src="/images/drawing/surface-en-light.webp" alt="Drawing frame with two shapes joined by an arrow, a freehand line and the toolbar" />
+  <img className="hidden dark:block" src="/images/drawing/surface-en-dark.webp" alt="Drawing frame with two shapes joined by an arrow, a freehand line and the toolbar" />
+</Frame>
+
+Click "Finish drawing", press <Kbd keys="Esc" /> or click outside the frame: the drawing becomes an image in the note, captioned "Drawing · Syntheo will tidy it up in the summary". In the note, the sketch follows the app's light or dark theme.
+
+To edit a sketch, double-click it: the frame opens again with all its elements. The previous version stays in the meeting's attachments.
+
+<Note>
+  Shapes, arrows and texts stay recognized as such: this is what lets Syntheo understand your sketch, even with a model that does not read images.
+</Note>
+
+## The tidied-up diagram in the summary
+
+When you generate the summary, the sketch appears where the model cites it. While Syntheo prepares the diagram, its figure shows "Tidying up the diagram…". The diagram then takes the place of the sketch.
+
+The diagram keeps what you drew, in your words. Syntheo adds only what the note or the transcript says, for example a step mentioned aloud or the person in charge of a task, and invents nothing. A question written on the sketch becomes a warning note. When both origins are present, a legend tells them apart: "Your sketch", in green and marked with a small pencil, and "Added by Syntheo".
+
+<Frame caption="The tidied-up diagram in the summary, in the Whiteboard style, with its footer and buttons.">
+  <img className="block dark:hidden" src="/images/drawing/figure-en-light.webp" alt="Tidied-up process diagram, with the Your sketch and Added by Syntheo legend" />
+  <img className="hidden dark:block" src="/images/drawing/figure-en-dark.webp" alt="Tidied-up process diagram, with the Your sketch and Added by Syntheo legend" />
+</Frame>
+
+Under the diagram, "Reproduced from your sketch · check it" reminds you to read it over. The buttons that follow act on this diagram:
+
+- **See the original sketch** shows your sketch at its actual size;
+- **Keep the sketch only** puts the sketch back in place of the diagram. <Kbd keys="Ctrl+Z" /> undoes this choice;
+- **Regenerate** runs the tidy-up again. If you edited the sketch in the note, its current version is read. If it fails, "Regeneration failed, the diagram is unchanged." shows and the diagram stays in place;
+- **Style** draws the diagram as "Diagram" or "Whiteboard";
+- **Type** lays out the same elements again as "Process", "Org chart" or "Flow".
+
+Style and Type do not call the summary server again: the change is immediate, and <Kbd keys="Ctrl+Z" /> undoes it.
+
+If the tidy-up fails (server unreachable, unusable answer, time limit reached), the sketch stays in the summary with "Diagram not tidied up · Try again". Nothing else changes in the summary.
+
+To fix the content of the diagram, edit the sketch in "My notes", then click "Regenerate". The diagram itself cannot be edited by hand in this version.
+
+## Choose the diagram style
+
+<SettingsPath steps={["Settings", "Me", "Appearance", "Diagram style"]} />
+
+"Diagram style" sets the look of new diagrams:
+
+- **Diagram**: "Clean and calm, in the colors of your palette." This is the default style;
+- **Whiteboard**: "Hand-drawn lines, as on a meeting room board."
+
+"Whiteboard lettering" sets the font of labels in the Whiteboard style: "Kalam, handwritten" (the default) or "Geist, print". Titles and the legend stay in the app font.
+
+A diagram already tidied up keeps its style. To change it, use the **Style** menu under that diagram.
+
+## Copy, export, print
+
+The diagram is saved as an image of the summary. "Copy", "Export" and the PDF carry it like any attached image, in the style shown and always in the light theme. In the note, the sketch goes out the same way, as a light image.
+
+## What goes to the summary server
+
+When the summary is generated:
+
+- **the sketch's description**, as text, attached to its "[Image N]" marker: shapes, arrows, labels and the number of freehand lines. It is always sent, even if the model does not read images;
+- **the sketch's image**, like the other images of the note, only if "The model reads images" is on (see [Set up transcription and AI](/en/ai-setup)).
+
+The tidy-up sends, for each sketch, one more request to the same server. It holds the sketch's description, the text of your notes (8,000 characters at most) and an excerpt of the transcript around the time of the drawing (6,000 characters at most). The sketch's image is attached only if it contains freehand lines and the model reads images. "Regenerate" sends the same request. "Style" and "Type" send nothing.
+
+The model returns only a structured description of the diagram, which Syntheo checks. Syntheo draws the diagram itself, on your computer. See [Data and privacy](/en/data-and-privacy).
