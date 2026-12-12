@@ -133,7 +133,9 @@ enum BrowserMeetingSnapshot {
     Unscoped,
 }
 
-#[cfg(any(test, target_os = "macos", target_os = "linux"))]
+// Appelée seulement sous macOS et Linux : pas de `test` ici, sinon la cible
+// de test Windows la signale inutilisée (issue 934).
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn is_chat_priority_label(label: &str) -> bool {
     let label = label.trim().to_ascii_lowercase();
     label.contains("in-call messages")
