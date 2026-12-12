@@ -13,6 +13,9 @@ mod handler;
 #[derive(Clone)]
 struct SyntheoMcpServer {
     db: Arc<syntheo_db_core::Db>,
+    // Dossier de données (celui de `app.db`), où lire les images jointes
+    // (issue 833) ; sans lui, l'outil d'image répond une erreur.
+    vault_base: Option<std::path::PathBuf>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -32,7 +35,15 @@ enum ResourceRequest {
 
 impl SyntheoMcpServer {
     fn new(db: Arc<syntheo_db_core::Db>) -> Self {
-        Self { db }
+        Self {
+            db,
+            vault_base: None,
+        }
+    }
+
+    fn with_vault_base(mut self, vault_base: std::path::PathBuf) -> Self {
+        self.vault_base = Some(vault_base);
+        self
     }
 }
 
@@ -112,6 +123,42 @@ impl SyntheoMcpServer {
             .await
             .map_err(command_error)?;
         structured(&page)
+    }
+
+    #[tool(
+        title = "Get meeting attachment",
+        description = "Get one image attached to a meeting note or summary, as an image block followed by its attachment_id, mime_type and size_bytes. Pass the identifier from ![alt](attachment://<identifier>) exactly as written in get_meeting or export_meeting. Only PNG, JPEG, GIF and WebP images of at most 16 MiB are returned; other attachments are refused.",
+        output_schema = rmcp::handler::server::tool::schema_for_type::<access::MeetingAttachmentInfo>(),
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn get_meeting_attachment(
+        &self,
+        Parameters(input): Parameters<access::GetMeetingAttachmentInput>,
+    ) -> std::result::Result<CallToolResult, McpError> {
+        use base64::Engine;
+
+        let Some(vault_base) = self.vault_base.as_deref() else {
+            return Err(McpError::internal_error(
+                "attachments are unavailable in this server",
+                None,
+            ));
+        };
+        let image = access::read_meeting_attachment_image(self.db.pool(), vault_base, input)
+            .await
+            .map_err(command_error)?;
+        // Bloc image d'abord, puis la copie texte délimitée de la description,
+        // conforme au schéma de sortie.
+        let mut result = structured(&image.info())?;
+        let data = base64::engine::general_purpose::STANDARD.encode(&image.bytes);
+        result
+            .content
+            .insert(0, ContentBlock::image(data, image.mime_type));
+        Ok(result)
     }
 
     #[tool(
@@ -340,8 +387,12 @@ struct ProposeMemoInput {
     content: String,
 }
 
-pub async fn serve(db: Arc<syntheo_db_core::Db>) -> crate::Result<()> {
+pub async fn serve(
+    db: Arc<syntheo_db_core::Db>,
+    vault_base: std::path::PathBuf,
+) -> crate::Result<()> {
     let running = SyntheoMcpServer::new(db)
+        .with_vault_base(vault_base)
         .serve(rmcp::transport::stdio())
         .await
         .map_err(|error| Error::operation("start MCP server", error.to_string()))?;

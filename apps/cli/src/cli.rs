@@ -238,6 +238,16 @@ pub enum MeetingCommand {
         #[arg(long, default_value_t = 0, help = "Number of meetings to skip")]
         offset: u32,
     },
+    /// Write an image attached to a meeting note or summary to a file
+    Attachment {
+        id: String,
+        #[arg(help = "Identifier from ![alt](attachment://<identifier>), as written")]
+        attachment_id: String,
+        #[arg(short, long, value_name = "FILE")]
+        output: PathBuf,
+        #[arg(long, help = "Replace an existing output file")]
+        force: bool,
+    },
     /// Export a meeting to Markdown or JSON
     Export {
         id: String,

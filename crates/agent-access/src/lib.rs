@@ -1,5 +1,10 @@
 #![forbid(unsafe_code)]
 
+mod attachment_image;
+pub use attachment_image::{
+    GetMeetingAttachmentInput, MAX_ATTACHMENT_IMAGE_BYTES, MeetingAttachmentImage,
+    MeetingAttachmentInfo, decode_attachment_id, image_mime_type, read_meeting_attachment_image,
+};
 mod proposals;
 mod recording_import;
 pub use recording_import::*;

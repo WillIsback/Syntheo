@@ -45,6 +45,7 @@ syntheo meetings --source local list
 | `meetings note ID` | `--kind note\|summary\|all` | The requested documents. `note` by default. |
 | `meetings transcript ID` | `--limit 1..500`, `--offset N` | A bounded page of the transcript, in words. 200 words from offset 0 by default. |
 | `meetings history ID` | `--limit 1..200`, `--offset N` | A page of meetings from the same recurring series. 20 from offset 0 by default. |
+| `meetings attachment ID IDENTIFIER` | `-o, --output FILE` (required), `--force` | Writes to the file the attached image referenced by `![alt](attachment://<identifier>)` in the note or a summary; copy the identifier as written (percent-encoded). PNG, JPEG, GIF or WebP images of at most 16 MiB, attached to that meeting and not deleted. The response gives the identifier, type, size and SHA-256, never a path. An existing file is only replaced with `--force`. |
 | `meetings export ID` | `--format markdown\|json`, `-o, --output FILE`, `--force` | Full export, transcripts included. Markdown on standard output by default. An existing file is only replaced with `--force`, which requires `--output`. |
 
 Markdown exports present the transcript as paragraphs attributed to speakers when that information exists at word level. Otherwise, they keep the raw transcript text. JSON exports can contain a `speakers` field with the names used.
