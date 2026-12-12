@@ -16,7 +16,7 @@ function isShape(element: SketchElement): element is SketchShape {
 }
 
 /** Distance d'un point au contour plein d'une forme (0 à l'intérieur). */
-function distanceToShape(p: Point, shape: SketchShape): number {
+export function distanceToShape(p: Point, shape: SketchShape): number {
   if (shape.type === "rect") {
     const dx = Math.max(shape.x - p.x, 0, p.x - (shape.x + shape.w));
     const dy = Math.max(shape.y - p.y, 0, p.y - (shape.y + shape.h));
@@ -51,7 +51,7 @@ export function shapeNear(
   return best;
 }
 
-function textCenter(text: Text): Point {
+export function textCenter(text: Text): Point {
   return { x: text.x + (text.w ?? 0) / 2, y: text.y + (text.h ?? 0) / 2 };
 }
 

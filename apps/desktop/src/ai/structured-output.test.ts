@@ -129,4 +129,26 @@ describe("generateStructured", () => {
     await expect(generate(model, controller.signal)).rejects.toThrow();
     expect(calls.length).toBeLessThanOrEqual(1);
   });
+
+  // Issue 758 : la passe « mise au propre » demande un raisonnement bas.
+  it("passes provider options to both attempts", async () => {
+    const { model, calls } = scriptedModel([
+      { text: "" },
+      { text: '{"items":[]}' },
+    ]);
+    await generateStructured({
+      model,
+      instructions: "x",
+      prompt: "{}",
+      schema,
+      maxRetries: 0,
+      providerOptions: { local: { reasoningEffort: "low" } },
+    });
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call.providerOptions).toEqual({
+        local: { reasoningEffort: "low" },
+      });
+    }
+  });
 });
