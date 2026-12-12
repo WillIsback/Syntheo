@@ -70,7 +70,7 @@ La version 0.8.1 traite les constats faibles ou pour information sur les fichier
 ### Recommandations aux organisations qui déploient
 
 - **Version publiée uniquement** : n'installez jamais une préversion de développement (alpha « devtools ») sur un poste de travail.
-- **Serveurs en HTTPS** : imposez le serveur de transcription par `managed_settings.json` (voir [Déploiement en entreprise](#déploiement-en-entreprise)) ; le fichier refuse le HTTP clair. Le serveur de synthèse ne peut pas être imposé par ce fichier, seulement désactivé : vérifiez sur chaque poste que son adresse est en `https://`. N'acceptez aucune adresse en HTTP clair, même confirmée.
+- **Serveurs en HTTPS** : imposez les serveurs de transcription et de synthèse par `managed_settings.json` (voir [Déploiement en entreprise](#déploiement-en-entreprise)) ; le fichier refuse le HTTP clair. Sans fichier, vérifiez sur chaque poste que leurs adresses sont en `https://`. N'acceptez aucune adresse en HTTP clair, même confirmée.
 - **Mises à jour pilotées** : `automatic_updates` à `false`, puis déployez les versions validées après contrôle de `SHA256SUMS` et de l'attestation de provenance publiés avec chaque release.
 - **Postes protégés** : chiffrement du disque et verrouillage de session. Les notes et transcriptions sont stockées en clair (voir [Protéger le poste](#protéger-le-poste)).
 - **Information des participants** : l'application rappelle à l'utilisateur, au début de chaque capture, d'informer les participants ; elle ne les informe pas elle-même. Fixez la règle d'information dans vos consignes d'usage.
@@ -149,6 +149,7 @@ Les réglages qu'il fixe ne sont plus modifiables dans l'application. Un fichier
 Les réglages les plus utiles à une DSI :
 
 - **Serveur de transcription imposé en HTTPS** : `stt:openai` ou `stt:nvidia`, avec `current_stt_provider` et `current_stt_model`. L'adresse doit être en `https://` : le fichier n'accepte pas le HTTP clair, même vers un réseau privé. Dans **Paramètres › Mes serveurs › Transcription**, la carte « Mon serveur » affiche alors la mention « Réglé par votre administrateur », suivie de ce qui est imposé (par exemple « Réglé par votre administrateur : modèle. ») quand le fichier ne fixe pas tout, et ne fige que ce que le fichier impose : l'adresse, sans champ de saisie ni « Réinitialiser ce serveur… », quand `stt:<id>` la fixe ; le protocole quand `current_stt_provider` est fixé ; le modèle quand `current_stt_model` l'est, affiché même avant la saisie d'une adresse. Le reste se règle normalement : sans `current_stt_model`, le modèle se choisit dans la liste. « Tester la connexion » reste disponible, et la clé d'API, que le fichier laisse vide, se saisit toujours sous « Avancé ». Voir [Passer son serveur en HTTPS](/fr/ai-setup#passer-son-serveur-en-https).
+- **Serveur de synthèse imposé en HTTPS** : `llm:custom`, avec `current_llm_provider` à `"custom"` et `current_llm_model`. L'adresse suit les mêmes règles que celle de la transcription : `https://` uniquement, sans identifiants, et une clé d'API vide. Dans **Paramètres › Synthèse**, la carte « Mon serveur » affiche la mention « Réglé par votre administrateur », suivie de ce qui est imposé (par exemple « Réglé par votre administrateur : modèle. ») quand le fichier ne fixe pas tout, et ne fige que ce que le fichier impose : l'adresse quand `llm:custom` la fixe, le modèle quand `current_llm_model` l'est. L'assistant « Configurer un serveur » ne propose pas de changer ce qui est imposé : un modèle imposé est le seul vérifié par la phrase de test. La clé d'API se saisit toujours sous « Avancé ».
 - **Pas de recherche de mise à jour au démarrage** : `automatic_updates` à `false`. Syntheo ne contacte plus GitHub au lancement, et l'interrupteur « Rechercher les mises à jour au démarrage » de **Paramètres › Profil** est désactivé avec la mention « Réglé par votre administrateur. ». Une recherche manuelle reste possible depuis cette section et depuis la zone de notification. Voir [Mettre à jour](/fr/desktop-installation#mettre-à-jour).
 - **Pas de modèle de langage** : `intelligence_disabled` à `true`, avec `current_llm_provider` et `current_llm_model` à `""`. Aucune demande n'est envoyée à un serveur LLM : pas de synthèse ni de chat (« Demander à la note », « Demander au dossier » et `Ctrl+J` ne sont plus proposés), et la page **Paramètres › Synthèse** affiche « Réglé par votre administrateur. » sans interroger le serveur ; un import d'enregistrement demandé par un agent (CLI ou MCP, `import_recording`) est refusé. La transcription reste disponible.
 
@@ -162,6 +163,13 @@ Les réglages les plus utiles à une DSI :
       "type": "stt",
       "api_key": "",
       "base_url": "https://asr.exemple.fr/v1"
+    },
+    "current_llm_provider": "custom",
+    "current_llm_model": "nom-du-modele-de-synthese",
+    "llm:custom": {
+      "type": "llm",
+      "api_key": "",
+      "base_url": "https://synthese.exemple.fr/v1"
     }
   }
 }
@@ -175,7 +183,9 @@ Les réglages les plus utiles à une DSI :
     | `current_stt_model` | identifiant non vide (200 caractères au plus) |
     | `stt:openai`, `stt:nvidia` | objet `{ "type": "stt", "api_key": "", "base_url": "https://…" }` : URL en HTTPS uniquement, sans identifiants ni paramètres (les blancs en tête et en fin sont ignorés), clé obligatoirement vide |
     | `intelligence_disabled` | `true` uniquement |
-    | `current_llm_provider`, `current_llm_model` | `""` uniquement |
+    | `current_llm_provider` | `custom`, ou `""` pour couper la synthèse |
+    | `current_llm_model` | identifiant non vide (200 caractères au plus), ou `""` pour couper la synthèse |
+    | `llm:custom` | objet `{ "type": "llm", "api_key": "", "base_url": "https://…" }` : mêmes règles que `stt:<id>` |
     | `auto_start_scheduled_meetings` | `true` ou `false` |
     | `audio_retention` | `"none"` uniquement (l'audio n'est de toute façon jamais conservé) |
     | `automatic_updates` | `false` uniquement : coupe la recherche de mise à jour au démarrage (voir ci-dessus) |

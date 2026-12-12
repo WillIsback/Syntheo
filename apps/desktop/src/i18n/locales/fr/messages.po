@@ -3464,6 +3464,7 @@ msgstr "Réduire"
 msgid "Missing output"
 msgstr "Sortie introuvable"
 
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "model"
 msgstr "modèle"
@@ -5351,6 +5352,7 @@ msgstr "Version envoyée"
 msgid "Sentences that come from your notes appear in green. When off, your notes are shown in a separate block."
 msgstr "Les phrases tirées de vos notes s'affichent en vert. Désactivé, vos notes apparaissent dans un bloc séparé."
 
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "server address"
 msgstr "adresse du serveur"
@@ -5383,12 +5385,14 @@ msgid "Session title"
 msgstr "Titre de la session"
 
 #. placeholder {0}: managedParts.join(", ")
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "Set by your administrator: {0}."
 msgstr "Réglé par votre administrateur : {0}."
 
 #: src/session/components/note-input/enhanced/index.tsx
 #: src/settings/ai/llm/index.tsx
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/shared/server-summary.tsx
 #: src/settings/ai/stt/use-stt-server.ts
 #: src/settings/general/update-section.tsx
@@ -6526,6 +6530,10 @@ msgstr "La modification du mémo n'a pas pu être préparée."
 #: src/store/zustand/listener/muted-channels.ts
 msgid "The microphone and system audio are muted: nothing is being transcribed."
 msgstr "Le micro et le son système sont coupés : plus rien n'est transcrit."
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "The model {imposedModel} set by your administrator did not write a sentence. Tell your administrator."
+msgstr "Le modèle {imposedModel} réglé par votre administrateur n'a pas écrit de phrase. Prévenez votre administrateur."
 
 #: src/settings/ai/wizard/check-messages.ts
 msgid "The model {model} did not answer in time. The server may be busy."

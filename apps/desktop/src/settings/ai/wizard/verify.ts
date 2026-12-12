@@ -50,6 +50,8 @@ export async function verifyServer(
     baseUrl: string;
     apiKey: string;
     savedModel?: string;
+    /** Modèle imposé par l'administration (issue 916) : le seul vérifié. */
+    imposedModel?: string;
   },
   deps: VerifyDeps = DEFAULT_DEPS,
   signal?: AbortSignal,
@@ -71,6 +73,15 @@ export async function verifyServer(
   }
 
   const classified = classifyModels(probed.entries, "llm");
+  // Un modèle imposé n'est jamais remplacé : la phrase de test part sur lui,
+  // même absent de la liste ou écarté.
+  if (input.imposedModel) {
+    return verifyWritingModel(
+      { baseUrl, apiKey, model: input.imposedModel, ...classified },
+      deps,
+      signal,
+    );
+  }
   if (classified.usable.length === 0) {
     return { status: "llm_no_model", excluded: classified.excluded };
   }

@@ -3464,6 +3464,7 @@ msgstr "Minimize"
 msgid "Missing output"
 msgstr "Missing output"
 
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "model"
 msgstr "model"
@@ -5351,6 +5352,7 @@ msgstr "Sent version"
 msgid "Sentences that come from your notes appear in green. When off, your notes are shown in a separate block."
 msgstr "Sentences that come from your notes appear in green. When off, your notes are shown in a separate block."
 
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "server address"
 msgstr "server address"
@@ -5383,12 +5385,14 @@ msgid "Session title"
 msgstr "Session title"
 
 #. placeholder {0}: managedParts.join(", ")
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "Set by your administrator: {0}."
 msgstr "Set by your administrator: {0}."
 
 #: src/session/components/note-input/enhanced/index.tsx
 #: src/settings/ai/llm/index.tsx
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/shared/server-summary.tsx
 #: src/settings/ai/stt/use-stt-server.ts
 #: src/settings/general/update-section.tsx
@@ -6526,6 +6530,10 @@ msgstr "The memo edit could not be prepared."
 #: src/store/zustand/listener/muted-channels.ts
 msgid "The microphone and system audio are muted: nothing is being transcribed."
 msgstr "The microphone and system audio are muted: nothing is being transcribed."
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "The model {imposedModel} set by your administrator did not write a sentence. Tell your administrator."
+msgstr "The model {imposedModel} set by your administrator did not write a sentence. Tell your administrator."
 
 #: src/settings/ai/wizard/check-messages.ts
 msgid "The model {model} did not answer in time. The server may be busy."
