@@ -23,8 +23,12 @@ export function LlmServerCard() {
     state,
     model,
     defaultModel,
-    modelManaged,
+    anyManaged,
+    allManaged,
+    managedMention,
     persistDefault,
+    providerToPersist,
+    modelToPersist,
     connectedLabel,
     connection,
   } = useLlmServer();
@@ -50,13 +54,23 @@ export function LlmServerCard() {
 
   return (
     <ServerSummaryCard kind="llm" model={model} connectedLabel={connectedLabel}>
+      {/* Tout imposé : le résumé le dit déjà ; sinon ce qui est imposé est
+          dit en tête de carte (issue 916). */}
+      {anyManaged && !allManaged ? (
+        <p
+          data-testid="llm-server-managed"
+          className="text-muted-foreground -mt-1.5 text-[13px]"
+        >
+          {managedMention}
+        </p>
+      ) : null}
       {persistDefault ? (
         <PersistAiSelection
-          key={`llm:${defaultModel}`}
+          key={`llm:${defaultModel}:${String(providerToPersist)}:${String(modelToPersist)}`}
           type="llm"
-          provider={PROVIDER_ID}
-          // Un modèle imposé par l'administration n'est jamais écrit.
-          model={modelManaged ? undefined : defaultModel}
+          // Un réglage imposé par l'administration n'est jamais écrit.
+          provider={providerToPersist ? PROVIDER_ID : undefined}
+          model={modelToPersist ? defaultModel : undefined}
         />
       ) : null}
       {modelFailedAt !== null && !probeIsStale ? (

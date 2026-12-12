@@ -8,6 +8,8 @@ pub mod install;
 mod install_platform;
 #[cfg(test)]
 mod install_tests;
+#[cfg(test)]
+mod llm_tests;
 mod machine;
 #[cfg(test)]
 mod machine_tests;
@@ -56,6 +58,23 @@ fn plain_https(s: &str) -> bool {
         })
 }
 
+/// Serveur imposé (`stt:<id>`, `llm:<id>`) : son type, une adresse HTTPS
+/// sans identifiants et jamais de clé d'API, qui se saisit sur le poste.
+fn server_entry(value: &Value, kind: &str) -> bool {
+    value.as_object().is_some_and(|v| {
+        v.len() == 3
+            && v.get("type").and_then(Value::as_str) == Some(kind)
+            && v.get("api_key").and_then(Value::as_str) == Some("")
+            && v.get("base_url")
+                .and_then(Value::as_str)
+                .is_some_and(plain_https)
+    })
+}
+
+fn model_name(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 200
+}
+
 fn validate(bytes: &[u8]) -> Result<ManagedSettings, sqlx::Error> {
     if bytes.len() > 64 * 1024 {
         return Err(invalid());
@@ -75,18 +94,16 @@ fn validate(bytes: &[u8]) -> Result<ManagedSettings, sqlx::Error> {
             | "on_device_transcription_enabled" => value == &Value::Bool(false),
             "intelligence_disabled" => value == &Value::Bool(true),
             "auto_start_scheduled_meetings" | "save_recordings" => value.is_boolean(),
-            "current_llm_provider" | "current_llm_model" => value.as_str() == Some(""),
+            // "" coupe la synthèse ; sinon le serveur et le modèle imposés
+            // (issue 916). « custom » est le seul serveur de synthèse que
+            // l'interface sert (use-llm-server.ts).
+            "current_llm_provider" => matches!(value.as_str(), Some("" | "custom")),
+            "current_llm_model" => value.as_str().is_some_and(|s| s.is_empty() || model_name(s)),
             "audio_retention" => value.as_str() == Some("none"),
             "current_stt_provider" => matches!(value.as_str(), Some("openai" | "nvidia")),
-            "current_stt_model" => value
-                .as_str()
-                .is_some_and(|s| !s.is_empty() && s.len() <= 200),
-            "stt:openai" | "stt:nvidia" => value.as_object().is_some_and(|v| {
-                v.len() == 3
-                    && v.get("type").and_then(Value::as_str) == Some("stt")
-                    && v.get("api_key").and_then(Value::as_str) == Some("")
-                    && v.get("base_url").and_then(Value::as_str).is_some_and(plain_https)
-            }),
+            "current_stt_model" => value.as_str().is_some_and(model_name),
+            "stt:openai" | "stt:nvidia" => server_entry(value, "stt"),
+            "llm:custom" => server_entry(value, "llm"),
             // Miroir des modèles de transcription sur le poste (issue 683) :
             // remplace les sources compilées.
             // Même validateur que speech-host (syntheo-speech-sources) : une
@@ -222,9 +239,9 @@ pub fn managed_policy_present(profile_dir: &std::path::Path) -> bool {
 }
 
 /// Ligne d'`app_settings` d'une clé du fichier. La clé documentée `stt:<id>`
-/// désigne le fournisseur que l'interface range sous `ai_provider:stt:<id>`
-/// (providers-storage.ts) : sans cette traduction, l'adresse imposée était
-/// écrite sur une ligne que personne ne lit, et les déclencheurs gardaient
+/// (ou `llm:<id>`, issue 916) désigne le fournisseur que l'interface range
+/// sous `ai_provider:<type>:<id>` (providers-storage.ts) : sans cette
+/// traduction, l'adresse imposée était écrite sur une ligne que personne ne lit, et les déclencheurs gardaient
 /// cette ligne-là au lieu de celle du fournisseur.
 /// Clés qui ne servent qu'à restreindre (ou qu'à l'administrateur) : une fois
 /// retirées du fichier, leur copie dans `app_settings` est effacée et le
@@ -239,27 +256,44 @@ const RESTRICTION_IDS: &[&str] = &[
     "calibration_enabled",
     "on_device_transcription_enabled",
     "intelligence_disabled",
-    "current_llm_provider",
-    "current_llm_model",
     "audio_retention",
     "speech_models_urls",
 ];
 
+/// Restriction levée : la copie revient au défaut. La synthèse coupée ("")
+/// aussi ; un serveur de synthèse imposé puis libéré reste, comme celui de
+/// transcription, le choix de l'utilisateur (issue 916).
+fn lifted_to_default(id: &str, value: &str) -> bool {
+    match id {
+        "current_llm_provider" | "current_llm_model" => value == r#""""#,
+        _ => RESTRICTION_IDS.contains(&id),
+    }
+}
+
+/// Type et fournisseur d'une clé de serveur imposé (`stt:<id>`, `llm:<id>`).
+fn server_key(key: &str) -> Option<(&'static str, &str)> {
+    ["stt", "llm"].into_iter().find_map(|kind| {
+        key.strip_prefix(kind)
+            .and_then(|rest| rest.strip_prefix(':'))
+            .map(|provider| (kind, provider))
+    })
+}
+
 fn storage_id(key: String) -> String {
-    match key.strip_prefix("stt:") {
-        Some(provider) => format!("ai_provider:stt:{provider}"),
+    match server_key(&key) {
+        Some((kind, provider)) => format!("ai_provider:{kind}:{provider}"),
         None => key,
     }
 }
 
 /// Texte écrit pour une clé du fichier. Les déclencheurs de
-/// `managed_app_settings` comparent le texte : pour `stt:<id>`, la valeur
-/// suit l'ordre de `setAiProvider` (providers.ts, `JSON.stringify({type,
-/// base_url, api_key})`), sinon l'interface ne pourrait plus réécrire la
+/// `managed_app_settings` comparent le texte : pour `stt:<id>` et `llm:<id>`,
+/// la valeur suit l'ordre de `setAiProvider` (providers.ts,
+/// `JSON.stringify({type, base_url, api_key})`), sinon l'interface ne pourrait plus réécrire la
 /// même ligne en enregistrant la clé API au trousseau (« setting is
 /// managed »). serde_json, sans preserve_order, trierait les clés.
 fn storage_json(key: &str, value: &Value) -> Result<String, sqlx::Error> {
-    if key.starts_with("stt:") {
+    if let Some((kind, _)) = server_key(key) {
         let base_url = value
             .get("base_url")
             .and_then(Value::as_str)
@@ -267,7 +301,7 @@ fn storage_json(key: &str, value: &Value) -> Result<String, sqlx::Error> {
             .ok_or_else(invalid)?;
         let base_url = serde_json::to_string(base_url).map_err(|_| invalid())?;
         return Ok(format!(
-            r#"{{"type":"stt","base_url":{base_url},"api_key":""}}"#
+            r#"{{"type":"{kind}","base_url":{base_url},"api_key":""}}"#
         ));
     }
     serde_json::to_string(value).map_err(|_| invalid())
@@ -302,7 +336,7 @@ async fn apply_managed_settings_with(
     for (id, value) in previous {
         // Restriction levée : la valeur imposée, si elle est encore là telle
         // quelle, ne reste pas active sans être affichée comme gérée.
-        if !kept.contains(&id) && RESTRICTION_IDS.contains(&id.as_str()) {
+        if !kept.contains(&id) && lifted_to_default(&id, &value) {
             sqlx::query("DELETE FROM app_settings WHERE id = ? AND value_json = ?")
                 .bind(&id)
                 .bind(&value)
