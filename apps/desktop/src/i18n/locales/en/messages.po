@@ -443,6 +443,10 @@ msgstr "Add"
 msgid "Add \"{0}\""
 msgstr "Add \"{0}\""
 
+#: src/session/components/outer-header/metadata/participants/dropdown.tsx
+msgid "Add \"<0>{name}</0>\""
+msgstr "Add \"<0>{name}</0>\""
+
 #: src/settings/automations/add-step-menu.tsx
 msgid "Add a step"
 msgstr "Add a step"

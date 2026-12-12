@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { type CSSProperties, useEffect, useRef } from "react";
 
 import { ArrowElbowDownLeft } from "@syntheo/ui/components/icons";
@@ -68,9 +69,7 @@ export function ParticipantDropdown({
           >
             <span className="flex w-full items-center justify-between">
               {option.isNew ? (
-                <span>
-                  Add "<span className="font-medium">{option.name}</span>"
-                </span>
+                <NewParticipantLabel name={option.name} />
               ) : (
                 <span className="flex items-center gap-2">
                   <span className="font-medium">{option.name}</span>
@@ -89,5 +88,15 @@ export function ParticipantDropdown({
         ))}
       </div>
     </div>
+  );
+}
+
+function NewParticipantLabel({ name }: { name: string }) {
+  return (
+    <span>
+      <Trans>
+        Add "<span className="font-medium">{name}</span>"
+      </Trans>
+    </span>
   );
 }
