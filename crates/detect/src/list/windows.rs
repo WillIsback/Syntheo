@@ -22,7 +22,11 @@ impl ComGuard {
 
 impl Drop for ComGuard {
     fn drop(&mut self) {
-        wasapi::deinitialize();
+        // SAFETY: équilibre l'initialize_mta réussi de `initialize`. Le garde
+        // est déclaré avant tous les objets WASAPI de `list_mic_using_apps`,
+        // donc libéré après eux : aucun objet de l'appartement ne survit à
+        // CoUninitialize (wasapi 0.28 rend cet appel unsafe).
+        unsafe { wasapi::deinitialize() };
     }
 }
 
