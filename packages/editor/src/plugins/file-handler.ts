@@ -1,4 +1,12 @@
-import { Plugin, PluginKey } from "prosemirror-state";
+import type { Node as ProseMirrorNode } from "prosemirror-model";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
 export type FileUploadResult = {
@@ -37,6 +45,46 @@ function isFileDropRemainder(
   );
 }
 
+// Curseur vide juste après `end` (issues 870 et 858) : dans le texte qui
+// suit, au début du bloc de texte suivant, ou dans un paragraphe ajouté.
+// Une sélection laissée sur le nœud inséré le ferait remplacer par la
+// touche suivante, ou par l'image collée suivante.
+function selectAfter(tr: Transaction, end: number) {
+  const $end = tr.doc.resolve(end);
+  if ($end.parent.inlineContent) {
+    return tr.setSelection(TextSelection.create(tr.doc, end));
+  }
+  if ($end.nodeAfter?.isTextblock) {
+    return tr.setSelection(TextSelection.create(tr.doc, end + 1));
+  }
+  const paragraph = tr.doc.type.schema.nodes.paragraph;
+  const index = $end.index();
+  if (paragraph && $end.parent.canReplaceWith(index, index, paragraph)) {
+    tr.insert(end, paragraph.create());
+    return tr.setSelection(TextSelection.create(tr.doc, end + 1));
+  }
+  return tr.setSelection(Selection.near(tr.doc.resolve(end), 1));
+}
+
+// Insère `node` à `pos` (dépôt) ou à la place de la sélection (collage),
+// puis place le curseur après lui.
+function insertNode(view: EditorView, node: ProseMirrorNode, pos?: number) {
+  const tr = view.state.tr;
+  let end: number;
+  if (pos != null) {
+    tr.insert(pos, node);
+    end = tr.mapping.map(pos, 1);
+  } else {
+    tr.replaceSelectionWith(node);
+    const selection = tr.selection;
+    end =
+      selection instanceof NodeSelection && selection.node === node
+        ? selection.to
+        : selection.from;
+  }
+  view.dispatch(selectAfter(tr, end));
+}
+
 export function fileHandlerPlugin(config: FileHandlerConfig) {
   function insertImage(
     view: EditorView,
@@ -45,12 +93,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
     pos?: number,
   ) {
     const imageType = view.state.schema.nodes.image;
-    const node = imageType.create({ src: url, attachmentId });
-    const tr =
-      pos != null
-        ? view.state.tr.insert(pos, node)
-        : view.state.tr.replaceSelectionWith(node);
-    view.dispatch(tr);
+    insertNode(view, imageType.create({ src: url, attachmentId }), pos);
   }
 
   function insertFileAttachment(
@@ -67,12 +110,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
   ) {
     const attachmentType = view.state.schema.nodes.fileAttachment;
     if (!attachmentType) return;
-    const node = attachmentType.create(attrs);
-    const tr =
-      pos != null
-        ? view.state.tr.insert(pos, node)
-        : view.state.tr.replaceSelectionWith(node);
-    view.dispatch(tr);
+    insertNode(view, attachmentType.create(attrs), pos);
   }
 
   async function handleFiles(view: EditorView, files: File[], pos?: number) {
