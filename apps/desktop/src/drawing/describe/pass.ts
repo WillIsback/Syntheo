@@ -27,6 +27,8 @@ export async function cleanUpSketch(input: {
   note: string;
   transcript: string;
   transcriptAnchor?: number;
+  /** PNG du croquis, seulement s'il a des traits libres (spec § 4.2). */
+  image?: { base64: string; mimeType: string };
   signal?: AbortSignal;
   now?: () => number;
 }): Promise<Diagram | null> {
@@ -78,6 +80,7 @@ export async function cleanUpSketch(input: {
           timeoutMs: remaining,
           abortSignal: signal,
           providerOptions,
+          ...(input.image ? { images: [input.image] } : {}),
         });
         const diagram = repairDiagram(draft);
         if (diagram) return diagram;

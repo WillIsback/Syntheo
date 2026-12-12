@@ -220,6 +220,72 @@ describe("gabarit processus", () => {
   });
 });
 
+describe("haut du contenu", () => {
+  // Cas relevé dans l'application : un retour de la dernière étape vers la
+  // première passe au-dessus de la rangée ; route et libellés restaient
+  // sous le surtitre « Schéma · Processus ».
+  const retour: Diagram = {
+    type: "processus",
+    title: "",
+    direction: "droite",
+    groups: [],
+    nodes: [
+      { id: "postes", label: "Postes", source: "croquis" },
+      {
+        id: "serveur",
+        label: "Serveur",
+        sub: "Serveur interne, rien ne sort",
+        source: "croquis",
+      },
+      { id: "transcription", label: "Transcription", source: "ajout" },
+      { id: "synthese", label: "Synthèse", source: "ajout" },
+      {
+        id: "capacite-note",
+        label: "Capacité du serveur si 10 services ?",
+        kind: "note",
+        icon: "alerte",
+        source: "ajout",
+      },
+    ],
+    links: [
+      {
+        from: "postes",
+        to: "serveur",
+        label: "Audio et notes",
+        source: "croquis",
+      },
+      { from: "serveur", to: "transcription", label: "1", source: "ajout" },
+      { from: "transcription", to: "synthese", label: "2", source: "ajout" },
+      {
+        from: "synthese",
+        to: "postes",
+        label: "Retour, validation",
+        source: "ajout",
+      },
+      {
+        from: "capacite-note",
+        to: "serveur",
+        label: "Lina, avant mars",
+        source: "ajout",
+      },
+    ],
+  };
+
+  it("garde routes et libellés sous le surtitre", async () => {
+    const scene = await layoutDiagram(retour, options);
+    const top = contentTop(retour);
+    for (const link of scene.links) {
+      for (const [, y] of link.points) {
+        expect(y, `${link.from} → ${link.to}`).toBeGreaterThanOrEqual(top - 1);
+      }
+      if (link.labelAt) {
+        expect(link.labelAt[1] - 8, link.label).toBeGreaterThanOrEqual(top - 1);
+      }
+    }
+    checkScene(retour, scene);
+  });
+});
+
 describe("gabarit processus, rangées", () => {
   it("relie une rangée à la suivante par le haut de l'étape suivante", async () => {
     const scene = await layoutDiagram(LAYOUT_FIXTURES["c10-salon"]!, options);

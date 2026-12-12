@@ -1,0 +1,263 @@
+// Passes « mise au propre » des croquis d'une synthèse (spec § 2.3 et § 4.2)
+// : une par croquis, lancées en même temps que la synthèse ; quand la
+// synthèse est enregistrée, chaque schéma valide est mis en page, rendu en
+// PNG, enregistré, puis remplace son croquis. Un échec laisse le croquis,
+// avec une info discrète dans le pied de la figure.
+import type { LanguageModel } from "ai";
+
+import type { Transcript } from "@syntheo/plugin-template";
+
+import type { Diagram, DiagramType } from "../describe/diagram-schema";
+import { cleanUpSketch } from "../describe/pass";
+import type { DiagramLabels } from "../diagram/paint";
+import {
+  effectiveStyle,
+  normalizeDiagramStyle,
+  normalizeTableauFont,
+} from "../diagram/preferences";
+import type { DiagramStyle } from "../diagram/scene";
+import type { DrawingStoreDeps } from "../frame/store";
+import { setCleanupState } from "./cleanup-status";
+import {
+  buildDiagramScene,
+  type DiagramLook,
+  renderDiagramPng,
+  saveDiagram,
+} from "./diagram-file";
+import { diagramAlt } from "./labels";
+import type { NoteSketch } from "./note-sketches";
+import { type DiagramImageAttrs, placeDiagram } from "./place-diagram";
+
+import type { EnhanceImageContext } from "~/ai/image-budget";
+import { readDocumentPalette } from "~/shared/theme/palette";
+
+type CleanupJob = { sketch: NoteSketch; result: Promise<Diagram | null> };
+
+/** Passes en cours, rangées par arguments de la synthèse (même objet). */
+const jobsByArgs = new WeakMap<object, CleanupJob[]>();
+
+type SummaryArgs = {
+  sketches?: NoteSketch[];
+  imageContext: EnhanceImageContext[];
+  postMeetingMemo: string;
+  transcripts: Transcript[];
+};
+
+/** Identifiant du fournisseur, pour l'effort de raisonnement de la passe. */
+export function providerIdOf(model: LanguageModel): string {
+  if (typeof model === "string") return model.split(":")[0] ?? "";
+  return String(model.provider ?? "").split(".")[0] ?? "";
+}
+
+/**
+ * Texte de la transcription et position du moment du dessin : la longueur du
+ * texte déjà dit quand la scène a été enregistrée ; sans date, la fin.
+ */
+export function transcriptAround(
+  transcripts: readonly Transcript[],
+  drawnAt?: number,
+): { text: string; anchor?: number } {
+  let text = "";
+  let anchor: number | undefined;
+  for (const transcript of transcripts) {
+    for (const segment of transcript.segments) {
+      const at =
+        transcript.startedAt !== null && segment.startMs !== null
+          ? transcript.startedAt + segment.startMs
+          : null;
+      if (
+        anchor === undefined &&
+        drawnAt !== undefined &&
+        at !== null &&
+        at > drawnAt
+      ) {
+        anchor = text.length;
+      }
+      const line = segment.speaker
+        ? `${segment.speaker}: ${segment.text}`
+        : segment.text;
+      text = text ? `${text}\n${line}` : line;
+    }
+  }
+  return { text, anchor };
+}
+
+async function runCleanup(input: {
+  sessionId: string;
+  model: LanguageModel;
+  sketch: NoteSketch;
+  note: string;
+  transcripts: readonly Transcript[];
+  image?: EnhanceImageContext;
+  signal?: AbortSignal;
+}): Promise<Diagram | null> {
+  const { sketch } = input;
+  const transcript = transcriptAround(input.transcripts, sketch.drawnAt);
+  try {
+    return await cleanUpSketch({
+      model: input.model,
+      providerId: providerIdOf(input.model),
+      scene: sketch.scene,
+      note: input.note,
+      transcript: transcript.text,
+      transcriptAnchor: transcript.anchor,
+      image: input.image,
+      signal: input.signal,
+    });
+  } catch (error) {
+    console.warn("[drawing] sketch clean-up abandoned", error);
+    return null;
+  }
+}
+
+/** Lance une passe par croquis de la note, en même temps que la synthèse. */
+export function startSketchCleanups(input: {
+  sessionId: string;
+  model: LanguageModel;
+  args: SummaryArgs;
+  signal?: AbortSignal;
+}) {
+  const sketches = (input.args.sketches ?? []).filter((s) => s.attachmentId);
+  if (!sketches.length) return;
+  jobsByArgs.set(
+    input.args,
+    sketches.map((sketch) => {
+      setCleanupState(input.sessionId, sketch.attachmentId!, "pending");
+      // Le PNG ne part que si le croquis a des traits libres et que le
+      // modèle lit les images (il est alors joint à la synthèse).
+      const image =
+        sketch.strokes > 0
+          ? input.args.imageContext.find(
+              (candidate) => candidate.attachmentId === sketch.attachmentId,
+            )
+          : undefined;
+      return {
+        sketch,
+        result: runCleanup({
+          sessionId: input.sessionId,
+          model: input.model,
+          sketch,
+          note: input.args.postMeetingMemo,
+          transcripts: input.args.transcripts,
+          image,
+          signal: input.signal,
+        }),
+      };
+    }),
+  );
+}
+
+/** Passes lancées pour ces arguments ; chacune n'est remise qu'une fois. */
+export function takeSketchCleanups(args: object): CleanupJob[] {
+  const jobs = jobsByArgs.get(args) ?? [];
+  jobsByArgs.delete(args);
+  return jobs;
+}
+
+/** Remet des passes en attente, pour une nouvelle tentative de l'étape. */
+export function restoreSketchCleanups(args: object, jobs: CleanupJob[]) {
+  if (jobs.length) jobsByArgs.set(args, jobs);
+}
+
+/** Synthèse non enregistrée : les croquis en attente reviennent au repos. */
+export function releaseSketchCleanups(sessionId: string, jobs: CleanupJob[]) {
+  for (const job of jobs) {
+    if (job.sketch.attachmentId) {
+      setCleanupState(sessionId, job.sketch.attachmentId, null);
+    }
+  }
+}
+
+export type DiagramPreferences = { style: unknown; tableauFont: unknown };
+
+export function diagramLook(
+  forced: DiagramStyle | null,
+  preferences: DiagramPreferences,
+): DiagramLook {
+  return {
+    forced,
+    style: effectiveStyle(forced, normalizeDiagramStyle(preferences.style)),
+    labelFont: normalizeTableauFont(preferences.tableauFont),
+  };
+}
+
+/** Met en page, rend et enregistre un schéma : attributs de son image. */
+export async function produceDiagram(input: {
+  deps: DrawingStoreDeps;
+  sessionId: string;
+  model: Diagram;
+  look: DiagramLook;
+  type?: DiagramType;
+  labels: (type: DiagramType) => DiagramLabels;
+  sketch: { attachmentId: string; sceneId: string | null };
+}): Promise<DiagramImageAttrs> {
+  const scene = await buildDiagramScene(input.model, input.look, input.type);
+  const png = await renderDiagramPng(
+    scene,
+    input.look,
+    readDocumentPalette(),
+    input.labels(scene.type),
+  );
+  const saved = await saveDiagram(input.deps, input.sessionId, {
+    file: {
+      version: 1,
+      model: input.model,
+      scene,
+      look: { style: input.look.style, labelFont: input.look.labelFont },
+    },
+    png,
+  });
+  return {
+    attachmentId: saved.attachmentId,
+    src: saved.src,
+    alt: diagramAlt(input.model),
+    diagramSceneId: saved.diagramSceneId,
+    sketchAttachmentId: input.sketch.attachmentId,
+    drawingSceneId: input.sketch.sceneId,
+  };
+}
+
+/**
+ * Après l'enregistrement de la synthèse : attend chaque passe, puis pose le
+ * schéma à la place de son croquis. Jamais d'exception : un échec reste
+ * signalé dans le pied de la figure.
+ */
+export async function finishSketchCleanups(input: {
+  deps: DrawingStoreDeps;
+  sessionId: string;
+  enhancedNoteId: string;
+  jobs: CleanupJob[];
+  preferences: () => Promise<DiagramPreferences>;
+  labels: (type: DiagramType) => DiagramLabels;
+}) {
+  await Promise.all(
+    input.jobs.map(async ({ sketch, result }) => {
+      const sketchAttachmentId = sketch.attachmentId!;
+      try {
+        const model = await result;
+        if (!model) {
+          setCleanupState(input.sessionId, sketchAttachmentId, "failed");
+          return;
+        }
+        const attrs = await produceDiagram({
+          deps: input.deps,
+          sessionId: input.sessionId,
+          model,
+          look: diagramLook(null, await input.preferences()),
+          labels: input.labels,
+          sketch: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
+        });
+        await placeDiagram({
+          sessionId: input.sessionId,
+          enhancedNoteId: input.enhancedNoteId,
+          sketchAttachmentId,
+          attrs,
+        });
+        setCleanupState(input.sessionId, sketchAttachmentId, null);
+      } catch (error) {
+        console.warn("[drawing] diagram not placed", error);
+        setCleanupState(input.sessionId, sketchAttachmentId, "failed");
+      }
+    }),
+  );
+}

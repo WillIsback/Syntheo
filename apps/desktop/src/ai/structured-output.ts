@@ -39,6 +39,8 @@ type StructuredGenerationOptions<T> = {
   abortSignal?: AbortSignal;
   /** Options du provider, par exemple `reasoningEffort` (issue 758). */
   providerOptions?: ProviderOptions;
+  /** Images jointes après la consigne (croquis à traits libres, issue 758). */
+  images?: ReadonlyArray<{ base64: string; mimeType: string }>;
 };
 
 function isAbort(error: unknown, signal?: AbortSignal): boolean {
@@ -78,10 +80,28 @@ export async function generateStructured<T>({
   timeoutMs,
   abortSignal,
   providerOptions,
+  images = [],
 }: StructuredGenerationOptions<T>): Promise<T> {
+  const input = images.length
+    ? {
+        messages: [
+          {
+            role: "user" as const,
+            content: [
+              { type: "text" as const, text: prompt },
+              ...images.map((image) => ({
+                type: "file" as const,
+                data: image.base64,
+                mediaType: image.mimeType,
+              })),
+            ],
+          },
+        ],
+      }
+    : { prompt };
   const common = {
     model,
-    prompt,
+    ...input,
     maxRetries,
     ...(timeoutMs ? { timeout: { totalMs: timeoutMs } } : {}),
     abortSignal,

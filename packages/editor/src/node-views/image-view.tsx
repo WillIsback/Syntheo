@@ -85,6 +85,10 @@ export const imageNodeSpec: NodeSpec = {
     // Scène d'un dessin du mode Dessin (issue 755) : pièce jointe JSON relue
     // à la réédition, absente pour une image ordinaire.
     drawingSceneId: { default: null },
+    // Schéma mis au propre dans la synthèse (issue 758) : scène du schéma et
+    // PNG du croquis d'origine, absents pour toute autre image.
+    diagramSceneId: { default: null },
+    sketchAttachmentId: { default: null },
   },
   parseDOM: [
     {
@@ -100,6 +104,8 @@ export const imageNodeSpec: NodeSpec = {
           attachmentId: el.getAttribute("data-attachment-id"),
           sharedAttachmentId: el.getAttribute("data-shared-attachment-id"),
           drawingSceneId: el.getAttribute("data-drawing-scene-id"),
+          diagramSceneId: el.getAttribute("data-diagram-scene-id"),
+          sketchAttachmentId: el.getAttribute("data-sketch-attachment-id"),
           editorWidth: clampImageWidth(
             parseInt(
               el.getAttribute("data-editor-width") ??
@@ -124,6 +130,12 @@ export const imageNodeSpec: NodeSpec = {
     }
     if (node.attrs.drawingSceneId) {
       attrs["data-drawing-scene-id"] = node.attrs.drawingSceneId;
+    }
+    if (node.attrs.diagramSceneId) {
+      attrs["data-diagram-scene-id"] = node.attrs.diagramSceneId;
+    }
+    if (node.attrs.sketchAttachmentId) {
+      attrs["data-sketch-attachment-id"] = node.attrs.sketchAttachmentId;
     }
     if (node.attrs.editorWidth) {
       attrs["data-editor-width"] = String(node.attrs.editorWidth);
@@ -211,8 +223,13 @@ export const ResizableImageView = forwardRef<
     typeof node.attrs.drawingSceneId === "string"
       ? node.attrs.drawingSceneId
       : null;
+  const diagramSceneId =
+    typeof node.attrs.diagramSceneId === "string"
+      ? node.attrs.diagramSceneId
+      : null;
   const handleDoubleClick = useEditorEventCallback((view) => {
-    if (!view || !drawingEditing || !drawingSceneId) return;
+    if (!view || !drawingEditing?.edit || !drawingSceneId) return;
+    if (diagramSceneId) return;
     if (!attachmentEditingEnabled) return;
     const pos = getSafeNodePos(getPos);
     if (pos === null) return;
@@ -312,7 +329,11 @@ export const ResizableImageView = forwardRef<
         ])}
         style={imageWidth ? { width: imageWidth } : undefined}
         onMouseEnter={() => setIsHovered(true)}
-        onDoubleClick={drawingSceneId ? () => handleDoubleClick() : undefined}
+        onDoubleClick={
+          drawingSceneId && drawingEditing?.edit && !diagramSceneId
+            ? () => handleDoubleClick()
+            : undefined
+        }
         onMouseLeave={() => setIsHovered(false)}
       >
         <img
@@ -327,7 +348,13 @@ export const ResizableImageView = forwardRef<
           ])}
           draggable={false}
         />
-        {drawingSceneId && drawingEditing?.Live ? (
+        {diagramSceneId && drawingEditing?.Diagram ? (
+          <drawingEditing.Diagram
+            key={diagramSceneId}
+            sceneId={diagramSceneId}
+            onReady={setLiveReady}
+          />
+        ) : drawingSceneId && drawingEditing?.Live ? (
           <drawingEditing.Live
             key={drawingSceneId}
             sceneId={drawingSceneId}
@@ -363,7 +390,12 @@ export const ResizableImageView = forwardRef<
           </>
         )}
       </div>
-      {drawingSceneId && drawingEditing?.caption ? (
+      {drawingEditing?.Footer ? (
+        <drawingEditing.Footer
+          attrs={node.attrs}
+          update={(attrs) => updateAttributes(attrs)}
+        />
+      ) : drawingSceneId && drawingEditing?.caption ? (
         <div className="text-muted-foreground mt-1 text-xs">
           {drawingEditing.caption}
         </div>

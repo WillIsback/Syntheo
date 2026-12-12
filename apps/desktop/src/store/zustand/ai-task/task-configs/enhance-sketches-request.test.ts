@@ -1,0 +1,217 @@
+import type { LanguageModel } from "ai";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import { json2md } from "@syntheo/editor/markdown";
+
+import { enhanceTransform } from "./enhance-transform";
+import { enhanceWorkflow } from "./enhance-workflow";
+
+import { sketch } from "~/drawing/describe/bench/sketch-builder";
+
+// Issue 757, de bout en bout : un croquis de la note part avec la description
+// en texte de sa scène après son repère, pour un modèle avec ou sans vision.
+// Seuls le stockage, le rendu Rust des prompts et le réseau sont simulés.
+
+const mocks = vi.hoisted(() => ({
+  attachmentList: vi.fn(),
+  attachmentRead: vi.fn(),
+  loadSessionContentSnapshot: vi.fn(),
+  render: vi.fn(),
+  streamText: vi.fn(),
+}));
+
+vi.mock("@syntheo/plugin-fs-sync", () => ({
+  commands: {
+    attachmentList: mocks.attachmentList,
+    attachmentRead: mocks.attachmentRead,
+  },
+}));
+
+vi.mock("~/settings/providers", () => ({
+  getStoredAiProvider: vi
+    .fn()
+    .mockResolvedValue({ base_url: "http://gpu.exemple.fr:8000/v1" }),
+}));
+
+vi.mock("~/session/content-queries", () => ({
+  loadSessionContentSnapshot: mocks.loadSessionContentSnapshot,
+}));
+
+vi.mock("~/templates/queries", () => ({
+  getTemplateById: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock("~/stt/meeting-chat-records", () => ({
+  formatMeetingChatContext: () => "",
+  loadMeetingChatRecords: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("@syntheo/plugin-transcription", () => ({
+  commands: {
+    renderSessionTranscript: vi
+      .fn()
+      .mockResolvedValue({ status: "ok", data: null }),
+  },
+}));
+
+vi.mock("@syntheo/plugin-template", () => ({
+  commands: {
+    dominantLanguage: vi.fn().mockResolvedValue({ status: "ok", data: null }),
+    summaryLengthPolicy: vi.fn().mockResolvedValue({
+      status: "ok",
+      data: {
+        transcript_characters: 0,
+        guidance: { max_characters: 800, min_sections: 1, max_sections: 3 },
+      },
+    }),
+    render: mocks.render,
+  },
+}));
+
+vi.mock("ai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("ai")>()),
+  streamText: mocks.streamText,
+}));
+
+const NOTE = {
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Architecture proposée :" }],
+    },
+    {
+      type: "image",
+      attrs: {
+        attachmentId: "dessin-1.png",
+        drawingSceneId: "dessin-1.scene.json",
+        editorWidth: 100,
+      },
+    },
+  ],
+};
+
+const SCENE = sketch(680, 300)
+  .box("r1", ["Postes testeurs"], 30, 60)
+  .box("r2", ["Serveur interne"], 340, 60)
+  .arrow("r1", "r2", "audio + notes")
+  .done();
+
+const PNG_BYTES = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4];
+
+function file(id: string) {
+  return {
+    attachmentId: id,
+    path: `/vault/sessions/session-1/attachments/${id}`,
+    extension: id.split(".").pop(),
+    modifiedAt: "",
+  };
+}
+
+let sceneBytes: number[];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sceneBytes = [...new TextEncoder().encode(JSON.stringify(SCENE))];
+  mocks.loadSessionContentSnapshot.mockResolvedValue({
+    sessionId: "session-1",
+    ownerUserId: "user-1",
+    title: "Revue d'architecture",
+    createdAt: "2026-11-20T09:00:00.000Z",
+    event: null,
+    sourceApps: [],
+    eventId: null,
+    rawNoteId: "session-1",
+    rawTemplateId: "",
+    rawUpdatedAt: "",
+    rawHeadingsUpdatedAt: "",
+    rawAppliedTemplate: null,
+    rawContent: JSON.stringify(NOTE),
+    rawContentFormat: "json",
+    rawMarkdown: json2md(NOTE),
+    enhancedNotes: [],
+    transcripts: [],
+    participants: [],
+  });
+  mocks.attachmentList.mockResolvedValue({
+    status: "ok",
+    data: [file("dessin-1.png"), file("dessin-1.scene.json")],
+  });
+  mocks.attachmentRead.mockImplementation(async (_: string, id: string) => ({
+    status: "ok",
+    data: id.endsWith(".scene.json") ? sceneBytes : PNG_BYTES,
+  }));
+  mocks.render.mockResolvedValue({ status: "ok", data: "Prompt" });
+  mocks.streamText.mockImplementation(() => ({
+    stream: (async function* () {
+      yield { type: "text-delta", id: "1", text: "Synthèse." };
+    })(),
+  }));
+});
+
+async function generate(model: string) {
+  const args = await enhanceTransform.transformArgs(
+    { sessionId: "session-1", enhancedNoteId: "note-1" },
+    {
+      ai_language: "fr",
+      current_llm_provider: "custom",
+      current_llm_model: model,
+      llm_image_input: "{}",
+    },
+  );
+  for await (const _ of enhanceWorkflow.executeWorkflow!({
+    model: { provider: "openai.chat" } as LanguageModel,
+    args,
+    onProgress: vi.fn(),
+    signal: new AbortController().signal,
+  })) {
+    // la sortie du modèle n'importe pas ici
+  }
+  const request = mocks.streamText.mock.calls[0][0];
+  const text: string = request.messages
+    ? request.messages[0].content[0].text
+    : request.prompt;
+  return { args, request, text };
+}
+
+it("joins the sketch description to its marker for a vision model", async () => {
+  const { args, request, text } = await generate("gpt-4o");
+
+  expect(args.postMeetingMemo).toContain(
+    "[Image 1] (croquis de l'utilisateur ; éléments dessinés :\n- ",
+  );
+  expect(args.postMeetingMemo).toContain("« Postes testeurs »");
+  expect(args.postMeetingMemo).toContain("« audio + notes »");
+  // Le PNG part comme toute image ; la scène, jamais.
+  const files = request.messages[0].content.filter(
+    (part: { type: string }) => part.type === "file",
+  );
+  expect(files).toHaveLength(1);
+  expect(JSON.stringify(request)).not.toContain("scene.json");
+  expect(text).toContain("Some images are user sketches");
+  expect(args.sketches?.map((s) => s.attachmentId)).toEqual(["dessin-1.png"]);
+});
+
+it("keeps the sketch words for a model without vision", async () => {
+  const { args, request, text } = await generate("gpt-3.5-turbo");
+
+  expect(request.messages).toBeUndefined();
+  expect(args.postMeetingMemo).toContain(
+    "[Image] (croquis de l'utilisateur ; éléments dessinés :",
+  );
+  expect(args.postMeetingMemo).toContain("« Serveur interne »");
+  // Sans repère numéroté, la consigne des croquis n'a pas d'objet.
+  expect(text).not.toContain("Some images are user sketches");
+  expect(args.sketches?.map((s) => s.attachmentId)).toEqual(["dessin-1.png"]);
+});
+
+it("treats a drawing with an unreadable scene as a plain image", async () => {
+  sceneBytes = [...new TextEncoder().encode("{ illisible")];
+
+  const { args, text } = await generate("gpt-4o");
+
+  expect(args.postMeetingMemo).toContain("[Image 1]");
+  expect(args.postMeetingMemo).not.toContain("croquis de l'utilisateur");
+  expect(text).not.toContain("Some images are user sketches");
+  expect(args.sketches).toEqual([]);
+});

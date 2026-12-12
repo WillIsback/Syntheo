@@ -16,6 +16,7 @@ import { titleSuccess } from "./title-success";
 import { titleTransform } from "./title-transform";
 import { titleWorkflow } from "./title-workflow";
 
+import type { NoteSketch } from "~/drawing/summary/note-sketches";
 import type { SettingValues } from "~/settings/schema";
 import { StreamTransform } from "~/store/zustand/ai-task/shared/transform_infra";
 import type { TaskState, TaskStepInfo } from "~/store/zustand/ai-task/tasks";
@@ -48,6 +49,11 @@ export interface TaskArgsMapTransformed {
       // de la note (issue 804) : celles qu'elle ne replace pas sont ajoutées
       // à sa fin. Jamais envoyés au fournisseur. Absent : ceux d'imageContext.
       noteImageIds?: string[];
+      // Croquis de la note à mettre au propre (issue 758), avec leur scène.
+      // Jamais envoyés tels quels au fournisseur.
+      sketches?: NoteSketch[];
+      // Séance de la synthèse : les passes y enregistrent leurs schémas.
+      sessionId?: string;
       lengthPolicy: SummaryLengthPolicy | null;
       dictionaryTerms: string[];
       // Empreinte de la note brute lue au départ (issue 415).

@@ -1,0 +1,158 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// Schéma mis au propre dans la synthèse (issue 758) : l'image qui porte
+// `diagramSceneId` reçoit la couche du schéma, pas celle du croquis ; le
+// pied de figure lit les attributs du nœud et les modifie par transaction ;
+// sans réédition fournie, le double clic ne rouvre aucun dessin.
+const dispatch = vi.fn();
+vi.mock("@handlewithcare/react-prosemirror", () => ({
+  useEditorEventCallback:
+    (callback: (view: unknown, ...args: unknown[]) => unknown) =>
+    (...args: unknown[]) =>
+      callback(
+        {
+          state: {
+            tr: {
+              setNodeMarkup: (pos: number, _: unknown, attrs: unknown) => ({
+                pos,
+                attrs,
+              }),
+            },
+          },
+          dispatch,
+        },
+        ...args,
+      ),
+  useIsNodeSelected: () => false,
+}));
+
+import { DrawingEditorContext, type DrawingEditing } from "./drawing-editor";
+import { ResizableImageView } from "./image-view";
+
+function Layer(name: string) {
+  return function Layer({ sceneId }: { sceneId: string }) {
+    return <canvas data-testid={name} data-scene={sceneId} />;
+  };
+}
+
+function Footer({
+  attrs,
+  update,
+}: {
+  attrs: Record<string, unknown>;
+  update: (attrs: Record<string, unknown>) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        update({
+          attachmentId: attrs.sketchAttachmentId,
+          diagramSceneId: null,
+          sketchAttachmentId: null,
+        })
+      }
+    >
+      garder {String(attrs.sketchAttachmentId)}
+    </button>
+  );
+}
+
+function view(attrs: Record<string, unknown>, editing: DrawingEditing) {
+  const nodeProps = {
+    node: {
+      attrs: {
+        editorWidth: 80,
+        src: "asset://localhost/schema.png",
+        attachmentId: "schema-1.png",
+        ...attrs,
+      },
+    },
+    getPos: () => 4,
+  } as never;
+  return (
+    <DrawingEditorContext.Provider value={editing}>
+      <ResizableImageView nodeProps={nodeProps} />
+    </DrawingEditorContext.Provider>
+  );
+}
+
+const summary: DrawingEditing = {
+  caption: "",
+  Live: Layer("sketch"),
+  Diagram: Layer("diagram"),
+  Footer,
+};
+
+describe("ResizableImageView, schéma de la synthèse", () => {
+  afterEach(() => {
+    cleanup();
+    dispatch.mockClear();
+  });
+
+  it("dessine le schéma plutôt que le croquis", () => {
+    render(
+      view(
+        {
+          diagramSceneId: "schema-1.scene.json",
+          drawingSceneId: "dessin-1.scene.json",
+          sketchAttachmentId: "dessin-1.png",
+        },
+        summary,
+      ),
+    );
+    expect(screen.getByTestId("diagram").dataset.scene).toBe(
+      "schema-1.scene.json",
+    );
+    expect(screen.queryByTestId("sketch")).toBeNull();
+  });
+
+  it("dessine le croquis tant qu'il n'est pas mis au propre", () => {
+    render(view({ drawingSceneId: "dessin-1.scene.json" }, summary));
+    expect(screen.getByTestId("sketch")).not.toBeNull();
+    expect(screen.queryByTestId("diagram")).toBeNull();
+  });
+
+  it("laisse le pied de figure modifier le nœud", () => {
+    render(
+      view(
+        {
+          diagramSceneId: "schema-1.scene.json",
+          sketchAttachmentId: "dessin-1.png",
+        },
+        summary,
+      ),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "garder dessin-1.png" }),
+    );
+    expect(dispatch).toHaveBeenCalledWith({
+      pos: 4,
+      attrs: expect.objectContaining({
+        attachmentId: "dessin-1.png",
+        diagramSceneId: null,
+        sketchAttachmentId: null,
+      }),
+    });
+  });
+
+  it("ne rouvre aucun dessin au double clic sans réédition fournie", () => {
+    render(view({ drawingSceneId: "dessin-1.scene.json" }, summary));
+    fireEvent.doubleClick(document.querySelector("img")!.parentElement!);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("garde le nom des attributs du schéma dans le DOM", async () => {
+    const { imageNodeSpec } = await import("./image-view");
+    const dom = imageNodeSpec.toDOM!({
+      attrs: {
+        src: "s.png",
+        diagramSceneId: "schema-1.scene.json",
+        sketchAttachmentId: "dessin-1.png",
+      },
+    } as never) as [string, Record<string, string>];
+    expect(dom[1]["data-diagram-scene-id"]).toBe("schema-1.scene.json");
+    expect(dom[1]["data-sketch-attachment-id"]).toBe("dessin-1.png");
+  });
+});

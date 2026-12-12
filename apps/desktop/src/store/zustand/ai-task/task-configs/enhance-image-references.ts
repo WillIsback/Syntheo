@@ -14,6 +14,8 @@ export {
 
 export type ImageReference = {
   attachmentId?: string;
+  /** Scène d'un dessin du mode Dessin (issue 757) : l'image est un croquis. */
+  drawingSceneId?: string;
   filename?: string;
   dataUrl?: { base64: string; mimeType: string };
 };
@@ -148,10 +150,16 @@ function referenceFromAttrs(
   const path = typeof attrs?.path === "string" ? attrs.path : "";
   const srcRef = referenceFromSrc(src);
 
+  const drawingSceneId =
+    typeof attrs?.drawingSceneId === "string" && attrs.drawingSceneId
+      ? attrs.drawingSceneId
+      : undefined;
+
   return {
     attachmentId,
     dataUrl: srcRef.dataUrl,
     filename: srcRef.filename ?? getAttachmentFilename(path),
+    ...(drawingSceneId ? { drawingSceneId } : {}),
   };
 }
 

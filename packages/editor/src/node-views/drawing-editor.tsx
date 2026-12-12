@@ -11,7 +11,8 @@ export type DrawingEditor = (
 ) => void;
 
 export type DrawingEditing = {
-  edit: DrawingEditor;
+  /** Réédition par double clic ; absente dans la synthèse. */
+  edit?: DrawingEditor;
   /** Légende traduite sous l'image d'un dessin. */
   caption: string;
   /**
@@ -24,6 +25,23 @@ export type DrawingEditing = {
   Live?: ComponentType<{
     sceneId: string;
     onReady: (ready: boolean) => void;
+  }>;
+  /**
+   * Couche vivante d'un schéma mis au propre (issue 758), même contrat que
+   * `Live`, pour une image qui porte `diagramSceneId`.
+   */
+  Diagram?: ComponentType<{
+    sceneId: string;
+    onReady: (ready: boolean) => void;
+  }>;
+  /**
+   * Pied de figure sous chaque image (synthèse) : il lit les attributs du
+   * nœud et ne rend rien pour une image ordinaire. `update` modifie le nœud
+   * par une transaction, annulable par Ctrl Z.
+   */
+  Footer?: ComponentType<{
+    attrs: Record<string, unknown>;
+    update: (attrs: Record<string, unknown>) => void;
   }>;
 };
 

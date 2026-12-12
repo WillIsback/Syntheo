@@ -5,6 +5,7 @@ import { type DiagramScene, diagramSceneSchema } from "../diagram/scene";
 import {
   type Box,
   bottomSpace,
+  contentTop,
   DESIGN_WIDTH,
   groupBox,
   type LayoutOptions,
@@ -24,6 +25,8 @@ import {
 
 const NOTE_GAP = 40;
 const NOTE_SPACING = 16;
+/** Demi-hauteur d'un libellé de lien (Geist 12 px). */
+const LINK_LABEL_HALF = 8;
 
 /** Cible d'une note : l'autre bout de son premier lien. */
 function noteTarget(diagram: Diagram, noteId: string): string | undefined {
@@ -122,6 +125,25 @@ export function assemble(
     routed.push(route);
     return [sceneLink(link, route, undefined, labelW)];
   });
+  // Une route qui contourne la première rangée par le haut, ou son libellé,
+  // peut monter sous le surtitre : on descend alors tout le contenu.
+  const shift = Math.max(
+    0,
+    contentTop(diagram) -
+      Math.min(
+        ...links.flatMap((l) => [
+          ...l.points.map(([, y]) => y),
+          ...(l.labelAt ? [l.labelAt[1] - LINK_LABEL_HALF] : []),
+        ]),
+      ),
+  );
+  if (shift > 0) {
+    for (const box of Object.values(el)) box.y += shift;
+    for (const l of links) {
+      l.points = l.points.map(([x, y]) => [x, y + shift]);
+      if (l.labelAt) l.labelAt = [l.labelAt[0], l.labelAt[1] + shift];
+    }
+  }
   const right = Math.max(...[...boxes.values()].map((b) => b.x + b.w));
   const scene = {
     version: 1 as const,
@@ -129,7 +151,7 @@ export function assemble(
     title: diagram.title,
     style: null,
     width: Math.ceil(Math.max(o.width ?? DESIGN_WIDTH, right + MARGIN)),
-    height: Math.ceil(bottom + bottomSpace(diagram)),
+    height: Math.ceil(bottom + shift + bottomSpace(diagram)),
     groups: sceneGroups(diagram),
     nodes: sceneNodes(diagram),
     links,

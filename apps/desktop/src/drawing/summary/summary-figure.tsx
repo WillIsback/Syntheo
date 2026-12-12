@@ -1,0 +1,310 @@
+// Figure d'un croquis ou d'un schéma dans la synthèse (spec § 2.3, écran 3).
+// Croquis en cours de mise au propre : « Mise au propre du schéma… » ;
+// échec : une info discrète et « Réessayer ». Schéma : « Reproduit d'après
+// votre croquis · à vérifier », légende de provenance si les deux
+// provenances sont là, « Voir le croquis d'origine », « Garder le croquis
+// seul » (Ctrl Z), « Régénérer », menus Style et Type. Image ordinaire : rien.
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useState } from "react";
+
+import { CircleNotch, Sparkle } from "@syntheo/ui/components/icons";
+import { Button } from "@syntheo/ui/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@syntheo/ui/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@syntheo/ui/components/ui/dropdown-menu";
+
+import { DIAGRAM_TYPES, type DiagramType } from "../describe/diagram-schema";
+import { type DiagramStyle, provenanceOf } from "../diagram/scene";
+import { setCleanupState, useCleanupState } from "./cleanup-status";
+import type { DiagramFile } from "./diagram-file";
+import {
+  type FigureContext,
+  regenerateDiagram,
+  relayoutDiagram,
+} from "./figure-actions";
+import { diagramTypeName } from "./labels";
+
+import { useLanguageModel } from "~/ai/hooks";
+import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
+
+type FooterProps = {
+  attrs: Record<string, unknown>;
+  update: (attrs: Record<string, unknown>) => void;
+};
+
+function text(value: unknown): string | null {
+  return typeof value === "string" && value ? value : null;
+}
+
+export function createSummaryFigure(
+  context: FigureContext,
+  loadFile: (sceneId: string) => Promise<DiagramFile | null>,
+) {
+  function useDiagramFile(sceneId: string | null) {
+    const [file, setFile] = useState<DiagramFile | null>(null);
+    useEffect(() => {
+      setFile(null);
+      if (!sceneId) return;
+      let alive = true;
+      void loadFile(sceneId).then((loaded) => alive && setFile(loaded));
+      return () => {
+        alive = false;
+      };
+    }, [sceneId]);
+    return file;
+  }
+
+  return function SummaryFigureFooter({ attrs, update }: FooterProps) {
+    const diagramSceneId = text(attrs.diagramSceneId);
+    const sketchSceneId = text(attrs.drawingSceneId);
+    const sketchAttachmentId = diagramSceneId
+      ? text(attrs.sketchAttachmentId)
+      : sketchSceneId
+        ? text(attrs.attachmentId)
+        : null;
+    const state = useCleanupState(context.sessionId, sketchAttachmentId);
+    const model = useLanguageModel();
+    const file = useDiagramFile(diagramSceneId);
+    const [busy, setBusy] = useState(false);
+
+    if (!sketchAttachmentId) return null;
+
+    const sketch = { attachmentId: sketchAttachmentId, sceneId: sketchSceneId };
+
+    async function regenerate() {
+      if (!model || !sketch.sceneId || !sketchAttachmentId) return;
+      setCleanupState(context.sessionId, sketchAttachmentId, "pending");
+      try {
+        const next = await regenerateDiagram(context, {
+          model,
+          sketch: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
+          forced: file?.scene.style ?? null,
+        });
+        if (!next) {
+          setCleanupState(context.sessionId, sketchAttachmentId, "failed");
+          return;
+        }
+        update({ ...next });
+        setCleanupState(context.sessionId, sketchAttachmentId, null);
+      } catch (error) {
+        console.warn("[drawing] regenerate failed", error);
+        setCleanupState(context.sessionId, sketchAttachmentId, "failed");
+      }
+    }
+
+    async function relayout(change: {
+      style?: DiagramStyle;
+      type?: DiagramType;
+    }) {
+      if (!diagramSceneId || busy) return;
+      setBusy(true);
+      try {
+        const next = await relayoutDiagram(context, {
+          diagramSceneId,
+          sketch,
+          ...change,
+        });
+        if (next) update({ ...next });
+      } catch (error) {
+        console.warn("[drawing] relayout failed", error);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    if (state === "pending") {
+      return (
+        <p
+          role="status"
+          className="text-muted-foreground mt-1.5 flex items-center gap-1.5 text-xs"
+        >
+          <CircleNotch className="size-3.5 animate-spin" aria-hidden />
+          <Trans>Tidying up the diagram…</Trans>
+        </p>
+      );
+    }
+
+    if (!diagramSceneId) {
+      if (state !== "failed") return null;
+      return (
+        <p className="text-muted-foreground mt-1.5 flex items-center gap-1 text-xs">
+          <Trans>Diagram not tidied up</Trans>
+          <span aria-hidden>·</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 px-1.5"
+            disabled={!model}
+            onClick={() => void regenerate()}
+          >
+            <Trans>Try again</Trans>
+          </Button>
+        </p>
+      );
+    }
+
+    return (
+      <DiagramFooter
+        file={file}
+        busy={busy}
+        failed={state === "failed"}
+        canRegenerate={Boolean(model && sketch.sceneId)}
+        sketchAttachmentId={sketchAttachmentId}
+        onKeepSketch={() =>
+          update({
+            attachmentId: sketchAttachmentId,
+            src: null,
+            diagramSceneId: null,
+            sketchAttachmentId: null,
+          })
+        }
+        onRegenerate={() => void regenerate()}
+        onStyle={(style) => void relayout({ style })}
+        onType={(type) => void relayout({ type })}
+      />
+    );
+  };
+
+  function DiagramFooter({
+    file,
+    busy,
+    failed,
+    canRegenerate,
+    sketchAttachmentId,
+    onKeepSketch,
+    onRegenerate,
+    onStyle,
+    onType,
+  }: {
+    file: DiagramFile | null;
+    busy: boolean;
+    failed: boolean;
+    canRegenerate: boolean;
+    sketchAttachmentId: string;
+    onKeepSketch: () => void;
+    onRegenerate: () => void;
+    onStyle: (style: DiagramStyle) => void;
+    onType: (type: DiagramType) => void;
+  }) {
+    const { t } = useLingui();
+    const [showSketch, setShowSketch] = useState(false);
+    const resolve = useAttachmentResolver(context.sessionId);
+    const provenance = file ? provenanceOf(file.scene) : null;
+    const style = file?.look.style;
+    const type = file?.scene.type;
+
+    return (
+      <div className="mt-1.5 flex flex-col gap-1 text-xs">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="flex items-center gap-1">
+            <Sparkle className="size-3.5" aria-hidden />
+            <Trans>Reproduced from your sketch · check it</Trans>
+          </span>
+          {provenance?.croquis && provenance.ajout ? (
+            <span className="flex items-center gap-3">
+              <span className="text-user-ink">
+                <Trans>Your sketch</Trans>
+              </span>
+              <span className="text-foreground">
+                <Trans>Added by Syntheo</Trans>
+              </span>
+            </span>
+          ) : null}
+          {failed ? (
+            <span>
+              <Trans>Regeneration failed, the diagram is unchanged.</Trans>
+            </span>
+          ) : null}
+        </div>
+        <div className="-ml-1.5 flex flex-wrap items-center gap-0.5">
+          <Button variant="ghost" size="sm" onClick={() => setShowSketch(true)}>
+            <Trans>See the original sketch</Trans>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onKeepSketch}>
+            <Trans>Keep the sketch only</Trans>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!canRegenerate || busy}
+            onClick={onRegenerate}
+          >
+            <Trans>Regenerate</Trans>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" disabled={!file || busy}>
+                <Trans>Style</Trans>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuRadioGroup
+                value={style}
+                onValueChange={(value) => onStyle(value as DiagramStyle)}
+              >
+                <DropdownMenuRadioItem value="diagramme">
+                  <Trans>Diagram</Trans>
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="tableau">
+                  <Trans>Whiteboard</Trans>
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" disabled={!file || busy}>
+                <Trans>Type</Trans>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuRadioGroup
+                value={type}
+                onValueChange={(value) => onType(value as DiagramType)}
+              >
+                {DIAGRAM_TYPES.map((option) => (
+                  <DropdownMenuRadioItem key={option} value={option}>
+                    {diagramTypeName(option)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {busy ? (
+            <CircleNotch
+              className="text-muted-foreground size-3.5 animate-spin"
+              aria-label={t`Updating the diagram`}
+            />
+          ) : null}
+        </div>
+        <Dialog open={showSketch} onOpenChange={setShowSketch}>
+          <DialogContent className="max-h-[90vh] max-w-[90vw] overflow-auto">
+            <DialogTitle>
+              <Trans>Original sketch</Trans>
+            </DialogTitle>
+            {resolve(sketchAttachmentId)?.src ? (
+              <img
+                src={resolve(sketchAttachmentId)!.src}
+                alt={t`Original sketch`}
+                className="bg-card max-w-none rounded-md"
+              />
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                <Trans>The original sketch cannot be found.</Trans>
+              </p>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+}

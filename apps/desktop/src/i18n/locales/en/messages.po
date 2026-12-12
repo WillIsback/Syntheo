@@ -538,6 +538,11 @@ msgstr "Add webhook"
 msgid "Added"
 msgstr "Added"
 
+#: src/drawing/summary/labels.ts
+#: src/drawing/summary/summary-figure.tsx
+msgid "Added by Syntheo"
+msgstr "Added by Syntheo"
+
 #: src/chat/components/message/tool/session-correction.tsx
 msgid "Added to your dictionary:"
 msgstr "Added to your dictionary:"
@@ -1854,9 +1859,19 @@ msgstr "Device authentication is not available on this computer."
 msgid "Device settings"
 msgstr "Device settings"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Diagram"
 msgstr "Diagram"
+
+#. placeholder {0}: diagramTypeName(type)
+#: src/drawing/summary/labels.ts
+msgid "Diagram · {0}"
+msgstr "Diagram · {0}"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Diagram not tidied up"
+msgstr "Diagram not tidied up"
 
 #: src/settings/appearance/diagram-style.tsx
 #: src/settings/search-index.ts
@@ -2461,6 +2476,10 @@ msgstr "Flags"
 msgid "Float chat"
 msgstr "Float chat"
 
+#: src/drawing/summary/labels.ts
+msgid "Flow"
+msgstr "Flow"
+
 #: src/settings/dictation-shortcut.tsx
 msgid "Fn / Globe"
 msgstr "Fn / Globe"
@@ -2980,6 +2999,10 @@ msgstr "Keep my server"
 #: src/settings/dictation.tsx
 msgid "Keep Syntheo running to use your shortcut in other apps."
 msgstr "Keep Syntheo running to use your shortcut in other apps."
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Keep the sketch only"
+msgstr "Keep the sketch only"
 
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Keep this address"
@@ -4437,6 +4460,10 @@ msgstr "Options"
 msgid "Opus files (.ogg, .opus, .webm in Opus) are not supported yet: convert the file to MP3, M4A or WAV, then import it again."
 msgstr "Opus files (.ogg, .opus, .webm in Opus) are not supported yet: convert the file to MP3, M4A or WAV, then import it again."
 
+#: src/drawing/summary/labels.ts
+msgid "Org chart"
+msgstr "Org chart"
+
 #: src/contacts/details-organization.tsx
 msgid "Organization"
 msgstr "Organization"
@@ -4448,6 +4475,10 @@ msgstr "Organization name"
 #: src/settings/search-index.ts
 msgid "organization, employer, department, administration"
 msgstr "organization, employer, department, administration"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Original sketch"
+msgstr "Original sketch"
 
 #: src/session/components/version-history-dialog.tsx
 msgid "Other device's version"
@@ -4673,6 +4704,10 @@ msgstr "Print…"
 msgid "Privacy"
 msgstr "Privacy"
 
+#: src/drawing/summary/labels.ts
+msgid "Process"
+msgstr "Process"
+
 #: src/settings/general/index.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Profile"
@@ -4850,6 +4885,7 @@ msgstr "Redo"
 msgid "Reference text of the {license} license"
 msgstr "Reference text of the {license} license"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/session/components/living-document/summary-switcher-view.tsx
 #: src/session/components/note-input/template-picker.tsx
 #: src/session/late-filing.ts
@@ -4871,6 +4907,10 @@ msgstr "Regenerate the summary with this template? The current version stays in 
 #: src/session/components/living-document/summary-version.tsx
 msgid "Regenerate with my notes"
 msgstr "Regenerate with my notes"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Regeneration failed, the diagram is unchanged."
+msgstr "Regeneration failed, the diagram is unchanged."
 
 #: src/contacts/related-notes.tsx
 msgid "Related Notes"
@@ -5015,6 +5055,10 @@ msgstr "replaces the content of the clipboard"
 #: src/main/windows-title-bar.tsx
 msgid "Report a Bug"
 msgstr "Report a Bug"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Reproduced from your sketch · check it"
+msgstr "Reproduced from your sketch · check it"
 
 #. placeholder {0}: title.toLowerCase()
 #: src/settings/general/permissions.tsx
@@ -5410,6 +5454,10 @@ msgstr "See compatible providers"
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "See the guide"
 msgstr "See the guide"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "See the original sketch"
+msgstr "See the original sketch"
 
 #: src/sidebar/toast/update-toast.ts
 msgid "See the update"
@@ -5908,6 +5956,10 @@ msgstr "Stop when meeting ends"
 #: src/settings/search-index.ts
 msgid "Storage"
 msgstr "Storage"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Style"
+msgstr "Style"
 
 #: src/folders/project/folder-subfolders.tsx
 msgid "Subfolders"
@@ -6752,6 +6804,10 @@ msgstr "The only step that leaves your computer: the JSON is sent to the address
 msgid "The operation failed. Try again."
 msgstr "The operation failed. Try again."
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "The original sketch cannot be found."
+msgstr "The original sketch cannot be found."
+
 #: src/shared/control.tsx
 msgid "The page you're looking for doesn't exist."
 msgstr "The page you're looking for doesn't exist."
@@ -7382,6 +7438,14 @@ msgstr "This version of Syntheo does not include transcription on this computer.
 msgid "Three settings to get started"
 msgstr "Three settings to get started"
 
+#: src/drawing/summary/labels.ts
+msgid "Tidied-up diagram"
+msgstr "Tidied-up diagram"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Tidying up the diagram…"
+msgstr "Tidying up the diagram…"
+
 #: src/settings/search-index.ts
 msgid "time, clock, hour, AM, PM"
 msgstr "time, clock, hour, AM, PM"
@@ -7623,6 +7687,7 @@ msgid "Trigger"
 msgstr "Trigger"
 
 #: src/contacts/details-sections.tsx
+#: src/drawing/summary/summary-figure.tsx
 #: src/onboarding/permissions.tsx
 #: src/onboarding/setup-status.tsx
 #: src/settings/ai/stt/on-device-card.tsx
@@ -7658,6 +7723,7 @@ msgstr "Tune the transcription for this computer"
 msgid "Tuning did not complete: {0}"
 msgstr "Tuning did not complete: {0}"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/mesure/measure-dialog.tsx
 #: src/session/components/living-document/fiche.tsx
 msgid "Type"
@@ -7848,6 +7914,10 @@ msgstr "Updates"
 #: src/settings/general/update-section.tsx
 msgid "Updates are not checked in this build."
 msgstr "Updates are not checked in this build."
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Updating the diagram"
+msgstr "Updating the diagram"
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
@@ -8138,6 +8208,7 @@ msgstr "When you launch it from a note"
 msgid "Where:"
 msgstr "Where:"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Whiteboard"
 msgstr "Whiteboard"
@@ -8337,6 +8408,11 @@ msgstr "Your notes have changed since this summary."
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
 msgstr "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
+
+#: src/drawing/summary/labels.ts
+#: src/drawing/summary/summary-figure.tsx
+msgid "Your sketch"
+msgstr "Your sketch"
 
 #: src/services/enhancer/summary-notification.ts
 msgid "Your summary is ready."

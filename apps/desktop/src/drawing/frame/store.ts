@@ -35,7 +35,7 @@ export function drawingAlt(prefix: string, scene: SketchScene): string {
   return alt.length > MAX_ALT ? `${alt.slice(0, MAX_ALT - 1)}…` : alt;
 }
 
-async function digest(deps: DrawingStoreDeps, bytes: Uint8Array) {
+export async function digest(deps: DrawingStoreDeps, bytes: Uint8Array) {
   const copy = bytes.slice().buffer;
   if (deps.sha256) return deps.sha256(copy);
   const hash = await crypto.subtle.digest("SHA-256", copy);
