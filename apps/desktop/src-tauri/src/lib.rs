@@ -7,6 +7,7 @@ mod commands;
 mod db;
 mod ext;
 mod machine_policy_cli;
+mod provision_api_key_cli;
 mod search_index;
 mod server_certificate;
 mod startup;
@@ -78,6 +79,16 @@ pub fn main() {
         std::process::exit(code);
     }
 
+    let context = tauri::generate_context!();
+    let identifier = context.config().identifier.clone();
+
+    // Lancé par le script de la DSI dans la session de l'utilisateur (issue
+    // 919) : dépose la clé d'API du serveur imposé, puis sort, avant runtime,
+    // verrous et fenêtre.
+    if let Some(code) = provision_api_key_cli::run_if_requested(&identifier) {
+        std::process::exit(code);
+    }
+
     // Keep a process-wide Tokio runtime for Tauri plugins, but leave it before
     // Builder::build(). tauri-plugin-single-instance's Linux setup uses zbus's
     // blocking Connection::build, which starts a nested runtime and panics if
@@ -87,9 +98,6 @@ pub fn main() {
         .build()
         .expect("tokio runtime");
     tauri::async_runtime::set(runtime.handle().clone());
-
-    let context = tauri::generate_context!();
-    let identifier = context.config().identifier.clone();
 
     // The single-instance plugin only starts with the builder, which is too
     // late to keep a second launch from racing an in-flight startup migration.

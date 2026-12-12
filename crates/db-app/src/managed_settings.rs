@@ -3,6 +3,8 @@ use serde_json::Value;
 use sqlx::SqlitePool;
 use std::collections::BTreeMap;
 
+#[cfg(test)]
+mod imposed_tests;
 pub mod install;
 #[cfg(any(unix, windows))]
 mod install_platform;
@@ -213,6 +215,60 @@ impl ManagedPolicy {
     }
 }
 
+/// Catégorie d'un serveur imposé : `stt:<id>` ou `llm:<id>`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServerKind {
+    Stt,
+    Llm,
+}
+
+impl ServerKind {
+    fn prefix(self) -> &'static str {
+        match self {
+            ServerKind::Stt => "stt",
+            ServerKind::Llm => "llm",
+        }
+    }
+}
+
+/// Serveur que la politique impose pour une catégorie.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ImposedServer {
+    None,
+    /// Identifiant du fournisseur (`custom`, `openai`, `nvidia`…).
+    One(String),
+    /// Plusieurs serveurs imposés, sans `current_<type>_provider` qui en
+    /// désigne un.
+    Ambiguous,
+}
+
+impl ManagedPolicy {
+    /// Serveur imposé pour `kind` (issue 919) : la seule clé `<type>:<id>`
+    /// de la politique, ou celle que désigne `current_<type>_provider`.
+    pub fn imposed_server(&self, kind: ServerKind) -> ImposedServer {
+        let ids: Vec<&str> = self
+            .settings
+            .keys()
+            .filter_map(|key| match server_key(key) {
+                Some((k, id)) if k == kind.prefix() => Some(id),
+                _ => None,
+            })
+            .collect();
+        let current = self
+            .settings
+            .get(&format!("current_{}_provider", kind.prefix()))
+            .and_then(Value::as_str);
+        match ids.as_slice() {
+            [] => ImposedServer::None,
+            [id] => ImposedServer::One((*id).to_owned()),
+            _ => match current.filter(|c| ids.contains(c)) {
+                Some(id) => ImposedServer::One(id.to_owned()),
+                None => ImposedServer::Ambiguous,
+            },
+        }
+    }
+}
+
 /// Reads the machine policy, or else the one beside the opened database.
 /// Callers load it once and keep it in memory, like the policy applied at
 /// startup.
@@ -227,6 +283,31 @@ async fn load_managed_policy_with(
     let settings = effective_policy(pool, machine_path, false)
         .await?
         .unwrap_or_default();
+    Ok(ManagedPolicy { settings })
+}
+
+/// Politique en vigueur pour le profil `profile_dir` (dossier de `app.db`),
+/// lue sans ouvrir la base : celle de la machine si elle existe, sinon celle
+/// du profil. Sert aux commandes lancées avant l'application (issue 919).
+pub fn load_managed_policy_in(profile_dir: &std::path::Path) -> Result<ManagedPolicy, sqlx::Error> {
+    load_managed_policy_in_with(profile_dir, machine::default_path().as_deref())
+}
+
+fn load_managed_policy_in_with(
+    profile_dir: &std::path::Path,
+    machine_path: Option<&std::path::Path>,
+) -> Result<ManagedPolicy, sqlx::Error> {
+    if let Some(machine_path) = machine_path
+        && let Some(bytes) = machine::read(machine_path)?
+    {
+        let settings = validate(&bytes)?.settings;
+        return Ok(ManagedPolicy { settings });
+    }
+    let settings = match std::fs::read(profile_dir.join("managed_settings.json")) {
+        Ok(bytes) => validate(&bytes)?.settings,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
+        Err(e) => return Err(sqlx::Error::Io(e)),
+    };
     Ok(ManagedPolicy { settings })
 }
 
