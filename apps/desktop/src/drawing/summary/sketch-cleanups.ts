@@ -43,7 +43,7 @@ type SummaryArgs = {
 };
 
 /** Identifiant du fournisseur, pour l'effort de raisonnement de la passe. */
-function providerIdOf(model: LanguageModel): string {
+export function providerIdOf(model: LanguageModel): string {
   if (typeof model === "string") return model.split(":")[0] ?? "";
   return String(model.provider ?? "").split(".")[0] ?? "";
 }
@@ -198,7 +198,12 @@ export async function produceDiagram(input: {
     input.labels(scene.type),
   );
   const saved = await saveDiagram(input.deps, input.sessionId, {
-    file: { version: 1, model: input.model, scene },
+    file: {
+      version: 1,
+      model: input.model,
+      scene,
+      look: { style: input.look.style, labelFont: input.look.labelFont },
+    },
     png,
   });
   return {

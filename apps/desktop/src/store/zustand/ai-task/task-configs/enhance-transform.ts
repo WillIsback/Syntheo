@@ -1,5 +1,4 @@
 import { json2md } from "@syntheo/editor/markdown";
-import { commands as fsSyncCommands } from "@syntheo/plugin-fs-sync";
 import {
   commands as templateCommands,
   type Participant,
@@ -26,7 +25,10 @@ import {
 } from "./enhance-template-sections";
 
 import { modelReadsImages } from "~/ai/model-reads-images";
-import { readAttachmentBytes } from "~/drawing/frame/attachment-io";
+import {
+  listAttachmentDates,
+  readAttachmentBytes,
+} from "~/drawing/frame/attachment-io";
 import { loadDrawingScene } from "~/drawing/frame/store";
 import {
   loadNoteSketches,
@@ -349,21 +351,6 @@ function sceneDates(sessionId: string) {
     dates ??= listAttachmentDates(sessionId);
     return (await dates).get(sceneId);
   };
-}
-
-async function listAttachmentDates(
-  sessionId: string,
-): Promise<Map<string, number>> {
-  const result = await fsSyncCommands.attachmentList(sessionId);
-  if (result.status === "error") return new Map();
-  return new Map(
-    result.data.flatMap((attachment) => {
-      const at = Date.parse(attachment.modifiedAt);
-      return Number.isFinite(at)
-        ? [[attachment.attachmentId, at] as const]
-        : [];
-    }),
-  );
 }
 
 const IMAGE_MARKER = "SYNTHEOIMAGEREF";

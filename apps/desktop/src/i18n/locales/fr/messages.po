@@ -539,6 +539,7 @@ msgid "Added"
 msgstr "Ajout"
 
 #: src/drawing/summary/labels.ts
+#: src/drawing/summary/summary-figure.tsx
 msgid "Added by Syntheo"
 msgstr "Complété par Syntheo"
 
@@ -1858,6 +1859,7 @@ msgstr "L'authentification de l'appareil n'est pas disponible sur cet ordinateur
 msgid "Device settings"
 msgstr "Réglages des périphériques"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Diagram"
 msgstr "Diagramme"
@@ -1866,6 +1868,10 @@ msgstr "Diagramme"
 #: src/drawing/summary/labels.ts
 msgid "Diagram · {0}"
 msgstr "Schéma · {0}"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Diagram not tidied up"
+msgstr "Schéma non mis au propre"
 
 #: src/settings/appearance/diagram-style.tsx
 #: src/settings/search-index.ts
@@ -2993,6 +2999,10 @@ msgstr "Garder mon serveur"
 #: src/settings/dictation.tsx
 msgid "Keep Syntheo running to use your shortcut in other apps."
 msgstr "Laissez Syntheo en cours d'exécution pour utiliser votre raccourci dans d'autres applications."
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Keep the sketch only"
+msgstr "Garder le croquis seul"
 
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Keep this address"
@@ -4466,6 +4476,10 @@ msgstr "Nom de l'organisation"
 msgid "organization, employer, department, administration"
 msgstr "organisation, employeur, service, administration, entreprise"
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "Original sketch"
+msgstr "Croquis d'origine"
+
 #: src/session/components/version-history-dialog.tsx
 msgid "Other device's version"
 msgstr "Version de l'autre appareil"
@@ -4871,6 +4885,7 @@ msgstr "Rétablir"
 msgid "Reference text of the {license} license"
 msgstr "Texte de référence de la licence {license}"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/session/components/living-document/summary-switcher-view.tsx
 #: src/session/components/note-input/template-picker.tsx
 #: src/session/late-filing.ts
@@ -4892,6 +4907,10 @@ msgstr "Régénérer la synthèse avec ce modèle ? La version actuelle reste d
 #: src/session/components/living-document/summary-version.tsx
 msgid "Regenerate with my notes"
 msgstr "Régénérer avec mes notes"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Regeneration failed, the diagram is unchanged."
+msgstr "Échec de la régénération, le schéma reste inchangé."
 
 #: src/contacts/related-notes.tsx
 msgid "Related Notes"
@@ -5036,6 +5055,10 @@ msgstr "remplace le contenu du presse-papiers"
 #: src/main/windows-title-bar.tsx
 msgid "Report a Bug"
 msgstr "Signaler un bug"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Reproduced from your sketch · check it"
+msgstr "Reproduit d'après votre croquis · à vérifier"
 
 #. placeholder {0}: title.toLowerCase()
 #: src/settings/general/permissions.tsx
@@ -5431,6 +5454,10 @@ msgstr "Voir les fournisseurs compatibles"
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "See the guide"
 msgstr "Voir le guide"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "See the original sketch"
+msgstr "Voir le croquis d'origine"
 
 #: src/sidebar/toast/update-toast.ts
 msgid "See the update"
@@ -5929,6 +5956,10 @@ msgstr "Arrêter à la fin de la réunion"
 #: src/settings/search-index.ts
 msgid "Storage"
 msgstr "Stockage"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Style"
+msgstr "Style"
 
 #: src/folders/project/folder-subfolders.tsx
 msgid "Subfolders"
@@ -6773,6 +6804,10 @@ msgstr "Seule étape qui sort de votre ordinateur : le JSON est envoyé à l'ad
 msgid "The operation failed. Try again."
 msgstr "L'opération a échoué. Réessayez."
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "The original sketch cannot be found."
+msgstr "Le croquis d'origine est introuvable."
+
 #: src/shared/control.tsx
 msgid "The page you're looking for doesn't exist."
 msgstr "La page que vous recherchez n'existe pas."
@@ -7403,6 +7438,10 @@ msgstr "Cette version de Syntheo n'inclut pas la transcription sur le poste. Rev
 msgid "Three settings to get started"
 msgstr "Trois réglages pour bien démarrer"
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "Tidying up the diagram…"
+msgstr "Mise au propre du schéma…"
+
 #: src/settings/search-index.ts
 msgid "time, clock, hour, AM, PM"
 msgstr "heure, horloge, format, AM, PM"
@@ -7644,6 +7683,7 @@ msgid "Trigger"
 msgstr "Déclencheur"
 
 #: src/contacts/details-sections.tsx
+#: src/drawing/summary/summary-figure.tsx
 #: src/onboarding/permissions.tsx
 #: src/onboarding/setup-status.tsx
 #: src/settings/ai/stt/on-device-card.tsx
@@ -7679,6 +7719,7 @@ msgstr "Régler la transcription pour ce poste"
 msgid "Tuning did not complete: {0}"
 msgstr "Le réglage n'a pas abouti : {0}"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/mesure/measure-dialog.tsx
 #: src/session/components/living-document/fiche.tsx
 msgid "Type"
@@ -7869,6 +7910,10 @@ msgstr "Mises à jour"
 #: src/settings/general/update-section.tsx
 msgid "Updates are not checked in this build."
 msgstr "Cette version de test ne recherche pas de mises à jour."
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Updating the diagram"
+msgstr "Mise à jour du schéma"
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
@@ -8159,6 +8204,7 @@ msgstr "Quand vous la lancez depuis une note"
 msgid "Where:"
 msgstr "Où :"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Whiteboard"
 msgstr "Tableau"
@@ -8360,6 +8406,7 @@ msgid "Your notes only go to the server you choose, and Syntheo checks the conne
 msgstr "Vos notes ne partent que vers le serveur que vous choisissez, et Syntheo vérifie la connexion avant de s'en servir."
 
 #: src/drawing/summary/labels.ts
+#: src/drawing/summary/summary-figure.tsx
 msgid "Your sketch"
 msgstr "Votre croquis"
 

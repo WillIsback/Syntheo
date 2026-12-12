@@ -30,7 +30,7 @@ export function createDrawingStoreDeps(): DrawingStoreDeps {
       await fsSyncCommands.attachmentRemove(session, attachmentId);
     },
     catalog: catalogLocalNoteAttachment,
-    toSrc: convertFileSrc,
+    toSrc: (path) => convertFileSrc(path),
     uuid: () => crypto.randomUUID(),
     sha256: sha256Hex,
   };

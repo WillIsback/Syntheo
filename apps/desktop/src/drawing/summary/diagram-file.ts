@@ -33,6 +33,14 @@ export const diagramFileSchema = z.object({
   version: z.literal(1),
   model: diagramSchema,
   scene: diagramSceneSchema,
+  /**
+   * Style et police de la mise en page : l'écran dessine le schéma comme
+   * son PNG ; un autre style passe par une nouvelle mise en page (menu).
+   */
+  look: z.object({
+    style: z.enum(["diagramme", "tableau"]),
+    labelFont: z.enum(["kalam", "geist"]),
+  }),
 });
 
 export type DiagramFile = z.infer<typeof diagramFileSchema>;
