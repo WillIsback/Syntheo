@@ -18,8 +18,8 @@
     "tauri:build": "tauri build"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^3.0.94",
-    "@ai-sdk/react": "^4.0.183",
+    "@ai-sdk/openai-compatible": "^3.0.99",
+    "@ai-sdk/react": "^4.0.195",
     "@emoji-mart/data": "^1.2.1",
     "@floating-ui/react": "^0.27.20",
     "@fontsource-variable/geist": "^5.3.0",
@@ -76,7 +76,7 @@
     "@tauri-apps/plugin-os": "^2.4.0",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@uidotdev/usehooks": "^2.4.1",
-    "ai": "^7.0.179",
+    "ai": "^7.0.189",
     "chroma-js": "^3.3.0",
     "cmdk": "1.1.1",
     "date-fns": "^4.4.0",
