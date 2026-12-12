@@ -48,7 +48,7 @@ jobs:
           # @pierre/* déclare « apache-2.0 » en minuscules, une expression SPDX
           # invalide (l'action refuse de l'évaluer). Licence permissive réelle :
           # on les sort du contrôle de licence.
-          allow-dependencies-licenses: "pkg:npm/@pierre/diffs, pkg:npm/@pierre/highlights, pkg:npm/@pierre/theme, pkg:npm/@pierre/theming"
+          allow-dependencies-licenses: "pkg:npm/@pierre/diffs, pkg:npm/@pierre/highlights, pkg:npm/@pierre/patches, pkg:npm/@pierre/theme, pkg:npm/@pierre/theming"
 
       - name: Valider le registre des exceptions de sécurité
         shell: bash

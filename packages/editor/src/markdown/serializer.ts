@@ -261,8 +261,13 @@ export function getSerializer(): MarkdownSerializer {
         state.closeBlock(node);
       },
 
+      // Nœuds en ligne : `state.text(…, false)` et non `state.write`. Depuis
+      // prosemirror-markdown 1.14, le contenu en ligne est d'abord accumulé ;
+      // un `write` y vide la fermeture du bloc précédent et ajoute le préfixe
+      // du conteneur, que la sortie finale ajoute une seconde fois (« > > »
+      // devant une image en tête de paragraphe dans une citation).
       image(state, node) {
-        state.write(
+        state.text(
           serializeMarkdownImage({
             src: node.attrs.src,
             alt: node.attrs.alt,
@@ -270,13 +275,14 @@ export function getSerializer(): MarkdownSerializer {
             editorWidth: node.attrs.editorWidth,
             escapeAlt: (value) => state.esc(value),
           }),
+          false,
         );
       },
 
       hardBreak(state, node, parent, index) {
         for (let i = index + 1; i < parent.childCount; i++) {
           if (parent.child(i).type !== node.type) {
-            state.write("\\\n");
+            state.text("\\\n", false);
             return;
           }
         }
@@ -310,8 +316,9 @@ export function getSerializer(): MarkdownSerializer {
         const id = node.attrs.id ?? "";
         const type = node.attrs.type ?? "";
         const label = node.attrs.label ?? "";
-        state.write(
+        state.text(
           `<mention data-id="${id}" data-type="${type}" data-label="${label}"></mention>`,
+          false,
         );
       },
     },
