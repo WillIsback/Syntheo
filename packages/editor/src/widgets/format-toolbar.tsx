@@ -14,7 +14,7 @@ import {
 } from "@handlewithcare/react-prosemirror";
 import { toggleMark } from "prosemirror-commands";
 import type { MarkType } from "prosemirror-model";
-import type { EditorState } from "prosemirror-state";
+import { type EditorState, NodeSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -86,6 +86,26 @@ export function selectionTouchesTitleHeading(state: EditorState): boolean {
   const { from, to } = state.selection;
 
   return from < titleEnd && to > titleStart;
+}
+
+/**
+ * La sélection couvre du texte, seul porteur des marques et des commentaires
+ * (issue 931) : ni une image ou un autre nœud sélectionné d'un clic, ni une
+ * plage sans texte.
+ */
+export function selectionHasText(state: EditorState): boolean {
+  const { selection } = state;
+  if (selection.empty) return false;
+  if (selection instanceof NodeSelection && !selection.node.isTextblock) {
+    return false;
+  }
+  let found = false;
+  state.doc.nodesBetween(selection.from, selection.to, (node) => {
+    if (found) return false;
+    if (node.isText) found = true;
+    return !found;
+  });
+  return found;
 }
 
 function isMarkActive(state: EditorState, type: MarkType): boolean {
@@ -162,7 +182,7 @@ export function FormatToolbar({
     ? showFormatting && !selectionTouchesTitleHeading(editorState)
     : false;
   const shouldShowToolbar = editorState
-    ? !editorState.selection.empty &&
+    ? selectionHasText(editorState) &&
       !isComposing &&
       (canFormatSelection || onComment !== undefined)
     : false;
