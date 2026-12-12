@@ -27,12 +27,22 @@ const SELF_APP_NAMES: &[&str] = &["syntheo", "syntheo dev"];
 
 const SELF_APP_PATH_SEGMENTS: &[&str] = &["/syntheo.app/", "/syntheo dev.app/"];
 
+/// Binaires de Syntheo (`mainBinaryName`), l'id d'une capture sous Linux.
+const SELF_BINARY_NAMES: &[&str] = &["syntheo", "syntheo-dev"];
+
+/// Nom donné par pipewire-alsa à un flux ALSA : « PipeWire ALSA [<binaire>] ».
+fn pipewire_alsa_binary(name: &str) -> Option<&str> {
+    name.strip_prefix("pipewire alsa [")?.strip_suffix(']')
+}
+
 fn is_self_app(app: &InstalledApp) -> bool {
     let id = app.id.to_lowercase();
     let name = app.name.to_lowercase();
 
     SELF_BUNDLE_IDS.contains(&id.as_str())
         || SELF_APP_NAMES.contains(&name.as_str())
+        || SELF_BINARY_NAMES.contains(&id.as_str())
+        || pipewire_alsa_binary(&name).is_some_and(|binary| SELF_BINARY_NAMES.contains(&binary))
         || SELF_APP_PATH_SEGMENTS
             .iter()
             .any(|segment| id.contains(segment))
@@ -114,6 +124,27 @@ mod tests {
                 "Chart",
                 false,
             ),
+        ] {
+            assert_eq!(
+                is_self_app(&app(id, name)),
+                expected,
+                "is_self_app({id:?}, {name:?})"
+            );
+        }
+    }
+
+    // Issue 860 : sous Linux, la capture de Syntheo passe par pipewire-alsa,
+    // qui la nomme « PipeWire ALSA [<binaire>] » ; le binaire est l'id.
+    #[test]
+    fn is_self_app_matches_syntheo_linux_capture() {
+        for (id, name, expected) in [
+            ("syntheo", "PipeWire ALSA [syntheo]", true),
+            ("syntheo-dev", "PipeWire ALSA [syntheo-dev]", true),
+            ("unknown", "PipeWire ALSA [syntheo]", true),
+            ("syntheo", "syntheo", true),
+            ("zoom", "PipeWire ALSA [zoom]", false),
+            ("firefox", "Firefox", false),
+            ("syntheo-meet", "Syntheo Meet", false),
         ] {
             assert_eq!(
                 is_self_app(&app(id, name)),
