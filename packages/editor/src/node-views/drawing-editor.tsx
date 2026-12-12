@@ -16,11 +16,15 @@ export type DrawingEditing = {
   caption: string;
   /**
    * Couche vivante (spec Dessin § 9.10) : le croquis redessiné depuis sa
-   * scène aux couleurs du thème, posé sur le PNG. Elle ne rend rien tant
-   * que la scène n'est pas lue, ou si elle est illisible : le PNG clair,
-   * dessous, reste alors visible.
+   * scène aux couleurs du thème, à la place du PNG. Elle appelle
+   * `onReady(true)` une fois dessinée : le PNG est alors caché. Tant que la
+   * scène n'est pas lue, ou si elle est illisible, elle ne rend rien et le
+   * PNG clair reste visible.
    */
-  Live?: ComponentType<{ sceneId: string }>;
+  Live?: ComponentType<{
+    sceneId: string;
+    onReady: (ready: boolean) => void;
+  }>;
 };
 
 export const DrawingEditorContext = createContext<DrawingEditing | null>(null);

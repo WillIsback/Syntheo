@@ -53,12 +53,15 @@ afterEach(() => {
   document.documentElement.classList.remove("dark");
 });
 
+const onReady = vi.fn();
+
 async function mount(
   load: (id: string) => Promise<SketchScene | null>,
   sceneId = "s1",
 ) {
+  onReady.mockClear();
   const Live = createLiveSketch(load);
-  const result = render(<Live sceneId={sceneId} />);
+  const result = render(<Live sceneId={sceneId} onReady={onReady} />);
   await act(async () => {});
   return result;
 }
@@ -71,6 +74,7 @@ describe("croquis vivant dans la note", () => {
     expect(canvas?.dataset.drawingLive).toBe("dark");
     expect(rec.strokes).toContain(inkColor("green", "dark"));
     expect(rec.strokes).not.toContain(inkColor("green", "light"));
+    expect(onReady).toHaveBeenLastCalledWith(true);
   });
 
   it("suit le passage au thème clair", async () => {
@@ -88,6 +92,7 @@ describe("croquis vivant dans la note", () => {
   it("ne pose rien si la scène manque : le PNG clair reste", async () => {
     const { container } = await mount(async () => null, "absente");
     expect(container.querySelector("canvas")).toBeNull();
+    expect(onReady).not.toHaveBeenCalledWith(true);
   });
 
   it("ne pose rien et ne lève pas d'erreur si la lecture échoue", async () => {
@@ -102,10 +107,10 @@ describe("croquis vivant dans la note", () => {
   it("ne relit pas une scène déjà lue", async () => {
     const load = vi.fn(async () => scene);
     const Live = createLiveSketch(load);
-    render(<Live sceneId="s3" />);
+    render(<Live sceneId="s3" onReady={onReady} />);
     await act(async () => {});
     cleanup();
-    render(<Live sceneId="s3" />);
+    render(<Live sceneId="s3" onReady={onReady} />);
     await act(async () => {});
     expect(load).toHaveBeenCalledTimes(1);
   });

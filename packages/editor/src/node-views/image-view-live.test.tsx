@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Croquis dessiné en direct (spec Dessin § 9.10) : l'image d'un dessin reçoit
@@ -12,7 +12,16 @@ vi.mock("@handlewithcare/react-prosemirror", () => ({
 import { DrawingEditorContext, type DrawingEditing } from "./drawing-editor";
 import { ResizableImageView } from "./image-view";
 
-function Live({ sceneId }: { sceneId: string }) {
+let ready: ((value: boolean) => void) | undefined;
+
+function Live({
+  sceneId,
+  onReady,
+}: {
+  sceneId: string;
+  onReady: (value: boolean) => void;
+}) {
+  ready = onReady;
   return <canvas data-testid="live" data-scene={sceneId} />;
 }
 
@@ -41,6 +50,16 @@ describe("ResizableImageView, croquis vivant", () => {
     expect(document.querySelector("img")?.getAttribute("src")).toBe(
       "asset://localhost/d.png",
     );
+  });
+
+  it("cache le PNG une fois la couche dessinée, et le rend si elle se retire", () => {
+    render(view({ drawingSceneId: "scene-1" }, editing));
+    const img = document.querySelector("img")!;
+    expect(img.classList.contains("invisible")).toBe(false);
+    act(() => ready?.(true));
+    expect(img.classList.contains("invisible")).toBe(true);
+    act(() => ready?.(false));
+    expect(img.classList.contains("invisible")).toBe(false);
   });
 
   it("n'en pose pas sur une image ordinaire", () => {

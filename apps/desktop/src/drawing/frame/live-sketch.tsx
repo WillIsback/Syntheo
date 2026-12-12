@@ -1,6 +1,6 @@
 // Croquis dessiné en direct dans la note (spec § 9.10, décision de William
 // du 2026-12-12) : la scène du croquis est redessinée aux couleurs du thème,
-// par-dessus le PNG enregistré, avec le moteur du tracé. Le PNG reste clair
+// à la place du PNG enregistré, avec le moteur du tracé. Le PNG reste clair
 // (export, PDF, modèle, note copiée sans scène) et sert de repli : tant que
 // la scène n'est pas lue, ou si elle manque ou est illisible, rien n'est
 // posé et le PNG reste visible.
@@ -27,7 +27,13 @@ export function createLiveSketch(load: LoadScene) {
     }
   }
 
-  return function LiveSketch({ sceneId }: { sceneId: string }) {
+  return function LiveSketch({
+    sceneId,
+    onReady,
+  }: {
+    sceneId: string;
+    onReady?: (ready: boolean) => void;
+  }) {
     const [scene, setScene] = useState<SketchScene | null>(
       () => cache.get(sceneId) ?? null,
     );
@@ -74,18 +80,19 @@ export function createLiveSketch(load: LoadScene) {
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.clearRect(0, 0, scene.width, scene.height);
       drawSketch(ctx, scene.elements, { mode });
-    }, [scene, mode, width]);
+      onReady?.(true);
+    }, [scene, mode, width, onReady]);
+
+    // Retirée (réédition, nœud supprimé) : le PNG redevient visible.
+    useEffect(() => () => onReady?.(false), [onReady]);
 
     if (!scene) return null;
-    // Deux pixels de plus de chaque côté : couvrent les coins anticrénelés et
-    // le bord fractionnaire du PNG clair, dessous, qui pointeraient en blanc
-    // sur le thème sombre (l'anneau de sélection reste visible au-delà).
     return (
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         data-drawing-live={mode}
-        className="bg-card pointer-events-none absolute -inset-[2px] h-[calc(100%+4px)] w-[calc(100%+4px)] rounded-[8px]"
+        className="bg-card pointer-events-none absolute inset-0 h-full w-full rounded-md"
       />
     );
   };
