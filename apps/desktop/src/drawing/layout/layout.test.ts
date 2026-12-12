@@ -1,0 +1,326 @@
+import { describe, expect, it } from "vitest";
+
+import type { Diagram } from "../describe/diagram-schema";
+import { textStyle } from "../diagram/paint";
+import type { DiagramScene } from "../diagram/scene";
+import {
+  contentTop,
+  type LayoutOptions,
+  orthogonalRoute,
+  routeAvoiding,
+} from "./common";
+import { LAYOUT_FIXTURES } from "./fixtures";
+import { layoutDiagram } from "./layout";
+import { unitLevels } from "./organigramme";
+import { stepOrder } from "./processus";
+
+// Mesure fixe, proche de Geist 14/500, 13 et 12 px : la mise en page ne
+// dépend pas du moteur de polices en test.
+const options: LayoutOptions = {
+  measureLabel: (t) => t.length * 7.6,
+  measureSub: (t) => t.length * 6.6,
+  measureLink: (t) => t.length * 6.2,
+  text: textStyle("geist"),
+};
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+function overlap(a: Rect, b: Rect) {
+  return (
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  );
+}
+
+function onBorder([x, y]: [number, number], r: Rect) {
+  const e = 1.5;
+  const inX = x >= r.x - e && x <= r.x + r.w + e;
+  const inY = y >= r.y - e && y <= r.y + r.h + e;
+  const onV = Math.abs(x - r.x) <= e || Math.abs(x - (r.x + r.w)) <= e;
+  const onH = Math.abs(y - r.y) <= e || Math.abs(y - (r.y + r.h)) <= e;
+  return (inX && onH) || (inY && onV);
+}
+
+function checkScene(diagram: Diagram, scene: DiagramScene) {
+  const nodes = scene.nodes.map((n) => ({ ...n, box: scene.el[n.id]! }));
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      expect(
+        overlap(nodes[i]!.box, nodes[j]!.box),
+        `${nodes[i]!.id} / ${nodes[j]!.id}`,
+      ).toBe(false);
+    }
+  }
+  for (const [id, box] of Object.entries(scene.el)) {
+    expect(box.x, id).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.w, id).toBeLessThanOrEqual(scene.width);
+    expect(box.y + box.h, id).toBeLessThanOrEqual(scene.height);
+    expect(box.y, id).toBeGreaterThanOrEqual(contentTop(diagram) - 1);
+  }
+  // Un membre est dans la boîte de son groupe.
+  for (const n of scene.nodes) {
+    if (!n.group) continue;
+    const g = scene.el[n.group]!;
+    const b = scene.el[n.id]!;
+    expect(
+      b.x >= g.x &&
+        b.y >= g.y &&
+        b.x + b.w <= g.x + g.w &&
+        b.y + b.h <= g.y + g.h,
+      n.id,
+    ).toBe(true);
+  }
+  for (const link of scene.links) {
+    const name = `${link.from} → ${link.to}`;
+    expect(
+      onBorder(link.points[0]!, scene.el[link.from]!),
+      `${name} départ`,
+    ).toBe(true);
+    expect(
+      onBorder(link.points[link.points.length - 1]!, scene.el[link.to]!),
+      `${name} arrivée`,
+    ).toBe(true);
+    for (let i = 1; i < link.points.length; i++) {
+      const [x1, y1] = link.points[i - 1]!;
+      const [x2, y2] = link.points[i]!;
+      expect(
+        Math.abs(x1 - x2) < 0.5 || Math.abs(y1 - y2) < 0.5,
+        `${name} orthogonal`,
+      ).toBe(true);
+    }
+  }
+  // Aucune route ne traverse un nœud qui n'est pas l'un de ses bouts.
+  for (const link of scene.links) {
+    for (const n of scene.nodes) {
+      if (n.id === link.from || n.id === link.to) continue;
+      if (n.group === link.from || n.group === link.to) continue;
+      expect(
+        crosses(link.points, scene.el[n.id]!),
+        `${link.from} → ${link.to} traverse ${n.id}`,
+      ).toBe(false);
+    }
+  }
+  expect(scene.links).toHaveLength(diagram.links.length);
+}
+
+describe("mise en page des schémas du banc (lot 5)", () => {
+  it.each(Object.entries(LAYOUT_FIXTURES))(
+    "%s : géométrie saine",
+    async (_, diagram) => {
+      checkScene(diagram, await layoutDiagram(diagram, options));
+    },
+  );
+
+  it.each(Object.entries(LAYOUT_FIXTURES))(
+    "%s : déterministe",
+    async (_, diagram) => {
+      const a = await layoutDiagram(diagram, options);
+      const b = await layoutDiagram(diagram, options);
+      expect(b).toEqual(a);
+    },
+  );
+
+  it("garde la mise en page de chaque cas (instantané)", async () => {
+    const all: Record<string, unknown> = {};
+    for (const [id, diagram] of Object.entries(LAYOUT_FIXTURES)) {
+      const scene = await layoutDiagram(diagram, options);
+      all[id] = {
+        size: [scene.width, scene.height],
+        el: scene.el,
+        links: scene.links.map((l) => [
+          l.from,
+          l.to,
+          l.points,
+          l.labelAt ?? null,
+        ]),
+      };
+    }
+    expect(all).toMatchSnapshot();
+  });
+});
+
+const node = (id: string, extra: object = {}) => ({
+  id,
+  label: `Étape ${id}`,
+  source: "croquis" as const,
+  ...extra,
+});
+const link = (from: string, to: string) => ({
+  from,
+  to,
+  source: "croquis" as const,
+});
+
+describe("gabarit processus", () => {
+  it("suit l'ordre des liens, pas celui des nœuds", () => {
+    const diagram: Diagram = {
+      type: "processus",
+      title: "",
+      direction: "droite",
+      groups: [],
+      nodes: [node("c"), node("a"), node("b")],
+      links: [link("a", "b"), link("b", "c")],
+    };
+    expect(stepOrder(diagram)).toEqual(["a", "b", "c"]);
+  });
+
+  it("passe à la ligne au-delà de cinq étapes", async () => {
+    const ids = ["a", "b", "c", "d", "e", "f", "g"];
+    const diagram: Diagram = {
+      type: "processus",
+      title: "Titre",
+      direction: "droite",
+      groups: [],
+      nodes: ids.map((id) => node(id)),
+      links: ids.slice(1).map((id, i) => link(ids[i]!, id)),
+    };
+    const scene = await layoutDiagram(diagram, options);
+    expect(scene.el.e!.y).toBe(scene.el.a!.y);
+    expect(scene.el.f!.y).toBeGreaterThan(scene.el.a!.y + scene.el.a!.h);
+    expect(scene.el.f!.x).toBe(scene.el.a!.x);
+    expect(scene.width).toBe(680);
+    checkScene(diagram, scene);
+  });
+
+  it("met les étapes en colonne pour une lecture de haut en bas", async () => {
+    const diagram: Diagram = {
+      type: "processus",
+      title: "",
+      direction: "bas",
+      groups: [],
+      nodes: [
+        node("a"),
+        node("b"),
+        node("n", { kind: "note", label: "budget ?" }),
+      ],
+      links: [link("a", "b"), link("b", "n")],
+    };
+    const scene = await layoutDiagram(diagram, options);
+    expect(scene.el.a!.x).toBe(scene.el.b!.x);
+    expect(scene.el.b!.y).toBeGreaterThan(scene.el.a!.y);
+    expect(scene.el.n!.y).toBeGreaterThan(scene.el.b!.y + scene.el.b!.h);
+    checkScene(diagram, scene);
+  });
+});
+
+describe("gabarit processus, rangées", () => {
+  it("relie une rangée à la suivante par le haut de l'étape suivante", async () => {
+    const scene = await layoutDiagram(LAYOUT_FIXTURES["c10-salon"]!, options);
+    const wrap = scene.links.find(
+      (l) => scene.el[l.to]!.y > scene.el[l.from]!.y + scene.el[l.from]!.h,
+    )!;
+    const target = scene.el[wrap.to]!;
+    const end = wrap.points[wrap.points.length - 1]!;
+    expect(end[1]).toBe(target.y);
+    expect(end[0]).toBeGreaterThan(target.x);
+    expect(end[0]).toBeLessThan(target.x + target.w);
+  });
+
+  it("ne coupe pas un mot faute de largeur : moins d'étapes par rangée", async () => {
+    const diagram = LAYOUT_FIXTURES["c4-recrutement"]!;
+    const scene = await layoutDiagram(diagram, options);
+    for (const n of diagram.nodes) {
+      const longest = Math.max(
+        ...n.label.split(/\s+/).map((w) => options.measureLabel(w)),
+      );
+      expect(longest, n.id).toBeLessThanOrEqual(scene.el[n.id]!.w - 18 * 2 - 8);
+    }
+  });
+});
+
+describe("gabarit organigramme", () => {
+  it("borne la profondeur à trois niveaux", () => {
+    const { level } = unitLevels(
+      ["a", "b", "c", "d"],
+      [
+        ["a", "b"],
+        ["b", "c"],
+        ["c", "d"],
+      ],
+    );
+    expect([...level.values()]).toEqual([0, 1, 2, 2]);
+  });
+
+  it("passe à la ligne un niveau trop large", async () => {
+    const ids = ["chef", "a", "b", "c", "d", "e", "f"];
+    const diagram: Diagram = {
+      type: "organigramme",
+      title: "",
+      direction: "bas",
+      groups: [],
+      nodes: ids.map((id) => node(id)),
+      links: ids.slice(1).map((id) => link("chef", id)),
+    };
+    const scene = await layoutDiagram(diagram, options);
+    const ys = new Set(ids.slice(1).map((id) => scene.el[id]!.y));
+    expect(ys.size).toBe(2);
+    checkScene(diagram, scene);
+  });
+});
+
+describe("routes orthogonales", () => {
+  it("relie deux boîtes face à face par un segment droit", () => {
+    expect(
+      orthogonalRoute(
+        { x: 0, y: 0, w: 100, h: 60 },
+        { x: 150, y: 10, w: 100, h: 60 },
+      ),
+    ).toEqual([
+      [100, 35],
+      [150, 35],
+    ]);
+  });
+
+  it("coude au milieu du plus grand écart quand elles sont décalées", () => {
+    expect(
+      orthogonalRoute(
+        { x: 0, y: 0, w: 100, h: 60 },
+        { x: 300, y: 200, w: 100, h: 60 },
+      ),
+    ).toEqual([
+      [100, 30],
+      [200, 30],
+      [200, 230],
+      [300, 230],
+    ]);
+    expect(
+      orthogonalRoute(
+        { x: 0, y: 0, w: 100, h: 60 },
+        { x: 150, y: 300, w: 100, h: 60 },
+      ),
+    ).toEqual([
+      [50, 60],
+      [50, 180],
+      [200, 180],
+      [200, 300],
+    ]);
+  });
+
+  it("contourne une boîte placée sur le chemin", () => {
+    const note = { x: 28, y: 358, w: 128, h: 50 };
+    const target = { x: 190, y: 95, w: 135, h: 75 };
+    const obstacle = { x: 24, y: 230, w: 136, h: 87 };
+    const route = routeAvoiding(note, target, [obstacle], "vertical");
+    expect(crosses(route, obstacle)).toBe(false);
+    expect(route[route.length - 1]![1]).toBe(target.y + target.h);
+  });
+
+  it("garde la route directe quand rien ne gêne", () => {
+    const a = { x: 0, y: 0, w: 100, h: 60 };
+    const b = { x: 150, y: 10, w: 100, h: 60 };
+    expect(routeAvoiding(a, b, [], "auto")).toEqual(orthogonalRoute(a, b));
+  });
+});
+
+function crosses(points: [number, number][], r: Rect) {
+  for (let i = 1; i < points.length; i++) {
+    const [x1, y1] = points[i - 1]!;
+    const [x2, y2] = points[i]!;
+    const left = Math.min(x1, x2);
+    const right = Math.max(x1, x2);
+    const top = Math.min(y1, y2);
+    const bottom = Math.max(y1, y2);
+    if (left < r.x + r.w && right > r.x && top < r.y + r.h && bottom > r.y)
+      return true;
+  }
+  return false;
+}
