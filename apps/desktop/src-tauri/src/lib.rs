@@ -6,6 +6,7 @@ mod cli_status;
 mod commands;
 mod db;
 mod ext;
+mod machine_policy_cli;
 mod search_index;
 mod server_certificate;
 mod startup;
@@ -71,6 +72,12 @@ fn create_audio_provider(
 }
 
 pub fn main() {
+    // Appelé par l'installeur .msi en SYSTEM (issue 915) : rien d'autre ne
+    // démarre, ni runtime, ni verrou, ni fenêtre.
+    if let Some(code) = machine_policy_cli::run_if_requested() {
+        std::process::exit(code);
+    }
+
     // Keep a process-wide Tokio runtime for Tauri plugins, but leave it before
     // Builder::build(). tauri-plugin-single-instance's Linux setup uses zbus's
     // blocking Connection::build, which starts a nested runtime and panics if
