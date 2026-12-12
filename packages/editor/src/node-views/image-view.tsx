@@ -167,6 +167,9 @@ export const ResizableImageView = forwardRef<
       : undefined);
   const [isHovered, setIsHovered] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
+  // Dessin redessiné en direct par l'application : le PNG est caché et
+  // l'anneau de sélection passe au cadre.
+  const [liveReady, setLiveReady] = useState(false);
   const [draftWidth, setDraftWidth] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -280,6 +283,12 @@ export const ResizableImageView = forwardRef<
     [attachmentEditingEnabled, updateAttributes],
   );
 
+  const ring = isSelected
+    ? "ring-foreground/55 ring-offset-card ring-1 ring-offset-2"
+    : isHovered
+      ? "ring-border ring-offset-card ring-1 ring-offset-2"
+      : "";
+
   const showControls =
     attachmentEditingEnabled && (isHovered || isSelected || isResizing);
   const editorWidth = clampImageWidth(node.attrs.editorWidth);
@@ -297,7 +306,10 @@ export const ResizableImageView = forwardRef<
     >
       <div
         ref={attachContainer}
-        className="relative inline-block w-fit max-w-full overflow-visible"
+        className={cn([
+          "relative inline-block w-fit max-w-full overflow-visible",
+          liveReady && ["rounded-md", ring],
+        ])}
         style={imageWidth ? { width: imageWidth } : undefined}
         onMouseEnter={() => setIsHovered(true)}
         onDoubleClick={drawingSceneId ? () => handleDoubleClick() : undefined}
@@ -310,16 +322,18 @@ export const ResizableImageView = forwardRef<
           title={parseImageMetadata(node.attrs.title).title ?? undefined}
           className={cn([
             "prosemirror-image bg-card max-w-full rounded-md transition-[box-shadow,border-color] select-none",
-            isSelected
-              ? "ring-foreground/55 ring-offset-card ring-1 ring-offset-2"
-              : "",
-            isHovered && !isSelected
-              ? "ring-border ring-offset-card ring-1 ring-offset-2"
-              : "",
+            liveReady ? "invisible" : ring,
             "w-full",
           ])}
           draggable={false}
         />
+        {drawingSceneId && drawingEditing?.Live ? (
+          <drawingEditing.Live
+            key={drawingSceneId}
+            sceneId={drawingSceneId}
+            onReady={setLiveReady}
+          />
+        ) : null}
         {showControls && (
           <>
             <div

@@ -21,6 +21,7 @@ import {
 import { editDrawing, openDrawing } from "./frame-actions";
 import { drawingFramePlugin } from "./frame-plugin";
 import { DrawingHostContext } from "./frame-widget";
+import { createLiveSketch } from "./live-sketch";
 import { loadDrawingScene } from "./store";
 import { useDrawingStore } from "./use-drawing-store";
 
@@ -43,15 +44,21 @@ export function useNoteDrawing(
   const { deps } = useDrawingStore(sessionId);
   const plugins = useMemo(() => [drawingFramePlugin()], []);
   const host = useMemo(() => ({ sessionId }), [sessionId]);
+  const Live = useMemo(
+    () =>
+      createLiveSketch((sceneId) => loadDrawingScene(deps, sessionId, sceneId)),
+    [deps, sessionId],
+  );
   const editing = useMemo(
     () => ({
+      Live,
       edit: (view: EditorView, request: { pos: number; sceneId: string }) =>
         void editDrawing(view, request, (sceneId) =>
           loadDrawingScene(deps, sessionId, sceneId),
         ),
       caption: t`Drawing · Syntheo will tidy it up in the summary`,
     }),
-    [deps, sessionId, t],
+    [Live, deps, sessionId, t],
   );
   const extra = useMemo<ExtraSlashCommand[]>(
     () => [

@@ -6,6 +6,8 @@
 
 import { z } from "zod";
 
+import { DIAGRAM_ICONS } from "../describe/diagram-schema";
+
 export const DIAGRAM_TYPES = ["processus", "organigramme", "flux"] as const;
 export const DIAGRAM_STYLES = ["diagramme", "tableau"] as const;
 export type DiagramStyle = (typeof DIAGRAM_STYLES)[number];
@@ -20,6 +22,8 @@ const node = z.object({
   sub: z.string().max(40).optional(),
   person: z.string().max(24).optional(),
   group: id.optional(),
+  /** Icône Hugeicons choisie par le modèle, devant le libellé. */
+  icon: z.enum(DIAGRAM_ICONS).optional(),
   kind: z.enum(["box", "circle", "note"]).default("box"),
   weight: z.enum(["normal", "fort"]).default("normal"),
   origin,

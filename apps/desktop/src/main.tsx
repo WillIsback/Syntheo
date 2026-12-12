@@ -3,6 +3,9 @@
 import "./devtools-bar/render-hook";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/newsreader";
+// Libellés du style Tableau des schémas (mode Dessin), OFL-1.1 : latin seul.
+import "@fontsource/kalam/latin-400.css";
+import "@fontsource/kalam/latin-700.css";
 import "./styles/globals.css";
 import "./styles/cursor.css";
 

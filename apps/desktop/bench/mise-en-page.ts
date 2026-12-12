@@ -7,6 +7,8 @@ import "@fontsource-variable/newsreader";
 import "@fontsource/kalam/400.css";
 import "@fontsource/kalam/700.css";
 
+import type { PaletteId } from "@syntheo/design-system";
+
 import { diagramColors, type DiagramMode } from "../src/drawing/diagram/colors";
 import { drawScene } from "../src/drawing/diagram/draw-scene";
 import {
@@ -25,6 +27,21 @@ const VARIANTS: { style: DiagramStyle; font: LabelFont; mode: DiagramMode }[] =
     { style: "diagramme", font: "geist", mode: "dark" },
   ];
 const TABLEAU = new Set(["c1-pilote", "c2-jardin"]);
+// Les deux autres palettes, sur un cas chacune.
+const PALETTES: Record<string, Variant> = {
+  "c8-club": {
+    style: "diagramme",
+    font: "geist",
+    mode: "light",
+    palette: "fuji",
+  },
+  "c5-boulangerie": {
+    style: "tableau",
+    font: "kalam",
+    mode: "dark",
+    palette: "enji",
+  },
+};
 
 function measurer(font: string) {
   const ctx = document.createElement("canvas").getContext("2d")!;
@@ -47,16 +64,19 @@ async function main() {
   const pngs: Record<string, string> = {};
   const timings: Record<string, { layout: number; draw: number }> = {};
   for (const [id, diagram] of Object.entries(LAYOUT_FIXTURES)) {
-    const variants = TABLEAU.has(id)
-      ? [
-          ...VARIANTS,
-          {
-            style: "tableau" as const,
-            font: "kalam" as const,
-            mode: "light" as const,
-          },
-        ]
-      : VARIANTS;
+    const variants: Variant[] = [
+      ...VARIANTS,
+      ...(TABLEAU.has(id)
+        ? [
+            {
+              style: "tableau" as const,
+              font: "kalam" as const,
+              mode: "light" as const,
+            },
+          ]
+        : []),
+      ...(PALETTES[id] ? [PALETTES[id]] : []),
+    ];
     for (const variant of variants) {
       const text = textStyle(
         variant.style === "tableau" ? variant.font : "geist",
@@ -78,7 +98,7 @@ async function main() {
       ctx.scale(SCALE, SCALE);
       drawScene(ctx, scene, {
         style: variant.style,
-        colors: diagramColors("cha", variant.mode),
+        colors: diagramColors(variant.palette ?? "cha", variant.mode),
         labelFont: variant.font,
         labels: {
           kicker: `Schéma · ${diagram.type}`,
@@ -87,7 +107,7 @@ async function main() {
         },
       });
       const t2 = performance.now();
-      const name = `${id}-${variant.style}-${variant.mode}`;
+      const name = `${id}-${variant.style}-${variant.mode}${variant.palette ? `-${variant.palette}` : ""}`;
       timings[name] = {
         layout: Math.round((t1 - t0) * 10) / 10,
         draw: Math.round((t2 - t1) * 10) / 10,

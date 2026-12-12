@@ -3,7 +3,7 @@
 // la géométrie calculée par Syntheo. Tout est déterministe : la mesure du
 // texte est fournie par l'appelant (canvas à l'écran, mesure fixe en test).
 import type { Diagram } from "../describe/diagram-schema";
-import type { TextStyle } from "../diagram/paint";
+import { ICON_SPACE, type TextStyle } from "../diagram/paint";
 import type {
   DiagramBox,
   DiagramLink,
@@ -64,16 +64,17 @@ export function naturalWidth(node: LayerNode, o: LayoutOptions): number {
     o.measureLabel(node.label),
     second ? o.measureSub(second) - 8 : 0,
   );
-  const w = Math.ceil(text + NODE_PAD * 2 + 8);
+  const w = Math.ceil(text + NODE_PAD * 2 + 8 + (node.icon ? ICON_SPACE : 0));
+  // L'icône prend sa place en plus de la largeur maximale du texte.
   return Math.min(
-    NODE_MAX_W,
+    NODE_MAX_W + (node.icon ? ICON_SPACE : 0),
     Math.max(node.kind === "note" ? 96 : NODE_MIN_W, w),
   );
 }
 
 /** Hauteur d'un nœud de largeur `w`, d'après la coupure de ses libellés. */
 export function nodeHeight(node: LayerNode, w: number, o: LayoutOptions) {
-  const width = w - NODE_PAD * 2 - 8;
+  const width = w - NODE_PAD * 2 - 8 - (node.icon ? ICON_SPACE : 0);
   const lines = wrapLabel(node.label, width, o.measureLabel).length;
   const second = node.person ?? node.sub;
   const subLines = second ? 1 : 0;
@@ -251,26 +252,128 @@ function zRoutes(a: Box, b: Box): [number, number][][] {
   return routes.map((r) => r.map(([x, y]) => [round(x), round(y)]));
 }
 
+const CHANNEL_GAP = 14;
+
+/**
+ * Détours par un couloir vertical (ou horizontal) le long d'un obstacle :
+ * sortie par le côté de la source, couloir, entrée par le côté de la cible.
+ */
+function channelRoutes(a: Box, b: Box, obstacles: Box[]): [number, number][][] {
+  const acx = a.x + a.w / 2;
+  const acy = a.y + a.h / 2;
+  const bcx = b.x + b.w / 2;
+  const bcy = b.y + b.h / 2;
+  const routes: [number, number][][] = [];
+  const all = [a, b, ...obstacles];
+  const xs = all.flatMap((o) => [o.x - CHANNEL_GAP, o.x + o.w + CHANNEL_GAP]);
+  const ys = all.flatMap((o) => [o.y - CHANNEL_GAP, o.y + o.h + CHANNEL_GAP]);
+  for (const cx of xs) {
+    const outA = cx <= a.x || cx >= a.x + a.w;
+    const outB = cx <= b.x || cx >= b.x + b.w;
+    if (!outA || !outB) continue;
+    const sx = cx < acx ? a.x : a.x + a.w;
+    const ex = cx < bcx ? b.x : b.x + b.w;
+    routes.push([
+      [sx, acy],
+      [cx, acy],
+      [cx, bcy],
+      [ex, bcy],
+    ]);
+  }
+  for (const cy of ys) {
+    const outA = cy <= a.y || cy >= a.y + a.h;
+    const outB = cy <= b.y || cy >= b.y + b.h;
+    if (!outA || !outB) continue;
+    const sy = cy < acy ? a.y : a.y + a.h;
+    const ey = cy < bcy ? b.y : b.y + b.h;
+    routes.push([
+      [acx, sy],
+      [acx, cy],
+      [bcx, cy],
+      [bcx, ey],
+    ]);
+  }
+  return routes.map((r) => r.map(([x, y]) => [round(x), round(y)]));
+}
+
+function routeLength(points: [number, number][]) {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) {
+    length +=
+      Math.abs(points[i]![0] - points[i - 1]![0]) +
+      Math.abs(points[i]![1] - points[i - 1]![1]);
+  }
+  return length;
+}
+
 /**
  * Route orthogonale qui évite les autres boîtes : la route par défaut si
- * elle est libre, sinon la première route en Z ou en L libre, sinon la
- * route par défaut.
+ * elle est libre, sinon la première route en Z ou en L libre, sinon le plus
+ * court détour libre par un couloir, sinon la route par défaut.
  */
 export function routeAvoiding(
   a: Box,
   b: Box,
   obstacles: Box[],
   prefer: RoutePreference = "auto",
+  cost: (route: [number, number][]) => number = () => 0,
 ): [number, number][] {
   const first = orthogonalRoute(a, b, prefer);
   const free = (route: [number, number][]) =>
     !obstacles.some((o) => routeCrosses(route, o));
-  if (free(first)) return first;
-  return zRoutes(a, b).find(free) ?? first;
+  if (free(first) && cost(first) === 0) return first;
+  const simple = zRoutes(a, b).find((r) => free(r) && cost(r) === 0);
+  if (simple) return simple;
+  // Parmi les routes libres, la moins chère : longueur, plus le coût donné
+  // par l'appelant (croisements, libellé posé sur un nœud).
+  const candidates = [
+    first,
+    ...zRoutes(a, b),
+    ...channelRoutes(a, b, obstacles),
+  ]
+    .filter(free)
+    .map((route) => ({ route, score: routeLength(route) + cost(route) }));
+  let best = candidates[0];
+  for (const c of candidates) if (best && c.score < best.score) best = c;
+  return best?.route ?? first;
+}
+
+/** Nombre de croisements entre deux routes orthogonales. */
+export function routeCrossings(
+  p: [number, number][],
+  q: [number, number][],
+): number {
+  let count = 0;
+  for (let i = 1; i < p.length; i++) {
+    for (let j = 1; j < q.length; j++) {
+      const [ax1, ay1] = p[i - 1]!;
+      const [ax2, ay2] = p[i]!;
+      const [bx1, by1] = q[j - 1]!;
+      const [bx2, by2] = q[j]!;
+      const aV = ax1 === ax2;
+      const bV = bx1 === bx2;
+      if (aV === bV) continue;
+      const [vx, vy1, vy2, hy, hx1, hx2] = aV
+        ? [ax1, ay1, ay2, by1, bx1, bx2]
+        : [bx1, by1, by2, ay1, ax1, ax2];
+      if (
+        vx > Math.min(hx1, hx2) &&
+        vx < Math.max(hx1, hx2) &&
+        hy > Math.min(vy1, vy2) &&
+        hy < Math.max(vy1, vy2)
+      ) {
+        count++;
+      }
+    }
+  }
+  return count;
 }
 
 /** Point du libellé : milieu du plus long segment, au-dessus s'il est horizontal. */
-export function labelPoint(points: [number, number][]): [number, number] {
+export function labelPoint(
+  points: [number, number][],
+  labelWidth = 0,
+): [number, number] {
   let best = 0;
   let at: [number, number] = points[0] ?? [0, 0];
   let horizontal = true;
@@ -286,7 +389,8 @@ export function labelPoint(points: [number, number][]): [number, number] {
   }
   return horizontal
     ? [round(at[0]), round(at[1] - 10)]
-    : [round(at[0] + 8), round(at[1])];
+    : // Segment vertical : le libellé à droite du trait, sans le couvrir.
+      [round(at[0] + 6 + labelWidth / 2), round(at[1])];
 }
 
 /** Nœuds de la scène, depuis la couche 1. */
@@ -297,6 +401,7 @@ export function sceneNodes(diagram: Diagram): DiagramNode[] {
     ...(n.sub ? { sub: n.sub } : {}),
     ...(n.person ? { person: n.person } : {}),
     ...(n.group ? { group: n.group } : {}),
+    ...(n.icon ? { icon: n.icon } : {}),
     kind: n.kind ?? "box",
     weight: n.weight ?? "normal",
     origin: n.source,
@@ -343,6 +448,7 @@ export function sceneLink(
   link: Diagram["links"][number],
   points: [number, number][],
   labelAt?: [number, number],
+  labelWidth = 0,
 ): DiagramLink {
   return {
     from: link.from,
@@ -351,7 +457,9 @@ export function sceneLink(
     stroke: link.stroke ?? "plein",
     origin: link.source,
     points: points.slice(0, 32),
-    ...(link.label ? { labelAt: labelAt ?? labelPoint(points) } : {}),
+    ...(link.label
+      ? { labelAt: labelAt ?? labelPoint(points, labelWidth) }
+      : {}),
   };
 }
 

@@ -14,6 +14,15 @@ describe("parseDiagramScene", () => {
     expect(parseDiagramScene(broken).success).toBe(false);
   });
 
+  it("accepte une icône connue et refuse une icône inconnue", () => {
+    const withIcon = (icon: string) => ({
+      ...benchScene,
+      nodes: benchScene.nodes.map((n, i) => (i === 0 ? { ...n, icon } : n)),
+    });
+    expect(parseDiagramScene(withIcon("serveur")).success).toBe(true);
+    expect(parseDiagramScene(withIcon("fusee")).success).toBe(false);
+  });
+
   it("refuse deux nœuds mis en avant", () => {
     const nodes = benchScene.nodes.map((node) => ({
       ...node,

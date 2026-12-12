@@ -11,7 +11,9 @@ import {
   MARGIN,
   naturalWidth,
   nodeHeight,
+  labelPoint,
   routeAvoiding,
+  routeCrossings,
   type RoutePreference,
   sceneBox,
   sceneGroups,
@@ -91,6 +93,10 @@ export function assemble(
   const el: DiagramScene["el"] = {};
   for (const [id, box] of boxes) el[id] = sceneBox(id, box, tone(id));
   const groups = new Set(diagram.groups.map((g) => g.id));
+  const nodeBoxes = [...boxes]
+    .filter(([id]) => !groups.has(id))
+    .map(([, box]) => box);
+  const routed: [number, number][][] = [];
   const links = diagram.links.flatMap((link) => {
     const a = boxes.get(link.from);
     const b = boxes.get(link.to);
@@ -99,7 +105,22 @@ export function assemble(
     const obstacles = [...boxes]
       .filter(([id]) => id !== link.from && id !== link.to && !groups.has(id))
       .map(([, box]) => box);
-    return [sceneLink(link, routeAvoiding(a, b, obstacles, prefer))];
+    // Coût d'une route : ses croisements avec les liens déjà tracés, et un
+    // libellé qui tomberait sur un nœud.
+    const labelW = link.label ? o.measureLink(link.label) + 8 : 0;
+    const cost = (route: [number, number][]) => {
+      let total = 0;
+      for (const other of routed) total += 150 * routeCrossings(route, other);
+      if (labelW) {
+        const [x, y] = labelPoint(route, labelW);
+        const label = { x: x - labelW / 2, y: y - 8, w: labelW, h: 16 };
+        if (nodeBoxes.some((n) => overlaps(label, n))) total += 300;
+      }
+      return total;
+    };
+    const route = routeAvoiding(a, b, obstacles, prefer, cost);
+    routed.push(route);
+    return [sceneLink(link, route, undefined, labelW)];
   });
   const right = Math.max(...[...boxes.values()].map((b) => b.x + b.w));
   const scene = {
@@ -115,4 +136,10 @@ export function assemble(
     el,
   };
   return diagramSceneSchema.parse(scene);
+}
+
+function overlaps(a: Box, b: Box) {
+  return (
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  );
 }

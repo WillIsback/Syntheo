@@ -12,6 +12,7 @@ import {
   drawNodeText,
   drawPencil,
   endAngle,
+  iconInk,
   type TextStyle,
 } from "./paint";
 import type {
@@ -157,7 +158,7 @@ export function drawNodeTableau(
       fillStyle: "solid",
     }),
   );
-  drawNodeText(ctx, node, box, text, colors, 16);
+  drawNodeText(ctx, node, box, text, colors, 16, iconInk(node, box, colors));
   if (node.origin === "croquis") {
     drawPencil(ctx, box.x + box.w - 20, box.y + 9, colors.userInk);
   }
