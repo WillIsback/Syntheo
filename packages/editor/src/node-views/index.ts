@@ -9,6 +9,13 @@ export {
   useAttachmentResolver,
 } from "./attachment-resolver";
 export {
+  type DrawingEditing,
+  type DrawingEditor,
+  type DrawingEditRequest,
+  DrawingEditorContext,
+  useDrawingEditor,
+} from "./drawing-editor";
+export {
   getNodeViewFallbackTag,
   getSafeNodePos,
   withNodeViewErrorBoundary,

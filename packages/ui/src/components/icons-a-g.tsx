@@ -49,6 +49,7 @@ import {
   DatabaseIcon,
   DollarSignIcon,
   Download01Icon,
+  EraserIcon,
   ExternalLinkIcon,
   EyeIcon,
   EyeOffIcon,
@@ -298,6 +299,7 @@ export const EnvelopeSimple = /* @__PURE__ */ createIcon(
   Mail02Icon,
   "EnvelopeSimple",
 );
+export const Eraser = /* @__PURE__ */ createIcon(EraserIcon, "Eraser");
 export const Eye = /* @__PURE__ */ createIcon(EyeIcon, "Eye");
 export const EyeSlash = /* @__PURE__ */ createIcon(EyeOffIcon, "EyeSlash");
 export const File = /* @__PURE__ */ createIcon(File01Icon, "File");

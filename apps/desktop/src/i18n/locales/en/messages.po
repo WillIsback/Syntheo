@@ -761,6 +761,10 @@ msgstr "Argument {position} starts with \"-\" or \"@\" once its variables are fi
 msgid "Arguments"
 msgstr "Arguments"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Arrow"
+msgstr "Arrow"
+
 #: src/mesure/measure-dialog.tsx
 msgid "Artifact"
 msgstr "Artifact"
@@ -972,6 +976,10 @@ msgstr "beta, measure, rework, sent version, pilot"
 #: src/settings/privacy/index.tsx
 msgid "Beta: measure rework"
 msgstr "Beta: measure rework"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Black ink"
+msgstr "Black ink"
 
 #: src/settings/developers/webhooks.tsx
 msgid "Blocked: use https://, or http:// only to this computer or a private network."
@@ -2003,6 +2011,19 @@ msgstr "Draft a follow-up email to the participants"
 msgid "Draft follow-up email."
 msgstr "Draft follow-up email."
 
+#: src/drawing/frame/frame-widget.tsx
+#: src/drawing/surface/drawing-surface.tsx
+msgid "Drawing"
+msgstr "Drawing"
+
+#: src/session/components/note-input/raw.tsx
+msgid "Drawing · Syntheo will tidy it up in the summary"
+msgstr "Drawing · Syntheo will tidy it up in the summary"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Drawing tools"
+msgstr "Drawing tools"
+
 #: src/session/components/living-document/transcription-failure.tsx
 msgid "Drop the recording into this note to import it again, or delete the note."
 msgstr "Drop the recording into this note to import it again, or delete the note."
@@ -2095,6 +2116,10 @@ msgstr "Edo purple and pale wisteria. Elegant, a little more singular."
 msgid "Elapsed time"
 msgstr "Elapsed time"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Ellipse"
+msgstr "Ellipse"
+
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
 #: src/settings/general/account-profile.tsx
@@ -2186,6 +2211,10 @@ msgstr "Erase all measurements and my pseudonym"
 #: src/mesure/beta-data.tsx
 msgid "Erase my measurements…"
 msgstr "Erase my measurements…"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Eraser"
+msgstr "Eraser"
 
 #: src/shared/open-note-dialog.tsx
 #: src/shared/shortcuts.ts
@@ -2352,6 +2381,10 @@ msgstr "Finish"
 #: src/meeting-float/overlay/bar.tsx
 msgid "Finish dictation"
 msgstr "Finish dictation"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Finish drawing"
+msgstr "Finish drawing"
 
 #: src/shared/export-shortcut.ts
 msgid "Finish listening to export the note."
@@ -2556,6 +2589,10 @@ msgstr "Go to the File menu"
 #: src/settings/ai/stt/language-warning.tsx
 msgid "Got it"
 msgstr "Got it"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Green ink"
+msgstr "Green ink"
 
 #: src/settings/appearance/palette.tsx
 msgid "Green tea"
@@ -4116,6 +4153,10 @@ msgstr "NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http:
 msgid "Objects"
 msgstr "Objects"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Ochre ink"
+msgstr "Ochre ink"
+
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Off: no transcription until you turn it on or set up a server."
 msgstr "Off: no transcription until you turn it on or set up a server."
@@ -4271,6 +4312,10 @@ msgstr "OpenAI, NVIDIA, NeMo-Speech.cpp, transcription server"
 msgid "OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."
 msgstr "OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."
 
+#: src/drawing/frame/frame-widget.tsx
+msgid "Opening drawing…"
+msgstr "Opening drawing…"
+
 #: src/session/components/outer-header/overflow/export-modal.tsx
 msgid "Opening the PDF..."
 msgstr "Opening the PDF..."
@@ -4407,6 +4452,10 @@ msgstr "Paused"
 #: src/session/components/capsule/index.tsx
 msgid "Pausing…"
 msgstr "Pausing…"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Pen"
+msgstr "Pen"
 
 #: src/contacts/organization-details.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
@@ -4689,6 +4738,15 @@ msgstr "Recording with \"{opened}\" instead. Check that the microphone is plugge
 msgid "Recording with the default microphone instead. Check that the microphone is plugged in, or choose another one."
 msgstr "Recording with the default microphone instead. Check that the microphone is plugged in, or choose another one."
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Rectangle"
+msgstr "Rectangle"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Red ink"
+msgstr "Red ink"
+
+#: src/drawing/surface/toolbar.tsx
 #: src/main/windows-title-bar.tsx
 msgid "Redo"
 msgstr "Redo"
@@ -4895,6 +4953,10 @@ msgstr "Reset to Downloads"
 #: src/shared/shortcuts.ts
 msgid "Reset zoom"
 msgstr "Reset zoom"
+
+#: src/drawing/surface/drawing-surface.tsx
+msgid "Resize drawing"
+msgstr "Resize drawing"
 
 #: src/settings/general/notification.tsx
 #: src/settings/search-index.ts
@@ -6257,6 +6319,8 @@ msgstr "Test with an image"
 msgid "Testing…"
 msgstr "Testing…"
 
+#: src/drawing/surface/drawing-surface.tsx
+#: src/drawing/surface/toolbar.tsx
 #: src/settings/automations/step-forms.tsx
 msgid "Text"
 msgstr "Text"
@@ -7500,6 +7564,7 @@ msgid "Type a name"
 msgstr "Type a name"
 
 #: src/chat/components/message/tool/session-correction.tsx
+#: src/drawing/surface/toolbar.tsx
 #: src/main/windows-title-bar.tsx
 #: src/session/move-note.tsx
 #: src/sidebar/toast/undo-delete-toast.tsx

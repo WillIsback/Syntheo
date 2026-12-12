@@ -12,6 +12,7 @@ import {
   useAttachmentEditingEnabled,
   useAttachmentResolver,
 } from "./attachment-resolver";
+import { useDrawingEditor } from "./drawing-editor";
 import { getSafeNodePos } from "./error-boundary";
 
 const MIN_IMAGE_WIDTH = 15;
@@ -81,6 +82,9 @@ export const imageNodeSpec: NodeSpec = {
     attachmentId: { default: null },
     sharedAttachmentId: { default: null },
     editorWidth: { default: DEFAULT_IMAGE_WIDTH },
+    // Scène d'un dessin du mode Dessin (issue 755) : pièce jointe JSON relue
+    // à la réédition, absente pour une image ordinaire.
+    drawingSceneId: { default: null },
   },
   parseDOM: [
     {
@@ -95,6 +99,7 @@ export const imageNodeSpec: NodeSpec = {
           title: metadata.title,
           attachmentId: el.getAttribute("data-attachment-id"),
           sharedAttachmentId: el.getAttribute("data-shared-attachment-id"),
+          drawingSceneId: el.getAttribute("data-drawing-scene-id"),
           editorWidth: clampImageWidth(
             parseInt(
               el.getAttribute("data-editor-width") ??
@@ -116,6 +121,9 @@ export const imageNodeSpec: NodeSpec = {
     }
     if (node.attrs.sharedAttachmentId) {
       attrs["data-shared-attachment-id"] = node.attrs.sharedAttachmentId;
+    }
+    if (node.attrs.drawingSceneId) {
+      attrs["data-drawing-scene-id"] = node.attrs.drawingSceneId;
     }
     if (node.attrs.editorWidth) {
       attrs["data-editor-width"] = String(node.attrs.editorWidth);
@@ -195,6 +203,18 @@ export const ResizableImageView = forwardRef<
   );
 
   const isSelected = useIsNodeSelected();
+  const drawingEditing = useDrawingEditor();
+  const drawingSceneId =
+    typeof node.attrs.drawingSceneId === "string"
+      ? node.attrs.drawingSceneId
+      : null;
+  const handleDoubleClick = useEditorEventCallback((view) => {
+    if (!view || !drawingEditing || !drawingSceneId) return;
+    if (!attachmentEditingEnabled) return;
+    const pos = getSafeNodePos(getPos);
+    if (pos === null) return;
+    drawingEditing.edit(view, { pos, sceneId: drawingSceneId });
+  });
 
   // we register all resize event handlers during resize start and unregister them on resize end.
   // all drag state lives inside this callback scope.
@@ -277,6 +297,7 @@ export const ResizableImageView = forwardRef<
         className="relative inline-block w-fit max-w-full overflow-visible"
         style={imageWidth ? { width: imageWidth } : undefined}
         onMouseEnter={() => setIsHovered(true)}
+        onDoubleClick={drawingSceneId ? () => handleDoubleClick() : undefined}
         onMouseLeave={() => setIsHovered(false)}
       >
         <img
@@ -325,6 +346,11 @@ export const ResizableImageView = forwardRef<
           </>
         )}
       </div>
+      {drawingSceneId && drawingEditing?.caption ? (
+        <div className="text-muted-foreground mt-1 text-xs">
+          {drawingEditing.caption}
+        </div>
+      ) : null}
     </div>
   );
 });
