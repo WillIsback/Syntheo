@@ -14,14 +14,18 @@ import { ResizableImageView } from "./image-view";
 
 type Attrs = Record<string, unknown>;
 
-function view(attrs: Attrs, resolve: (id: string) => { src: string } | null) {
+function view(
+  attrs: Attrs,
+  resolve: (id: string) => { src: string } | null,
+  className?: string,
+) {
   const nodeProps = {
     node: { attrs: { editorWidth: 80, ...attrs } },
     getPos: () => 0,
   } as never;
   return (
     <AttachmentResolverContext.Provider value={resolve as never}>
-      <ResizableImageView nodeProps={nodeProps} />
+      <ResizableImageView nodeProps={nodeProps} className={className} />
     </AttachmentResolverContext.Provider>
   );
 }
@@ -75,5 +79,16 @@ describe("ResizableImageView", () => {
   it("renders no address for an unknown attachment", () => {
     render(view({ attachmentId: "att-never-seen" }, () => null));
     expect(imageSrc()).toBeNull();
+  });
+
+  // Issue 755 : la réédition d'un dessin masque l'image par une décoration
+  // de nœud ; sa classe doit atteindre le DOM.
+  it("keeps the class of a node decoration", () => {
+    const { container } = render(
+      view({ attachmentId: "att-hidden" }, () => null, "hidden"),
+    );
+    expect(container.firstElementChild?.classList.contains("hidden")).toBe(
+      true,
+    );
   });
 });

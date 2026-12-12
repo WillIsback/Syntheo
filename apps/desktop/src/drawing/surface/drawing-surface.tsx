@@ -266,6 +266,7 @@ export function DrawingSurface({
       ref={rootRef}
       tabIndex={-1}
       contentEditable={false}
+      data-escape-consumer
       onKeyDown={onKeyDown}
       data-drawing-surface=""
       aria-label={t`Drawing`}

@@ -6,6 +6,7 @@ import {
   type EditorState,
   Plugin,
   PluginKey,
+  TextSelection,
   type Transaction,
 } from "prosemirror-state";
 import type { DecorationSet } from "prosemirror-view";
@@ -95,7 +96,16 @@ export function openDrawingTransaction(
     replace: input.replace ?? null,
     initialScene: input.initialScene ?? null,
   };
-  return state.tr.setMeta(drawingFrameKey, { open: frame } satisfies Meta);
+  const tr = state.tr.setMeta(drawingFrameKey, { open: frame } satisfies Meta);
+  // L'image rééditée est masquée : le curseur passe après elle, pour que
+  // la barre de mise en forme ne flotte pas sur une sélection invisible.
+  const replaced = frame.replace ? state.doc.nodeAt(frame.pos) : null;
+  if (replaced) {
+    tr.setSelection(
+      TextSelection.near(tr.doc.resolve(frame.pos + replaced.nodeSize)),
+    );
+  }
+  return tr;
 }
 
 export function closeDrawingTransaction(state: EditorState): Transaction {

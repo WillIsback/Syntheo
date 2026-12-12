@@ -290,7 +290,10 @@ export const ResizableImageView = forwardRef<
     <div
       ref={ref}
       {...htmlAttrs}
-      className="relative overflow-visible select-none [&_*::selection]:bg-transparent [&::selection]:bg-transparent"
+      className={cn([
+        "relative overflow-visible select-none [&_*::selection]:bg-transparent [&::selection]:bg-transparent",
+        htmlAttrs.className,
+      ])}
     >
       <div
         ref={attachContainer}

@@ -41,12 +41,16 @@ function FrameBody({ sessionId }: { sessionId: string }) {
           altPrefix: t`Drawing`,
         });
         refresh();
+        // Note quittée pendant l'enregistrement : la vue n'existe plus.
+        if (view.isDestroyed) return;
         const tr = finishDrawingTransaction(view.state, attrs);
         view.dispatch(tr ?? closeDrawingTransaction(view.state));
         view.focus();
       } catch (error) {
         console.error("[drawing] save failed", error);
-        view.dispatch(closeDrawingTransaction(view.state));
+        if (!view.isDestroyed) {
+          view.dispatch(closeDrawingTransaction(view.state));
+        }
       }
     },
   );
