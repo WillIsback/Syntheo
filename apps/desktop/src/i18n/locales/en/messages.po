@@ -82,6 +82,11 @@ msgstr "{0, plural, one {# change in the transcript} other {# changes in the tra
 msgid "{0, plural, one {# meeting} other {# meetings}}"
 msgstr "{0, plural, one {# meeting} other {# meetings}}"
 
+#. placeholder {0}: group.sessionIds.length
+#: src/sidebar/toast/undo-delete-toast.tsx
+msgid "{0, plural, one {# note deleted} other {# notes deleted}}"
+msgstr "{0, plural, one {# note deleted} other {# notes deleted}}"
+
 #. placeholder {0}: rejected.length
 #: src/chat/components/message/tool/session-correction.tsx
 msgid "{0, plural, one {# suggested term was ignored: a dictionary term is a short name, without links or formatting.} other {# suggested terms were ignored: a dictionary term is a short name, without links or formatting.}}"
@@ -106,11 +111,6 @@ msgstr "{0, plural, one {Move # meeting to this folder:} other {Move # meetings 
 #: src/chat/components/message/tool/approval.tsx
 msgid "{0, plural, one {Remove # meeting from its folder:} other {Remove # meetings from their folder:}}"
 msgstr "{0, plural, one {Remove # meeting from its folder:} other {Remove # meetings from their folder:}}"
-
-#. placeholder {0}: group.sessionIds.length
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "{0} {noteLabel} deleted"
-msgstr "{0} {noteLabel} deleted"
 
 #. placeholder {0}: proposals.length
 #: src/session/components/pending-proposals-banner.tsx
@@ -4022,10 +4022,6 @@ msgstr "Not tested"
 msgid "Not written yet. Update writes it from the summaries of the meetings in this folder, with your local model."
 msgstr "Not written yet. Update writes it from the summaries of the meetings in this folder, with your local model."
 
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "note"
-msgstr "note"
-
 #: src/settings/automations/workflow-test-panel.tsx
 msgid "Note"
 msgstr "Note"
@@ -4085,10 +4081,6 @@ msgstr "Note to test on"
 #: src/session/components/living-document/summary-switcher-view.tsx
 msgid "Note view"
 msgstr "Note view"
-
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "notes"
-msgstr "notes"
 
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
