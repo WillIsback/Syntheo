@@ -26,6 +26,7 @@ import {
   resolveExportFolder,
   useExportFolder,
 } from "./export-folder";
+import { ExportImageSlots } from "./export-utils";
 import { printPdf } from "./print-pdf";
 
 import { recordSummaryEvent } from "~/mesure/beta";
@@ -189,13 +190,21 @@ export function ExportModal({
         }
       } else {
         const exportDocument = buildDocument();
+        // Images jointes copiées dans un dossier voisin du fichier, en .md et
+        // .org seulement (issue 832) : le plugin les lit dans la session.
+        const slots = new ExportImageSlots();
         const textContent =
           format === "md"
-            ? buildMarkdownExport(exportDocument)
+            ? buildMarkdownExport(exportDocument, slots)
             : format === "org"
-              ? buildOrgExport(exportDocument)
+              ? buildOrgExport(exportDocument, slots)
               : buildTextExport(exportDocument);
-        const result = await exportCommands.exportText(path, textContent);
+        const result = await exportCommands.exportText(
+          path,
+          textContent,
+          slots.slots.length > 0 ? sessionId : null,
+          slots.slots.length > 0 ? slots.slots : null,
+        );
         if (result.status === "error") {
           throw new Error(result.error);
         }

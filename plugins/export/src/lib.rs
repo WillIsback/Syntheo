@@ -4,10 +4,11 @@ mod ext;
 mod images;
 mod manifest;
 mod print;
+mod text_images;
 pub use destination::ChosenExportPaths;
 pub use ext::*;
 pub use syntheo_export_core::{
-    Error, ExportInput, ExportMetadata, Result, Transcript, TranscriptItem,
+    Error, ExportImageSlot, ExportInput, ExportMetadata, Result, Transcript, TranscriptItem,
 };
 
 const PLUGIN_NAME: &str = "export";
