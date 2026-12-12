@@ -290,11 +290,18 @@ describe("resumed audio import and its pending marker", () => {
        WHERE id = 'session-1'`,
     );
     mocks.runBatch.mockRejectedValue(new Error("Server error (500)."));
+    agentJob("transcribing", "worker-courant");
 
     render(<BatchTranscriptionRecovery />);
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.runBatch).toHaveBeenCalledTimes(1));
+    // Toute la voie d'échec, jusqu'au retrait du marqueur.
+    for (let tick = 0; tick < 20; tick += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
     expect((metadata().transcription_failure as { code: unknown }).code).toBe(
       "agent_import",
     );
+    // Issue 861 : l'avis de la note suffit, sans toast en plus.
+    expect(mocks.toastError).not.toHaveBeenCalled();
   });
 });
