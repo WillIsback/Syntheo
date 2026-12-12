@@ -7438,6 +7438,10 @@ msgstr "Cette version de Syntheo n'inclut pas la transcription sur le poste. Rev
 msgid "Three settings to get started"
 msgstr "Trois réglages pour bien démarrer"
 
+#: src/drawing/summary/labels.ts
+msgid "Tidied-up diagram"
+msgstr "Schéma mis au propre"
+
 #: src/drawing/summary/summary-figure.tsx
 msgid "Tidying up the diagram…"
 msgstr "Mise au propre du schéma…"

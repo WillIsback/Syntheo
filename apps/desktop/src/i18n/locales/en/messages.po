@@ -7438,6 +7438,10 @@ msgstr "This version of Syntheo does not include transcription on this computer.
 msgid "Three settings to get started"
 msgstr "Three settings to get started"
 
+#: src/drawing/summary/labels.ts
+msgid "Tidied-up diagram"
+msgstr "Tidied-up diagram"
+
 #: src/drawing/summary/summary-figure.tsx
 msgid "Tidying up the diagram…"
 msgstr "Tidying up the diagram…"

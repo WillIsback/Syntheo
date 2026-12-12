@@ -2,7 +2,7 @@
 // légende de provenance) et noms des types, pour l'écran comme pour le PNG.
 import { t } from "@lingui/core/macro";
 
-import type { DiagramType } from "../describe/diagram-schema";
+import type { Diagram, DiagramType } from "../describe/diagram-schema";
 import type { DiagramLabels } from "../diagram/paint";
 
 export function diagramTypeName(type: DiagramType): string {
@@ -22,4 +22,17 @@ export function diagramLabels(type: DiagramType): DiagramLabels {
     legendSketch: t`Your sketch`,
     legendAdded: t`Added by Syntheo`,
   };
+}
+
+const MAX_ALT = 160;
+
+/** Texte de remplacement du PNG : titre, sinon libellés des nœuds. */
+export function diagramAlt(model: Diagram): string {
+  const prefix = t`Tidied-up diagram`;
+  const words = model.title.trim()
+    ? [model.title.trim()]
+    : model.nodes.map((node) => node.label);
+  if (!words.length) return prefix;
+  const alt = `${prefix} : ${words.join(", ")}`;
+  return alt.length > MAX_ALT ? `${alt.slice(0, MAX_ALT - 1)}…` : alt;
 }

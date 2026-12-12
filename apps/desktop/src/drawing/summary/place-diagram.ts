@@ -15,6 +15,7 @@ import { loadSessionContentSnapshot } from "~/session/content-queries";
 export type DiagramImageAttrs = {
   attachmentId: string;
   src: string | null;
+  alt?: string;
   diagramSceneId: string;
   sketchAttachmentId: string;
   drawingSceneId: string | null;

@@ -24,6 +24,7 @@ import {
   renderDiagramPng,
   saveDiagram,
 } from "./diagram-file";
+import { diagramAlt } from "./labels";
 import type { NoteSketch } from "./note-sketches";
 import { type DiagramImageAttrs, placeDiagram } from "./place-diagram";
 
@@ -209,6 +210,7 @@ export async function produceDiagram(input: {
   return {
     attachmentId: saved.attachmentId,
     src: saved.src,
+    alt: diagramAlt(input.model),
     diagramSceneId: saved.diagramSceneId,
     sketchAttachmentId: input.sketch.attachmentId,
     drawingSceneId: input.sketch.sceneId,
