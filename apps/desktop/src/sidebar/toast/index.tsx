@@ -23,6 +23,8 @@ import {
   useTrayUpdateCheck,
 } from "~/services/updater/startup";
 import { useUpdater } from "~/services/updater/store";
+import { createKeyExpiryToast } from "~/settings/ai/key-renewal/expiry-toast";
+import { useKeyRenewal } from "~/settings/ai/key-renewal/store";
 import { useIntelligenceDisabled } from "~/settings/managed";
 import { requestSettingFocus } from "~/settings/setting-focus";
 import { useConfigValues } from "~/shared/config";
@@ -123,10 +125,22 @@ export function ToastNotifications() {
     openAiTab("transcription");
   }, [openAiTab]);
 
+  // Issue 920 : renouvellement de la clé d'un serveur en échec répété.
+  const expiringKey = useKeyRenewal((state) => state.expiring);
+  const keyExpiryToast = useMemo(
+    () =>
+      createKeyExpiryToast(expiringKey, i18n.locale, {
+        onOpen: (type) =>
+          type === "llm" ? handleOpenLLMSettings() : handleOpenSTTSettings(),
+      }),
+    [expiringKey, i18n.locale, handleOpenLLMSettings, handleOpenSTTSettings],
+  );
+
   const registry = useMemo(
     () =>
       createToastRegistry({
         updateToast,
+        keyExpiryToast,
         hasLLMConfigured,
         llmManagedOff,
         hasSttConfigured,
@@ -141,6 +155,7 @@ export function ToastNotifications() {
       }),
     [
       updateToast,
+      keyExpiryToast,
       hasLLMConfigured,
       llmManagedOff,
       hasSttConfigured,
