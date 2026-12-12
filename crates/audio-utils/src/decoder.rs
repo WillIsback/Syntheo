@@ -26,6 +26,7 @@ pub struct AudioDecoder {
     buffer: SampleBuffer<f32>,
     offset: usize,
     total_duration: Option<Duration>,
+    has_non_audio_track: bool,
 }
 
 impl AudioDecoder {
@@ -48,6 +49,10 @@ impl AudioDecoder {
             .format(&hint, stream, &format_options, &MetadataOptions::default())?
             .format;
 
+        let has_non_audio_track = format
+            .tracks()
+            .iter()
+            .any(|track| track.codec_params.sample_rate.is_none());
         let Some((track_id, decoder, total_duration)) = format
             .tracks()
             .iter()
@@ -82,6 +87,7 @@ impl AudioDecoder {
             buffer: SampleBuffer::new(0, placeholder),
             offset: 0,
             total_duration,
+            has_non_audio_track,
         };
         if !decoder.decode_next_packet() {
             // Piste vide : le format annoncé par le conteneur suffit.
@@ -98,6 +104,14 @@ impl AudioDecoder {
             return Err(crate::Error::UnsupportedChannelCount { count: 0 });
         }
         Ok(decoder)
+    }
+
+    /// Le conteneur porte une piste qui n'est pas du son (vidéo, sous-titres,
+    /// données) : le démultiplexeur ne donne une fréquence d'échantillonnage
+    /// qu'aux pistes audio. Sert à n'envoyer que le son au serveur de
+    /// transcription (issue 924).
+    pub fn has_non_audio_track(&self) -> bool {
+        self.has_non_audio_track
     }
 
     /// Décode le prochain paquet non vide de la piste retenue dans le tampon.
