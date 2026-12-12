@@ -164,7 +164,8 @@ a ranking: these tools also do things Syntheo does not,
 ### What the others do, and Syntheo does not
 
 - **macOS and mobile.** All four have a macOS build, and Granola has iOS and
-  Android apps. Syntheo is only published for Linux and Windows.
+  Android apps. Syntheo is published for Linux and Windows, with only an
+  experimental, unsigned version for Apple Silicon Macs.
 - **Built-in language model.** OpenWhispr and Meetily write the summary offline
   with nothing else to install. Syntheo has transcribed on the computer since
   version 0.8.0, but the write-up needs a language-model server, Ollama for
@@ -239,8 +240,10 @@ you can check with `gh attestation verify`.
 
 ### macOS
 
-macOS packages are not published yet. Meanwhile, you can build the app from
-source: [CONTRIBUTING.md › Building from source](CONTRIBUTING.md#construire-depuis-les-sources).
+An experimental `.dmg` for Apple Silicon Macs (macOS 15 or later) is published
+with each release. It is neither signed nor notarized by Apple, updates are
+installed by hand, and on-device transcription is not available: see
+[Install the app › macOS](https://docs.syntheo.studio/en/desktop-installation#macos).
 
 ## Development
 

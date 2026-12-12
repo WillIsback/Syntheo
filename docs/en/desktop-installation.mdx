@@ -1,9 +1,9 @@
 ---
 title: "Install the app"
-description: "Install Syntheo Desktop on Linux or Windows, verify the package, and update it."
+description: "Install Syntheo Desktop on Linux, Windows or Mac (experimental), verify the package, and update it."
 ---
 
-Syntheo Desktop is published for **Windows** (signed `.exe` installer and `.msi`) and **Linux** (AppImage and `.deb`), on x64. macOS packages are not published yet.
+Syntheo Desktop is published for **Windows** (signed `.exe` installer and `.msi`) and **Linux** (AppImage and `.deb`), on x64, and as an experimental version for Apple Silicon **Mac** (`.dmg` not signed by Apple, see [macOS](#macos)).
 
 All packages are available on the [GitHub Releases](https://github.com/WillIsback/Syntheo/releases/latest) page.
 
@@ -146,6 +146,7 @@ Syntheo checks for updates at startup (on by default) and when you ask in **Sett
 
 - **AppImage and Windows installer (.exe)**: when a newer version exists, a message announces it in the sidebar with an "Update" button. This button downloads the update, installs it and restarts Syntheo; the progress shows in the message. The same button is in Settings, with what's new in the version. Nothing is installed without your action. While a meeting is being recorded or a summary is being written, the download goes on but the installation waits: a "Restart to finish" button then appears, and Syntheo never restarts on its own. Your notes are saved before the restart. Syntheo checks the installer's signature before installing it (see [Update signatures](#update-signatures)). Your notes and settings are kept.
 - **.deb package and MSI**: Syntheo announces the new version and opens the download page; install the new package as you did the first one.
+- **Mac**: as for the .deb package and MSI, see [macOS](#macos).
 
 The check reads the `latest.json` file of the latest release on GitHub, then, if you update, downloads the installer from GitHub. No personal data is sent; GitHub sees the computer's IP address. To stop checking at startup, turn off "Check for updates at startup". On a managed computer, the administrator can turn it off with the `automatic_updates` key set to `false` in `managed_settings.json`. Offline or behind a firewall, the startup check fails silently; a manual check shows the error.
 
@@ -161,7 +162,24 @@ To remove the app, alone or with all your data, see [Uninstall Syntheo](/en/unin
 
 ## macOS
 
-macOS packages are not published yet. To build the app yourself, follow [Construire depuis les sources](https://github.com/WillIsback/Syntheo/blob/main/CONTRIBUTING.md#construire-depuis-les-sources) (build from source, in French) in `CONTRIBUTING.md`.
+<Warning>
+Syntheo for Mac is an experimental version. It is neither signed nor notarized by Apple. Its launch is checked automatically for each release, but recording from the microphone and the computer's sound has not yet been checked on a real Mac.
+</Warning>
+
+You need an Apple Silicon Mac (M1 or later) with macOS 15 or later. To check, open the Apple menu › About This Mac: the "Chip" line must start with "Apple M".
+
+1. Download `Syntheo-macos-arm64.dmg` from [GitHub Releases](https://github.com/WillIsback/Syntheo/releases/latest).
+2. Open the `.dmg` file, then drag Syntheo to the Applications folder.
+3. Open Syntheo from the Applications folder. macOS refuses to open it and says Syntheo was not opened: click "Done".
+4. Open System Settings › Privacy & Security, scroll down to the "Security" section, then click "Open Anyway" next to the message about Syntheo. Confirm with your password or Touch ID.
+
+You only need to do this the first time.
+
+Limits of this version:
+
+- **Updates**: Syntheo announces the new version and opens its download page, to install by hand: download the new `.dmg` and replace the app in the Applications folder. Your notes and settings are kept.
+- **Transcription**: "On this computer" is not available on Mac. Use a transcription server (see [Set up AI](/en/ai-setup)).
+- **Managed Mac**: a Mac managed by an organization can refuse to open an app that is not signed. Contact your IT department in that case.
 
 ## Next step
 
