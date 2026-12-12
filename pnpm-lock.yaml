@@ -270,6 +270,9 @@ importers:
       effect:
         specifier: ^4.1.5
         version: 4.1.5
+      elkjs:
+        specifier: 0.12.2
+        version: 0.12.2
       js-levenshtein-esm:
         specifier: ^2.0.0
         version: 2.0.0
@@ -5334,6 +5337,9 @@ packages:
 
   electron-to-chromium@1.5.485:
     resolution: {integrity: sha512-m3uadzR0Z+sR19HGWgfxoZcKv9hE/edVM9OZ+FJ4wNRyfuFtkwZJIDoehEty5sisYVwmge8lKV1tenWOyClVgw==}
+
+  elkjs@0.12.2:
+    resolution: {integrity: sha512-YC42gyUwsOeKWB/EVTr1abEnNhDEoz+qeLshCBufNW0qrJPcxk+/s1lih4Sbke4BOgjficJGvJ2D9jL/QTC/ew==}
 
   embla-carousel-react@8.6.0:
     resolution: {integrity: sha512-0/PjqU7geVmo6F734pmPqpyHqiM99olvyecY7zdweCw+6tKEXnrE90pBiBbMMU8s5tICemzpQ3hi5EpxzGW+JA==}
@@ -12023,6 +12029,8 @@ snapshots:
   effect@4.1.5: {}
 
   electron-to-chromium@1.5.485: {}
+
+  elkjs@0.12.2: {}
 
   embla-carousel-react@8.6.0(react@19.3.1):
     dependencies:
