@@ -6633,6 +6633,7 @@ dependencies = [
  "tokio",
  "tracing",
  "user-error",
+ "wiremock",
 ]
 
 [[package]]

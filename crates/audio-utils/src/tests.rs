@@ -207,6 +207,30 @@ fn mp4_with_video_first_decodes_the_audio_track_from_bytes() {
     assert_decodes_sine(source_from_bytes(data).unwrap());
 }
 
+// Issue 924 : la piste vidéo est repérée par le démultiplexeur, pas par
+// l'extension, pour n'envoyer que le son au serveur de transcription.
+#[test]
+fn video_track_is_detected_by_the_demuxer() {
+    assert!(
+        source_from_path(VIDEO_THEN_AUDIO_MP4)
+            .unwrap()
+            .has_non_audio_track()
+    );
+    let data = std::fs::read(VIDEO_THEN_AUDIO_MP4).unwrap();
+    assert!(source_from_bytes(data).unwrap().has_non_audio_track());
+    for (label, path) in [
+        ("wav", syntheo_data::english_1::AUDIO_PATH),
+        ("mp3", syntheo_data::english_1::AUDIO_MP3_PATH),
+        ("mp4", syntheo_data::english_1::AUDIO_MP4_PATH),
+        ("m4a", syntheo_data::english_1::AUDIO_M4A_PATH),
+        ("ogg", syntheo_data::english_1::AUDIO_OGG_PATH),
+        ("flac", syntheo_data::english_1::AUDIO_FLAC_PATH),
+    ] {
+        let source = source_from_path(path).unwrap();
+        assert!(!source.has_non_audio_track(), "{label}");
+    }
+}
+
 #[test]
 fn audio_only_files_still_decode_every_sample() {
     for (label, path) in [
