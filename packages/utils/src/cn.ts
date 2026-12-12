@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // `rounded-pill` is a custom radius token (`--radius-pill`); register it so it
 // conflicts with the built-in `rounded-*` classes instead of stacking with them.
 const twMerge = extendTailwindMerge({
-  extend: { theme: { borderRadius: ["pill"] } },
+  extend: { theme: { radius: ["pill"] } },
 });
 
 /**
