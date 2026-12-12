@@ -80,8 +80,9 @@ function imageSrcs(doc: unknown): unknown[] {
 }
 
 // « \\\![y](…) » : trois barres obliques inverses, le « ! » échappé n'est pas
-// une image à la première lecture ; json2md le réécrit « \\![y](…) », qu'une
-// relecture sans filtre lisait comme une image distante.
+// une image à la première lecture. Jusqu'à prosemirror-markdown 1.13, json2md
+// le réécrivait « \\![y](…) », qu'une relecture sans filtre lisait comme une
+// image distante ; les gardes restent en place même si le sérialiseur est corrigé.
 const ESCAPED = "Mardi \\\\\\![y](https://exemple.invalid/p.png)";
 
 describe("writeVaultNote append guards", () => {
@@ -90,15 +91,13 @@ describe("writeVaultNote append guards", () => {
     mocks.execute.mockResolvedValue([{ id: "note-1" }]);
   });
 
-  // Fige un défaut connu du sérialiseur (barres obliques devant « ! ») : un
-  // rouge futur signifie « sérialiseur corrigé, garde à revoir », pas une
-  // régression.
-  it("the escaped input is not an image on the first reading", () => {
+  // prosemirror-markdown 1.14 a corrigé le défaut du sérialiseur (barres
+  // obliques devant « ! ») : l'aller-retour garde le texte échappé.
+  it("the escaped input stays text across a serializer round trip", () => {
     const added = md2json(ESCAPED, { stripRemoteImages: true });
     expect(imageSrcs(added)).toEqual([]);
-    expect(imageSrcs(md2json(json2md(added)))).toEqual([
-      "https://exemple.invalid/p.png",
-    ]);
+    expect(json2md(added)).toBe(ESCAPED);
+    expect(imageSrcs(md2json(json2md(added)))).toEqual([]);
   });
 
   it("adds no remote image to an editor note without image", async () => {
