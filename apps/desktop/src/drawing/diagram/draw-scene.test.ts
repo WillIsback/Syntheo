@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { DIAGRAM_ICON_DATA } from "@syntheo/ui/lib/diagram-icons";
+
 import { benchScene } from "./bench-scene";
 import { diagramColors } from "./colors";
 import { drawScene } from "./draw-scene";
 import { parseDiagramScene, type DiagramScene } from "./scene";
 
-type TextCall = { text: string; fill: string; font: string };
+type TextCall = { text: string; fill: string; font: string; x: number };
 
 // Contexte 2D factice : enregistre les textes écrits (avec leur couleur et
 // leur police) et le nombre de chemins remplis ou tracés.
@@ -57,8 +59,8 @@ function recorder() {
       counters.strokes++;
     },
     strokeText() {},
-    fillText(text: string) {
-      texts.push({ text, fill: String(ctx.fillStyle), font: ctx.font });
+    fillText(text: string, x: number) {
+      texts.push({ text, fill: String(ctx.fillStyle), font: ctx.font, x });
     },
     measureText(text: string) {
       return { width: text.length * 7 } as TextMetrics;
@@ -213,3 +215,39 @@ describe("drawScene, déterminisme du style Tableau", () => {
     expect(render()).toEqual(first);
   });
 });
+
+describe.each(["diagramme", "tableau"] as const)(
+  "drawScene, icônes (%s)",
+  (style) => {
+    const withIcon = parseDiagramScene({
+      ...benchScene,
+      nodes: benchScene.nodes.map((n) =>
+        n.id === "postes" ? { ...n, icon: "personne" } : n,
+      ),
+    }).data as DiagramScene;
+
+    it("dessine l'icône du nœud et décale son libellé", () => {
+      createdPaths.length = 0;
+      const plain = recorder();
+      drawScene(plain.ctx, scene, {
+        style,
+        colors,
+        labelFont: "geist",
+        labels,
+      });
+      const before = plain.texts.find((t) => t.text === "Postes testeurs")!.x;
+      expect(createdPaths).not.toContain(DIAGRAM_ICON_DATA.personne[0]![1].d);
+
+      const iconic = recorder();
+      drawScene(iconic.ctx, withIcon, {
+        style,
+        colors,
+        labelFont: "geist",
+        labels,
+      });
+      expect(createdPaths).toContain(DIAGRAM_ICON_DATA.personne[0]![1].d);
+      const after = iconic.texts.find((t) => t.text.startsWith("Postes"))!.x;
+      expect(after).toBe(before + 22);
+    });
+  },
+);

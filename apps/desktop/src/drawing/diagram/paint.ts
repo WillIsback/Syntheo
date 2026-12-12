@@ -3,6 +3,8 @@
 // légende. Canvas 2D seulement, sans DOM : le même code sert à l'écran et
 // au PNG.
 
+import { DIAGRAM_ICON_DATA } from "@syntheo/ui/lib/diagram-icons";
+
 import type { DiagramColors } from "./colors";
 import type { DiagramNode } from "./scene";
 import { wrapLabel } from "./text";
@@ -59,6 +61,21 @@ export function inkOf(origin: "croquis" | "ajout", colors: DiagramColors) {
   return origin === "croquis" ? colors.userInk : colors.set.foreground;
 }
 
+/**
+ * Encre d'une icône : la teinte de la catégorie du nœud, l'encre forte du
+ * nœud mis en avant ou de la note, sinon le gris des sous-lignes.
+ */
+export function iconInk(
+  node: DiagramNode,
+  box: { tone?: number },
+  colors: DiagramColors,
+): string {
+  if (node.kind === "note") return colors.set.alertForeground;
+  if (node.weight === "fort") return colors.set.primary;
+  const tone = box.tone === undefined ? undefined : colors.tones[box.tone];
+  return tone ? tone.stroke : colors.set.mutedForeground;
+}
+
 // Petit crayon (grille de 12 px), indice non coloré de ce qui vient du
 // croquis de l'utilisateur. Le chemin commence par « M0 9 ».
 const PENCIL = "M0 9L7 2L10 5L3 12L0 12Z M8 1L9 0L12 3L11 4Z";
@@ -78,6 +95,41 @@ export function drawPencil(
   ctx.restore();
 }
 
+/** Taille d'une icône de nœud, et place qu'elle prend devant le libellé. */
+export const ICON_SIZE = 16;
+export const ICON_SPACE = 22;
+
+/** Icône Hugeicons (grille de 24, traits de 1,5) redessinée au trait. */
+export function drawIcon(
+  ctx: CanvasRenderingContext2D,
+  name: keyof typeof DIAGRAM_ICON_DATA,
+  x: number,
+  y: number,
+  color: string,
+  size = ICON_SIZE,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [tag, attrs] of DIAGRAM_ICON_DATA[name]) {
+    const n = (key: string) => Number(attrs[key as keyof typeof attrs] ?? 0);
+    if (tag === "path") {
+      ctx.stroke(new Path2D(String((attrs as { d: string }).d)));
+    } else if (tag === "circle" || tag === "ellipse") {
+      const rx = tag === "circle" ? n("r") : n("rx");
+      const ry = tag === "circle" ? n("r") : n("ry");
+      ctx.beginPath();
+      ctx.ellipse(n("cx"), n("cy"), rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 /**
  * Libellé et sous-ligne d'un nœud, centrés verticalement dans sa boîte,
  * alignés à gauche avec une marge de `pad`.
@@ -89,10 +141,14 @@ export function drawNodeText(
   style: TextStyle,
   colors: DiagramColors,
   pad = 14,
+  iconColor = colors.set.mutedForeground,
 ) {
   // Le crayon de provenance occupe le coin haut droit : seule la place des
-  // libellés est réduite d'autant, la sous-ligne est plus bas.
-  const width = box.w - pad * 2 - 8;
+  // libellés est réduite d'autant, la sous-ligne est plus bas. L'icône,
+  // devant le libellé, décale tout le bloc de texte.
+  const indent = node.icon ? ICON_SPACE : 0;
+  const left = box.x + pad + indent;
+  const width = box.w - pad * 2 - 8 - indent;
   const labelFont = `${style.labelWeight} ${style.labelSize}px ${style.labelFont}`;
   const subFont = `400 ${style.subSize}px ${style.subFont}`;
   ctx.font = labelFont;
@@ -107,18 +163,30 @@ export function drawNodeText(
     lines.length * style.labelLine + subLines.length * style.subLine;
   let y = box.y + (box.h - blockHeight) / 2 + style.labelSize * 0.95;
 
+  if (node.icon) {
+    // Centrée sur la première ligne du libellé.
+    const lineTop = y - style.labelSize * 0.95;
+    drawIcon(
+      ctx,
+      node.icon,
+      box.x + pad,
+      lineTop + (style.labelLine - ICON_SIZE) / 2 - 1,
+      iconColor,
+    );
+  }
+
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = labelFont;
   ctx.fillStyle = inkOf(node.origin, colors);
   for (const line of lines) {
-    ctx.fillText(line, box.x + pad, y);
+    ctx.fillText(line, left, y);
     y += style.labelLine;
   }
   ctx.font = subFont;
   ctx.fillStyle = colors.set.mutedForeground;
   for (const line of subLines) {
-    ctx.fillText(line, box.x + pad, y - (style.labelLine - style.subLine));
+    ctx.fillText(line, left, y - (style.labelLine - style.subLine));
     y += style.subLine;
   }
 }

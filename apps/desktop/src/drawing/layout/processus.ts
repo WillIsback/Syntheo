@@ -2,6 +2,7 @@
 // lues de gauche à droite, ou en colonne pour une lecture de haut en bas ;
 // les notes de vigilance en dessous.
 import type { Diagram } from "../describe/diagram-schema";
+import { ICON_SPACE } from "../diagram/paint";
 import type { DiagramScene } from "../diagram/scene";
 import {
   type Box,
@@ -75,16 +76,19 @@ export function layoutProcessus(
   } else {
     // Cinq étapes par rangée au plus, moins si le plus long mot d'une étape
     // ne tiendrait pas dans sa boîte (un mot coupé en deux se lit mal).
-    const longest = Math.max(
+    const needed = Math.max(
       0,
-      ...order.flatMap((id) =>
-        byId
-          .get(id)!
-          .label.split(/\s+/)
-          .map((word) => o.measureLabel(word)),
-      ),
+      ...order.map((id) => {
+        const step = byId.get(id)!;
+        const words = step.label.split(/\s+/).map((w) => o.measureLabel(w));
+        return (
+          Math.ceil(Math.max(0, ...words)) +
+          NODE_PAD * 2 +
+          8 +
+          (step.icon ? ICON_SPACE : 0)
+        );
+      }),
     );
-    const needed = Math.ceil(longest) + NODE_PAD * 2 + 8;
     let cols = Math.min(PER_ROW, Math.max(order.length, 1));
     const widthFor = (c: number) =>
       Math.min(NODE_MAX_W, (avail - (c - 1) * COL_GAP) / c);

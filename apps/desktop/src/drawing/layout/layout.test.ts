@@ -6,6 +6,7 @@ import type { DiagramScene } from "../diagram/scene";
 import {
   contentTop,
   type LayoutOptions,
+  naturalWidth,
   orthogonalRoute,
   routeAvoiding,
 } from "./common";
@@ -96,6 +97,23 @@ function checkScene(diagram: Diagram, scene: DiagramScene) {
       expect(
         crosses(link.points, scene.el[n.id]!),
         `${link.from} → ${link.to} traverse ${n.id}`,
+      ).toBe(false);
+    }
+  }
+  // Aucun libellé de lien ne couvre un nœud.
+  for (const link of scene.links) {
+    if (!link.label || !link.labelAt) continue;
+    const w = options.measureLink(link.label) + 8;
+    const label = {
+      x: link.labelAt[0] - w / 2,
+      y: link.labelAt[1] - 8,
+      w,
+      h: 16,
+    };
+    for (const n of scene.nodes) {
+      expect(
+        overlap(label, scene.el[n.id]!),
+        `libellé « ${link.label} » sur ${n.id}`,
       ).toBe(false);
     }
   }
@@ -222,8 +240,34 @@ describe("gabarit processus, rangées", () => {
       const longest = Math.max(
         ...n.label.split(/\s+/).map((w) => options.measureLabel(w)),
       );
-      expect(longest, n.id).toBeLessThanOrEqual(scene.el[n.id]!.w - 18 * 2 - 8);
+      const indent = n.icon ? 22 : 0;
+      expect(longest, n.id).toBeLessThanOrEqual(
+        scene.el[n.id]!.w - 18 * 2 - 8 - indent,
+      );
     }
+  });
+});
+
+describe("icônes des nœuds", () => {
+  it("réserve la place de l'icône dans la largeur du nœud et la garde dans la scène", async () => {
+    const make = (icon?: "serveur") => ({
+      type: "processus" as const,
+      title: "",
+      direction: "droite" as const,
+      groups: [],
+      nodes: [
+        node("a", { label: "Serveur de calcul", ...(icon ? { icon } : {}) }),
+        node("b"),
+      ],
+      links: [link("a", "b")],
+    });
+    const plain = await layoutDiagram(make(), options);
+    const iconic = await layoutDiagram(make("serveur"), options);
+    expect(iconic.nodes[0]!.icon).toBe("serveur");
+    expect(plain.nodes[0]!.icon).toBeUndefined();
+    expect(naturalWidth({ ...make("serveur").nodes[0]! }, options)).toBe(
+      naturalWidth({ ...make().nodes[0]! }, options) + 22,
+    );
   });
 });
 

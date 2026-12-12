@@ -1276,6 +1276,10 @@ msgstr "Choose…"
 msgid "Class of difference {0}"
 msgstr "Class of difference {0}"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Clean and calm, in the colors of your palette."
+msgstr "Clean and calm, in the colors of your palette."
+
 #: src/contacts/related-notes.tsx
 #: src/contacts/shared.tsx
 #: src/folders/sidebar.tsx
@@ -1850,6 +1854,15 @@ msgstr "Device authentication is not available on this computer."
 msgid "Device settings"
 msgstr "Device settings"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Diagram"
+msgstr "Diagram"
+
+#: src/settings/appearance/diagram-style.tsx
+#: src/settings/search-index.ts
+msgid "Diagram style"
+msgstr "Diagram style"
+
 #: src/settings/dictation.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Dictation"
@@ -2044,6 +2057,14 @@ msgstr "Drawing · Syntheo will tidy it up in the summary"
 #: src/drawing/surface/toolbar.tsx
 msgid "Drawing tools"
 msgstr "Drawing tools"
+
+#: src/settings/search-index.ts
+msgid "drawing, diagram, whiteboard, font, handwriting, Kalam, Geist"
+msgstr "drawing, diagram, whiteboard, font, handwriting, Kalam, Geist"
+
+#: src/settings/search-index.ts
+msgid "drawing, sketch, diagram, whiteboard, schema, style"
+msgstr "drawing, sketch, diagram, whiteboard, schema, style"
 
 #: src/session/components/living-document/transcription-failure.tsx
 msgid "Drop the recording into this note to import it again, or delete the note."
@@ -2477,6 +2498,10 @@ msgstr "Folder: {label}. Move to another folder"
 msgid "Folders"
 msgstr "Folders"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Font of the labels in the Whiteboard style. Titles and legend stay in the app font."
+msgstr "Font of the labels in the Whiteboard style. Titles and legend stay in the app font."
+
 #: src/templates/template-icon-picker.tsx
 msgid "Food & Drink"
 msgstr "Food & Drink"
@@ -2516,6 +2541,10 @@ msgstr "Full screen"
 #: src/main/windows-title-bar.tsx
 msgid "Full Screen"
 msgstr "Full Screen"
+
+#: src/settings/appearance/diagram-style.tsx
+msgid "Geist, print"
+msgstr "Geist, print"
 
 #: src/templates/template-sidebar.tsx
 msgid "General templates"
@@ -2627,6 +2656,10 @@ msgstr "green, color, my notes, summary, highlight"
 msgid "Guide"
 msgstr "Guide"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Hand-drawn lines, as on a meeting room board."
+msgstr "Hand-drawn lines, as on a meeting room board."
+
 #: src/settings/dictation.tsx
 #: src/settings/search-index.ts
 msgid "Hands-free dictation"
@@ -2729,6 +2762,10 @@ msgstr "Home capsule"
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "How do you want to get your summaries?"
 msgstr "How do you want to get your summaries?"
+
+#: src/settings/appearance/diagram-style.tsx
+msgid "How Syntheo draws the diagram it tidies up from your sketch, in the summary. Each diagram can still switch on its own."
+msgstr "How Syntheo draws the diagram it tidies up from your sketch, in the summary. Each diagram can still switch on its own."
 
 #: src/settings/ai/shared/cleartext-warning.tsx
 msgid "How to get an https:// address"
@@ -2897,6 +2934,10 @@ msgstr "Instruction"
 msgid "Interface language"
 msgstr "Interface language"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Internal server"
+msgstr "Internal server"
+
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Invalid address"
 msgstr "Invalid address"
@@ -2927,6 +2968,10 @@ msgstr "JSON body"
 #: src/automations/labels.ts
 msgid "JSON to n8n, Home Assistant or a home server. The only step that leaves your computer."
 msgstr "JSON to n8n, Home Assistant or a home server. The only step that leaves your computer."
+
+#: src/settings/appearance/diagram-style.tsx
+msgid "Kalam, handwritten"
+msgstr "Kalam, handwritten"
 
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Keep my server"
@@ -3216,6 +3261,10 @@ msgstr "Lock app"
 #: src/session/components/outer-header/overflow/lock-note.tsx
 msgid "Lock Note"
 msgstr "Lock Note"
+
+#: src/settings/appearance/diagram-style.tsx
+msgid "Looks like a marker on a board."
+msgstr "Looks like a marker on a board."
 
 #: src/settings/ai/llm/server-card.tsx
 msgid "Low"
@@ -6421,6 +6470,10 @@ msgstr "The agenda is drafted from meeting summaries. It will be available once 
 msgid "The API key is optional for servers without authentication. It is kept in your system keychain."
 msgstr "The API key is optional for servers without authentication. It is kept in your system keychain."
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "The app font, easier to read at small sizes."
+msgstr "The app font, easier to read at small sizes."
+
 #: src/session/components/living-document/transcription-failure.tsx
 msgid "The audio transcription failed."
 msgstr "The audio transcription failed."
@@ -8084,6 +8137,15 @@ msgstr "When you launch it from a note"
 #: src/services/notification-labels.ts
 msgid "Where:"
 msgstr "Where:"
+
+#: src/settings/appearance/diagram-style.tsx
+msgid "Whiteboard"
+msgstr "Whiteboard"
+
+#: src/settings/appearance/diagram-style.tsx
+#: src/settings/search-index.ts
+msgid "Whiteboard lettering"
+msgstr "Whiteboard lettering"
 
 #: src/session/components/speaker-naming/speaker-card.tsx
 msgid "Who is it?"

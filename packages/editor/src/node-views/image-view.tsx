@@ -320,6 +320,9 @@ export const ResizableImageView = forwardRef<
           ])}
           draggable={false}
         />
+        {drawingSceneId && drawingEditing?.Live ? (
+          <drawingEditing.Live key={drawingSceneId} sceneId={drawingSceneId} />
+        ) : null}
         {showControls && (
           <>
             <div

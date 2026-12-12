@@ -8,37 +8,37 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "h": 69,
         "seed": 1896811277,
         "w": 188,
-        "x": 73.5,
+        "x": 66.3,
         "y": 52,
       },
       "postes-testeurs": {
         "h": 69,
         "seed": 1608122955,
         "w": 158,
-        "x": 327.8,
+        "x": 324.1,
         "y": 614,
       },
       "relecture-animateur": {
         "h": 88,
         "seed": 1561675624,
-        "w": 200,
-        "x": 280.5,
+        "w": 222,
+        "x": 265.8,
         "y": 398,
       },
       "serveur-interne": {
         "h": 160,
         "seed": 202511101,
         "tone": 0,
-        "w": 315,
-        "x": 141.5,
+        "w": 322,
+        "x": 134.3,
         "y": 177,
       },
       "synthese": {
         "h": 56,
         "seed": 2013502240,
         "tone": 0,
-        "w": 120,
-        "x": 320.5,
+        "w": 127,
+        "x": 313.3,
         "y": 221,
       },
       "transcription": {
@@ -46,7 +46,7 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seed": 1160771007,
         "tone": 0,
         "w": 143,
-        "x": 157.5,
+        "x": 150.3,
         "y": 221,
       },
     },
@@ -56,32 +56,32 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "serveur-interne",
         [
           [
-            433.2,
+            429.4,
             614,
           ],
           [
-            433.2,
+            429.4,
             578,
           ],
           [
-            512.5,
+            519.8,
             578,
           ],
           [
-            512.5,
+            519.8,
             141,
           ],
           [
-            157.5,
+            150.3,
             141,
           ],
           [
-            157.5,
+            150.3,
             177,
           ],
         ],
         [
-          562,
+          569,
           442,
         ],
       ],
@@ -90,11 +90,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "relecture-animateur",
         [
           [
-            380.5,
+            376.8,
             277,
           ],
           [
-            380.5,
+            376.8,
             398,
           ],
         ],
@@ -105,16 +105,16 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "postes-testeurs",
         [
           [
-            380.5,
+            376.8,
             486,
           ],
           [
-            380.5,
+            376.8,
             614,
           ],
         ],
         [
-          314,
+          310,
           550,
         ],
       ],
@@ -123,11 +123,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "serveur-interne",
         [
           [
-            167.5,
+            160.3,
             121,
           ],
           [
-            167.5,
+            160.3,
             177,
           ],
         ],
@@ -321,44 +321,44 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
   "c2-jardin": {
     "el": {
       "accord-mairie": {
-        "h": 88,
+        "h": 69,
         "seed": 664454076,
-        "w": 137,
-        "x": 189,
+        "w": 192,
+        "x": 244,
         "y": 88,
       },
       "avant-mars": {
         "h": 51,
         "seed": 1270568311,
-        "w": 136,
-        "x": 24.5,
-        "y": 352,
+        "w": 158,
+        "x": 261,
+        "y": 333,
       },
       "inscriptions-familles": {
         "h": 88,
         "seed": 1745026554,
-        "w": 137,
-        "x": 519,
-        "y": 88,
+        "w": 192,
+        "x": 24,
+        "y": 205,
       },
       "plan-parcelles": {
-        "h": 88,
+        "h": 69,
         "seed": 1226726345,
-        "w": 137,
-        "x": 354,
+        "w": 192,
+        "x": 464,
         "y": 88,
       },
       "premiere-plantation": {
-        "h": 88,
+        "h": 69,
         "seed": 71389863,
-        "w": 137,
-        "x": 24,
-        "y": 224,
+        "w": 192,
+        "x": 244,
+        "y": 214.5,
       },
       "trouver-terrain": {
-        "h": 88,
+        "h": 69,
         "seed": 1243562660,
-        "w": 137,
+        "w": 192,
         "x": 24,
         "y": 88,
       },
@@ -369,12 +369,12 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "accord-mairie",
         [
           [
-            161,
-            132,
+            216,
+            122.5,
           ],
           [
-            189,
-            132,
+            244,
+            122.5,
           ],
         ],
         null,
@@ -384,12 +384,12 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "plan-parcelles",
         [
           [
-            326,
-            132,
+            436,
+            122.5,
           ],
           [
-            354,
-            132,
+            464,
+            122.5,
           ],
         ],
         null,
@@ -399,12 +399,20 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "inscriptions-familles",
         [
           [
-            491,
-            132,
+            560,
+            157,
           ],
           [
-            519,
-            132,
+            560,
+            181,
+          ],
+          [
+            120,
+            181,
+          ],
+          [
+            120,
+            205,
           ],
         ],
         null,
@@ -414,20 +422,12 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "premiere-plantation",
         [
           [
-            587.5,
-            176,
+            216,
+            249,
           ],
           [
-            587.5,
-            200,
-          ],
-          [
-            92.5,
-            200,
-          ],
-          [
-            92.5,
-            224,
+            244,
+            249,
           ],
         ],
         null,
@@ -437,12 +437,12 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "premiere-plantation",
         [
           [
-            92.5,
-            352,
+            340,
+            333,
           ],
           [
-            92.5,
-            312,
+            340,
+            283.5,
           ],
         ],
         null,
@@ -452,31 +452,31 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "accord-mairie",
         [
           [
-            92.5,
-            352,
+            419,
+            358.5,
           ],
           [
-            92.5,
-            325.6,
+            450,
+            358.5,
           ],
           [
-            257.5,
-            325.6,
+            450,
+            122.5,
           ],
           [
-            257.5,
-            176,
+            436,
+            122.5,
           ],
         ],
         [
-          175,
-          315.6,
+          512.7,
+          240.5,
         ],
       ],
     ],
     "size": [
       680,
-      475,
+      456,
     ],
   },
   "c3-association": {
@@ -484,36 +484,36 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
       "benevoles": {
         "h": 56,
         "seed": 677890690,
-        "w": 120,
-        "x": 424,
+        "w": 135,
+        "x": 435,
         "y": 177,
       },
       "nina": {
         "h": 69,
         "seed": 304507145,
-        "w": 200,
+        "w": 222,
         "x": 312,
         "y": 52,
       },
       "presidente": {
         "h": 69,
         "seed": 874596911,
-        "w": 120,
-        "x": 168,
+        "w": 142,
+        "x": 146,
         "y": 52,
       },
       "secretaire": {
         "h": 69,
         "seed": 467506187,
-        "w": 120,
-        "x": 280,
+        "w": 142,
+        "x": 269,
         "y": 177,
       },
       "tresorier": {
         "h": 69,
         "seed": 2004255002,
-        "w": 120,
-        "x": 136,
+        "w": 135,
+        "x": 110,
         "y": 177,
       },
     },
@@ -523,11 +523,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "tresorier",
         [
           [
-            212,
+            195.5,
             121,
           ],
           [
-            212,
+            195.5,
             177,
           ],
         ],
@@ -538,11 +538,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "secretaire",
         [
           [
-            228,
+            217,
             121,
           ],
           [
-            228,
+            217,
             149,
           ],
           [
@@ -561,19 +561,19 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "benevoles",
         [
           [
-            228,
+            217,
             121,
           ],
           [
-            228,
+            217,
             149,
           ],
           [
-            484,
+            502.5,
             149,
           ],
           [
-            484,
+            502.5,
             177,
           ],
         ],
@@ -584,17 +584,25 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "benevoles",
         [
           [
-            468,
-            121,
+            534,
+            86.5,
           ],
           [
-            468,
-            177,
+            584,
+            86.5,
+          ],
+          [
+            584,
+            205,
+          ],
+          [
+            570,
+            205,
           ],
         ],
         [
-          476,
-          149,
+          621.9,
+          145.8,
         ],
       ],
     ],
@@ -722,35 +730,35 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "h": 56,
         "seed": 261266463,
         "w": 120,
-        "x": 189.5,
+        "x": 178.5,
         "y": 52,
       },
       "fournil": {
         "h": 69,
         "seed": 1615369805,
         "w": 142,
-        "x": 158.5,
+        "x": 147.5,
         "y": 380,
       },
       "livraison": {
         "h": 56,
         "seed": 1821339200,
         "w": 120,
-        "x": 169.5,
+        "x": 158.5,
         "y": 505,
       },
       "paiement-magasin": {
         "h": 88,
         "seed": 1052700110,
-        "w": 200,
-        "x": 321.5,
+        "w": 222,
+        "x": 310.5,
         "y": 236,
       },
       "site-web": {
         "h": 56,
         "seed": 1371417326,
         "w": 120,
-        "x": 169.5,
+        "x": 158.5,
         "y": 252,
       },
     },
@@ -760,16 +768,16 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "site-web",
         [
           [
-            229.5,
+            218.5,
             108,
           ],
           [
-            229.5,
+            218.5,
             252,
           ],
         ],
         [
-          197,
+          186,
           172,
         ],
       ],
@@ -778,11 +786,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "fournil",
         [
           [
-            229.5,
+            218.5,
             308,
           ],
           [
-            229.5,
+            218.5,
             380,
           ],
         ],
@@ -793,11 +801,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "livraison",
         [
           [
-            229.5,
+            218.5,
             449,
           ],
           [
-            229.5,
+            218.5,
             505,
           ],
         ],
@@ -808,11 +816,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "paiement-magasin",
         [
           [
-            269.5,
+            258.5,
             108,
           ],
           [
-            269.5,
+            258.5,
             128,
           ],
           [
@@ -1052,22 +1060,22 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seed": 1274129289,
         "tone": 1,
         "w": 120,
-        "x": 504,
+        "x": 511.5,
         "y": 221,
       },
       "capitaine": {
         "h": 69,
         "seed": 2129236418,
         "tone": 1,
-        "w": 120,
-        "x": 368,
+        "w": 135,
+        "x": 360.5,
         "y": 221,
       },
       "coach": {
         "h": 69,
         "seed": 179658321,
-        "w": 120,
-        "x": 280,
+        "w": 142,
+        "x": 269,
         "y": 52,
       },
       "defense": {
@@ -1075,7 +1083,7 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seed": 1981451347,
         "tone": 0,
         "w": 120,
-        "x": 192,
+        "x": 184.5,
         "y": 221,
       },
       "gardien": {
@@ -1083,15 +1091,15 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seed": 248797917,
         "tone": 0,
         "w": 120,
-        "x": 56,
+        "x": 48.5,
         "y": 221,
       },
       "juniors": {
         "h": 129,
         "seed": 628120818,
         "tone": 1,
-        "w": 288,
-        "x": 352,
+        "w": 303,
+        "x": 344.5,
         "y": 177,
       },
       "seniors": {
@@ -1099,7 +1107,7 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seed": 1785147090,
         "tone": 0,
         "w": 288,
-        "x": 40,
+        "x": 32.5,
         "y": 177,
       },
     },
@@ -1109,11 +1117,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seniors",
         [
           [
-            304,
+            294.8,
             121,
           ],
           [
-            304,
+            294.8,
             177,
           ],
         ],
@@ -1124,11 +1132,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "juniors",
         [
           [
-            376,
+            377.8,
             121,
           ],
           [
-            376,
+            377.8,
             177,
           ],
         ],

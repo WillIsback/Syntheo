@@ -9,6 +9,7 @@ import {
   drawNodeText,
   drawPencil,
   endAngle,
+  iconInk,
   FONT_GEIST,
   type TextStyle,
 } from "./paint";
@@ -102,7 +103,7 @@ export function drawNodeDiagramme(
   }
   ctx.restore();
 
-  drawNodeText(ctx, node, box, text, colors, 18);
+  drawNodeText(ctx, node, box, text, colors, 18, iconInk(node, box, colors));
   if (node.origin === "croquis") {
     drawPencil(ctx, box.x + box.w - 20, box.y + 9, colors.userInk);
   }

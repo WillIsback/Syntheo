@@ -219,6 +219,18 @@ export const SETTINGS_SEARCH_INDEX = [
     keywords: msg`colors, color, green tea, wisteria, contrast`,
   },
   {
+    id: "diagram-style",
+    page: "appearance",
+    label: msg`Diagram style`,
+    keywords: msg`drawing, sketch, diagram, whiteboard, schema, style`,
+  },
+  {
+    id: "diagram-tableau-font",
+    page: "appearance",
+    label: msg`Whiteboard lettering`,
+    keywords: msg`drawing, diagram, whiteboard, font, handwriting, Kalam, Geist`,
+  },
+  {
     id: "use-24-hour-time",
     page: "appearance",
     label: msg`Use 24-hour time`,
