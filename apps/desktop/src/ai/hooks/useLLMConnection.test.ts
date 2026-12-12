@@ -22,9 +22,12 @@ vi.mock("~/settings/queries", () => ({
 }));
 vi.mock("~/settings/providers", () => ({
   useAiProvider: () => ({
-    type: "llm",
-    base_url: "http://127.0.0.1:8000/v1",
-    api_key: "local-key",
+    provider: {
+      type: "llm",
+      base_url: "http://127.0.0.1:8000/v1",
+      api_key: "local-key",
+    },
+    keyPending: false,
   }),
 }));
 vi.mock("~/shared/config", () => ({
