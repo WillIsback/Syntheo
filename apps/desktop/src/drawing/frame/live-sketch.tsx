@@ -77,12 +77,14 @@ export function createLiveSketch(load: LoadScene) {
     }, [scene, mode, width]);
 
     if (!scene) return null;
+    // Un pixel de plus de chaque côté : couvre les coins anticrénelés du PNG
+    // clair, dessous, qui pointeraient en blanc sur le thème sombre.
     return (
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         data-drawing-live={mode}
-        className="bg-card pointer-events-none absolute inset-0 h-full w-full rounded-md"
+        className="bg-card pointer-events-none absolute -inset-px h-[calc(100%+2px)] w-[calc(100%+2px)] rounded-[7px]"
       />
     );
   };
