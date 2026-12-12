@@ -30,6 +30,14 @@ vi.mock("~/settings/providers", () => ({
     keyPending: false,
   }),
 }));
+// Clé enregistrée : la sonde sans clé (issue 939) ne compte pas ici.
+vi.mock("~/settings/ai/shared/server-connection", () => ({
+  useServerConnection: () => ({
+    baseUrl: "http://127.0.0.1:8000/v1",
+    lastProbe: undefined,
+    probeSettled: false,
+  }),
+}));
 vi.mock("~/shared/config", () => ({
   useConfigValues: () => ({
     intelligence_disabled: managed.disabled,

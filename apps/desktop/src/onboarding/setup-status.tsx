@@ -101,13 +101,25 @@ export function SetupStatus() {
             state={readiness.synthesis}
             progressLabel={progressLabel}
             action={
-              <button
-                type="button"
-                className={BUTTON}
-                onClick={() => openServerWizard("llm")}
-              >
-                <Trans>Set up</Trans>
-              </button>
+              // Serveur sans clé qui en exige une (issue 939) : tout droit à
+              // la clé.
+              readiness.synthesisNeedsKey ? (
+                <button
+                  type="button"
+                  className={BUTTON}
+                  onClick={() => openServerWizard("llm", { step: "key" })}
+                >
+                  <Trans>Enter the key</Trans>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={BUTTON}
+                  onClick={() => openServerWizard("llm")}
+                >
+                  <Trans>Set up</Trans>
+                </button>
+              )
             }
           />
         )}

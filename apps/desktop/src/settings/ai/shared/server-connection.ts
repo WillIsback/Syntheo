@@ -105,6 +105,11 @@ export function useServerConnection(kind: ServerKind) {
         : toConnectionState(baseUrl, query),
     // Heure de la dernière sonde réussie ou non (0 avant la première).
     checkedAt: query.dataUpdatedAt,
+    // Dernière réponse de la sonde, gardée pendant une nouvelle sonde, et
+    // sonde terminée au moins une fois (réponse ou erreur) : la synthèse
+    // d'un serveur sans clé s'en sert (issue 939).
+    lastProbe: query.data,
+    probeSettled: query.data !== undefined || query.isError,
     // refetch ignore `enabled` : sans cette garde, « Tester » sonderait un
     // serveur LLM bloqué.
     test: () => {
