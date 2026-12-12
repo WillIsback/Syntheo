@@ -24,6 +24,7 @@ describe("imageTrailingParagraphPlugin", () => {
             attachmentId: null,
             sharedAttachmentId: null,
             editorWidth: 80,
+            drawingSceneId: null,
           },
         },
         { type: "paragraph" },
