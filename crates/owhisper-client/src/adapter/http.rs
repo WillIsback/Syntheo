@@ -15,6 +15,21 @@ pub const MAX_TRANSCRIPT_BODY_BYTES: usize = 64 * 1024 * 1024;
 /// Plafond d'une petite réponse de service (liste des modèles).
 pub const MAX_SMALL_BODY_BYTES: usize = 1024 * 1024;
 
+/// En-tête `Authorization: Bearer` d'une clé, ou aucun en-tête quand la clé
+/// est vide (issue 927) : un serveur strict refuse « Bearer » seul alors qu'il
+/// accepte une requête sans en-tête, comme la sonde de connexion.
+pub fn bearer_auth(api_key: &str) -> reqwest::header::HeaderMap {
+    let mut headers = reqwest::header::HeaderMap::new();
+    let key = api_key.trim();
+    if key.is_empty() {
+        return headers;
+    }
+    if let Ok(value) = reqwest::header::HeaderValue::from_str(&format!("Bearer {key}")) {
+        headers.insert(reqwest::header::AUTHORIZATION, value);
+    }
+    headers
+}
+
 /// Lit un corps JSON réussi, par morceaux, sans dépasser `limit` octets.
 pub async fn json_body_with_limit<T: serde::de::DeserializeOwned>(
     mut response: Response,
