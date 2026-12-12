@@ -1,0 +1,169 @@
+# Workflow : build-macos
+# Première version macOS, expérimentale (issue 911) : Apple Silicon seul
+# (aarch64-apple-darwin), .dmg NON signé par Apple ni notarisé (pas de compte
+# Apple Developer, décision du 2026-12-12). Le bundle est signé ad hoc
+# (`signingIdentity: "-"`, tauri.macos-adhoc.conf.json), comme l'exige macOS
+# sur Apple Silicon pour exécuter un programme.
+#
+# Sans le programme compagnon de transcription : la source « Sur ce poste »
+# s'annonce indisponible sur Mac (ONNX Runtime pour macOS non épinglé, et la
+# signature ad hoc du bundle change l'empreinte épinglée du compagnon).
+#
+# Test de fumée sur le runner : montage du .dmg, copie dans /Applications,
+# lancement, processus vivant après 30 s, capture d'écran et journal joints
+# aux artefacts, journal sans erreur.
+#
+# Jamais sur les PR ordinaires (coût du runner) : lancement manuel ou appel
+# par release.yml.
+name: build-macos
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version injectée dans le bundle"
+        type: string
+        required: false
+        default: "0.0.0"
+  workflow_call:
+    inputs:
+      version:
+        description: "Version injectée dans le bundle"
+        type: string
+        required: true
+      release:
+        description: "Build de release : sans cache Cargo restauré"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build macOS (Apple Silicon, expérimental)
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      TARGET: aarch64-apple-darwin
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Vérifier l'architecture du runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          arch=$(uname -m)
+          echo "Architecture : $arch, macOS $(sw_vers -productVersion)"
+          test "$arch" = "arm64" || { echo "::error::Runner $arch : Apple Silicon attendu."; exit 1; }
+
+      # Release : registre Cargo non restauré (même règle que Windows).
+      - name: Toolchain Rust
+        uses: ./.github/actions/rust_install
+        with:
+          targets: aarch64-apple-darwin
+          cache: ${{ inputs.release && 'false' || 'true' }}
+
+      - name: Installer Node, pnpm et les dépendances (lockfile figé)
+        uses: ./.github/actions/pnpm_install
+
+      - name: Injecter la version dans la configuration Syntheo
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const file = "apps/desktop/src-tauri/tauri.conf.syntheo.json";
+            const conf = JSON.parse(fs.readFileSync(file, "utf8"));
+            conf.version = (process.env.VERSION || "0.0.0").replace(/^v/, "");
+            fs.writeFileSync(file, JSON.stringify(conf, null, 2) + "\n");
+            console.log("version", conf.version);
+          '
+
+      - name: Compiler l'application et le .dmg
+        shell: bash
+        env:
+          # Valeur factice exigée par des intégrations cloud héritées (chantier 04d).
+          VITE_API_URL: http://127.0.0.1:9
+        run: |
+          set -euo pipefail
+          pnpm -F ui build
+          pnpm -F desktop tauri build --ci --target "$TARGET" --bundles app,dmg \
+            --config ./src-tauri/tauri.conf.syntheo.json \
+            --config ./src-tauri/tauri.macos-adhoc.conf.json
+
+      - name: Rassembler le .dmg et les sommes de contrôle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          bundle="apps/desktop/src-tauri/target/$TARGET/release/bundle"
+          [ -d "$bundle" ] || bundle="target/$TARGET/release/bundle"
+          cp "$bundle"/dmg/*.dmg dist/
+          ls -l dist
+          (cd dist && shasum -a 256 ./*.dmg > SHA256SUMS-macos && cat SHA256SUMS-macos)
+
+      - name: Test de fumée (montage, /Applications, lancement 30 s)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p smoke
+          dmg=$(ls dist/*.dmg)
+          mount="$RUNNER_TEMP/syntheo-dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
+          ls "$mount"
+          cp -R "$mount/Syntheo.app" /Applications/
+          hdiutil detach "$mount"
+          app=/Applications/Syntheo.app
+          codesign -dv "$app" 2>&1 | tee smoke/codesign.txt
+          codesign --verify --deep --strict "$app"
+          lipo -archs "$app/Contents/MacOS/syntheo" | tee smoke/archs.txt
+          grep -qx arm64 smoke/archs.txt
+          "$app/Contents/MacOS/syntheo" > smoke/stdout.log 2>&1 &
+          pid=$!
+          echo "PID $pid"
+          sleep 30
+          if ! kill -0 "$pid" 2> /dev/null; then
+            echo "::error::Syntheo s'est arrêté avant 30 s."
+            cat smoke/stdout.log
+            exit 1
+          fi
+          echo "Processus vivant après 30 s."
+          screencapture -x smoke/screenshot.png || echo "::warning::screencapture a échoué."
+          kill "$pid"
+          wait "$pid" 2> /dev/null || true
+          logs="$HOME/Library/Logs/fr.willisback.syntheo"
+          if [ -d "$logs" ]; then cp -R "$logs" smoke/app-logs; fi
+          cat smoke/stdout.log
+          # Journal de démarrage sans erreur ni panique.
+          # « failed to … » : messages écrits avant le journal (eprintln).
+          if grep -rIn -E '\bERROR\b|panicked|^failed to ' smoke/stdout.log smoke/app-logs 2> /dev/null; then
+            echo "::error::Erreur dans le journal de démarrage (ci-dessus)."
+            exit 1
+          fi
+
+      - name: Upload du .dmg
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: syntheo-desktop-macos
+          path: dist/
+          retention-days: 14
+
+      - name: Upload du test de fumée
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: syntheo-macos-smoke
+          path: smoke/
+          retention-days: 14
+          if-no-files-found: warn

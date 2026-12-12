@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { isCleartextRemoteUrl } from "@syntheo/provider-validation";
 
 import { CleartextNotice } from "./cleartext-warning";
+import { PasteKeyOffer } from "./paste-key-offer";
 import {
   ServerCard,
   ServerFailureBanner,
@@ -137,6 +138,19 @@ export function ServerSummaryCard({
           kind={kind}
           failure={state.failure}
           baseUrl={baseUrl}
+        />
+      ) : null}
+      {baseUrl && !blocked ? (
+        <PasteKeyOffer
+          kind={kind}
+          providerId={providerId}
+          baseUrl={baseUrl}
+          // Issue 920 : serveur sans clé, ou clé refusée.
+          eligible={
+            !apiKey ||
+            (state.status === "failed" &&
+              state.failure.reason === "unauthorized")
+          }
         />
       ) : null}
       {children}

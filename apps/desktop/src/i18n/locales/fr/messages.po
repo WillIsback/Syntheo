@@ -2882,6 +2882,10 @@ msgstr "Clé"
 msgid "Key refused"
 msgstr "Clé refusée"
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Key saved: the server accepts it."
+msgstr "Clé enregistrée : le serveur l'accepte."
+
 #: src/shared/open-note-dialog.tsx
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
@@ -3965,6 +3969,10 @@ msgstr "Pas assez de mots enregistrés ({wordCount}/{minWords} minimum)"
 msgid "Not found on this computer"
 msgstr "Introuvable sur cet ordinateur"
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Not now"
+msgstr "Plus tard"
+
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Not possible here"
 msgstr "Pas possible ici"
@@ -4224,6 +4232,7 @@ msgstr "Ouvrir les autorisations"
 msgid "Open points"
 msgstr "Points ouverts"
 
+#: src/settings/ai/key-renewal/expiry-toast.ts
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Open settings"
 msgstr "Ouvrir les réglages"
@@ -4367,6 +4376,10 @@ msgstr "Collez une synthèse précédente que vous aimez..."
 #: src/mesure/measure-dialog.tsx
 msgid "Paste or drop the version you actually sent. It stays in this window: only counts are saved, never text."
 msgstr "Collez ou déposez la version que vous avez réellement envoyée. Elle reste dans cette fenêtre : seuls des nombres sont enregistrés, jamais de texte."
+
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Paste the copied key"
+msgstr "Coller la clé copiée"
 
 #: src/mesure/measure-dialog.tsx
 msgid "Paste the sent version here, or drop a .txt, .md, .html or .docx file."
@@ -6430,6 +6443,10 @@ msgstr "L'import reprendra à la fin de l'écoute."
 msgid "The JSON body is not valid once the variables are filled in."
 msgstr "Le corps JSON n'est pas valide une fois les variables remplies."
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "The key could not be saved. Try again, or paste it with “Edit”."
+msgstr "La clé n'a pas pu être enregistrée. Réessayez, ou collez-la avec « Modifier »."
+
 #: src/settings/ai/wizard/check-step.tsx
 msgid "The key is accepted"
 msgstr "La clé est acceptée"
@@ -6743,6 +6760,10 @@ msgstr "Le serveur refuse pour l'instant de nouvelles demandes : le quota de ce
 #: src/settings/ai/wizard/check-messages.ts
 msgid "The server ran into a problem (error {status}). It may still be starting: wait a minute, then test again."
 msgstr "Le serveur a rencontré un problème (erreur {status}). Il démarre peut-être encore : patientez une minute, puis relancez le test."
+
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "The server recognizes this key, but the account has no access to this service. Ask whoever manages your account."
+msgstr "Le serveur reconnaît cette clé, mais le compte n'a pas accès à ce service. Adressez-vous à la personne qui gère votre compte."
 
 #: src/settings/ai/shared/server-card.tsx
 msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
@@ -8159,6 +8180,10 @@ msgstr "Vos notes ont changé depuis cette synthèse."
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
 msgstr "Vos notes ne partent que vers le serveur que vous choisissez, et Syntheo vérifie la connexion avant de s'en servir."
+
+#: src/settings/ai/key-renewal/expiry-toast.ts
+msgid "Your server key expires on {date}."
+msgstr "La clé de votre serveur expire le {date}."
 
 #: src/services/enhancer/summary-notification.ts
 msgid "Your summary is ready."

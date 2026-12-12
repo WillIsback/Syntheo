@@ -845,7 +845,7 @@ async fn windows_retries_an_access_denied_launch_once_with_a_fresh_copy() {
 async fn a_measure_during_the_restart_pause_keeps_the_profile() {
     use speech_host::commissioning::{Commissioning, Profile, load, save};
     let fixture = crashing_fixture();
-    let build = fixture.companion().build_id() ^ speech_host::models::fingerprint();
+    let build = speech_host::engine::module_key(speech_host::engine::ENGINE_VERSION);
     let kept = Commissioning {
         profile: Some(Profile::TwoStreamsDiarized),
         measures: vec![],
@@ -888,7 +888,7 @@ async fn a_measure_during_the_restart_pause_keeps_the_profile() {
 async fn a_launch_refused_after_commissioning_forgets_the_profile() {
     use speech_host::commissioning::{Commissioning, Profile, load, save};
     let fixture = blocked_fixture();
-    let build = fixture.companion().build_id() ^ speech_host::models::fingerprint();
+    let build = speech_host::engine::module_key(speech_host::engine::ENGINE_VERSION);
     save(
         fixture.data.path(),
         &Commissioning {
@@ -933,7 +933,7 @@ async fn a_launch_refused_after_commissioning_forgets_the_profile() {
 async fn a_repeated_access_denied_during_listening_keeps_the_profile() {
     use speech_host::commissioning::{Commissioning, Profile, load, save};
     let fixture = blocked_fixture();
-    let build = fixture.companion().build_id() ^ speech_host::models::fingerprint();
+    let build = speech_host::engine::module_key(speech_host::engine::ENGINE_VERSION);
     let kept = Commissioning {
         profile: Some(Profile::TwoStreamsDiarized),
         measures: vec![],
@@ -987,4 +987,51 @@ async fn a_repeated_access_denied_during_listening_keeps_the_profile() {
         result.measures.last().and_then(|m| m.error.as_deref()),
         Some("execution_blocked")
     );
+}
+
+// Issue 913 : une mise à jour de l'application change le binaire du
+// compagnon, pas forcément le moteur. Même moteur : la mise en service est
+// gardée ; autre moteur : elle est à refaire.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_new_companion_build_with_the_same_engine_keeps_the_commissioning() {
+    use speech_host::commissioning::{Commissioning, Profile, save};
+    use speech_host::engine::{ENGINE_VERSION, module_key};
+    let fixture = crashing_fixture();
+    let kept = Commissioning {
+        profile: Some(Profile::TwoStreamsDiarized),
+        measures: vec![],
+        measured_at: 1,
+        module_build: module_key(ENGINE_VERSION),
+    };
+    save(fixture.data.path(), &kept).unwrap();
+    assert_eq!(fixture.host().commissioning(), Some(kept.clone()));
+    // Nouvelle version de l'application : autre binaire, même moteur.
+    std::fs::write(
+        fixture.install.path().join(binary_name()),
+        "#!/bin/sh\nexit 3\n",
+    )
+    .unwrap();
+    assert_eq!(fixture.host().commissioning(), Some(kept));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn another_engine_needs_a_new_commissioning() {
+    use speech_host::commissioning::{Commissioning, Profile, save};
+    use speech_host::engine::{ENGINE_VERSION, module_key};
+    let fixture = crashing_fixture();
+    save(
+        fixture.data.path(),
+        &Commissioning {
+            profile: Some(Profile::TwoStreamsDiarized),
+            measures: vec![],
+            measured_at: 1,
+            module_build: module_key(ENGINE_VERSION),
+        },
+    )
+    .unwrap();
+    let host = fixture.host().with_engine_version("rev 2");
+    assert_eq!(host.commissioning(), None);
+    assert!(host.profile().is_none());
 }

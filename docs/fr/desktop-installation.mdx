@@ -1,9 +1,9 @@
 ---
 title: "Installer l'application"
-description: "Installez Syntheo Desktop sur Windows ou Linux, vérifiez le paquet et mettez-le à jour."
+description: "Installez Syntheo Desktop sur Windows, Linux ou Mac (expérimental), vérifiez le paquet et mettez-le à jour."
 ---
 
-Syntheo Desktop est publié pour **Windows** (installeur `.exe` signé et `.msi`) et **Linux** (AppImage et `.deb`), en x64. Les paquets macOS ne sont pas publiés pour l'instant.
+Syntheo Desktop est publié pour **Windows** (installeur `.exe` signé et `.msi`) et **Linux** (AppImage et `.deb`), en x64, et en version expérimentale pour **Mac** Apple Silicon (`.dmg` non signé par Apple, voir [macOS](#macos)).
 
 Tous les paquets sont disponibles sur la page [GitHub Releases](https://github.com/WillIsback/Syntheo/releases/latest).
 
@@ -146,6 +146,7 @@ Syntheo recherche les mises à jour au démarrage (réglage activé par défaut)
 
 - **AppImage et installeur Windows (.exe)** : quand une version plus récente existe, un message l'annonce dans la barre latérale avec un bouton « Mettre à jour ». Ce bouton télécharge la mise à jour, l'installe et redémarre Syntheo ; la progression s'affiche dans le message. Le même bouton est dans les Paramètres, avec les nouveautés de la version. Rien n'est installé sans votre action. Pendant l'enregistrement d'une réunion ou la rédaction d'une synthèse, le téléchargement continue mais l'installation attend : un bouton « Redémarrer pour terminer » apparaît ensuite, et Syntheo ne redémarre jamais seul. Vos notes sont enregistrées avant le redémarrage. Syntheo vérifie la signature de l'installeur avant de l'installer (voir [Signatures de mise à jour](#signatures-de-mise-à-jour)). Vos notes et réglages sont conservés.
 - **Paquet .deb et MSI** : Syntheo annonce la nouvelle version et ouvre la page de téléchargement ; installez le nouveau paquet comme le premier.
+- **Mac** : comme pour le .deb et le MSI, voir [macOS](#macos).
 
 La vérification lit le fichier `latest.json` de la dernière release sur GitHub, puis, si vous mettez à jour, télécharge l'installeur depuis GitHub. Aucune donnée personnelle n'est envoyée ; GitHub voit l'adresse IP du poste. Pour ne plus rien vérifier au démarrage, désactivez « Rechercher les mises à jour au démarrage ». Sur un poste géré, l'administrateur peut la désactiver avec la clé `automatic_updates` à `false` du fichier `managed_settings.json`. Hors ligne ou derrière un pare-feu, la vérification au démarrage échoue sans message ; une recherche manuelle affiche l'erreur.
 
@@ -161,7 +162,24 @@ Pour retirer l'application, seule ou avec toutes vos données, voir [Désinstall
 
 ## macOS
 
-Les paquets macOS ne sont pas publiés pour l'instant. Pour compiler l'application vous-même, suivez [Construire depuis les sources](https://github.com/WillIsback/Syntheo/blob/main/CONTRIBUTING.md#construire-depuis-les-sources) dans `CONTRIBUTING.md`.
+<Warning>
+Syntheo pour Mac est une version expérimentale. Elle n'est ni signée ni notarisée par Apple. Son lancement est vérifié automatiquement à chaque publication, mais l'enregistrement du micro et du son de l'ordinateur n'a pas encore été vérifié sur un vrai Mac.
+</Warning>
+
+Il faut un Mac Apple Silicon (M1 ou plus récent) sous macOS 15 ou plus récent. Pour le vérifier, ouvrez le menu Pomme › À propos de ce Mac : la ligne « Puce » doit commencer par « Apple M ».
+
+1. Téléchargez `Syntheo-macos-arm64.dmg` depuis [GitHub Releases](https://github.com/WillIsback/Syntheo/releases/latest).
+2. Ouvrez le fichier `.dmg`, puis glissez Syntheo dans le dossier Applications.
+3. Ouvrez Syntheo depuis le dossier Applications. macOS refuse de l'ouvrir et affiche que Syntheo n'a pas été ouvert : cliquez sur « Terminé ».
+4. Ouvrez Réglages Système › Confidentialité et sécurité, descendez jusqu'à la section « Sécurité », puis cliquez sur « Ouvrir quand même » à côté du message sur Syntheo. Confirmez avec votre mot de passe ou Touch ID.
+
+Cette étape n'est demandée qu'à la première ouverture.
+
+Limites de cette version :
+
+- **Mise à jour** : Syntheo annonce la nouvelle version et ouvre sa page de téléchargement, à installer à la main : téléchargez le nouveau `.dmg` et remplacez l'application dans le dossier Applications. Vos notes et réglages sont conservés.
+- **Transcription** : la source « Sur ce poste » n'est pas disponible sur Mac. Utilisez un serveur de transcription (voir [Configurer l'IA](/fr/ai-setup)).
+- **Mac géré** : un Mac géré par une organisation peut refuser d'ouvrir une application non signée. Adressez-vous alors à votre service informatique.
 
 ## Étape suivante
 

@@ -171,7 +171,8 @@ des éditeurs.
 ### Ce que les autres font, et pas Syntheo
 
 - **macOS et mobile.** Les quatre ont une version macOS, et Granola des
-  applications iOS et Android. Syntheo n'est publié que pour Linux et Windows.
+  applications iOS et Android. Syntheo est publié pour Linux et Windows, avec
+  seulement une version expérimentale et non signée pour Mac Apple Silicon.
 - **Modèle de langue embarqué.** OpenWhispr et Meetily rédigent le compte rendu
   hors ligne sans rien installer d'autre. Syntheo transcrit sur le poste depuis
   la version 0.8.0, mais le compte rendu demande un serveur de modèle de
@@ -245,9 +246,11 @@ provenance vérifiable avec `gh attestation verify`.
 
 ### macOS
 
-Les paquets macOS ne sont pas encore publiés. En attendant, l'application se
-construit depuis les sources :
-[CONTRIBUTING.md › Construire depuis les sources](CONTRIBUTING.md#construire-depuis-les-sources).
+Un `.dmg` expérimental pour Mac Apple Silicon (macOS 15 ou plus récent) est
+publié avec chaque version. Il n'est ni signé ni notarisé par Apple, les mises à
+jour s'installent à la main et la transcription sur le poste n'est pas
+disponible : voir
+[Installer l'application › macOS](https://docs.syntheo.studio/fr/desktop-installation#macos).
 
 ## Développement
 

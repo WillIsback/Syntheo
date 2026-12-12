@@ -61,6 +61,8 @@ Conséquence : si la transcription s'interrompt (coupure réseau, serveur injoig
 
 Aucun en-tête n'identifie votre appareil. Syntheo ne bascule jamais vers un autre service si votre serveur ne répond pas.
 
+Si votre serveur de synthèse ou de transcription est une passerelle compatible OpenGateLLM, Syntheo y gère aussi sa propre clé, au plus une fois par jour : il lit la liste de vos clés (`/v1/keys`), et à moins de 30 jours de l'échéance il en crée une nouvelle nommée « Syntheo – nom du poste – date », puis révoque l'ancienne. Ces requêtes ne partent que vers l'adresse déjà enregistrée et ne contiennent rien de vos réunions ; le nom du poste figure dans le nom de la clé.
+
 Choisissez une activité dans le schéma ci-dessous : il indique la destination qui reçoit des données, ce qui est envoyé et quand. Pour l'écoute d'une réunion, cochez la case du micro coupé : Syntheo envoie alors du silence à la place du micro.
 
 <DataFlows />

@@ -61,6 +61,8 @@ As a result, if transcription stops (network outage, server unreachable or down)
 
 No header identifies your device. Syntheo never falls back to another service if your server does not respond.
 
+If your synthesis or transcription server is an OpenGateLLM-compatible gateway, Syntheo also manages its own key there, at most once a day: it reads the list of your keys (`/v1/keys`), and within 30 days of expiry it creates a new one named “Syntheo – computer name – date”, then revokes the old one. These requests only go to the address already saved and contain nothing from your meetings; the computer name appears in the key name.
+
 Choose an activity in the diagram below: it shows the destination that receives data, what is sent and when. For meeting listening, check the muted microphone box: Syntheo then sends silence in place of the microphone.
 
 <DataFlows />
