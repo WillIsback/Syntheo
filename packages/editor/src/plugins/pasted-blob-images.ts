@@ -2,7 +2,11 @@ import type { Node as ProseMirrorNode } from "prosemirror-model";
 import { Plugin, PluginKey } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
-import type { FileHandlerConfig, FileUploadResult } from "./file-handler";
+import {
+  type FileHandlerConfig,
+  FileUploadError,
+  type FileUploadResult,
+} from "./file-handler";
 
 // Issue 867 : sous WebKitGTK, une capture collée n'arrive pas dans
 // l'événement paste (aucun fichier, `handlePaste` du gestionnaire de
@@ -90,12 +94,18 @@ async function saveBlob(
   if (!blob) {
     return silent
       ? { status: "unreadable" }
-      : fail({ status: "failed" }, new Error("Could not read pasted image"));
+      : fail(
+          { status: "failed" },
+          new FileUploadError("unreadable", "Could not read pasted image"),
+        );
   }
   if (!extension) {
     return fail(
       { status: "failed" },
-      new Error(`Unsupported pasted image type: ${type || "unknown"}`),
+      new FileUploadError(
+        "unsupported_type",
+        `Unsupported pasted image type: ${type || "unknown"}`,
+      ),
     );
   }
   try {

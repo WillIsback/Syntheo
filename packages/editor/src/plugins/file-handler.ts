@@ -20,6 +20,25 @@ export type FileHandlerConfig = {
   onFileUploadError?: (error: unknown, file: File) => void;
 };
 
+/**
+ * Échec d'ajout d'un fichier dont l'interface traduit la cause (issue 871) :
+ * le message reste technique, en anglais, pour le journal.
+ */
+export type FileUploadErrorReason =
+  | "too_large"
+  | "unreadable"
+  | "unsupported_type";
+
+export class FileUploadError extends Error {
+  readonly reason: FileUploadErrorReason;
+
+  constructor(reason: FileUploadErrorReason, message: string) {
+    super(message);
+    this.name = "FileUploadError";
+    this.reason = reason;
+  }
+}
+
 const IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 function isImageFile(file: File) {

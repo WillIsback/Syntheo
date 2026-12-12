@@ -5,7 +5,11 @@ import { EditorView } from "prosemirror-view";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { schema } from "../note/schema";
-import type { FileHandlerConfig, FileUploadResult } from "./file-handler";
+import {
+  type FileHandlerConfig,
+  FileUploadError,
+  type FileUploadResult,
+} from "./file-handler";
 import { pastedBlobImagesPlugin } from "./pasted-blob-images";
 
 // Issue 867 : sous WebKitGTK, une capture collée n'arrive pas dans
@@ -196,7 +200,11 @@ describe("pasted blob image that cannot be saved", () => {
 
     expect(onFileUpload).not.toHaveBeenCalled();
     expect(onFileUploadError).toHaveBeenCalledTimes(1);
-    expect(onFileUploadError.mock.calls[0]![0]).toBeInstanceOf(Error);
+    // Cause traduite par l'interface (issue 871).
+    expect(onFileUploadError.mock.calls[0]![0]).toBeInstanceOf(FileUploadError);
+    expect(onFileUploadError.mock.calls[0]![0]).toMatchObject({
+      reason: "unsupported_type",
+    });
     expect(images(view)).toEqual([]);
   });
 
@@ -213,6 +221,9 @@ describe("pasted blob image that cannot be saved", () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(onFileUploadError).toHaveBeenCalledTimes(1);
+    expect(onFileUploadError.mock.calls[0]![0]).toMatchObject({
+      reason: "unreadable",
+    });
     expect(images(view)).toEqual([]);
   });
 

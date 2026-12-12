@@ -815,6 +815,14 @@ msgstr "Joindre du Markdown ou du texte"
 msgid "Attach up to three past summaries you like. Syntheo will learn how you prefer meeting notes to be structured and written."
 msgstr "Joignez jusqu'à trois synthèses antérieures que vous appréciez. Syntheo apprendra comment vous préférez que les notes de réunion soient structurées et rédigées."
 
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Attachment not added: it is larger than 4 MB."
+msgstr "Pièce jointe non ajoutée : elle dépasse 4 Mo."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Attachment not added."
+msgstr "Pièce jointe non ajoutée."
+
 #: src/settings/general/index.tsx
 #: src/settings/general/permissions.tsx
 #: src/settings/search-index.ts
@@ -2696,6 +2704,22 @@ msgstr "Identité"
 #: src/session/components/living-document/after-meeting-folder-suggestion.tsx
 msgid "Ignore"
 msgstr "Ignorer"
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: it could not be read."
+msgstr "Image non ajoutée : elle n'a pas pu être lue."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: it is larger than 4 MB."
+msgstr "Image non ajoutée : elle dépasse 4 Mo."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: this image format is not supported."
+msgstr "Image non ajoutée : ce format d'image n'est pas pris en charge."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added."
+msgstr "Image non ajoutée."
 
 #: src/session/components/capsule/import-progress.tsx
 msgid "Import"

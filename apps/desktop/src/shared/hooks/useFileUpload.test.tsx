@@ -169,9 +169,10 @@ describe("useFileUpload", () => {
       wrapper,
     });
 
-    await expect(result.current(file)).rejects.toThrow(
-      "Attachments must be smaller than 4 MB",
-    );
+    await expect(result.current(file)).rejects.toMatchObject({
+      reason: "too_large",
+      message: "Attachments must be smaller than 4 MB",
+    });
     expect(file.arrayBuffer).not.toHaveBeenCalled();
     expect(mocks.attachmentSave).not.toHaveBeenCalled();
   });
