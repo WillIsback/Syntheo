@@ -62,6 +62,8 @@ describe("BetaData", () => {
     expect(mocks.exportText).toHaveBeenCalledWith(
       "/tmp/x.json",
       `${preview.textContent}\n`,
+      null,
+      null,
     );
   });
 

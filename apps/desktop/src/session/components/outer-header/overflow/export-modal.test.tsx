@@ -68,6 +68,7 @@ vi.mock("~/shared-notes/cache", () => ({
 }));
 
 import { ExportModal } from "./export-modal";
+import { IMAGE_SLOT_CLOSE, IMAGE_SLOT_OPEN } from "./export-utils";
 
 const doc = (text: string) =>
   JSON.stringify({
@@ -135,8 +136,8 @@ describe("ExportModal destination", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.onOpenChange).toHaveBeenCalledWith(false));
     const writer = extension === "pdf" ? mocks.exportPdf : mocks.exportText;
-    // Le PDF reçoit la session, pour ses images jointes (issue 807) ;
-    // l'export texte ne change pas.
+    // Le PDF reçoit la session, pour ses images jointes (issue 807) ; un
+    // export texte sans image jointe ne passe ni session ni repères (832).
     expect(writer).toHaveBeenCalledWith(
       ...[
         expect.stringMatching(
@@ -146,7 +147,7 @@ describe("ExportModal destination", () => {
         ),
         ...(extension === "pdf"
           ? [expect.any(Object), "session-1"]
-          : [expect.any(String)]),
+          : [expect.any(String), null, null]),
       ],
     );
     expect(mocks.revealItemInDir).toHaveBeenCalledWith(writer.mock.calls[0][0]);
@@ -410,30 +411,51 @@ describe("ExportModal : contenu par défaut (issue 615)", () => {
     expect(await exportMarkdown()).toContain("Second summary");
   });
 
-  // Issue 807 : une image jointe sort du .md par son texte alternatif seul,
-  // comme dans le .txt : ni attachment://, ni titre technique, ni « ![]() ».
-  it("exports an attached image as its alternative text only", async () => {
-    mocks.summaries = [
-      {
-        content: JSON.stringify({
-          type: "doc",
-          content: [
-            { type: "paragraph", content: [{ type: "text", text: "Ventes" }] },
-            {
-              type: "image",
-              attrs: { alt: "Graphique", attachmentId: "graphique 1.png" },
-            },
-          ],
-        }),
-      },
-    ];
+  // Issue 832 : en .md, une image jointe devient un repère que le plugin
+  // remplace par un lien vers son fichier, écrit à côté de l'export ; la
+  // session et les repères lui sont passés. Le .txt garde le texte seul.
+  const imageSummary = () => [
+    {
+      content: JSON.stringify({
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Ventes" }] },
+          {
+            type: "image",
+            attrs: { alt: "Graphique", attachmentId: "graphique 1.png" },
+          },
+        ],
+      }),
+    },
+  ];
+
+  it("hands attached images to the plugin, which writes them next to the file", async () => {
+    mocks.summaries = imageSummary();
     renderModal();
 
     const content = await exportMarkdown();
-    expect(content).toContain("Ventes\n\nGraphique");
+    expect(content).toContain(
+      `Ventes\n\n${IMAGE_SLOT_OPEN}0${IMAGE_SLOT_CLOSE}`,
+    );
     expect(content).not.toContain("attachment://");
-    expect(content).not.toContain("char-editor-width");
-    expect(content).not.toContain("![");
+    const [, , sessionId, images] = mocks.exportText.mock.calls[0];
+    expect(sessionId).toBe("session-1");
+    expect(images).toEqual([
+      { attachmentId: "graphique 1.png", fallback: "Graphique" },
+    ]);
+  });
+
+  it("keeps only the alternative text in a plain text export", async () => {
+    mocks.summaries = imageSummary();
+    renderModal();
+
+    fireEvent.click(screen.getByRole("radio", { name: "TXT" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.exportText).toHaveBeenCalled());
+    const [, content, sessionId, images] = mocks.exportText.mock.calls[0];
+    expect(content).toContain("Ventes\n\nGraphique");
+    expect(sessionId).toBeNull();
+    expect(images).toBeNull();
   });
 
   it("keeps an explicit choice", async () => {
@@ -465,6 +487,8 @@ describe("ExportModal : contenu par défaut (issue 615)", () => {
     expect(mocks.exportText).toHaveBeenCalledWith(
       "/home/anne/compte-rendu.md",
       expect.any(String),
+      null,
+      null,
     );
     await waitFor(() => expect(mocks.onOpenChange).toHaveBeenCalledWith(false));
   });

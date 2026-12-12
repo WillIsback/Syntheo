@@ -87,7 +87,7 @@ Sans élément coché, « Enregistrer » et « Imprimer… » restent inactifs.
 
 Le PDF et l'impression reprennent les images jointes au mémo et à la synthèse (PNG, JPEG, GIF, WebP), à la largeur choisie dans l'éditeur et sans dépasser la hauteur d'une page. Une image dont la pièce jointe a été supprimée ou ne peut pas être lue est remplacée par son texte alternatif ; une image distante n'entre jamais dans le PDF. Les images d'un même PDF sont limitées à 48 Mio et à 80 mégapixels au total, et à 40 mégapixels chacune : au-delà, une image est remplacée par son texte alternatif, sans message.
 
-Dans un export TXT, Markdown ou Org, une image jointe est remplacée par son seul texte alternatif ; une image jointe sans texte alternatif n'y laisse rien.
+Un export Markdown ou Org copie les images jointes, telles quelles, dans un dossier voisin du fichier, nommé comme lui suivi de `_images` (par exemple `Revue projet_images`), et le fichier les affiche par un lien relatif : il garde ses images une fois ouvert dans un autre éditeur, tant que le dossier reste à côté. Si ce dossier existe déjà, Syntheo n'y touche pas et en crée un nouveau (`_images-2`, `_images-3`…). Une image dont la pièce jointe a été supprimée ou ne peut pas être lue est remplacée par son texte alternatif, et aucun dossier n'est créé sans image à y copier. Dans un export TXT, une image jointe est remplacée par son seul texte alternatif ; une image jointe sans texte alternatif n'y laisse rien.
 
 Syntheo écrit le fichier dans votre dossier d'export, puis l'affiche dans le gestionnaire de fichiers. Par défaut, il s'agit de votre dossier Téléchargements (« Enregistré dans Téléchargements »). Pour le changer :
 

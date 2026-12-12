@@ -5,6 +5,7 @@ use tauri_plugin_fs_sync::FsSyncPluginExt;
 
 use crate::destination::{self, ChosenExportPaths, Destination};
 use crate::print;
+use crate::text_images;
 
 pub struct Export<'a, R: tauri::Runtime, M: tauri::Manager<R>> {
     manager: &'a M,
@@ -73,9 +74,41 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Export<'a, R, M> {
         destination::write_export(path, destination, &pdf).map_err(|e| e.to_string())
     }
 
-    pub async fn export_text(&self, path: &Path, content: &str) -> Result<(), String> {
+    // Images jointes (issue 832) : écrites après l'autorisation du chemin,
+    // dans un dossier qui en est dérivé (`text_images`), et retirées si le
+    // fichier exporté ne peut pas être écrit.
+    pub async fn export_text(
+        &self,
+        path: &Path,
+        content: &str,
+        session_id: Option<&str>,
+        images: &[crate::ExportImageSlot],
+    ) -> Result<(), String> {
         let destination = self.authorize(path, destination::TEXT_EXTENSIONS).await?;
-        destination::write_export(path, destination, content.as_bytes()).map_err(|e| e.to_string())
+        let session_id = session_id.filter(|id| !id.is_empty());
+        let (content, written) = text_images::resolve_image_slots(
+            path,
+            if session_id.is_some() {
+                text_images::TextFormat::of(path)
+            } else {
+                text_images::TextFormat::Plain
+            },
+            content,
+            images,
+            |attachment, max_bytes| match session_id {
+                Some(session) => self
+                    .manager
+                    .fs_sync()
+                    .attachment_read_at_most(session, attachment, max_bytes),
+                None => Ok(None),
+            },
+        );
+        let result = destination::write_export(path, destination, content.as_bytes())
+            .map_err(|e| e.to_string());
+        if result.is_err() {
+            written.discard();
+        }
+        result
     }
 
     // Dossier privé des PDF à imprimer, dans le cache de l'app.

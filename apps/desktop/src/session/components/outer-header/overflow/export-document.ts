@@ -8,6 +8,7 @@ import type {
 } from "@syntheo/plugin-export";
 
 import {
+  type ExportImageSlots,
   markdownToExportMarkdown,
   markdownToOrg,
   markdownToText,
@@ -153,7 +154,12 @@ function contentSections(doc: ExportDocument): Array<{
   return sections;
 }
 
-export function buildMarkdownExport(doc: ExportDocument): string {
+// `slots` : avec la session, chaque image jointe devient un repère que le
+// plugin d'export remplace par un lien vers son fichier (issue 832).
+export function buildMarkdownExport(
+  doc: ExportDocument,
+  slots?: ExportImageSlots,
+): string {
   const lines = [`# ${doc.title}`];
   for (const [label, value] of metadataFields(doc)) {
     lines.push(`- ${field(label, value)}`);
@@ -163,7 +169,7 @@ export function buildMarkdownExport(doc: ExportDocument): string {
       "",
       `## ${section.title}`,
       section.kind === "markdown"
-        ? markdownToExportMarkdown(section.body)
+        ? markdownToExportMarkdown(section.body, slots)
         : section.body,
     );
   }
@@ -186,7 +192,10 @@ export function buildTextExport(doc: ExportDocument): string {
   return lines.join("\n");
 }
 
-export function buildOrgExport(doc: ExportDocument): string {
+export function buildOrgExport(
+  doc: ExportDocument,
+  slots?: ExportImageSlots,
+): string {
   const lines = [`#+TITLE: ${doc.title}`];
   if (doc.createdAt) {
     lines.push(`#+DATE: ${formatExportDate(doc.createdAt)}`);
@@ -199,7 +208,9 @@ export function buildOrgExport(doc: ExportDocument): string {
     lines.push(
       "",
       `* ${section.title}`,
-      section.kind === "markdown" ? markdownToOrg(section.body) : section.body,
+      section.kind === "markdown"
+        ? markdownToOrg(section.body, slots)
+        : section.body,
     );
   }
   return lines.join("\n");

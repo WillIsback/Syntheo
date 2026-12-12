@@ -18,14 +18,26 @@ pub(crate) async fn export<R: tauri::Runtime>(
 }
 
 // Export Markdown, texte ou Org (issue 422 : remplace fs2.write_text_file).
+// `session_id` et `images` (issue 832) : images jointes du texte, écrites dans
+// un dossier voisin du fichier ; sans eux, chaque repère prend son rendu sans
+// image.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn export_text<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     path: PathBuf,
     content: String,
+    session_id: Option<String>,
+    images: Option<Vec<crate::ExportImageSlot>>,
 ) -> Result<(), String> {
-    app.export().export_text(&path, &content).await
+    app.export()
+        .export_text(
+            &path,
+            &content,
+            session_id.as_deref(),
+            images.as_deref().unwrap_or_default(),
+        )
+        .await
 }
 
 // Boîte de dialogue « Enregistrer sous » ouverte côté Rust : le chemin choisi

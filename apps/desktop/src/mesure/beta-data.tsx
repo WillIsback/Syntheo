@@ -66,7 +66,12 @@ export function BetaData() {
       );
       if (choice.status === "error") throw new Error(choice.error);
       if (!choice.data) return;
-      const result = await exportCommands.exportText(choice.data, `${json}\n`);
+      const result = await exportCommands.exportText(
+        choice.data,
+        `${json}\n`,
+        null,
+        null,
+      );
       if (result.status === "error") throw new Error(result.error);
       setSaved(true);
     } catch (cause) {
