@@ -1,0 +1,274 @@
+// Dix croquis fictifs du banc de la passe « mise au propre » (spec § 10,
+// lot 4). Réunions, personnes et faits inventés. `drawn` : mots dessinés
+// qui doivent se retrouver dans le schéma ; `added` : fait dit seulement
+// dans la transcription, attendu en `ajout` (aucun si absent).
+import type { SketchScene } from "../../sketch/scene";
+import type { DiagramType } from "../diagram-schema";
+import { sketch } from "./sketch-builder";
+
+export type BenchCase = {
+  id: string;
+  scene: SketchScene;
+  note: string;
+  transcript: string;
+  expect: { type: DiagramType; drawn: string[]; added?: string };
+};
+
+export const BENCH_CASES: BenchCase[] = [
+  {
+    id: "c1-pilote",
+    scene: sketch(680, 300)
+      .box("postes", ["Postes testeurs", "2 / service"], 30, 60, 160, 90)
+      .box("srv", ["Serveur interne"], 340, 30, 280, 160)
+      .box("tr", ["transcription"], 355, 90, 110, 60)
+      .box("sy", ["synthèse"], 485, 90, 115, 60)
+      .arrow("postes", "srv", "audio + notes")
+      .arrow("srv", "postes", "la synthèse revient", "red")
+      .text("capacité ?", 440, 8, "ochre")
+      .done(),
+    note: "Point d'étape du pilote.\n- Serveur de transcription : capacité à mesurer avant la bêta\n- Claire propose deux postes par service",
+    transcript:
+      "Marc : la synthèse, avant de repartir au poste, elle est relue par l'animateur, il faut le faire figurer. Claire : oui, et c'est le serveur interne qui fait les deux.",
+    expect: {
+      type: "flux",
+      drawn: [
+        "Postes testeurs",
+        "Serveur interne",
+        "transcription",
+        "synthèse",
+        "capacité",
+      ],
+      added: "relect",
+    },
+  },
+  {
+    id: "c2-jardin",
+    scene: sketch(680, 220)
+      .text("Jardin : étapes", 10, 5)
+      .box("a", ["Trouver le terrain", "Alice"], 10, 60)
+      .box("b", ["Accord mairie", "Bruno"], 180, 60)
+      .box("c", ["Plan des parcelles", "Chloé"], 350, 60)
+      .box("d", ["Première plantation", "Emma"], 520, 60)
+      .arrow("a", "b")
+      .arrow("b", "c")
+      .arrow("c", "d")
+      .text("avant mars ?", 540, 150, "ochre")
+      .done(),
+    note: "Lancement du jardin partagé : étapes et responsables.",
+    transcript:
+      "Driss : entre le plan des parcelles et la plantation il manque les inscriptions des familles, je m'en occupe. Emma : la plantation, ce serait avant mars si l'accord arrive à temps.",
+    expect: {
+      type: "processus",
+      drawn: [
+        "terrain",
+        "Accord mairie",
+        "Plan des parcelles",
+        "plantation",
+        "mars",
+      ],
+      added: "inscription",
+    },
+  },
+  {
+    id: "c3-association",
+    scene: sketch(680, 300)
+      .box("pres", ["Présidente", "Léa"], 270, 10)
+      .box("tres", ["Trésorier", "Hugo"], 60, 140)
+      .box("sec", ["Secrétaire", "Inès"], 270, 140)
+      .box("ben", ["Bénévoles"], 480, 140)
+      .arrow("pres", "tres")
+      .arrow("pres", "sec")
+      .arrow("pres", "ben")
+      .done(),
+    note: "Bureau de l'association, rentrée.",
+    transcript:
+      "Léa : Nina rejoint les bénévoles, elle les coordonne à partir d'octobre. Hugo garde les comptes.",
+    expect: {
+      type: "organigramme",
+      drawn: ["Présidente", "Trésorier", "Secrétaire", "Bénévoles"],
+      added: "Nina",
+    },
+  },
+  {
+    id: "c4-recrutement",
+    scene: sketch(680, 200)
+      .box("a", ["Annonce"], 10, 60, 120)
+      .box("b", ["Entretien"], 180, 60, 120)
+      .box("c", ["Formation"], 350, 60, 120)
+      .box("d", ["Accueil"], 520, 60, 120)
+      .arrow("a", "b")
+      .arrow("b", "c")
+      .arrow("c", "d")
+      .done(),
+    note: "Recrutement des bénévoles pour la saison.",
+    transcript:
+      "Paul : après l'entretien, on fait une visite du local avant la formation, c'est moi qui la fais.",
+    expect: {
+      type: "processus",
+      drawn: ["Annonce", "Entretien", "Formation", "Accueil"],
+      added: "visite",
+    },
+  },
+  {
+    id: "c5-boulangerie",
+    scene: sketch(680, 260)
+      .box("cli", ["Client"], 10, 90, 110)
+      .box("web", ["Site web"], 200, 90, 120)
+      .box("four", ["Fournil"], 400, 90, 120)
+      .box("liv", ["Livraison"], 400, 190, 140, 50, { ellipse: true })
+      .arrow("cli", "web", "commande")
+      .arrow("web", "four")
+      .arrow("four", "liv")
+      .stroke([
+        [560, 40],
+        [600, 60],
+        [640, 40],
+      ])
+      .done(),
+    note: "Commandes en ligne de la boulangerie (projet).",
+    transcript:
+      "Sami : le paiement passe par la caisse en magasin, pas sur le site. Le fournil prépare le matin.",
+    expect: {
+      type: "flux",
+      drawn: ["Client", "Site web", "Fournil", "Livraison"],
+      added: "caisse",
+    },
+  },
+  {
+    id: "c6-quartier",
+    scene: sketch(680, 260)
+      .text("Bibliothèque", 40, 40)
+      .text("Écoles", 300, 40)
+      .text("Mairie", 540, 40)
+      .loose(140, 50, 290, 50)
+      .loose(370, 50, 530, 50)
+      .stroke([
+        [30, 30],
+        [160, 30],
+        [160, 70],
+        [30, 70],
+        [30, 30],
+      ])
+      .stroke([
+        [290, 30],
+        [380, 30],
+        [380, 70],
+        [290, 70],
+        [290, 30],
+      ])
+      .text("prêt de livres ?", 250, 150, "red")
+      .done(),
+    note: "Idées pour le quartier : lien bibliothèque, écoles, mairie.",
+    transcript: "Rose : la mairie finance le transport des classes.",
+    expect: {
+      type: "flux",
+      drawn: ["Bibliothèque", "Écoles", "Mairie", "livres"],
+    },
+  },
+  {
+    id: "c7-travaux",
+    scene: sketch(300, 520)
+      .box("a", ["Idée"], 80, 10, 140, 60)
+      .box("b", ["Devis"], 80, 130, 140, 60)
+      .box("c", ["Vote"], 80, 250, 140, 60)
+      .box("d", ["Travaux"], 80, 370, 140, 60)
+      .arrow("a", "b")
+      .arrow("b", "c")
+      .arrow("c", "d")
+      .text("budget 2027 ?", 160, 470, "red")
+      .done(),
+    note: "Travaux de la salle commune : étapes, de haut en bas.",
+    transcript:
+      "Le vote se fait au conseil du 12 mars. Le devis est demandé à deux entreprises.",
+    expect: {
+      type: "processus",
+      drawn: ["Idée", "Devis", "Vote", "Travaux", "budget"],
+    },
+  },
+  {
+    id: "c8-club",
+    scene: sketch(680, 340)
+      .box("ent", ["Entraîneur", "Omar"], 270, 10)
+      .box("sen", ["Seniors"], 20, 120, 300, 190)
+      .box("s1", ["Gardien"], 40, 170, 120, 50)
+      .box("s2", ["Défense"], 180, 170, 120, 50)
+      .box("jun", ["Juniors"], 360, 120, 300, 190)
+      .box("j1", ["Attaque"], 380, 170, 120, 50)
+      .arrow("ent", "sen")
+      .arrow("ent", "jun")
+      .done(),
+    note: "Organisation du club pour la saison.",
+    transcript: "Omar : Yanis devient capitaine des juniors.",
+    expect: {
+      type: "organigramme",
+      drawn: [
+        "Entraîneur",
+        "Seniors",
+        "Juniors",
+        "Gardien",
+        "Défense",
+        "Attaque",
+      ],
+      added: "Yanis",
+    },
+  },
+  {
+    id: "c9-covoiturage",
+    scene: sketch(680, 200)
+      .box("dom", ["Domicile"], 10, 70, 130)
+      .box("pr", ["Parking relais"], 260, 70, 150)
+      .box("gare", ["Gare"], 530, 70, 120)
+      .arrow("dom", "pr", "voiture", "ochre")
+      .arrow("pr", "gare", "navette", "ochre")
+      .done(),
+    note: "Covoiturage vers la gare : trajet type.",
+    transcript: "On en reparle la semaine prochaine.",
+    expect: {
+      type: "flux",
+      drawn: ["Domicile", "Parking relais", "Gare", "navette"],
+    },
+  },
+  {
+    id: "c10-salon",
+    scene: (() => {
+      const s = sketch(680, 360);
+      const steps = [
+        "Réserver la salle",
+        "Inviter exposants",
+        "Plan des stands",
+        "Affiches",
+        "Installation",
+        "Ouverture",
+        "Rangement",
+        "Bilan",
+      ];
+      steps.forEach((label, i) =>
+        s.box(
+          `s${i}`,
+          [label],
+          10 + (i % 4) * 170,
+          30 + Math.floor(i / 4) * 160,
+          150,
+          60,
+        ),
+      );
+      steps.slice(1).forEach((_, i) => s.arrow(`s${i}`, `s${i + 1}`));
+      return s.done();
+    })(),
+    note: "Salon des associations : déroulé.",
+    transcript: "Tout le monde est d'accord sur le déroulé.",
+    expect: {
+      type: "processus",
+      drawn: [
+        "Réserver la salle",
+        "exposants",
+        "stands",
+        "Affiches",
+        "Installation",
+        "Ouverture",
+        "Rangement",
+        "Bilan",
+      ],
+    },
+  },
+];

@@ -24,6 +24,10 @@ export class StructuredOutputError extends Error {
   }
 }
 
+type ProviderOptions = NonNullable<
+  Parameters<typeof generateText>[0]["providerOptions"]
+>;
+
 type StructuredGenerationOptions<T> = {
   model: LanguageModel;
   instructions: string;
@@ -33,6 +37,8 @@ type StructuredGenerationOptions<T> = {
   maxRetries?: number;
   timeoutMs?: number;
   abortSignal?: AbortSignal;
+  /** Options du provider, par exemple `reasoningEffort` (issue 758). */
+  providerOptions?: ProviderOptions;
 };
 
 function isAbort(error: unknown, signal?: AbortSignal): boolean {
@@ -71,6 +77,7 @@ export async function generateStructured<T>({
   maxRetries = 2,
   timeoutMs,
   abortSignal,
+  providerOptions,
 }: StructuredGenerationOptions<T>): Promise<T> {
   const common = {
     model,
@@ -78,6 +85,7 @@ export async function generateStructured<T>({
     maxRetries,
     ...(timeoutMs ? { timeout: { totalMs: timeoutMs } } : {}),
     abortSignal,
+    ...(providerOptions ? { providerOptions } : {}),
   };
 
   try {
