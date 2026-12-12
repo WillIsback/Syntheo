@@ -22,6 +22,7 @@ import { appFloatingItemClassName } from "@syntheo/ui/components/ui/floating-con
 import { cn } from "@syntheo/utils";
 
 import { useRelativeTime } from "~/automations/labels";
+import { displayChatTitle } from "~/chat/store/chat-title";
 import {
   type ChatGroupRecord,
   useRecentChatGroups,
@@ -286,7 +287,7 @@ function ChatGroupItem({
               isActive ? "text-foreground" : "text-muted-foreground",
             ])}
           >
-            {chatGroup.title}
+            {displayChatTitle(chatGroup.title)}
           </div>
           <div className="text-muted-foreground mt-0.5 text-[11px]">
             {formattedTime}

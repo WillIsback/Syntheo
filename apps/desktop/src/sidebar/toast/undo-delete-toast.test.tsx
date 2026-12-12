@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +30,76 @@ vi.mock("~/store/zustand/tabs", () => ({
 
 import { UndoDeleteToast } from "./undo-delete-toast";
 
+import { messages as frMessages } from "~/i18n/locales/fr/messages";
 import { useUndoDelete } from "~/store/zustand/undo-delete";
+
+// Issue 820 : en français, le toast s'accorde avec « note ».
+describe("UndoDeleteToast en français", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useUndoDelete.setState({ pendingDeletions: {} });
+    mocks.message.mockClear();
+    i18n.load("fr", frMessages);
+    i18n.activate("fr");
+  });
+
+  afterEach(() => {
+    for (const pending of Object.values(
+      useUndoDelete.getState().pendingDeletions,
+    )) {
+      if (pending.timeoutId) clearTimeout(pending.timeoutId);
+    }
+    useUndoDelete.setState({ pendingDeletions: {} });
+    i18n.activate("en");
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  const renderToast = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <UndoDeleteToast />
+      </QueryClientProvider>,
+    );
+
+  it("dit « Note supprimée » pour une note", () => {
+    act(() => {
+      useUndoDelete.getState().addDeletion({
+        session: { id: "session-1", title: "Import en échec" },
+        tombstone: "tombstone",
+        deletedAt: Date.now(),
+      });
+    });
+    renderToast();
+
+    expect(mocks.message).toHaveBeenCalledWith(
+      "Note supprimée\u00a0: Import en échec",
+      expect.anything(),
+    );
+  });
+
+  it("accorde le nombre de notes supprimées", () => {
+    act(() => {
+      for (const id of ["session-1", "session-2"]) {
+        useUndoDelete.getState().addDeletion(
+          {
+            session: { id, title: id },
+            tombstone: id,
+            deletedAt: Date.now(),
+          },
+          undefined,
+          "batch-1",
+        );
+      }
+    });
+    renderToast();
+
+    expect(mocks.message).toHaveBeenLastCalledWith(
+      "2 notes supprimées",
+      expect.anything(),
+    );
+  });
+});
 
 describe("UndoDeleteToast", () => {
   beforeEach(() => {

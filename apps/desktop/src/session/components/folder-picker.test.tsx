@@ -124,6 +124,23 @@ describe("FolderPicker", () => {
     });
   });
 
+  // Issue 821 : un nom trop long est refusé avec sa raison, sans création.
+  it("says why a folder name over 80 characters is refused", async () => {
+    render(<FolderPicker sessionId="session-1" />);
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Select folder" }));
+    fireEvent.change(screen.getByPlaceholderText("Search or create folder"), {
+      target: { value: "a".repeat(81) },
+    });
+
+    expect(
+      await screen.findByText(
+        "A folder name can be at most 80 characters long.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /^Create/ })).toBeNull();
+  });
+
   it("creates nested folder names", async () => {
     render(<FolderPicker sessionId="session-1" />);
 

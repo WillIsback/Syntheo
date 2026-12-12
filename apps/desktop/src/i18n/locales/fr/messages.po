@@ -82,6 +82,11 @@ msgstr "{0, plural, one {# modification dans la transcription} other {# modifica
 msgid "{0, plural, one {# meeting} other {# meetings}}"
 msgstr "{0, plural, one {# réunion} other {# réunions}}"
 
+#. placeholder {0}: group.sessionIds.length
+#: src/sidebar/toast/undo-delete-toast.tsx
+msgid "{0, plural, one {# note deleted} other {# notes deleted}}"
+msgstr "{0, plural, one {# note supprimée} other {# notes supprimées}}"
+
 #. placeholder {0}: rejected.length
 #: src/chat/components/message/tool/session-correction.tsx
 msgid "{0, plural, one {# suggested term was ignored: a dictionary term is a short name, without links or formatting.} other {# suggested terms were ignored: a dictionary term is a short name, without links or formatting.}}"
@@ -106,11 +111,6 @@ msgstr "{0, plural, one {Déplacer # réunion dans ce dossier :} other {Déplac
 #: src/chat/components/message/tool/approval.tsx
 msgid "{0, plural, one {Remove # meeting from its folder:} other {Remove # meetings from their folder:}}"
 msgstr "{0, plural, one {Retirer # réunion de son dossier :} other {Retirer # réunions de leur dossier :}}"
-
-#. placeholder {0}: group.sessionIds.length
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "{0} {noteLabel} deleted"
-msgstr "{0} {noteLabel} supprimé"
 
 #. placeholder {0}: proposals.length
 #: src/session/components/pending-proposals-banner.tsx
@@ -278,7 +278,7 @@ msgstr "{tasks, plural, one {# tâche} other {# tâches}}"
 
 #: src/sidebar/toast/undo-delete-toast.tsx
 msgid "{title} deleted"
-msgstr "{title} supprimé"
+msgstr "Note supprimée : {title}"
 
 #: src/session/components/speaker-naming/speaker-card.tsx
 msgid "{turns, plural, one {# turn} other {# turns}}"
@@ -323,6 +323,11 @@ msgstr "1 résultat"
 #: src/folders/folder-actions.tsx
 msgid "A folder cannot be moved into one of its own subfolders."
 msgstr "Un dossier ne peut pas être déplacé dans l'un de ses propres sous-dossiers."
+
+#: src/session/components/folder-picker.tsx
+#: src/sidebar/folder-name-dialog.tsx
+msgid "A folder name can be at most {MAX_FOLDER_NAME_LENGTH} characters long."
+msgstr "Un nom de dossier compte au plus {MAX_FOLDER_NAME_LENGTH} caractères."
 
 #: src/folders/folder-actions.tsx
 msgid "A folder with this name already exists there."
@@ -3678,6 +3683,11 @@ msgstr "Nouvelle automatisation"
 msgid "New chat"
 msgstr "Nouveau chat"
 
+#: src/chat/store/chat-title.ts
+msgctxt "fallback chat title"
+msgid "New chat"
+msgstr "Nouvelle discussion"
+
 #: src/folders/folder-actions.tsx
 #: src/folders/sidebar.tsx
 msgid "New folder"
@@ -4022,10 +4032,6 @@ msgstr "Non testé"
 msgid "Not written yet. Update writes it from the summaries of the meetings in this folder, with your local model."
 msgstr "Pas encore rédigé. « Mettre à jour » le rédige à partir des synthèses des réunions de ce dossier, avec votre modèle local."
 
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "note"
-msgstr "note"
-
 #: src/settings/automations/workflow-test-panel.tsx
 msgid "Note"
 msgstr "Note"
@@ -4085,10 +4091,6 @@ msgstr "Note sur laquelle tester"
 #: src/session/components/living-document/summary-switcher-view.tsx
 msgid "Note view"
 msgstr "Vue de la note"
-
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "notes"
-msgstr "notes"
 
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
