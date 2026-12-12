@@ -3,6 +3,11 @@ use serde_json::Value;
 use sqlx::SqlitePool;
 use std::collections::BTreeMap;
 
+pub mod install;
+#[cfg(any(unix, windows))]
+mod install_platform;
+#[cfg(test)]
+mod install_tests;
 mod machine;
 #[cfg(test)]
 mod machine_tests;

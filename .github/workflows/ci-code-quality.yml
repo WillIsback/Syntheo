@@ -295,9 +295,11 @@ jobs:
 
   # Clippy Windows du module de transcription sur le poste (issues 683-685) :
   # `speech-host` (lancement, vérification verrouillée, ACL) et `speech-probe`
-  # (sonde). Runner Windows : `speech-host` tire aws-lc-sys (C), que clippy ne
-  # peut pas préparer depuis Linux sans MSVC. Sur une PR, sauté si ni ces
-  # crates, ni le client qu'elles utilisent, ni Cargo.lock ne changent.
+  # (sonde), ainsi que `db-app` (politique d'administration machine, issues
+  # 914 et 915 : ProgramData, points de réanalyse, droits du dossier).
+  # Runner Windows : `speech-host` tire aws-lc-sys (C), que clippy ne peut
+  # pas préparer depuis Linux sans MSVC. Sur une PR, sauté si ni ces crates,
+  # ni le client qu'elles utilisent, ni Cargo.lock ne changent.
   rust-windows-speech:
     name: ci-code-quality (Rust Windows, module sur le poste)
     runs-on: windows-latest
@@ -319,7 +321,7 @@ jobs:
           if [ -z "${BASE_SHA:-}" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "Hors PR : clippy Windows du module exécuté."
-          elif git diff --name-only "$BASE_SHA" HEAD -- 'crates/speech-host/' 'crates/speech-probe/' 'crates/owhisper-client/' 'crates/ws-client/' 'crates/image-hash/' 'scripts/check-companion-pins.ps1' 'Cargo.lock' '.github/workflows/ci-code-quality.yml' | grep -q .; then
+          elif git diff --name-only "$BASE_SHA" HEAD -- 'crates/speech-host/' 'crates/speech-probe/' 'crates/owhisper-client/' 'crates/ws-client/' 'crates/image-hash/' 'crates/db-app/' 'scripts/check-companion-pins.ps1' 'Cargo.lock' '.github/workflows/ci-code-quality.yml' | grep -q .; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "Module sur le poste ou Cargo.lock modifié : clippy Windows exécuté."
           else
@@ -336,7 +338,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo clippy --locked -p speech-host -p speech-probe --all-targets -- -D warnings
+          cargo clippy --locked -p speech-host -p speech-probe -p db-app --all-targets -- -D warnings
 
       # Le job sign de build-windows.yml contrôle l'empreinte du compagnon
       # signé avec check-companion-pins.ps1, qui reproduit image-hash : les

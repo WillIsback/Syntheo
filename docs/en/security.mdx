@@ -134,7 +134,15 @@ An administrator can enforce some settings with a `managed_settings.json` file. 
 | macOS | `/Library/Application Support/Syntheo/managed_settings.json` |
 | Linux | `/etc/syntheo/managed_settings.json` |
 
-If this file exists, it applies on its own: a `managed_settings.json` placed in the user's data folder, next to `app.db`, is then ignored, and the app log says so. Without a file for the computer, Syntheo reads the one in the data folder; the user can delete that one, though, so prefer the computer-wide location. The computer-wide file is opened as is: if it is a symbolic link, or if the `Syntheo` folder that holds it is a link or a junction, Syntheo refuses to start. On Windows, check that standard users can neither change nor delete the `Syntheo` folder and its file: by default, they can create folders in `C:\ProgramData`.
+If this file exists, it applies on its own: a `managed_settings.json` placed in the user's data folder, next to `app.db`, is then ignored, and the app log says so. Without a file for the computer, Syntheo reads the one in the data folder; the user can delete that one, though, so prefer the computer-wide location. The computer-wide file is opened as is: if it is a symbolic link, or if the `Syntheo` folder that holds it is a link or a junction, Syntheo refuses to start.
+
+On Windows, the `.msi` installer drops this file with the `POLICY_FILE` property:
+
+```powershell
+msiexec /i Syntheo-windows-x64.msi /qn POLICY_FILE="\\server\share\managed_settings.json"
+```
+
+The installer always creates the `%ProgramData%\Syntheo` folder, even without `POLICY_FILE`, with these rights: write for Administrators and SYSTEM, read-only for users, without inheriting the rights of `C:\ProgramData`. A `Syntheo` folder that already existed without belonging to Administrators or SYSTEM, or that is a link or a junction, is renamed `Syntheo.untrusted-<date>` and replaced by a new folder. The given file is validated before it is copied: if it is invalid or unreadable, the installation fails and the installer log (`msiexec /l*v`) says why. The installer runs as the computer account: a network share must be readable by "Domain Computers". An update without `POLICY_FILE` keeps the file in place; an uninstall removes the folder. The `.exe` installer does not drop a policy: with it, check that standard users can neither change nor delete the `Syntheo` folder and its file, since by default they can create folders in `C:\ProgramData`.
 
 The settings it sets can no longer be changed in the app. An invalid file prevents Syntheo from starting. The file is read again at each launch: a restriction removed from the file (or the file deleted) returns to its default value at the next launch; a server, a model or a recording choice that was enforced and then released stays as it is, editable again.
 

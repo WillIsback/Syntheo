@@ -134,7 +134,15 @@ Un administrateur peut imposer certains réglages avec un fichier `managed_setti
 | macOS | `/Library/Application Support/Syntheo/managed_settings.json` |
 | Linux | `/etc/syntheo/managed_settings.json` |
 
-Si ce fichier existe, il s'applique seul : un `managed_settings.json` placé dans le dossier de données de l'utilisateur, à côté de `app.db`, est alors ignoré, et le journal de l'application l'indique. Sans fichier pour le poste, Syntheo lit celui du dossier de données ; l'utilisateur peut toutefois supprimer ce dernier, préférez donc l'emplacement du poste. Le fichier du poste est ouvert tel quel : s'il est un lien symbolique, ou si le dossier `Syntheo` qui le contient est un lien ou un point de jonction, Syntheo refuse de démarrer. Sous Windows, vérifiez que les utilisateurs standard ne peuvent ni modifier ni supprimer le dossier `Syntheo` et son fichier : par défaut, ils peuvent créer des dossiers dans `C:\ProgramData`.
+Si ce fichier existe, il s'applique seul : un `managed_settings.json` placé dans le dossier de données de l'utilisateur, à côté de `app.db`, est alors ignoré, et le journal de l'application l'indique. Sans fichier pour le poste, Syntheo lit celui du dossier de données ; l'utilisateur peut toutefois supprimer ce dernier, préférez donc l'emplacement du poste. Le fichier du poste est ouvert tel quel : s'il est un lien symbolique, ou si le dossier `Syntheo` qui le contient est un lien ou un point de jonction, Syntheo refuse de démarrer.
+
+Sous Windows, l'installeur `.msi` dépose ce fichier avec la propriété `POLICY_FILE` :
+
+```powershell
+msiexec /i Syntheo-windows-x64.msi /qn POLICY_FILE="\\serveur\partage\managed_settings.json"
+```
+
+L'installeur crée toujours le dossier `%ProgramData%\Syntheo`, même sans `POLICY_FILE`, avec ces droits : écriture pour Administrateurs et SYSTEM, lecture seule pour les utilisateurs, sans héritage des droits de `C:\ProgramData`. Un dossier `Syntheo` qui existait déjà sans appartenir à Administrateurs ou à SYSTEM, ou qui est un lien ou un point de jonction, est renommé `Syntheo.untrusted-<date>` et remplacé par un dossier neuf. Le fichier donné est validé avant la copie : s'il est invalide ou illisible, l'installation échoue et le journal de l'installeur (`msiexec /l*v`) dit pourquoi. L'installeur tourne avec le compte de l'ordinateur : un partage réseau doit être lisible par « Ordinateurs du domaine ». Une mise à jour sans `POLICY_FILE` garde le fichier en place ; une désinstallation retire le dossier. L'installeur `.exe` ne dépose pas de politique : avec lui, vérifiez que les utilisateurs standard ne peuvent ni modifier ni supprimer le dossier `Syntheo` et son fichier, car par défaut ils peuvent créer des dossiers dans `C:\ProgramData`.
 
 Les réglages qu'il fixe ne sont plus modifiables dans l'application. Un fichier invalide empêche Syntheo de démarrer. Le fichier est relu à chaque lancement : une restriction retirée du fichier (ou le fichier supprimé) revient à sa valeur par défaut au lancement suivant ; un serveur, un modèle ou un choix d'enregistrement imposé puis libéré reste tel quel, de nouveau modifiable.
 
