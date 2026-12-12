@@ -70,7 +70,7 @@ La version 0.8.1 traite les constats faibles ou pour information sur les fichier
 ### Recommandations aux organisations qui déploient
 
 - **Version publiée uniquement** : n'installez jamais une préversion de développement (alpha « devtools ») sur un poste de travail.
-- **Serveurs en HTTPS** : imposez le serveur de transcription par `managed_settings.json` (voir [Déploiement en entreprise](#déploiement-en-entreprise)) ; le fichier refuse le HTTP clair. Le serveur de synthèse ne peut pas être imposé par ce fichier, seulement désactivé : vérifiez sur chaque poste que son adresse est en `https://`. N'acceptez aucune adresse en HTTP clair, même confirmée.
+- **Serveurs en HTTPS** : imposez les serveurs de transcription et de synthèse par `managed_settings.json` (voir [Déploiement en entreprise](#déploiement-en-entreprise)) ; le fichier refuse le HTTP clair. Sans fichier, vérifiez sur chaque poste que leurs adresses sont en `https://`. N'acceptez aucune adresse en HTTP clair, même confirmée.
 - **Mises à jour pilotées** : `automatic_updates` à `false`, puis déployez les versions validées après contrôle de `SHA256SUMS` et de l'attestation de provenance publiés avec chaque release.
 - **Postes protégés** : chiffrement du disque et verrouillage de session. Les notes et transcriptions sont stockées en clair (voir [Protéger le poste](#protéger-le-poste)).
 - **Information des participants** : l'application rappelle à l'utilisateur, au début de chaque capture, d'informer les participants ; elle ne les informe pas elle-même. Fixez la règle d'information dans vos consignes d'usage.

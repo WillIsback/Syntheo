@@ -70,7 +70,7 @@ Version 0.8.1 addresses the low or informational findings on imported files and 
 ### Recommendations for organizations deploying Syntheo
 
 - **Published version only**: never install a development pre-release ("devtools" alpha) on a work computer.
-- **HTTPS servers**: enforce the transcription server through `managed_settings.json` (see [Enterprise deployment](#enterprise-deployment)); the file rejects plain HTTP. The summary server cannot be enforced by this file, only turned off: check on each computer that its address starts with `https://`. Accept no plain HTTP address, even confirmed.
+- **HTTPS servers**: enforce the transcription and summary servers through `managed_settings.json` (see [Enterprise deployment](#enterprise-deployment)); the file rejects plain HTTP. Without a file, check on each computer that their addresses start with `https://`. Accept no plain HTTP address, even confirmed.
 - **IT-controlled updates**: `automatic_updates` set to `false`, then deploy validated versions after checking the `SHA256SUMS` and the provenance attestation published with each release.
 - **Protected computers**: disk encryption and session locking. Notes and transcripts are stored in plain text (see [Protect the computer](#protect-the-computer)).
 - **Informing participants**: the app reminds the user, when each capture starts, to inform participants; it does not inform them itself. Set the information rule in your usage guidelines.
