@@ -51,7 +51,28 @@ describe("describeServiceError", () => {
     expect(text).not.toContain("abcdefghijkl");
     expect(text).not.toContain("sk-1234567890abcdef");
     expect(sanitizeErrorText("x".repeat(500)).length).toBe(200);
+    expect(sanitizeErrorText("x".repeat(1500), 1000).length).toBe(1000);
     expect(describeServiceError(new Error(""))).toMatch(/Something went wrong/);
+  });
+
+  // Issue 861 : l'échec d'un import d'agent montrait le message Rust brut
+  // (« HttpMiddleware(Reqwest(…)) »), coupé à 200 caractères avant d'être lu.
+  it("reads a raw reqwest connection error, even when cut", () => {
+    const raw =
+      'HttpMiddleware(Reqwest(reqwest::Error { kind: Request, url: "http://127.0.0.1:9/v1/audio/transcriptions", source: hyper_util::client::legacy::Error(Connect, ConnectError("tcp connect error", 127.0.0.1:9, Os { code: 111, kind: ConnectionRefused, message: "Connection refused" })) }))';
+    expect(describeServiceError(new Error(raw))).toMatch(
+      /could not be reached/,
+    );
+    expect(describeServiceError(new Error(sanitizeErrorText(raw)))).toMatch(
+      /could not be reached/,
+    );
+    expect(
+      describeServiceError(
+        new Error(
+          "HttpMiddleware(Reqwest(reqwest::Error { kind: Request, source: TimedOut }))",
+        ),
+      ),
+    ).toMatch(/took too long/);
   });
 
   it("does not read a status code in unrelated numbers", () => {

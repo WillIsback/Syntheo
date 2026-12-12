@@ -27,7 +27,7 @@ export function errorText(error: unknown): string {
 }
 
 /** Adresses réduites à leur hôte, jetons masqués. */
-export function sanitizeErrorText(text: string): string {
+export function sanitizeErrorText(text: string, maxLength = 200): string {
   let out = text.replace(URL_PATTERN, (url) => {
     try {
       return new URL(url).host;
@@ -39,7 +39,7 @@ export function sanitizeErrorText(text: string): string {
     out = out.replace(pattern, "***");
   }
   out = out.replace(/\s+/g, " ").trim();
-  return out.length > 200 ? `${out.slice(0, 199)}…` : out;
+  return out.length > maxLength ? `${out.slice(0, maxLength - 1)}…` : out;
 }
 
 function statusOf(text: string): number | null {
@@ -79,11 +79,20 @@ export function describeServiceError(error: unknown): string {
   ) {
     return t`The server is busy or the quota is reached. Try again in a few minutes.`;
   }
-  if (text.includes("timed out") || text.includes("timeout")) {
+  if (
+    text.includes("timed out") ||
+    text.includes("timeout") ||
+    text.includes("timedout")
+  ) {
     return t`The server took too long to answer. Try again.`;
   }
   if (
     text.includes("error sending request") ||
+    // Erreur reqwest en Debug (issue 861) : « ConnectError("tcp connect
+    // error", …) », lisible même coupée avant « Connection refused ».
+    text.includes("connecterror") ||
+    text.includes("tcp connect error") ||
+    text.includes("connectionrefused") ||
     text.includes("connection refused") ||
     text.includes("failed to connect") ||
     text.includes("could not connect") ||

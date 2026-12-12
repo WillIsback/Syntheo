@@ -25,6 +25,8 @@ import { waitForResumedTranscription } from "~/stt/resumed-transcriptions";
 import { useRunBatch } from "~/stt/useRunBatch";
 import { useSTTConnection } from "~/stt/useSTTConnection";
 
+// Raison gardée dans la note après un échec (issue 861), bornée.
+const AGENT_IMPORT_STORED_REASON_LENGTH = 1000;
 const WORKER_ID_STORAGE_KEY = "syntheo.recording-import.worker-id";
 
 /** Issue 817 : l'identifiant du worker vit autant que la fenêtre principale,
@@ -350,13 +352,20 @@ async function processImport(
     // raison nettoyée : adresses réduites à l'hôte, jetons masqués, bornée.
     const reason = sanitizeErrorText(errorText(error));
     console.error(`[recording-import:${phase}] agent import failed`, reason);
+    // La note traduit la cause à l'affichage : elle reçoit le message
+    // nettoyé presque entier, la cause d'une erreur Rust étant souvent à la
+    // fin (issue 861).
+    const storedReason = sanitizeErrorText(
+      errorText(error),
+      AGENT_IMPORT_STORED_REASON_LENGTH,
+    );
     // Avant le résumé, la réunion reste vide : l'échec est gardé dans la note,
     // comme pour un fichier déposé (issue 559). Un résumé en échec a déjà son
     // propre état dans la note, et la transcription y est.
     if (phase !== "summarizing") {
       await recordTranscriptionFailure(
         job.meeting_id,
-        new Error(reason),
+        new Error(storedReason),
         isNoSpeechDetectedError(error) ? "no_speech" : AGENT_IMPORT_FAILED_CODE,
       ).catch((persistError: unknown) => {
         console.error(
