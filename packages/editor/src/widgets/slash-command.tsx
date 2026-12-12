@@ -6,7 +6,7 @@ import { setBlockType } from "prosemirror-commands";
 import { wrapInList } from "prosemirror-schema-list";
 import type { EditorState, Transaction } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -25,6 +25,11 @@ import { cn } from "@syntheo/utils";
 
 import { schema } from "../note/schema";
 import { createTaskItemAttrs } from "../tasks";
+import {
+  type SlashCommandConfig,
+  useSlashCommandConfig,
+} from "./slash-command-context";
+import { filterSlashCommands } from "./slash-command-filter";
 import { useFloatingPopup } from "./use-floating-popup";
 import { useListKeyboard } from "./use-list-keyboard";
 
@@ -36,7 +41,8 @@ interface SlashCommandItem {
   label: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
-  keywords: string[];
+  keywords: readonly string[];
+  badge?: string;
   action: (view: EditorView, from: number, to: number) => void;
 }
 
@@ -233,14 +239,33 @@ function findSlashCommand(state: EditorState): SlashCommandState | null {
   return { query, from, to };
 }
 
-function filterCommands(query: string): SlashCommandItem[] {
-  if (!query) return SLASH_COMMANDS;
-  const q = query.toLowerCase();
-  return SLASH_COMMANDS.filter(
-    (cmd) =>
-      cmd.label.toLowerCase().includes(q) ||
-      cmd.keywords.some((kw) => kw.includes(q)),
-  );
+/** Commandes du menu, traduites et complétées par l'application. */
+export function resolveSlashCommands(
+  config: SlashCommandConfig | null,
+): SlashCommandItem[] {
+  const extra: SlashCommandItem[] = (config?.extra ?? []).map((item) => ({
+    id: item.id,
+    label: item.label,
+    description: "",
+    icon: item.icon,
+    keywords: item.keywords,
+    badge: item.badge,
+    action(view, from, to) {
+      view.dispatch(view.state.tr.delete(from, to));
+      item.run(view);
+    },
+  }));
+  const builtIn = SLASH_COMMANDS.map((item) => {
+    const text = config?.text?.[item.id];
+    return text
+      ? {
+          ...item,
+          label: text.label,
+          keywords: [...item.keywords, ...(text.keywords ?? [])],
+        }
+      : item;
+  });
+  return [...extra, ...builtIn];
 }
 
 // ---------------------------------------------------------------------------
@@ -250,12 +275,14 @@ export function SlashCommandMenu() {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [dismissedFrom, setDismissedFrom] = useState<number | null>(null);
 
+  const config = useSlashCommandConfig();
+  const commands = useMemo(() => resolveSlashCommands(config), [config]);
   const editorState = useEditorState();
   const slashState = editorState ? findSlashCommand(editorState) : null;
 
   const dismissed = slashState !== null && dismissedFrom === slashState.from;
   const active = slashState !== null && !dismissed;
-  const items = active ? filterCommands(slashState.query) : [];
+  const items = active ? filterSlashCommands(slashState.query, commands) : [];
 
   if (!active && selectedIndex !== 0) {
     setSelectedIndex(0);
@@ -304,7 +331,7 @@ export function SlashCommandMenu() {
       style={{ top: 0, left: 0 }}
     >
       <div className="text-muted-foreground px-2 pb-0.5 text-[10px] font-semibold tracking-wide uppercase select-none">
-        Commands
+        {config?.heading ?? "Commands"}
       </div>
       <div className="space-y-0.5">
         {items.map((item, index) => (
@@ -324,6 +351,11 @@ export function SlashCommandMenu() {
             <span className="text-popover-foreground min-w-0 flex-1 truncate text-sm leading-4">
               {item.label}
             </span>
+            {item.badge ? (
+              <span className="bg-accent text-accent-foreground rounded-md px-1.5 text-[11px]">
+                {item.badge}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>

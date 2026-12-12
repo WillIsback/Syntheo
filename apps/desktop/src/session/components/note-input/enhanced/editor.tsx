@@ -16,6 +16,7 @@ import {
   normalizePortableAttachmentUrls,
 } from "@syntheo/editor/note";
 import { createDerivedInk } from "@syntheo/editor/plugins";
+import { SlashCommandContext } from "@syntheo/editor/widgets";
 
 import { AudioDropTarget } from "../audio-drop-target";
 import { useNoteFileHandlerConfig } from "../file-handler";
@@ -25,6 +26,7 @@ import { useMentionConfig } from "~/editor-bridge/mention-config";
 import { openEditorLink } from "~/editor-bridge/open-editor-link";
 import { sessionMentionDropConfig } from "~/editor-bridge/session-mention-drop";
 import { SessionNodeView } from "~/editor-bridge/session-view";
+import { useSlashCommandConfig } from "~/editor-bridge/slash-commands";
 import {
   findNoteInkRanges,
   prepareNoteInk,
@@ -181,6 +183,8 @@ const EnhancedEditorInner = forwardRef<
     );
 
     const mentionConfig = useMentionConfig();
+    // Menu « / » traduit (issue 756), sans l'entrée Dessin.
+    const slashConfig = useSlashCommandConfig();
     // Stable identity: NoteEditor keys whole-document memos off this.
     const taskSource = useMemo(
       () =>
@@ -196,27 +200,29 @@ const EnhancedEditorInner = forwardRef<
         isActive={isAudioDragActive}
       >
         <div className="relative min-h-full">
-          <NoteEditor
-            ref={ref}
-            className="session-note-editor enhanced-summary-editor"
-            key={editorKey}
-            initialContent={initialContent}
-            scrollBottomInset={80}
-            resolveAttachment={resolveAttachment}
-            handleChange={persistChanges ? handleChange : undefined}
-            placeholderComponent={documentTitlePlaceholder}
-            mentionConfig={mentionConfig}
-            sessionMentionDropConfig={sessionMentionDropConfig}
-            onNavigateToTitle={onNavigateToTitle}
-            onLinkOpen={openEditorLink}
-            fileHandlerConfig={fileHandlerConfig}
-            taskSource={taskSource}
-            extraNodeViews={extraNodeViews}
-            extraPlugins={noteInkPlugins}
-            onViewReady={onViewReady}
-            onViewDisposed={onViewDisposed}
-            syncContentWhenFocused={!persistChanges}
-          />
+          <SlashCommandContext.Provider value={slashConfig}>
+            <NoteEditor
+              ref={ref}
+              className="session-note-editor enhanced-summary-editor"
+              key={editorKey}
+              initialContent={initialContent}
+              scrollBottomInset={80}
+              resolveAttachment={resolveAttachment}
+              handleChange={persistChanges ? handleChange : undefined}
+              placeholderComponent={documentTitlePlaceholder}
+              mentionConfig={mentionConfig}
+              sessionMentionDropConfig={sessionMentionDropConfig}
+              onNavigateToTitle={onNavigateToTitle}
+              onLinkOpen={openEditorLink}
+              fileHandlerConfig={fileHandlerConfig}
+              taskSource={taskSource}
+              extraNodeViews={extraNodeViews}
+              extraPlugins={noteInkPlugins}
+              onViewReady={onViewReady}
+              onViewDisposed={onViewDisposed}
+              syncContentWhenFocused={!persistChanges}
+            />
+          </SlashCommandContext.Provider>
         </div>
       </AudioDropTarget>
     );

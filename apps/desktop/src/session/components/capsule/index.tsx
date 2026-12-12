@@ -5,6 +5,7 @@ import { Pause } from "@syntheo/ui/components/icons";
 import { cn } from "@syntheo/utils";
 
 import { ChannelToggles } from "./channel-toggles";
+import { DrawButton } from "./draw-button";
 import { LevelMeter } from "./level-meter";
 import { NOTE_STAGES, type NoteStage } from "./stage";
 
@@ -54,6 +55,8 @@ export type CapsuleActions = {
   // Couper ou rétablir le micro et le son système (issue 447).
   onToggleMic?: () => void;
   onToggleSpeaker?: () => void;
+  // Ouvrir un dessin au curseur de la note, sans arrêter l'écoute (issue 756).
+  onDraw?: () => void;
   // Note sans compte rendu (par exemple après avoir quitté l'application
   // pendant une pause) : reprendre l'écoute ou générer le compte rendu.
   onResumeListening?: () => void;
@@ -264,6 +267,9 @@ function ListeningControls({
           disabled={listening?.finalizing || pausing}
           os={os}
         />
+      ) : null}
+      {!paused && actions.onDraw ? (
+        <DrawButton onClick={actions.onDraw} os={os} />
       ) : null}
       {paused ? (
         actions.onResume ? (

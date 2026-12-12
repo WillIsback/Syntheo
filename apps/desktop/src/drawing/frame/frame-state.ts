@@ -10,11 +10,15 @@ import {
 } from "prosemirror-state";
 import type { DecorationSet } from "prosemirror-view";
 
+import type { SketchScene } from "../sketch/scene";
+
 export type DrawingFrame = {
   id: string;
   /** Position d'insertion, ou position de l'image rééditée. */
   pos: number;
   replace: { sceneId: string } | null;
+  /** Scène relue d'un dessin réédité, `null` pour un dessin neuf. */
+  initialScene: SketchScene | null;
 };
 
 type Meta = { open: DrawingFrame } | { close: true };
@@ -64,20 +68,32 @@ export function drawingFrameStatePlugin(
   });
 }
 
-/** Après le bloc de premier niveau qui contient le curseur. */
+/**
+ * Après le bloc de premier niveau qui contient le curseur ; avant lui si
+ * c'est une ligne vide (le dessin prend sa place, la ligne reste dessous).
+ */
 export function frameInsertPos(state: EditorState): number {
   const { $from } = state.selection;
-  return $from.depth === 0 ? $from.pos : $from.after(1);
+  if ($from.depth === 0) return $from.pos;
+  const block = $from.node(1);
+  if (block.isTextblock && block.content.size === 0) return $from.before(1);
+  return $from.after(1);
 }
 
 export function openDrawingTransaction(
   state: EditorState,
-  input: { id: string; pos?: number; replace?: { sceneId: string } },
+  input: {
+    id: string;
+    pos?: number;
+    replace?: { sceneId: string };
+    initialScene?: SketchScene | null;
+  },
 ): Transaction {
   const frame: DrawingFrame = {
     id: input.id,
     pos: input.pos ?? frameInsertPos(state),
     replace: input.replace ?? null,
+    initialScene: input.initialScene ?? null,
   };
   return state.tr.setMeta(drawingFrameKey, { open: frame } satisfies Meta);
 }

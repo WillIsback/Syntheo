@@ -998,6 +998,10 @@ msgstr "Icône d'application avec rebond"
 msgid "Bright canvas"
 msgstr "Canevas clair"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Bullet list"
+msgstr "Liste à puces"
+
 #: src/templates/utils.ts
 msgid "by {name}"
 msgstr "par {name}"
@@ -1339,6 +1343,10 @@ msgstr "Fermeture dans"
 msgid "Cloud sync complete"
 msgstr "Synchronisation cloud terminée"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Code block"
+msgstr "Bloc de code"
+
 #: src/shared/ui/localized-toaster.tsx
 msgid "Collapse notification"
 msgstr "Réduire la notification"
@@ -1375,6 +1383,10 @@ msgstr "ligne de commande, terminal, installer"
 #: src/automations/labels.ts
 msgid "Command output"
 msgstr "Sortie de la commande"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Commands"
+msgstr "Commandes"
 
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
@@ -1924,6 +1936,10 @@ msgstr "Fermer"
 msgid "Display mode"
 msgstr "Mode d'affichage"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Divider"
+msgstr "Séparateur"
+
 #: src/settings/search-index.ts
 msgid "do not disturb, focus, silence, quiet"
 msgstr "ne pas déranger, concentration, silence, calme"
@@ -2011,12 +2027,17 @@ msgstr "Rédigez un e-mail de suivi à l'intention des participants"
 msgid "Draft follow-up email."
 msgstr "Rédiger un e-mail de suivi."
 
+#: src/session/components/capsule/draw-button.tsx
+msgid "Draw"
+msgstr "Dessiner"
+
 #: src/drawing/frame/frame-widget.tsx
+#: src/drawing/frame/note-drawing.tsx
 #: src/drawing/surface/drawing-surface.tsx
 msgid "Drawing"
 msgstr "Dessin"
 
-#: src/session/components/note-input/raw.tsx
+#: src/drawing/frame/note-drawing.tsx
 msgid "Drawing · Syntheo will tidy it up in the summary"
 msgstr "Dessin · Syntheo le mettra au propre dans la synthèse"
 
@@ -2614,6 +2635,18 @@ msgstr "Mode mains libres"
 #: src/settings/general/app-settings.tsx
 msgid "Have Syntheo ready when you sign in."
 msgstr "Ayez Syntheo prêt lorsque vous vous connectez."
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 1"
+msgstr "Titre 1"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 2"
+msgstr "Titre 2"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 3"
+msgstr "Titre 3"
 
 #: src/home/home-view.tsx
 msgid "Hello {firstName}."
@@ -3673,6 +3706,10 @@ msgstr "Configuration requise"
 msgid "Nemotron"
 msgstr "Nemotron"
 
+#: src/drawing/frame/note-drawing.tsx
+msgid "new"
+msgstr "nouveau"
+
 #: src/settings/automations/index.tsx
 #: src/sidebar/automations.tsx
 msgid "New automation"
@@ -4141,6 +4178,10 @@ msgstr "Notifications"
 msgid "npm packages"
 msgstr "Paquets npm"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Numbered list"
+msgstr "Liste numérotée"
+
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "NVIDIA NeMo-Speech.cpp"
 msgstr "NVIDIA NeMo-Speech.cpp"
@@ -4219,6 +4260,11 @@ msgstr "Ouvrir"
 #: src/settings/general/permissions.tsx
 msgid "Open {0} settings"
 msgstr "Ouvrir les paramètres de {0}"
+
+#: src/session/components/capsule/draw-button.tsx
+#: src/shared/shortcuts.ts
+msgid "Open a drawing in the note"
+msgstr "Ouvrir un dessin dans la note"
 
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Open a note to edit its memo."
@@ -4311,10 +4357,6 @@ msgstr "OpenAI, NVIDIA, NeMo-Speech.cpp, serveur de transcription"
 #: src/settings/ai/stt/advanced.tsx
 msgid "OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."
 msgstr "OpenAI : un serveur qui parle le protocole vocal d'OpenAI (vLLM, speaches, faster-whisper-server), par exemple http://localhost:8000/v1. La transcription en direct passe par /v1/realtime, les fichiers importés par /v1/audio/transcriptions."
-
-#: src/drawing/frame/frame-widget.tsx
-msgid "Opening drawing…"
-msgstr "Ouverture du dessin…"
 
 #: src/session/components/outer-header/overflow/export-modal.tsx
 msgid "Opening the PDF..."
@@ -4633,6 +4675,10 @@ msgstr "Mettre en pause"
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Quota reached"
 msgstr "Quota atteint"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Quote"
+msgstr "Citation"
 
 #: src/onboarding/permissions.tsx
 msgid "Read meeting controls and visible chat"
@@ -6230,6 +6276,10 @@ msgstr "Tab : chercher dedans"
 msgid "Take your notes while the transcript scrolls in the margin."
 msgstr "Prenez vos notes pendant que la transcription défile en marge."
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Task list"
+msgstr "Liste de tâches"
+
 #: src/automations/labels.ts
 msgctxt "vault folder"
 msgid "Tasks"
@@ -6321,6 +6371,7 @@ msgstr "Test en cours…"
 
 #: src/drawing/surface/drawing-surface.tsx
 #: src/drawing/surface/toolbar.tsx
+#: src/editor-bridge/slash-commands.ts
 #: src/settings/automations/step-forms.tsx
 msgid "Text"
 msgstr "Texte"

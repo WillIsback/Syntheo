@@ -3,7 +3,6 @@ import type { EditorView } from "prosemirror-view";
 import { forwardRef, useCallback, useMemo } from "react";
 
 import { parseJsonContent } from "@syntheo/editor/markdown";
-import { DrawingEditorContext } from "@syntheo/editor/node-views";
 import {
   NoteEditor,
   type JSONContent,
@@ -18,8 +17,10 @@ import { useNoteFileHandlerConfig } from "./file-handler";
 import { MeetingChatHighlights } from "./meeting-chat-highlights";
 import { MeetingScreenGallery } from "./meeting-screen-gallery";
 
-import { drawingFramePlugin, editDrawing } from "~/drawing/frame/frame-plugin";
-import { DrawingHostContext } from "~/drawing/frame/frame-widget";
+import {
+  NoteDrawingProviders,
+  useNoteDrawing,
+} from "~/drawing/frame/note-drawing";
 import { AppLinkView } from "~/editor-bridge/app-link-view";
 import { useMentionConfig } from "~/editor-bridge/mention-config";
 import { openEditorLink } from "~/editor-bridge/open-editor-link";
@@ -88,16 +89,8 @@ export const RawEditor = forwardRef<
     );
 
     const mentionConfig = useMentionConfig();
-    // Cadre de dessin du mode Dessin (issue 755).
-    const drawingPlugins = useMemo(() => [drawingFramePlugin()], []);
-    const drawingHost = useMemo(() => ({ sessionId }), [sessionId]);
-    const drawingEditing = useMemo(
-      () => ({
-        edit: editDrawing,
-        caption: t`Drawing · Syntheo will tidy it up in the summary`,
-      }),
-      [t],
-    );
+    // Mode Dessin (issues 755 et 756).
+    const drawing = useNoteDrawing(sessionId, onViewReady, onViewDisposed);
     // Stable identity: NoteEditor keys whole-document memos off this.
     const taskSource = useMemo(
       () =>
@@ -121,32 +114,30 @@ export const RawEditor = forwardRef<
       >
         <>
           <div className="relative min-h-full">
-            <DrawingHostContext.Provider value={drawingHost}>
-              <DrawingEditorContext.Provider value={drawingEditing}>
-                <NoteEditor
-                  ref={ref}
-                  className={cn(["session-note-editor", className])}
-                  key={`session-${sessionId}-raw`}
-                  initialContent={initialContent}
-                  resolveAttachment={resolveAttachment}
-                  handleChange={handleChange}
-                  placeholderComponent={placeholderComponent}
-                  scrollBottomInset={80}
-                  mentionConfig={mentionConfig}
-                  sessionMentionDropConfig={sessionMentionDropConfig}
-                  onNavigateToTitle={onNavigateToTitle}
-                  onLinkOpen={openEditorLink}
-                  fileHandlerConfig={fileHandlerConfig}
-                  taskSource={taskSource}
-                  extraNodeViews={extraNodeViews}
-                  showFormatToolbar={showFormatToolbar}
-                  enforceTitleHeading={false}
-                  onViewReady={onViewReady}
-                  onViewDisposed={onViewDisposed}
-                  extraPlugins={drawingPlugins}
-                />
-              </DrawingEditorContext.Provider>
-            </DrawingHostContext.Provider>
+            <NoteDrawingProviders value={drawing.providers}>
+              <NoteEditor
+                ref={ref}
+                className={cn(["session-note-editor", className])}
+                key={`session-${sessionId}-raw`}
+                initialContent={initialContent}
+                resolveAttachment={resolveAttachment}
+                handleChange={handleChange}
+                placeholderComponent={placeholderComponent}
+                scrollBottomInset={80}
+                mentionConfig={mentionConfig}
+                sessionMentionDropConfig={sessionMentionDropConfig}
+                onNavigateToTitle={onNavigateToTitle}
+                onLinkOpen={openEditorLink}
+                fileHandlerConfig={fileHandlerConfig}
+                taskSource={taskSource}
+                extraNodeViews={extraNodeViews}
+                showFormatToolbar={showFormatToolbar}
+                enforceTitleHeading={false}
+                onViewReady={drawing.handleViewReady}
+                onViewDisposed={drawing.handleViewDisposed}
+                extraPlugins={drawing.plugins}
+              />
+            </NoteDrawingProviders>
           </div>
           <MeetingScreenGallery sessionId={sessionId} />
           <MeetingChatHighlights sessionId={sessionId} />

@@ -141,7 +141,11 @@ export function DrawingSurface({
       document.removeEventListener("pointerdown", onPointerDown, true);
   }, [finish]);
 
-  useEffect(() => rootRef.current?.focus(), []);
+  // Ouvert par la capsule ou Ctrl Maj D : le cadre vient sous les yeux.
+  useEffect(() => {
+    rootRef.current?.focus({ preventScroll: true });
+    rootRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
 
   const point = (event: PointerEvent | ReactPointerEvent) => {
     const rect = canvasRef.current!.getBoundingClientRect();
