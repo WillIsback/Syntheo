@@ -17,6 +17,7 @@ export type ShortcutId =
   | "startListening"
   | "toggleMicrophone"
   | "toggleSystemAudio"
+  | "openDrawing"
   | "searchNotes"
   | "searchSettings"
   | "settings"
@@ -116,6 +117,19 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
     scope: "main",
     available: true,
     label: () => t`Mute or unmute system audio`,
+  },
+  {
+    // Issue 756 : ouvrir un dessin au curseur de la note, aussi pendant
+    // l'écoute (crayon de la capsule). D pour « dessin » et « draw » ; ne
+    // bouge pas en AZERTY. WebView2 (favoris de tous les onglets) ne la
+    // reprend pas : `useMainShortcuts` l'enregistre sans action.
+    id: "openDrawing",
+    keys: ["Mod", "Shift", "D"],
+    hotkeys: "mod+shift+d",
+    group: "listen",
+    scope: "note",
+    available: true,
+    label: () => t`Open a drawing in the note`,
   },
   {
     id: "findInNote",

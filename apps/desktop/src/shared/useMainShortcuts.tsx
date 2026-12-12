@@ -281,6 +281,9 @@ export function getEscapeShortcutContext(target: EventTarget | null) {
     fromProseMirrorEditor,
     fromSessionTitleInput: isFromSessionTitleInput(target),
     fromSessionSurface: isFromSessionSurface(target),
+    fromEscapeConsumer:
+      target instanceof Element &&
+      target.closest("[data-escape-consumer]") !== null,
     fromTranscriptEditor:
       target instanceof Element &&
       target.closest("[data-transcript-editor]") !== null,
@@ -297,6 +300,7 @@ export function shouldSkipEscapeShortcut(
     fromProseMirrorEditor,
     fromSessionTitleInput,
     fromSessionSurface,
+    fromEscapeConsumer = false,
     fromTranscriptEditor,
     hadEditorEscapeConsumer,
     hadMeaningfulFocus,
@@ -304,6 +308,8 @@ export function shouldSkipEscapeShortcut(
     fromProseMirrorEditor: boolean;
     fromSessionTitleInput: boolean;
     fromSessionSurface: boolean;
+    /** Un élément (cadre de dessin) a consommé Échap lui-même. */
+    fromEscapeConsumer?: boolean;
     fromTranscriptEditor: boolean;
     hadEditorEscapeConsumer: boolean;
     hadMeaningfulFocus: boolean;
@@ -317,7 +323,7 @@ export function shouldSkipEscapeShortcut(
     return false;
   }
 
-  if (fromTranscriptEditor) {
+  if (fromTranscriptEditor || fromEscapeConsumer) {
     return true;
   }
 

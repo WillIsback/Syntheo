@@ -2,14 +2,9 @@
 // note : la décoration porte la surface ; l'image rééditée est masquée
 // pendant la séance.
 import { widget } from "@handlewithcare/react-prosemirror";
-import type { EditorView } from "prosemirror-view";
 import { Decoration, DecorationSet } from "prosemirror-view";
 
-import {
-  drawingFrameKey,
-  drawingFrameStatePlugin,
-  openDrawingTransaction,
-} from "./frame-state";
+import { drawingFrameKey, drawingFrameStatePlugin } from "./frame-state";
 import { DrawingFrameWidget } from "./frame-widget";
 
 export function drawingFramePlugin() {
@@ -34,25 +29,4 @@ export function drawingFramePlugin() {
     }
     return DecorationSet.create(state.doc, decorations);
   });
-}
-
-/** Ouvre un cadre de dessin au curseur (`/draw`, capsule, Ctrl Maj D). */
-export function openDrawing(view: EditorView) {
-  view.dispatch(
-    openDrawingTransaction(view.state, { id: crypto.randomUUID() }),
-  );
-}
-
-/** Rééditer le dessin d'une image (double clic). */
-export function editDrawing(
-  view: EditorView,
-  request: { pos: number; sceneId: string },
-) {
-  view.dispatch(
-    openDrawingTransaction(view.state, {
-      id: crypto.randomUUID(),
-      pos: request.pos,
-      replace: { sceneId: request.sceneId },
-    }),
-  );
 }

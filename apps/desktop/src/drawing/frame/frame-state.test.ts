@@ -1,4 +1,4 @@
-import { EditorState, TextSelection } from "prosemirror-state";
+import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { describe, expect, it } from "vitest";
 
 import { schema } from "@syntheo/editor/note";
@@ -42,6 +42,28 @@ describe("cadre de dessin", () => {
     });
   });
 
+  it("s'ouvre à la place d'une ligne vide, avant elle", () => {
+    let state = stateWith("un", "");
+    state = state.apply(
+      state.tr.setSelection(TextSelection.create(state.doc, 5)),
+    );
+    expect(frameInsertPos(state)).toBe(4);
+  });
+
+  it("garde la scène à rééditer dans son état", () => {
+    let state = stateWith("un");
+    const scene = {
+      version: 1 as const,
+      width: 680,
+      height: 300,
+      elements: [],
+    };
+    state = state.apply(
+      openDrawingTransaction(state, { id: "f1", pos: 4, initialScene: scene }),
+    );
+    expect(drawingFrameKey.getState(state)?.initialScene).toBe(scene);
+  });
+
   it("suit les modifications faites avant lui", () => {
     let state = stateWith("un", "deux");
     state = state.apply(openDrawingTransaction(state, { id: "f1", pos: 4 }));
@@ -83,6 +105,24 @@ describe("cadre de dessin", () => {
       ...drawing,
       editorWidth: 60,
     });
+  });
+
+  it("ne laisse pas l'image rééditée sélectionnée", () => {
+    let state = stateWith("un", "deux");
+    const old = schema.nodes.image!.create({ ...drawing });
+    state = state.apply(state.tr.insert(4, old));
+    state = state.apply(
+      state.tr.setSelection(NodeSelection.create(state.doc, 4)),
+    );
+    state = state.apply(
+      openDrawingTransaction(state, {
+        id: "f3",
+        pos: 4,
+        replace: { sceneId: drawing.drawingSceneId },
+      }),
+    );
+    expect(state.selection).toBeInstanceOf(TextSelection);
+    expect(state.selection.from).toBeGreaterThan(4 + old.nodeSize);
   });
 
   it("se ferme si l'image rééditée a disparu", () => {

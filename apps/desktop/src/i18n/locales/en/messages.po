@@ -998,6 +998,10 @@ msgstr "Bounce app icon"
 msgid "Bright canvas"
 msgstr "Bright canvas"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Bullet list"
+msgstr "Bullet list"
+
 #: src/templates/utils.ts
 msgid "by {name}"
 msgstr "by {name}"
@@ -1339,6 +1343,10 @@ msgstr "Closing in"
 msgid "Cloud sync complete"
 msgstr "Cloud sync complete"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Code block"
+msgstr "Code block"
+
 #: src/shared/ui/localized-toaster.tsx
 msgid "Collapse notification"
 msgstr "Collapse notification"
@@ -1375,6 +1383,10 @@ msgstr "command line, terminal, install"
 #: src/automations/labels.ts
 msgid "Command output"
 msgstr "Command output"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Commands"
+msgstr "Commands"
 
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
@@ -1924,6 +1936,10 @@ msgstr "Dismiss"
 msgid "Display mode"
 msgstr "Display mode"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Divider"
+msgstr "Divider"
+
 #: src/settings/search-index.ts
 msgid "do not disturb, focus, silence, quiet"
 msgstr "do not disturb, focus, silence, quiet"
@@ -2011,12 +2027,17 @@ msgstr "Draft a follow-up email to the participants"
 msgid "Draft follow-up email."
 msgstr "Draft follow-up email."
 
+#: src/session/components/capsule/draw-button.tsx
+msgid "Draw"
+msgstr "Draw"
+
 #: src/drawing/frame/frame-widget.tsx
+#: src/drawing/frame/note-drawing.tsx
 #: src/drawing/surface/drawing-surface.tsx
 msgid "Drawing"
 msgstr "Drawing"
 
-#: src/session/components/note-input/raw.tsx
+#: src/drawing/frame/note-drawing.tsx
 msgid "Drawing · Syntheo will tidy it up in the summary"
 msgstr "Drawing · Syntheo will tidy it up in the summary"
 
@@ -2614,6 +2635,18 @@ msgstr "Hands-free dictation"
 #: src/settings/general/app-settings.tsx
 msgid "Have Syntheo ready when you sign in."
 msgstr "Have Syntheo ready when you sign in."
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 1"
+msgstr "Heading 1"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 2"
+msgstr "Heading 2"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 3"
+msgstr "Heading 3"
 
 #: src/home/home-view.tsx
 msgid "Hello {firstName}."
@@ -3673,6 +3706,10 @@ msgstr "Needs setup"
 msgid "Nemotron"
 msgstr "Nemotron"
 
+#: src/drawing/frame/note-drawing.tsx
+msgid "new"
+msgstr "new"
+
 #: src/settings/automations/index.tsx
 #: src/sidebar/automations.tsx
 msgid "New automation"
@@ -4141,6 +4178,10 @@ msgstr "Notifications"
 msgid "npm packages"
 msgstr "npm packages"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Numbered list"
+msgstr "Numbered list"
+
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "NVIDIA NeMo-Speech.cpp"
 msgstr "NVIDIA NeMo-Speech.cpp"
@@ -4219,6 +4260,11 @@ msgstr "Open"
 #: src/settings/general/permissions.tsx
 msgid "Open {0} settings"
 msgstr "Open {0} settings"
+
+#: src/session/components/capsule/draw-button.tsx
+#: src/shared/shortcuts.ts
+msgid "Open a drawing in the note"
+msgstr "Open a drawing in the note"
 
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Open a note to edit its memo."
@@ -4311,10 +4357,6 @@ msgstr "OpenAI, NVIDIA, NeMo-Speech.cpp, transcription server"
 #: src/settings/ai/stt/advanced.tsx
 msgid "OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."
 msgstr "OpenAI: a server that speaks the OpenAI speech protocol (vLLM, speaches, faster-whisper-server), for example http://localhost:8000/v1. Live transcription uses /v1/realtime, imported files /v1/audio/transcriptions."
-
-#: src/drawing/frame/frame-widget.tsx
-msgid "Opening drawing…"
-msgstr "Opening drawing…"
 
 #: src/session/components/outer-header/overflow/export-modal.tsx
 msgid "Opening the PDF..."
@@ -4633,6 +4675,10 @@ msgstr "Put on pause"
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Quota reached"
 msgstr "Quota reached"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Quote"
+msgstr "Quote"
 
 #: src/onboarding/permissions.tsx
 msgid "Read meeting controls and visible chat"
@@ -6230,6 +6276,10 @@ msgstr "Tab: search inside"
 msgid "Take your notes while the transcript scrolls in the margin."
 msgstr "Take your notes while the transcript scrolls in the margin."
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Task list"
+msgstr "Task list"
+
 #: src/automations/labels.ts
 msgctxt "vault folder"
 msgid "Tasks"
@@ -6321,6 +6371,7 @@ msgstr "Testing…"
 
 #: src/drawing/surface/drawing-surface.tsx
 #: src/drawing/surface/toolbar.tsx
+#: src/editor-bridge/slash-commands.ts
 #: src/settings/automations/step-forms.tsx
 msgid "Text"
 msgstr "Text"

@@ -60,6 +60,21 @@ vi.mock("@syntheo/plugin-opener2", () => ({
   commands: { openUrl: vi.fn() },
 }));
 
+vi.mock("~/drawing/frame/note-drawing", () => ({
+  useNoteDrawing: (
+    _sessionId: string,
+    onViewReady?: unknown,
+    onViewDisposed?: unknown,
+  ) => ({
+    plugins: [],
+    providers: {},
+    handleViewReady: onViewReady,
+    handleViewDisposed: onViewDisposed,
+  }),
+  NoteDrawingProviders: ({ children }: { children: React.ReactNode }) =>
+    children,
+}));
+
 vi.mock("~/editor-bridge/app-link-view", () => ({
   AppLinkView: () => null,
 }));
