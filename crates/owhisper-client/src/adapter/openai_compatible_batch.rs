@@ -60,7 +60,7 @@ pub(crate) async fn transcribe(
 
     let response = client
         .post(url.to_string())
-        .bearer_auth(api_key)
+        .headers(super::http::bearer_auth(api_key))
         .multipart(form)
         .send()
         .await?;

@@ -408,3 +408,72 @@ fn convert_diarized_response_preserves_speaker_segments() {
         Some(2)
     );
 }
+
+/// Authorization header of the single request the batch client sent for
+/// `model` with `api_key`, whatever the outcome of the transcription.
+async fn batch_authorization(model: &str, api_key: &str, streaming: bool) -> Option<String> {
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "text": "bonjour",
+            "words": [{ "word": "bonjour", "start": 0.0, "end": 0.5 }]
+        })))
+        .mount(&server)
+        .await;
+    let api_base = format!("{}/v1", server.uri());
+    let params = ListenParams {
+        model: Some(model.to_string()),
+        ..Default::default()
+    };
+
+    if streaming {
+        let _ = OpenAIAdapter::transcribe_file_streaming(
+            &api_base,
+            api_key,
+            &params,
+            syntheo_data::english_1::AUDIO_PATH,
+        )
+        .await;
+    } else {
+        let _ = crate::BatchClient::<OpenAIAdapter>::builder()
+            .api_base(api_base)
+            .api_key(api_key)
+            .params(params)
+            .build()
+            .transcribe_bytes(b"fake-wav-bytes".to_vec(), "note.wav".to_string())
+            .await;
+    }
+
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1, "{model}");
+    requests[0]
+        .headers
+        .get("authorization")
+        .map(|value| value.to_str().unwrap().to_string())
+}
+
+#[tokio::test]
+async fn batch_sends_no_authorization_without_a_key() {
+    for (model, streaming) in [
+        ("whisper-1", false),
+        ("mistralai/Voxtral-Mini-3B-2507", false),
+        ("whisper-1", true),
+    ] {
+        assert_eq!(
+            batch_authorization(model, "", streaming).await,
+            None,
+            "{model} streaming={streaming}"
+        );
+        assert_eq!(
+            batch_authorization(model, "asr-key", streaming)
+                .await
+                .as_deref(),
+            Some("Bearer asr-key"),
+            "{model} streaming={streaming}"
+        );
+    }
+}
