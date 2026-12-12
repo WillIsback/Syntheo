@@ -367,6 +367,8 @@ pub struct SpeechHost {
     /// Audio de mise en service (PCM16 16 kHz), compilé.
     audio: [Vec<u8>; 2],
     engine: String,
+    /// Version du moteur qui clé la mise en service (`engine::ENGINE_VERSION`).
+    engine_version: String,
     /// Arguments supplémentaires du module (essais : coût du moteur factice).
     extra_args: Vec<String>,
     threads: usize,
@@ -440,6 +442,7 @@ impl SpeechHost {
             models: crate::models::files().to_vec(),
             audio,
             engine: "parakeet".to_owned(),
+            engine_version: crate::engine::ENGINE_VERSION.to_owned(),
             extra_args: Vec::new(),
             threads,
             policy: RestartPolicy::default(),
@@ -472,6 +475,13 @@ impl SpeechHost {
     /// Audio de mise en service, PCM16 16 kHz (essais : plus court).
     pub fn with_commissioning_audio(mut self, mic: Vec<u8>, sys: Vec<u8>) -> Self {
         self.audio = [mic, sys];
+        self
+    }
+
+    /// Version du moteur qui clé la mise en service (essais : une autre
+    /// version demande une nouvelle mesure).
+    pub fn with_engine_version(mut self, version: &str) -> Self {
+        self.engine_version = version.to_owned();
         self
     }
 
@@ -836,13 +846,14 @@ impl SpeechHost {
         self.state.lock().await.verifications
     }
 
-    /// Construction du module (compagnon et liste des modèles compilée), si
-    /// compagnon et modèles sont en place : une nouvelle version de l'un ou
-    /// de l'autre se mesure à nouveau.
+    /// Clé de la mise en service (version du moteur et liste des modèles
+    /// compilée), si compagnon et modèles sont en place. Un nouveau binaire du
+    /// compagnon avec le même moteur garde la mesure (issue 913) ; un autre
+    /// moteur ou d'autres modèles se mesurent à nouveau.
     fn module_build(&self) -> Option<u64> {
         let companion = self.companion.as_ref()?;
         crate::verify::check(Some(companion), &self.models_dir(), &self.models).ok()?;
-        Some(companion.build_id() ^ crate::models::fingerprint())
+        Some(crate::engine::module_key(&self.engine_version))
     }
 
     /// Mise en service enregistrée pour le module installé (lue une fois,

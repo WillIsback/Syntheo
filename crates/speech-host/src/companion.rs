@@ -126,14 +126,6 @@ impl Companion {
                 .is_ok_and(|m| m.is_file() && !is_reparse(&m))
         })
     }
-
-    /// Identifiant de cette construction du compagnon (mise en service liée).
-    pub fn build_id(&self) -> u64 {
-        self.files
-            .first()
-            .and_then(|f| u64::from_str_radix(&f.sha256[..15], 16).ok())
-            .unwrap_or(0)
-    }
 }
 
 #[cfg(test)]
@@ -187,7 +179,6 @@ mod tests {
         std::fs::write(dir.path().join(binary_name()), b"binaire").unwrap();
         let companion = Companion::hashed_now(dir.path(), &[binary_name()]).unwrap();
         assert!(companion.present());
-        assert_ne!(companion.build_id(), 0);
         std::fs::remove_file(dir.path().join(binary_name())).unwrap();
         assert!(!companion.present());
         std::fs::create_dir(dir.path().join(binary_name())).unwrap();

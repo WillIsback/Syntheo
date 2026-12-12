@@ -122,7 +122,8 @@ pub struct Commissioning {
     pub measures: Vec<Measure>,
     /// Secondes depuis l'époque Unix.
     pub measured_at: u64,
-    /// Construction du compagnon mesuré : une autre construction se remesure.
+    /// Clé du module mesuré (`engine::module_key`) : un autre moteur ou
+    /// d'autres modèles se remesurent.
     pub module_build: u64,
 }
 
@@ -131,7 +132,7 @@ pub fn result_path(root: &Path) -> Option<PathBuf> {
     Some(root.join("commissioning.json"))
 }
 
-/// Résultat enregistré pour la construction `module_build`.
+/// Résultat enregistré pour la clé `module_build`.
 pub fn load(dir: &Path, module_build: u64) -> Option<Commissioning> {
     let bytes = std::fs::read(result_path(dir)?).ok()?;
     if bytes.len() > 64 * 1024 {
