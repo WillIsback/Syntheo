@@ -815,6 +815,14 @@ msgstr "Attach Markdown or text"
 msgid "Attach up to three past summaries you like. Syntheo will learn how you prefer meeting notes to be structured and written."
 msgstr "Attach up to three past summaries you like. Syntheo will learn how you prefer meeting notes to be structured and written."
 
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Attachment not added: it is larger than 4 MB."
+msgstr "Attachment not added: it is larger than 4 MB."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Attachment not added."
+msgstr "Attachment not added."
+
 #: src/settings/general/index.tsx
 #: src/settings/general/permissions.tsx
 #: src/settings/search-index.ts
@@ -2696,6 +2704,22 @@ msgstr "Identity"
 #: src/session/components/living-document/after-meeting-folder-suggestion.tsx
 msgid "Ignore"
 msgstr "Ignore"
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: it could not be read."
+msgstr "Image not added: it could not be read."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: it is larger than 4 MB."
+msgstr "Image not added: it is larger than 4 MB."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: this image format is not supported."
+msgstr "Image not added: this image format is not supported."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added."
+msgstr "Image not added."
 
 #: src/session/components/capsule/import-progress.tsx
 msgid "Import"
