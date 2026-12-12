@@ -8,6 +8,7 @@ license = "MIT"
 chrono = { workspace = true }
 chrono-tz = { workspace = true }
 syntheo-db-app = { workspace = true }
+syntheo-storage = { workspace = true }
 syntheo-tiptap = { workspace = true }
 syntheo-transcript = { workspace = true }
 

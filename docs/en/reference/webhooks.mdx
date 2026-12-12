@@ -56,6 +56,8 @@ The JSON envelope has this shape:
 
 For `webhook.test`, `data` only contains a `message` field.
 
+In the note and summaries, an attached image is written `![alt](attachment://<identifier>)`: the webhook only sends that reference, never the image. On the computer where Syntheo is installed, the CLI (`syntheo meetings attachment`) and the MCP server (`get_meeting_attachment`) can read the image from that identifier.
+
 ## Delivery and retries
 
 Each request times out after 10 seconds. On failure, Syntheo retries after 5 seconds, then after 30 seconds. A `webhook.test` delivery makes only one attempt.

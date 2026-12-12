@@ -25,6 +25,15 @@ pub async fn open_write(args: &Args) -> Result<syntheo_db_core::Db> {
         .map_err(|error| Error::operation("open database for writes", error.to_string()))
 }
 
+/// Dossier de données de Syntheo, celui de `app.db` : le coffre (`sessions/`)
+/// y est rangé (issue 833).
+pub(crate) fn vault_base(args: &Args) -> Result<PathBuf> {
+    let path = resolve_path(args)?;
+    path.parent()
+        .map(Path::to_path_buf)
+        .ok_or_else(|| Error::operation("resolve data directory", "database path has no parent"))
+}
+
 pub(crate) fn resolve_path(args: &Args) -> Result<PathBuf> {
     if let Some(path) = &args.db_path {
         return Ok(path.clone());

@@ -58,6 +58,7 @@ dependencies = [
  "serde_json",
  "specta",
  "sqlx",
+ "storage",
  "tempfile",
  "thiserror 2.0.21",
  "tiptap",

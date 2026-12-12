@@ -15,6 +15,7 @@ Les lectures sont idempotentes. Les outils de proposition créent ou refusent de
 | `list_folders` | lecture | Liste paginée des dossiers. |
 | `get_meeting` | lecture | Détail d'une réunion, sans transcription. |
 | `get_meeting_transcript` | lecture | Page bornée de la transcription. |
+| `get_meeting_attachment` | lecture | Une image jointe à la note ou à une synthèse. |
 | `get_recurring_meeting_history` | lecture | Réunions de la même série récurrente. |
 | `export_meeting` | lecture | Enregistrement complet, transcriptions comprises. |
 | `propose_summary_edit` | écriture | Propose le remplacement d'une synthèse. |
@@ -60,6 +61,15 @@ Paramètre obligatoire : `meeting_id` (string). Renvoie les métadonnées de la 
 | `limit` | integer | `200` | Ramené entre `1` et `500`. |
 
 Le résultat contient `meeting_id`, `text`, `words` et `pagination` (`offset`, `limit`, `returned`, `total`, `next_offset`). L'absence de `pagination.next_offset` signifie que la page atteint la fin.
+
+### `get_meeting_attachment`
+
+| Paramètre | Type | Défaut | Notes |
+| --- | --- | --- | --- |
+| `meeting_id` | string | obligatoire | Un identifiant de réunion renvoyé par un outil. |
+| `attachment_id` | string | obligatoire | L'identifiant de `![alt](attachment://<identifiant>)`, recopié tel qu'il apparaît dans la note ou la synthèse (encodé en pourcentage). Le préfixe `attachment://` est facultatif. |
+
+Renvoie l'image sous forme de bloc image (`image/png`, `image/jpeg`, `image/gif` ou `image/webp`), octets identiques à la pièce jointe. Le format est lu sur les octets du fichier. Une pièce jointe d'une autre réunion, supprimée, ou qui n'est pas une image, une image de plus de 16 Mio, un identifiant qui sortirait du dossier des pièces jointes (`..`, séparateur, y compris encodé) : refus, sans chemin de fichier dans le message. La lecture se fait dans le dossier des pièces jointes de la réunion, à côté de la base locale. L'image rendue part vers le client MCP, donc vers le modèle qu'utilise l'agent, comme le texte des autres outils.
 
 ### `get_recurring_meeting_history`
 

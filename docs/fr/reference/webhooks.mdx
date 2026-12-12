@@ -56,6 +56,8 @@ L'enveloppe JSON a cette forme :
 
 Pour `webhook.test`, `data` contient seulement un champ `message`.
 
+Dans la note et les synthèses, une image jointe est désignée par `![alt](attachment://<identifiant>)` : le webhook n'envoie que cette référence, jamais l'image. Sur l'ordinateur où Syntheo est installé, le CLI (`syntheo meetings attachment`) et le serveur MCP (`get_meeting_attachment`) peuvent lire l'image à partir de cet identifiant.
+
 ## Livraison et nouvelles tentatives
 
 Chaque requête expire après 10 secondes. En cas d'échec, Syntheo réessaie après 5 secondes, puis après 30 secondes. Une livraison `webhook.test` ne fait qu'une tentative.

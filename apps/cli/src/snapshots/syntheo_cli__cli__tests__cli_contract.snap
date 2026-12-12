@@ -488,6 +488,42 @@ expression: canonicalize_json(contract)
           "synopsis": "syntheo meetings history [--limit] [--offset] [-h] <id>"
         },
         {
+          "about": "Write an image attached to a meeting note or summary to a file",
+          "arguments": [
+            {
+              "help": "Identifier from ![alt](attachment://<identifier>), as written",
+              "name": "ATTACHMENT_ID",
+              "required": true
+            },
+            {
+              "name": "ID",
+              "required": true
+            }
+          ],
+          "name": "syntheo meetings attachment",
+          "options": [
+            {
+              "flags": "-o, --output",
+              "is_flag": false,
+              "required": true,
+              "value_name": "FILE"
+            },
+            {
+              "flags": "--force",
+              "help": "Replace an existing output file",
+              "is_flag": true,
+              "required": false
+            },
+            {
+              "flags": "-h, --help",
+              "help": "Print help",
+              "is_flag": false,
+              "required": false
+            }
+          ],
+          "synopsis": "syntheo meetings attachment <-o> [--force] [-h] <attachment_id> <id>"
+        },
+        {
           "about": "Export a meeting to Markdown or JSON",
           "arguments": [
             {

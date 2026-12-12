@@ -193,6 +193,77 @@ async fn get_meeting_and_export_write_attachment_images() {
     assert!(!export.to_string().contains("asset://"));
 }
 
+// Issue 833 : l'image jointe sort en bloc image, octets identiques ; une
+// pièce d'une autre réunion ou un identifiant forgé sont refusés sans chemin.
+#[tokio::test]
+async fn attachment_tool_returns_the_image_block() {
+    use base64::Engine;
+
+    const MEETING: &str = "0b8c2a7e-3f4d-4e5a-9b6c-7d8e9f0a1b2c";
+    const OTHER: &str = "1c9d3b8f-4a5e-4f6b-8c7d-8e9f0a1b2c3d";
+    const PNG: &[u8] = b"\x89PNG\r\n\x1a\nfictif";
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().canonicalize().unwrap();
+    let db = syntheo_db_core::Db::connect_memory_plain().await.unwrap();
+    syntheo_db_app::prepare_schema(&db).await.unwrap();
+    for id in [MEETING, OTHER] {
+        sqlx::query(
+            "INSERT INTO sessions (id, title, started_at) VALUES (?, 'Revue', '2026-12-01')",
+        )
+        .bind(id)
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let attachments = base.join("sessions").join(id).join("attachments");
+        std::fs::create_dir_all(&attachments).unwrap();
+        std::fs::write(attachments.join(format!("{}.png", &id[..4])), PNG).unwrap();
+        sqlx::query(
+            "INSERT INTO session_attachments (id, session_id, filename, relative_path)
+             VALUES (?1, ?1, ?2, 'attachments/' || ?2)",
+        )
+        .bind(id)
+        .bind(format!("{}.png", &id[..4]))
+        .execute(db.pool())
+        .await
+        .unwrap();
+    }
+    let server = SyntheoMcpServer::new(Arc::new(db)).with_vault_base(base.clone());
+    let read = |attachment_id: &str| {
+        server.get_meeting_attachment(Parameters(access::GetMeetingAttachmentInput {
+            meeting_id: MEETING.to_string(),
+            attachment_id: attachment_id.to_string(),
+        }))
+    };
+
+    let result = read("attachment://0b8c.png").await.unwrap();
+    let block = serde_json::to_value(&result.content[0]).unwrap();
+    assert_eq!(block["type"], "image");
+    assert_eq!(block["mimeType"], "image/png");
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(block["data"].as_str().unwrap())
+        .unwrap();
+    assert_eq!(bytes, PNG);
+    let info = result.structured_content.unwrap();
+    assert_eq!(info["attachment_id"], "0b8c.png");
+    assert_eq!(info["size_bytes"], PNG.len());
+
+    for forged in [
+        "1c9d.png",
+        "..%2F..%2F1c9d3b8f-4a5e-4f6b-8c7d-8e9f0a1b2c3d%2Fattachments%2F1c9d.png",
+        "%2e%2e",
+    ] {
+        let error = read(forged).await.unwrap_err();
+        assert!(!error.message.contains(base.to_str().unwrap()), "{forged}");
+    }
+    let unavailable = SyntheoMcpServer::new(server.db.clone())
+        .get_meeting_attachment(Parameters(access::GetMeetingAttachmentInput {
+            meeting_id: MEETING.to_string(),
+            attachment_id: "0b8c.png".to_string(),
+        }))
+        .await;
+    assert!(unavailable.is_err());
+}
+
 #[tokio::test]
 async fn client_server_handshake_lists_tools_and_resources() {
     let db = syntheo_db_core::Db::connect_memory_plain().await.unwrap();
@@ -233,6 +304,7 @@ async fn client_server_handshake_lists_tools_and_resources() {
             "decline_proposal",
             "export_meeting",
             "get_meeting",
+            "get_meeting_attachment",
             "get_meeting_transcript",
             "get_proposal",
             "get_recording_import",
@@ -379,7 +451,7 @@ async fn current_client_discovers_and_lists_tools_without_initialize() {
     let tools = client.receive().await.unwrap();
     let tools = serde_json::to_value(tools).unwrap();
     assert_eq!(tools["result"]["resultType"], "complete");
-    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 13);
+    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 14);
 
     drop(client);
     server_task.await.unwrap().cancel().await.unwrap();
