@@ -29,7 +29,7 @@
     "@lingui/core": "^6.12.0",
     "@lingui/react": "^6.12.0",
     "@lobehub/icons": "^3.0.2",
-    "@pierre/diffs": "^1.6.4",
+    "@pierre/diffs": "^1.7.2",
     "@syntheo/changelog": "workspace:^",
     "@syntheo/db": "workspace:*",
     "@syntheo/db-react": "workspace:*",
