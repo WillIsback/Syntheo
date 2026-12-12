@@ -3678,6 +3678,11 @@ msgstr "New automation"
 msgid "New chat"
 msgstr "New chat"
 
+#: src/chat/store/chat-title.ts
+msgctxt "fallback chat title"
+msgid "New chat"
+msgstr "New chat"
+
 #: src/folders/folder-actions.tsx
 #: src/folders/sidebar.tsx
 msgid "New folder"

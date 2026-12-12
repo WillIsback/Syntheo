@@ -115,3 +115,44 @@ describe("ChatToolbarControls recent chats list labels", () => {
     expect(screen.getByText("No recent chats")).toBeTruthy();
   });
 });
+
+// Issue 826 : le titre de repli « New chat », enregistré en anglais, est
+// traduit à l'affichage ; un titre réel n'est jamais modifié.
+describe("ChatToolbarControls fallback chat title", () => {
+  beforeEach(() => {
+    const at = new Date().toISOString();
+    mocks.useRecentChatGroups.mockReturnValue([
+      {
+        id: "chat-1",
+        ownerUserId: "user-1",
+        title: "New chat",
+        createdAt: at,
+        updatedAt: at,
+      },
+      {
+        id: "chat-2",
+        ownerUserId: "user-1",
+        title: "Budget 2027",
+        createdAt: at,
+        updatedAt: at,
+      },
+    ]);
+  });
+
+  afterEach(() => {
+    cleanup();
+    i18n.activate("en");
+  });
+
+  it("shows « Nouvelle discussion » in French and keeps a real title", () => {
+    renderInLocale("fr");
+    expect(screen.getByText("Nouvelle discussion")).toBeTruthy();
+    expect(screen.getByText("Budget 2027")).toBeTruthy();
+    expect(screen.queryByText("New chat")).toBeNull();
+  });
+
+  it("shows « New chat » in English", () => {
+    renderInLocale("en");
+    expect(screen.getByText("New chat")).toBeTruthy();
+  });
+});
