@@ -57,6 +57,10 @@ A server is added with a three-screen wizard, the same for transcription and for
 
 Once the server is added, the "My server" card shrinks to a summary line, for example "Transcription by gpu.example.com, key saved." or "Summary by gpu.example.com, model …", and an "Edit" button, which reopens the wizard prefilled with the current address. The saved key is never shown again: leave the field empty to keep it. If the new address points to another machine, enter the key for that server: the saved key is not sent there. When your administrator enforces the server, the card shows "Set by your administrator." instead of the button.
 
+**Pasting a key.** When the server has no key or refused it, come back to Syntheo after copying a key (`sk-…`): the card offers "Paste the copied key". The clipboard is read only at that moment, and nothing is kept if you choose "Not now". Syntheo checks the key before saving it and says whether the server refuses it or the account has no access to the service.
+
+**Keys that expire.** Some servers give keys that expire. When the server lets you manage its keys through its API (`/v1/keys`), Syntheo renews the key one month before it expires: it creates a new key, checks that it works, saves it in the keychain in place of the old one, then revokes the old one. It checks at startup and at most once a day, never during a meeting, and only with the saved address. If renewal fails several days in a row, the message "Your server key expires on …" offers to open the settings. A server that does not allow it is not affected, and a key of another shape is never presented to it for this.
+
 At the bottom of the page, the collapsed **"Advanced"** section holds the same settings in technical form: "Server address" and "Test connection", "API key", "Reset this server…" (which forgets the address and the key after confirmation), the protocol and the raw list of models, then "Help", a reminder of the protocols and typical addresses. What you change in "Advanced" shows at once on the card, and the other way round.
 
 The status pill takes one of these values:

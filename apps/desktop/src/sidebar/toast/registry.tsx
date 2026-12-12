@@ -13,6 +13,8 @@ type ToastRegistryParams = {
   // Mise à jour intégrée (issues 593 et 906) : annonce, progression,
   // « Redémarrer pour terminer » ou erreur, voir update-toast.ts.
   updateToast?: ToastType | null;
+  // Clé de serveur dont le renouvellement échoue (issue 920).
+  keyExpiryToast?: ToastType | null;
   hasLLMConfigured: boolean;
   // Synthèse coupée par l'administration (intelligence_disabled) : aucun
   // modèle de langage à demander (issue 707).
@@ -42,6 +44,7 @@ type DevtoolsToastPreviewParams = {
 
 export function createToastRegistry({
   updateToast = null,
+  keyExpiryToast = null,
   hasLLMConfigured,
   llmManagedOff = false,
   hasSttConfigured,
@@ -62,6 +65,9 @@ export function createToastRegistry({
   // order matters
   return [
     ...(updateToast ? [{ toast: updateToast, condition: () => true }] : []),
+    ...(keyExpiryToast
+      ? [{ toast: keyExpiryToast, condition: () => true }]
+      : []),
     {
       toast: {
         id: "missing-stt",

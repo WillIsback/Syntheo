@@ -2882,6 +2882,10 @@ msgstr "Key"
 msgid "Key refused"
 msgstr "Key refused"
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Key saved: the server accepts it."
+msgstr "Key saved: the server accepts it."
+
 #: src/shared/open-note-dialog.tsx
 msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
@@ -3965,6 +3969,10 @@ msgstr "Not enough words recorded ({wordCount}/{minWords} minimum)"
 msgid "Not found on this computer"
 msgstr "Not found on this computer"
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Not now"
+msgstr "Not now"
+
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Not possible here"
 msgstr "Not possible here"
@@ -4224,6 +4232,7 @@ msgstr "Open permissions"
 msgid "Open points"
 msgstr "Open points"
 
+#: src/settings/ai/key-renewal/expiry-toast.ts
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Open settings"
 msgstr "Open settings"
@@ -4367,6 +4376,10 @@ msgstr "Paste a past summary you like..."
 #: src/mesure/measure-dialog.tsx
 msgid "Paste or drop the version you actually sent. It stays in this window: only counts are saved, never text."
 msgstr "Paste or drop the version you actually sent. It stays in this window: only counts are saved, never text."
+
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Paste the copied key"
+msgstr "Paste the copied key"
 
 #: src/mesure/measure-dialog.tsx
 msgid "Paste the sent version here, or drop a .txt, .md, .html or .docx file."
@@ -6430,6 +6443,10 @@ msgstr "The import will resume when listening ends."
 msgid "The JSON body is not valid once the variables are filled in."
 msgstr "The JSON body is not valid once the variables are filled in."
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "The key could not be saved. Try again, or paste it with “Edit”."
+msgstr "The key could not be saved. Try again, or paste it with “Edit”."
+
 #: src/settings/ai/wizard/check-step.tsx
 msgid "The key is accepted"
 msgstr "The key is accepted"
@@ -6743,6 +6760,10 @@ msgstr "The server is refusing new requests for now: this key has reached its qu
 #: src/settings/ai/wizard/check-messages.ts
 msgid "The server ran into a problem (error {status}). It may still be starting: wait a minute, then test again."
 msgstr "The server ran into a problem (error {status}). It may still be starting: wait a minute, then test again."
+
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "The server recognizes this key, but the account has no access to this service. Ask whoever manages your account."
+msgstr "The server recognizes this key, but the account has no access to this service. Ask whoever manages your account."
 
 #: src/settings/ai/shared/server-card.tsx
 msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
@@ -8159,6 +8180,10 @@ msgstr "Your notes have changed since this summary."
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
 msgstr "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
+
+#: src/settings/ai/key-renewal/expiry-toast.ts
+msgid "Your server key expires on {date}."
+msgstr "Your server key expires on {date}."
 
 #: src/services/enhancer/summary-notification.ts
 msgid "Your summary is ready."

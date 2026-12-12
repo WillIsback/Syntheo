@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: vi.fn() }));
+vi.mock("./paste-key-offer", () => ({ PasteKeyOffer: () => null }));
 vi.mock("./server-connection", () => ({
   useServerConnection: () => mocks.connection,
 }));
