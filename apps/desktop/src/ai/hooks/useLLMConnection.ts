@@ -20,6 +20,7 @@ import {
   getProviderSelectionBlockers,
   type ProviderEligibilityContext,
 } from "~/settings/ai/shared/eligibility";
+import { useServerConnection } from "~/settings/ai/shared/server-connection";
 import { useIsManagedSetting } from "~/settings/managed";
 import { useAiProvider } from "~/settings/providers";
 import { useSettingsReady } from "~/settings/queries";
@@ -82,6 +83,17 @@ export const useLLMConnection = (): LLMConnectionResult => {
   // d'app_settings coupe la synthèse (issue 707).
   const managedDisabled = useIsManagedSetting("intelligence_disabled");
   const disabled = managedDisabled || !!intelligence_disabled;
+  // Sonde de connexion de la carte Synthèse (GET /v1/models), la même que
+  // « Tester la connexion » : seule requête qui part sans clé (issue 939).
+  // Réponse réduite à des valeurs simples : une nouvelle sonde au même
+  // résultat ne reconstruit pas le modèle.
+  const {
+    baseUrl: probedUrl,
+    lastProbe,
+    probeSettled,
+  } = useServerConnection("llm");
+  const probeRefused =
+    lastProbe?.ok === false && lastProbe.reason === "unauthorized";
 
   return useMemo<LLMConnectionResult>(
     () =>
@@ -95,18 +107,28 @@ export const useLLMConnection = (): LLMConnectionResult => {
               reason: disabled ? "managed_disabled" : "settings_loading",
             },
           }
-        : resolveLLMConnection({
-            providerId: current_llm_provider,
-            modelId: current_llm_model,
-            reasoningEffort: normalizeReasoningEffort(
-              current_llm_reasoning_effort,
-            ),
-            providerConfig,
-          }),
+        : gateKeylessServer(
+            resolveLLMConnection({
+              providerId: current_llm_provider,
+              modelId: current_llm_model,
+              reasoningEffort: normalizeReasoningEffort(
+                current_llm_reasoning_effort,
+              ),
+              providerConfig,
+            }),
+            {
+              baseUrl: probedUrl,
+              refused: probeRefused,
+              settled: probeSettled,
+            },
+          ),
     [
       settingsReady,
       disabled,
       keyPending,
+      probedUrl,
+      probeRefused,
+      probeSettled,
       current_llm_model,
       current_llm_provider,
       current_llm_reasoning_effort,
@@ -118,6 +140,40 @@ export const useLLMConnection = (): LLMConnectionResult => {
 export const useLLMConnectionStatus = (): LLMConnectionStatus => {
   const { status } = useLLMConnection();
   return status;
+};
+
+// Serveur sans clé enregistrée (issue 939) : par exemple imposé par la
+// politique avant le dépôt de la clé. Rien ne dit sans l'interroger s'il en
+// exige une ; un serveur interne peut s'en passer. La sonde de connexion
+// part donc seule, sans clé. Tant qu'elle n'a pas répondu, aucun modèle :
+// la synthèse, le chat et leur vérification attendent. Si le serveur la
+// refuse (401/403), la clé manque, comme un champ requis vide. Une autre
+// réponse (200, serveur injoignable…) laisse le modèle tel quel. La dernière
+// réponse reste valable pendant une nouvelle sonde.
+export const gateKeylessServer = (
+  result: LLMConnectionResult,
+  probe: { baseUrl: string; refused: boolean; settled: boolean },
+): LLMConnectionResult => {
+  const { conn } = result;
+  if (!conn || conn.apiKey || conn.baseUrl !== probe.baseUrl) return result;
+  if (probe.refused) {
+    return {
+      conn: null,
+      status: {
+        status: "error",
+        reason: "missing_config",
+        providerId: conn.providerId,
+        missing: ["api_key"],
+      },
+    };
+  }
+  if (!probe.settled) {
+    return {
+      conn: null,
+      status: { status: "pending", reason: "settings_loading" },
+    };
+  }
+  return result;
 };
 
 const resolveLLMConnection = (params: {

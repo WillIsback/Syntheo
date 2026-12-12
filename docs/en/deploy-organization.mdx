@@ -103,6 +103,7 @@ This script only installs Syntheo when it is missing: to deploy a new version, a
 
 - `icacls "%ProgramData%\Syntheo"`: owner Administrators, full control for SYSTEM and Administrators, read and execute for Users, no inherited right.
 - In Syntheo, **Settings › My servers › Transcription** and **Settings › My servers › Synthesis** show "Set by your administrator", and the enforced address cannot be changed.
+- Before the key is provisioned, if the summary server refuses requests without a key (401 or 403), the welcome screen shows synthesis as "To set up" with "Enter the key", and the "My server" card offers the same button. No summary or chat question goes to that server; only the connection test reaches it without a key. A server that answers without a key stays "Ready".
 - If Syntheo refuses to start, the policy is invalid, or the file or the `Syntheo` folder is a link or a junction: Syntheo refuses rather than ignoring it.
 
 ## Provision the API keys

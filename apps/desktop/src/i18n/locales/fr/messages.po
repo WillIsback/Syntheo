@@ -2179,6 +2179,11 @@ msgstr "Saisissez une clé valide."
 msgid "Enter another name"
 msgstr "Saisir un autre nom"
 
+#: src/onboarding/setup-status.tsx
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Enter the key"
+msgstr "Saisir la clé"
+
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Entered as {arg}"
 msgstr "Saisi comme {arg}"
@@ -7210,6 +7215,10 @@ msgstr "Ce résultat s'applique désormais."
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server answers as {detectedLabel}."
 msgstr "Ce serveur répond comme {detectedLabel}."
+
+#: src/settings/ai/shared/server-card.tsx
+msgid "This server asks for a key. Enter the one you were given."
+msgstr "Ce serveur demande une clé. Saisissez celle qui vous a été remise."
 
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server has no diarization model loaded: transcripts will not tell speakers apart."

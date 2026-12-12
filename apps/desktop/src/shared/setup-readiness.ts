@@ -32,7 +32,11 @@ export function resolveSetupReadiness(input: {
   installPhase: OnDeviceInstallPhase;
   llm: LLMConnectionStatus;
   llmReady: boolean;
-}): { transcription: SetupItemState; synthesis: SetupItemState } {
+}): {
+  transcription: SetupItemState;
+  synthesis: SetupItemState;
+  synthesisNeedsKey: boolean;
+} {
   const { transcription, installPhase, llm, llmReady } = input;
   const transcriptionState: SetupItemState = transcription.isLoading
     ? "loading"
@@ -51,12 +55,19 @@ export function resolveSetupReadiness(input: {
         : llmReady
           ? "ready"
           : "to_set_up";
-  return { transcription: transcriptionState, synthesis };
+  // Serveur sans clé que la sonde voit refuser (issue 939) : l'action mène
+  // à la saisie de la clé, pas à l'adresse.
+  const synthesisNeedsKey =
+    llm.status === "error" &&
+    llm.reason === "missing_config" &&
+    llm.missing.includes("api_key");
+  return { transcription: transcriptionState, synthesis, synthesisNeedsKey };
 }
 
 export function useSetupReadiness(): {
   transcription: SetupItemState;
   synthesis: SetupItemState;
+  synthesisNeedsKey: boolean;
   canInstallOnDevice: boolean;
 } {
   const transcription = useUsableTranscription();

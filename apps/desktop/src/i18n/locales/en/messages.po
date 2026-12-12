@@ -2179,6 +2179,11 @@ msgstr "Enter a valid key."
 msgid "Enter another name"
 msgstr "Enter another name"
 
+#: src/onboarding/setup-status.tsx
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Enter the key"
+msgstr "Enter the key"
+
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Entered as {arg}"
 msgstr "Entered as {arg}"
@@ -7210,6 +7215,10 @@ msgstr "This result now applies."
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server answers as {detectedLabel}."
 msgstr "This server answers as {detectedLabel}."
+
+#: src/settings/ai/shared/server-card.tsx
+msgid "This server asks for a key. Enter the one you were given."
+msgstr "This server asks for a key. Enter the one you were given."
 
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server has no diarization model loaded: transcripts will not tell speakers apart."
