@@ -1,0 +1,96 @@
+---
+title: "Dessiner dans une note"
+description: "Tracez un croquis pendant la réunion : Syntheo le met au propre dans la synthèse."
+---
+
+import { Kbd, SettingsPath } from "/snippets/organize.gen.jsx";
+
+Le mode Dessin ouvre une surface de type tableau blanc au milieu de la note. Vous y tracez un schéma, un circuit ou un organigramme à main levée, sans chercher à faire joli. À la génération de la synthèse, Syntheo lit ce croquis et le redessine proprement, avec les éléments que la réunion a précisés.
+
+## Ouvrir un dessin
+
+Trois moyens ouvrent un dessin à l'endroit du curseur :
+
+- tapez <Kbd keys="/" /> dans la note, puis choisissez « Dessin » (le menu le trouve aussi avec « draw », « croquis » ou « schéma ») ;
+- pendant l'écoute, cliquez sur le crayon « Dessiner » de la capsule : l'écoute continue ;
+- appuyez sur <Kbd keys="Ctrl+Maj+D" /> (« Ouvrir un dessin dans la note »).
+
+Le cadre fait d'abord toute la largeur de la note. Tirez sa poignée « Agrandir le dessin » pour lui donner plus de hauteur.
+
+## Dessiner
+
+La barre « Outils de dessin » propose :
+
+- **Crayon** : un trait libre, qui suit la pression du stylet ;
+- **Rectangle** et **Ellipse** : glissez pour tracer la forme ; Maj donne un carré ou un cercle ;
+- **Flèche** : glissez d'une forme à l'autre. Une extrémité lâchée sur une forme, ou tout près, s'y accroche ;
+- **Texte** : cliquez, tapez, puis Entrée. Un texte posé dans une forme devient son libellé ; posé près d'une flèche, il devient le libellé de la flèche ;
+- **Gomme** : efface un élément entier ;
+- quatre encres : « Encre verte », « Encre noire », « Encre rouge » et « Encre ocre » ;
+- « Annuler » (<Kbd keys="Ctrl+Z" />) et « Rétablir » (<Kbd keys="Ctrl+Maj+Z" /> ou <Kbd keys="Ctrl+Y" />).
+
+<Frame caption="Un croquis en cours de retouche, avec la barre « Outils de dessin ».">
+  <img className="block dark:hidden" src="/images/drawing/surface-fr-light.webp" alt="Cadre de dessin avec deux formes reliées par une flèche, un trait libre et la barre d'outils" />
+  <img className="hidden dark:block" src="/images/drawing/surface-fr-dark.webp" alt="Cadre de dessin avec deux formes reliées par une flèche, un trait libre et la barre d'outils" />
+</Frame>
+
+Cliquez sur « Terminer le dessin », appuyez sur <Kbd keys="Échap" /> ou cliquez en dehors du cadre : le dessin devient une image de la note, avec la légende « Dessin · Syntheo le mettra au propre dans la synthèse ». Dans la note, le croquis suit le thème clair ou sombre de l'application.
+
+Pour retoucher un croquis, double-cliquez dessus : le cadre se rouvre avec tous ses éléments. L'ancienne version reste dans les pièces jointes de la réunion.
+
+<Note>
+  Les formes, les flèches et les textes restent reconnus comme tels : c'est ce qui permet à Syntheo de comprendre votre croquis, même avec un modèle qui ne lit pas les images.
+</Note>
+
+## Le schéma mis au propre dans la synthèse
+
+Quand vous générez la synthèse, le croquis apparaît à l'endroit où le modèle le cite. Pendant que Syntheo prépare le schéma, sa figure affiche « Mise au propre du schéma… ». Le schéma prend ensuite la place du croquis.
+
+Le schéma reprend ce que vous avez dessiné, avec vos mots. Syntheo le complète seulement avec ce que disent la note ou la transcription, par exemple une étape citée à l'oral ou la personne chargée d'une tâche, et n'invente rien. Une question écrite sur le croquis devient une note de vigilance. Quand les deux provenances sont présentes, une légende les distingue : « Votre croquis », en vert et marqué d'un petit crayon, et « Complété par Syntheo ».
+
+<Frame caption="Le schéma mis au propre dans la synthèse, en style Tableau, avec son pied et ses boutons.">
+  <img className="block dark:hidden" src="/images/drawing/figure-fr-light.webp" alt="Schéma de processus mis au propre, avec la légende Votre croquis et Complété par Syntheo" />
+  <img className="hidden dark:block" src="/images/drawing/figure-fr-dark.webp" alt="Schéma de processus mis au propre, avec la légende Votre croquis et Complété par Syntheo" />
+</Frame>
+
+Sous le schéma, la mention « Reproduit d'après votre croquis · à vérifier » rappelle qu'il faut le relire. Les boutons qui suivent agissent sur ce schéma :
+
+- **Voir le croquis d'origine** affiche votre croquis à sa taille réelle ;
+- **Garder le croquis seul** remet le croquis à la place du schéma. <Kbd keys="Ctrl+Z" /> annule ce choix ;
+- **Régénérer** relance la mise au propre. Si vous avez retouché le croquis dans la note, c'est sa version actuelle qui est relue. En cas d'échec, le message « Échec de la régénération, le schéma reste inchangé. » s'affiche et le schéma reste en place ;
+- **Style** dessine le schéma en « Diagramme » ou en « Tableau » ;
+- **Type** remet les mêmes éléments en page en « Processus », « Organigramme » ou « Flux ».
+
+Style et Type ne rappellent pas le serveur de synthèse : le changement est immédiat, et <Kbd keys="Ctrl+Z" /> l'annule.
+
+Si la mise au propre échoue (serveur injoignable, réponse inutilisable, délai dépassé), le croquis reste dans la synthèse avec « Schéma non mis au propre · Réessayer ». Rien d'autre ne change dans la synthèse.
+
+Pour corriger le contenu du schéma, retouchez le croquis dans « Mes notes », puis cliquez sur « Régénérer ». Le schéma lui-même ne se modifie pas à la main dans cette version.
+
+## Choisir le style des schémas
+
+<SettingsPath steps={["Paramètres", "Moi", "Apparence", "Style des schémas"]} />
+
+« Style des schémas » choisit l'apparence des nouveaux schémas :
+
+- **Diagramme** : « Net et calme, aux couleurs de votre palette. » C'est le style par défaut ;
+- **Tableau** : « Des traits à main levée, comme au tableau de la salle de réunion. »
+
+« Écriture du Tableau » choisit la police des libellés en style Tableau : « Kalam, manuscrite » (par défaut) ou « Geist, imprimée ». Les titres et la légende restent dans la police de l'application.
+
+Un schéma déjà mis au propre garde son style. Pour le changer, utilisez le menu **Style** sous ce schéma.
+
+## Copier, exporter, imprimer
+
+Le schéma est enregistré comme une image de la synthèse. « Copier », « Exporter » et le PDF le reprennent comme toute image jointe, dans le style affiché et toujours en thème clair. Dans la note, le croquis part de la même façon, sous forme d'image claire.
+
+## Ce qui part au serveur de synthèse
+
+À la génération de la synthèse :
+
+- **la description du croquis**, en texte, jointe à son repère « [Image N] » : formes, flèches, libellés et nombre de traits libres. Elle part toujours, même si le modèle ne lit pas les images ;
+- **l'image du croquis**, comme les autres images de la note, seulement si « Le modèle lit les images » est actif (voir [Configurer la transcription et l'IA](/fr/ai-setup)).
+
+La mise au propre envoie, pour chaque croquis, une requête de plus au même serveur. Elle contient la description du croquis, le texte de vos notes (8 000 caractères au plus) et un extrait de la transcription autour du moment du dessin (6 000 caractères au plus). L'image du croquis n'y est jointe que s'il contient des traits libres et que le modèle lit les images. « Régénérer » envoie la même requête. « Style » et « Type » n'envoient rien.
+
+Le modèle ne renvoie qu'une description structurée du schéma, vérifiée par Syntheo. C'est Syntheo qui dessine le schéma, sur votre poste. Voir [Données et confidentialité](/fr/data-and-privacy).

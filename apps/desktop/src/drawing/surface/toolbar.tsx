@@ -127,7 +127,7 @@ export function DrawingToolbar(props: {
       <button
         type="button"
         onClick={props.onFinish}
-        className="bg-primary text-primary-foreground ml-1 rounded-md px-3 py-1.5 text-sm font-medium"
+        className="bg-primary text-primary-foreground ml-1 shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap"
       >
         {t`Finish drawing`}
       </button>
