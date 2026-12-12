@@ -76,9 +76,8 @@ export const useLLMConnection = (): LLMConnectionResult => {
     "current_llm_model",
     "current_llm_reasoning_effort",
   ] as const);
-  const providerConfig = useAiProvider("llm", current_llm_provider) as
-    | AIProviderStorage
-    | undefined;
+  const { provider, keyPending } = useAiProvider("llm", current_llm_provider);
+  const providerConfig = provider as AIProviderStorage | undefined;
   // Bloqué si la politique en vigueur (managed_app_settings) ou sa copie
   // d'app_settings coupe la synthèse (issue 707).
   const managedDisabled = useIsManagedSetting("intelligence_disabled");
@@ -86,7 +85,9 @@ export const useLLMConnection = (): LLMConnectionResult => {
 
   return useMemo<LLMConnectionResult>(
     () =>
-      !settingsReady || disabled
+      // Clé du serveur pas encore lue au coffre : aucun modèle, sinon la
+      // vérification et le chat partiraient sans clé (issue 904).
+      !settingsReady || disabled || keyPending
         ? {
             conn: null,
             status: {
@@ -105,6 +106,7 @@ export const useLLMConnection = (): LLMConnectionResult => {
     [
       settingsReady,
       disabled,
+      keyPending,
       current_llm_model,
       current_llm_provider,
       current_llm_reasoning_effort,

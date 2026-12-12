@@ -38,6 +38,7 @@ export { parseAiProviders } from "./providers-storage";
 export { isKeychainAccessError, repairKeychainAccess } from "~/shared/keychain";
 const EMPTY_PROVIDER_CREDENTIALS: Record<string, AiProviderConfig> = {};
 const EMPTY_ROWS: AppSettingRow[] = [];
+const NO_PENDING_PROVIDERS: ReadonlySet<string> = new Set();
 
 export function useAiProviders(
   type: AiProviderType,
@@ -49,6 +50,8 @@ export function useAiProvidersState(type: AiProviderType): {
   providers: Record<string, AiProviderConfig>;
   isLoading: boolean;
   isReady: boolean;
+  /** Fournisseurs dont la clé n'est pas encore lue dans le coffre (issue 904). */
+  pendingProviderIds: ReadonlySet<string>;
 } {
   const { data: rows = EMPTY_ROWS, isLoading: rowsLoading } = useLiveQuery<
     AppSettingRow,
@@ -93,20 +96,44 @@ export function useAiProvidersState(type: AiProviderType): {
       ),
     [providers, credentials],
   );
+  // Issue 904 : la ligne en direct n'a jamais de clé (elle est au coffre).
+  // Un fournisseur absent de la dernière lecture n'a donc que ce repli sans
+  // clé : nouveau serveur dont la clé reste à lire, ou serveur oublié que la
+  // ligne en direct montre encore. Il est en attente, et rien ne doit partir
+  // vers lui. Un serveur sans clé enregistrée figure dans la lecture (clé
+  // vide) et sert sans clé.
+  const pendingKey = providerIds
+    .filter((rowId) => !credentials[rowId])
+    .join("\n");
+  const pendingProviderIds = useMemo(
+    () => (pendingKey ? new Set(pendingKey.split("\n")) : NO_PENDING_PROVIDERS),
+    [pendingKey],
+  );
 
   return {
     providers: resolvedProviders,
     isLoading: rowsLoading || credentialsQuery.isPending,
     isReady: !rowsLoading && credentialsQuery.data !== undefined,
+    pendingProviderIds,
   };
 }
 
+/**
+ * Un fournisseur et, s'il est en attente, le fait que sa clé n'est pas encore
+ * lue : sa configuration n'a alors pas de clé, et rien ne doit partir vers
+ * lui (issue 904).
+ */
 export function useAiProvider(
   type: AiProviderType,
   providerId: string | null | undefined,
-): AiProviderConfig | undefined {
-  const providers = useAiProviders(type);
-  return providerId ? providers[providerRowId(type, providerId)] : undefined;
+): { provider: AiProviderConfig | undefined; keyPending: boolean } {
+  const { providers, pendingProviderIds } = useAiProvidersState(type);
+  if (!providerId) return { provider: undefined, keyPending: false };
+  const rowId = providerRowId(type, providerId);
+  return {
+    provider: providers[rowId],
+    keyPending: pendingProviderIds.has(rowId),
+  };
 }
 
 /**

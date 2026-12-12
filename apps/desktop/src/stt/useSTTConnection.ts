@@ -51,14 +51,23 @@ export const useSTTConnection = () => {
     };
   const onDevice = useOnDeviceStatus();
 
-  const { providers, isReady: providerConfigReady } =
-    useAiProvidersState("stt");
+  const {
+    providers,
+    isReady: providersReady,
+    pendingProviderIds,
+  } = useAiProvidersState("stt");
   const providerConfig = (
     current_stt_provider ? providers[`stt:${current_stt_provider}`] : undefined
   ) as AIProviderStorage | undefined;
+  // Clé du serveur choisi pas encore lue au coffre : pas de connexion, sinon
+  // la transcription partirait sans clé (issue 904).
+  const keyPending =
+    !!current_stt_provider &&
+    pendingProviderIds.has(`stt:${current_stt_provider}`);
+  const providerConfigReady = providersReady && !keyPending;
 
   const serverConnection = useMemo(() => {
-    if (!current_stt_provider || !current_stt_model) {
+    if (!current_stt_provider || !current_stt_model || keyPending) {
       return null;
     }
 
@@ -87,7 +96,7 @@ export const useSTTConnection = () => {
       baseUrl: url.toString(),
       apiKey: providerConfig?.api_key?.trim() ?? "",
     };
-  }, [current_stt_provider, current_stt_model, providerConfig]);
+  }, [current_stt_provider, current_stt_model, keyPending, providerConfig]);
 
   // Écoute en direct : la source « Sur ce poste » si elle est choisie. La
   // dictée et la transcription de fichiers passent toujours par le serveur
