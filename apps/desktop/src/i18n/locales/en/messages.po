@@ -538,6 +538,10 @@ msgstr "Add webhook"
 msgid "Added"
 msgstr "Added"
 
+#: src/drawing/summary/labels.ts
+msgid "Added by Syntheo"
+msgstr "Added by Syntheo"
+
 #: src/chat/components/message/tool/session-correction.tsx
 msgid "Added to your dictionary:"
 msgstr "Added to your dictionary:"
@@ -1858,6 +1862,11 @@ msgstr "Device settings"
 msgid "Diagram"
 msgstr "Diagram"
 
+#. placeholder {0}: diagramTypeName(type)
+#: src/drawing/summary/labels.ts
+msgid "Diagram · {0}"
+msgstr "Diagram · {0}"
+
 #: src/settings/appearance/diagram-style.tsx
 #: src/settings/search-index.ts
 msgid "Diagram style"
@@ -2460,6 +2469,10 @@ msgstr "Flags"
 #: src/chat/components/toolbar-controls.tsx
 msgid "Float chat"
 msgstr "Float chat"
+
+#: src/drawing/summary/labels.ts
+msgid "Flow"
+msgstr "Flow"
 
 #: src/settings/dictation-shortcut.tsx
 msgid "Fn / Globe"
@@ -4437,6 +4450,10 @@ msgstr "Options"
 msgid "Opus files (.ogg, .opus, .webm in Opus) are not supported yet: convert the file to MP3, M4A or WAV, then import it again."
 msgstr "Opus files (.ogg, .opus, .webm in Opus) are not supported yet: convert the file to MP3, M4A or WAV, then import it again."
 
+#: src/drawing/summary/labels.ts
+msgid "Org chart"
+msgstr "Org chart"
+
 #: src/contacts/details-organization.tsx
 msgid "Organization"
 msgstr "Organization"
@@ -4672,6 +4689,10 @@ msgstr "Print…"
 #: src/settings/general/app-settings.tsx
 msgid "Privacy"
 msgstr "Privacy"
+
+#: src/drawing/summary/labels.ts
+msgid "Process"
+msgstr "Process"
 
 #: src/settings/general/index.tsx
 #: src/sidebar/settings-nav-groups.ts
@@ -8337,6 +8358,10 @@ msgstr "Your notes have changed since this summary."
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
 msgstr "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
+
+#: src/drawing/summary/labels.ts
+msgid "Your sketch"
+msgstr "Your sketch"
 
 #: src/services/enhancer/summary-notification.ts
 msgid "Your summary is ready."

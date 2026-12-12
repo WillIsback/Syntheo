@@ -7,10 +7,34 @@ import { useMemo } from "react";
 
 import { commands as fsSyncCommands } from "@syntheo/plugin-fs-sync";
 
+import { readAttachmentBytes } from "./attachment-io";
 import type { DrawingStoreDeps } from "./store";
 
 import { catalogLocalNoteAttachment, sha256Hex } from "~/session/attachments";
 import { sessionAttachmentPathsQueryKey } from "~/session/hooks/useAttachmentResolver";
+
+/** Dépendances réelles, hors de React (synthèse, passe en tâche de fond). */
+export function createDrawingStoreDeps(): DrawingStoreDeps {
+  return {
+    async save(session, data, filename) {
+      const result = await fsSyncCommands.attachmentSave(
+        session,
+        Array.from(data),
+        filename,
+      );
+      if (result.status === "error") throw new Error(result.error);
+      return result.data;
+    },
+    read: readAttachmentBytes,
+    async remove(session, attachmentId) {
+      await fsSyncCommands.attachmentRemove(session, attachmentId);
+    },
+    catalog: catalogLocalNoteAttachment,
+    toSrc: convertFileSrc,
+    uuid: () => crypto.randomUUID(),
+    sha256: sha256Hex,
+  };
+}
 
 export function useDrawingStore(sessionId: string): {
   deps: DrawingStoreDeps;
@@ -19,32 +43,7 @@ export function useDrawingStore(sessionId: string): {
   const queryClient = useQueryClient();
   return useMemo(
     () => ({
-      deps: {
-        async save(session, data, filename) {
-          const result = await fsSyncCommands.attachmentSave(
-            session,
-            Array.from(data),
-            filename,
-          );
-          if (result.status === "error") throw new Error(result.error);
-          return result.data;
-        },
-        async read(session, attachmentId) {
-          const result = await fsSyncCommands.attachmentRead(
-            session,
-            attachmentId,
-          );
-          if (result.status === "error") throw new Error(result.error);
-          return new Uint8Array(result.data);
-        },
-        async remove(session, attachmentId) {
-          await fsSyncCommands.attachmentRemove(session, attachmentId);
-        },
-        catalog: catalogLocalNoteAttachment,
-        toSrc: convertFileSrc,
-        uuid: () => crypto.randomUUID(),
-        sha256: sha256Hex,
-      },
+      deps: createDrawingStoreDeps(),
       refresh: () =>
         void queryClient.invalidateQueries({
           queryKey: sessionAttachmentPathsQueryKey(sessionId),

@@ -1,4 +1,5 @@
 import { json2md } from "@syntheo/editor/markdown";
+import { commands as fsSyncCommands } from "@syntheo/plugin-fs-sync";
 import {
   commands as templateCommands,
   type Participant,
@@ -25,6 +26,14 @@ import {
 } from "./enhance-template-sections";
 
 import { modelReadsImages } from "~/ai/model-reads-images";
+import { readAttachmentBytes } from "~/drawing/frame/attachment-io";
+import { loadDrawingScene } from "~/drawing/frame/store";
+import {
+  loadNoteSketches,
+  type NoteSketch,
+  sketchesToCleanUp,
+  sketchMarker,
+} from "~/drawing/summary/note-sketches";
 import { resolveSummaryLanguage } from "~/services/enhancer/summary-language";
 import {
   loadSessionContentSnapshot,
@@ -151,6 +160,8 @@ async function transformArgs(
     transcripts,
     imageContext,
     noteImageIds: noteImages.noteImageIds,
+    sketches: noteImages.sketches,
+    sessionId,
     lengthPolicy: policyResult.data,
     dictionaryTerms: parseDictionaryTermsJson(
       settingsValues.personalization_dictionary_terms,
@@ -268,6 +279,7 @@ async function collectNoteImages(
   noteMarkdown: string;
   memoMarkdown: string;
   noteImageIds: string[];
+  sketches: NoteSketch[];
 }> {
   const memo = snapshot.transcripts[0]?.memo ?? "";
   const memoReferences = collectImageReferences(memo);
@@ -289,11 +301,22 @@ async function collectNoteImages(
       indexes.map((index) => [index, rank + 1] as const),
     ),
   );
+  // Croquis du mode Dessin (issue 757) : la description de la scène suit le
+  // repère, que l'image parte ou non au modèle.
+  const sketches = await loadNoteSketches(
+    [...memoReferences, ...noteReferences],
+    (sceneId) =>
+      loadDrawingScene({ read: readAttachmentBytes }, sessionId, sceneId),
+    sceneDates(sessionId),
+  );
   // Les références du mémo précèdent celles de la note : la position d'une
   // image de la note est décalée du nombre d'images du mémo.
   const label = (index: number) => {
     const rank = rankByReference.get(index);
-    return rank ? `[Image ${rank}]` : "[Image]";
+    return sketchMarker(
+      rank ? `[Image ${rank}]` : "[Image]",
+      sketches.get(index),
+    );
   };
   const noteMarkdown = noteDoc
     ? docToMarkdown(noteDoc, (position) =>
@@ -310,7 +333,37 @@ async function collectNoteImages(
     noteReferences,
     images.map((image) => image.attachmentId),
   );
-  return { images, noteMarkdown, memoMarkdown, noteImageIds };
+  return {
+    images,
+    noteMarkdown,
+    memoMarkdown,
+    noteImageIds,
+    sketches: sketchesToCleanUp(sketches),
+  };
+}
+
+/** Date d'enregistrement de chaque scène, lue une fois à la demande. */
+function sceneDates(sessionId: string) {
+  let dates: Promise<Map<string, number>> | undefined;
+  return async (sceneId: string) => {
+    dates ??= listAttachmentDates(sessionId);
+    return (await dates).get(sceneId);
+  };
+}
+
+async function listAttachmentDates(
+  sessionId: string,
+): Promise<Map<string, number>> {
+  const result = await fsSyncCommands.attachmentList(sessionId);
+  if (result.status === "error") return new Map();
+  return new Map(
+    result.data.flatMap((attachment) => {
+      const at = Date.parse(attachment.modifiedAt);
+      return Number.isFinite(at)
+        ? [[attachment.attachmentId, at] as const]
+        : [];
+    }),
+  );
 }
 
 const IMAGE_MARKER = "SYNTHEOIMAGEREF";

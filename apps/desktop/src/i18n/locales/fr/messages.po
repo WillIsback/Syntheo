@@ -538,6 +538,10 @@ msgstr "Ajoutez un webhook"
 msgid "Added"
 msgstr "Ajout"
 
+#: src/drawing/summary/labels.ts
+msgid "Added by Syntheo"
+msgstr "Complété par Syntheo"
+
 #: src/chat/components/message/tool/session-correction.tsx
 msgid "Added to your dictionary:"
 msgstr "Ajoutés à votre dictionnaire :"
@@ -1858,6 +1862,11 @@ msgstr "Réglages des périphériques"
 msgid "Diagram"
 msgstr "Diagramme"
 
+#. placeholder {0}: diagramTypeName(type)
+#: src/drawing/summary/labels.ts
+msgid "Diagram · {0}"
+msgstr "Schéma · {0}"
+
 #: src/settings/appearance/diagram-style.tsx
 #: src/settings/search-index.ts
 msgid "Diagram style"
@@ -2460,6 +2469,10 @@ msgstr "Drapeaux"
 #: src/chat/components/toolbar-controls.tsx
 msgid "Float chat"
 msgstr "Chat flottant"
+
+#: src/drawing/summary/labels.ts
+msgid "Flow"
+msgstr "Flux"
 
 #: src/settings/dictation-shortcut.tsx
 msgid "Fn / Globe"
@@ -4437,6 +4450,10 @@ msgstr "Options"
 msgid "Opus files (.ogg, .opus, .webm in Opus) are not supported yet: convert the file to MP3, M4A or WAV, then import it again."
 msgstr "Les fichiers Opus (.ogg, .opus, .webm en Opus) ne sont pas encore pris en charge : convertissez le fichier en MP3, M4A ou WAV, puis importez-le à nouveau."
 
+#: src/drawing/summary/labels.ts
+msgid "Org chart"
+msgstr "Organigramme"
+
 #: src/contacts/details-organization.tsx
 msgid "Organization"
 msgstr "Organisation"
@@ -4672,6 +4689,10 @@ msgstr "Imprimer…"
 #: src/settings/general/app-settings.tsx
 msgid "Privacy"
 msgstr "Confidentialité"
+
+#: src/drawing/summary/labels.ts
+msgid "Process"
+msgstr "Processus"
 
 #: src/settings/general/index.tsx
 #: src/sidebar/settings-nav-groups.ts
@@ -8337,6 +8358,10 @@ msgstr "Vos notes ont changé depuis cette synthèse."
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
 msgstr "Vos notes ne partent que vers le serveur que vous choisissez, et Syntheo vérifie la connexion avant de s'en servir."
+
+#: src/drawing/summary/labels.ts
+msgid "Your sketch"
+msgstr "Votre croquis"
 
 #: src/services/enhancer/summary-notification.ts
 msgid "Your summary is ready."

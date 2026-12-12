@@ -89,6 +89,28 @@ describe("passe « mise au propre » (§ 4.2)", () => {
     expect(prompt).toContain("On garde deux postes.");
   });
 
+  it("joint le PNG du croquis quand l'appelant le fournit, sinon rien", async () => {
+    const withImage = scripted([valid]);
+    await cleanUpSketch({
+      model: withImage.model,
+      providerId: "local",
+      scene,
+      note: "",
+      transcript: "",
+      image: { base64: "iVBORw0KGgo=", mimeType: "image/png" },
+    });
+    const parts = withImage.calls[0]?.prompt.find((m) => m.role === "user")
+      ?.content as { type: string; mediaType?: string }[];
+    expect(parts.map((p) => p.type)).toEqual(["text", "file"]);
+    expect(parts[1]?.mediaType).toBe("image/png");
+
+    const textOnly = scripted([valid]);
+    await run(textOnly.model);
+    expect(JSON.stringify(textOnly.calls[0]?.prompt)).not.toContain(
+      '"type":"file"',
+    );
+  });
+
   it("refait une demande quand la réparation ne laisse rien", async () => {
     const { model, calls } = scripted([empty, valid]);
     expect(await run(model)).not.toBeNull();
