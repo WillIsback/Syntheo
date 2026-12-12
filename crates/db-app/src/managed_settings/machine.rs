@@ -41,6 +41,7 @@ pub(super) fn platform_path() -> Option<PathBuf> {
 /// d'environnement `PROGRAMDATA`, que l'utilisateur peut changer pour
 /// détourner la lecture.
 #[cfg(windows)]
+#[allow(unsafe_code)]
 fn program_data() -> PathBuf {
     use std::os::windows::ffi::OsStringExt;
     use windows::Win32::System::Com::CoTaskMemFree;

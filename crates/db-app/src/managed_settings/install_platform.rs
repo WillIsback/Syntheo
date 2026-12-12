@@ -44,6 +44,7 @@ mod unix_impl {
 }
 
 #[cfg(windows)]
+#[allow(unsafe_code)]
 mod windows_impl {
     use std::path::Path;
 
