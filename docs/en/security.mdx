@@ -199,6 +199,8 @@ The settings most useful to an IT department:
   </Accordion>
 </AccordionGroup>
 
+To drop the API key of an imposed server without typing it on each computer, a script run in the user's session (logon script, Intune script run with the user's credentials) passes the key on the standard input of `syntheo.exe --provision-api-key synthesis` (`llm:custom` server) or `syntheo.exe --provision-api-key transcription` (`stt:<id>` server). The key is stored in the system keychain as if it had been entered in the app; running the command again replaces it. The command refuses the key when the policy imposes no server for that category, opens no window, never prints the key, and returns a non-zero exit code on failure. The key is never passed as an argument, which the process list shows.
+
 For a model server provided by the organization, including Albert API for French State administrations, and to adapt Syntheo to your information system, see [Server provided by your organization](/en/organization-server).
 
 ## Report a vulnerability

@@ -199,6 +199,8 @@ Les réglages les plus utiles à une DSI :
   </Accordion>
 </AccordionGroup>
 
+Pour déposer la clé d'API d'un serveur imposé sans la saisir sur chaque poste, un script lancé dans la session de l'utilisateur (script d'ouverture de session, script Intune exécuté avec les informations de l'utilisateur) passe la clé sur l'entrée standard de `syntheo.exe --provision-api-key synthesis` (serveur `llm:custom`) ou `syntheo.exe --provision-api-key transcription` (serveur `stt:<id>`). La clé est rangée dans le trousseau du système comme si elle avait été saisie dans l'application ; relancer la commande la remplace. La commande refuse la clé si la politique n'impose pas de serveur pour cette catégorie, n'ouvre aucune fenêtre, n'affiche jamais la clé et rend un code de sortie non nul en cas d'échec. La clé ne se passe jamais en argument, visible dans la liste des processus.
+
 Pour un serveur de modèles fourni par l'organisation, dont Albert API pour les administrations de l'État, et pour adapter Syntheo à votre système d'information, voir [Serveur fourni par votre organisation](/fr/organization-server).
 
 ## Signaler une vulnérabilité

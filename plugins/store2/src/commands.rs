@@ -137,7 +137,15 @@ fn legacy_secret_entries<R: tauri::Runtime>(
     scope: &str,
     key: &str,
 ) -> Result<Vec<keyring::Entry>, String> {
-    legacy_secret_locations(&app.config().identifier, scope, key)
+    legacy_secret_entries_for(&app.config().identifier, scope, key)
+}
+
+fn legacy_secret_entries_for(
+    identifier: &str,
+    scope: &str,
+    key: &str,
+) -> Result<Vec<keyring::Entry>, String> {
+    legacy_secret_locations(identifier, scope, key)
         .into_iter()
         .map(|(service, account)| {
             keyring::Entry::new(&service, &account).map_err(secure_store_error)
@@ -183,11 +191,14 @@ fn secret_location<R: tauri::Runtime>(
     scope: &str,
     key: &str,
 ) -> Result<SecretLocation, String> {
+    secret_location_for(&app.config().identifier, scope, key)
+}
+
+fn secret_location_for(identifier: &str, scope: &str, key: &str) -> Result<SecretLocation, String> {
     if scope.trim().is_empty() || key.trim().is_empty() {
         return Err("secure-store scope and key must not be empty".to_string());
     }
 
-    let identifier = &app.config().identifier;
     Ok(SecretLocation {
         service: secure_store_service(identifier),
         account: secure_store_account(identifier, scope, key),
@@ -427,9 +438,31 @@ fn write_secret_blocking_for<R: tauri::Runtime>(
     key: &str,
     value: &str,
 ) -> Result<(), String> {
+    write_identified_secret(caller, &app.config().identifier, scope, key, value)
+}
+
+/// Même écriture que `set_secret`, sans AppHandle : pour une commande lancée
+/// avant Tauri (issue 919). `identifier` est celui de l'application
+/// (`tauri.conf.json`), qui nomme le service du trousseau.
+pub fn write_secret_for_identifier(
+    identifier: &str,
+    scope: &str,
+    key: &str,
+    value: &str,
+) -> Result<(), String> {
+    write_identified_secret(SecretCaller::Native, identifier, scope, key, value)
+}
+
+fn write_identified_secret(
+    caller: SecretCaller,
+    identifier: &str,
+    scope: &str,
+    key: &str,
+    value: &str,
+) -> Result<(), String> {
     validate_secret_coordinate(caller, scope, key)?;
-    secret_location(app, scope, key)?.write(value)?;
-    for legacy_entry in legacy_secret_entries(app, scope, key)? {
+    secret_location_for(identifier, scope, key)?.write(value)?;
+    for legacy_entry in legacy_secret_entries_for(identifier, scope, key)? {
         let _ = legacy_entry.delete_credential();
     }
     Ok(())
