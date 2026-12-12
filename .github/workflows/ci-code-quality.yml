@@ -11,9 +11,9 @@
 # À LA DEMANDE : l'étiquette `ci:rust` sur une PR lance aussi le job Rust
 # complet (PR qui touche beaucoup de Rust, correctif avant une release).
 # CIBLE WINDOWS : le job léger `rust-windows` lance le clippy de
-# `audio-device` pour x86_64-pc-windows-msvc (depuis Linux, sans linker) sur
-# les PR qui touchent `crates/audio-device/**` ou `Cargo.lock`, et toujours
-# hors PR (voir issue 382). Le job `rust-windows-speech` (runner Windows)
+# `audio-device`, `detect` et `audio-actual` pour x86_64-pc-windows-msvc
+# (depuis Linux, sans linker) sur les PR qui touchent ces crates ou
+# `Cargo.lock`, et toujours hors PR (voir issues 382 et 934). Le job `rust-windows-speech` (runner Windows)
 # fait de même pour `speech-host` et `speech-probe`.
 name: ci-code-quality
 
@@ -236,10 +236,14 @@ jobs:
   # autre CI ne compile cette crate pour Windows, et son code `cfg(windows)`
   # avait dérivé jusqu'à 51 erreurs clippy (issue 369). Job dédié et léger
   # plutôt qu'une étape du job `rust` : ce dernier ne tourne pas sur les PR
-  # humaines, et ici seule `audio-device` est vérifiée (≈ 1 min à froid,
-  # sans dépendances système ni compilation du reste du workspace).
-  # Sur une PR, les étapes lourdes sont sautées si ni `crates/audio-device/**`
-  # ni `Cargo.lock` ne changent (le job ne coûte alors que le checkout) ;
+  # humaines, et ici seules quelques crates sont vérifiées (sans dépendances
+  # système ni compilation du reste du workspace). Issue 934 : `detect` (avec
+  # les features de l'app, sinon son code Windows n'est pas compilé) et
+  # `audio-actual` s'y ajoutent ; une montée de `wasapi` passée verte avait
+  # cassé la release Windows. `db-app` ne se lint pas en croisé
+  # (libsqlite3-sys exige MSVC) : le job du module sur le poste la couvre.
+  # Sur une PR, les étapes lourdes sont sautées si ni ces crates ni
+  # `Cargo.lock` ne changent (le job ne coûte alors que le checkout) ;
   # hors PR (push main, hebdo, manuel), il tourne toujours.
   rust-windows:
     name: ci-code-quality (Rust Windows, audio-device)
@@ -266,12 +270,12 @@ jobs:
           if [ -z "${BASE_SHA:-}" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "Hors PR : clippy Windows exécuté."
-          elif git diff --name-only "$BASE_SHA" HEAD -- 'crates/audio-device/' 'Cargo.lock' | grep -q .; then
+          elif git diff --name-only "$BASE_SHA" HEAD -- 'crates/audio-device/' 'crates/detect/' 'crates/audio-actual/' 'Cargo.lock' 'Cargo.toml' | grep -q .; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "audio-device ou Cargo.lock modifié : clippy Windows exécuté."
+            echo "audio-device, detect, audio-actual ou Cargo modifié : clippy Windows exécuté."
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Ni audio-device ni Cargo.lock modifié : clippy Windows sauté."
+            echo "Ni audio-device, detect, audio-actual ni Cargo modifié : clippy Windows sauté."
           fi
 
       - name: Toolchain Rust (cible Windows)
@@ -290,7 +294,9 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: |
           set -euo pipefail
-          cargo clippy --locked --target x86_64-pc-windows-msvc -p audio-device \
+          cargo clippy --locked --target x86_64-pc-windows-msvc \
+            -p audio-device -p detect -p audio-actual \
+            --features detect/mic,detect/list,detect/language,detect/sleep,detect/screen \
             --all-targets -- -D warnings
 
   # Clippy Windows du module de transcription sur le poste (issues 683-685) :
