@@ -77,14 +77,15 @@ export function createLiveSketch(load: LoadScene) {
     }, [scene, mode, width]);
 
     if (!scene) return null;
-    // Un pixel de plus de chaque côté : couvre les coins anticrénelés du PNG
-    // clair, dessous, qui pointeraient en blanc sur le thème sombre.
+    // Deux pixels de plus de chaque côté : couvrent les coins anticrénelés et
+    // le bord fractionnaire du PNG clair, dessous, qui pointeraient en blanc
+    // sur le thème sombre (l'anneau de sélection reste visible au-delà).
     return (
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         data-drawing-live={mode}
-        className="bg-card pointer-events-none absolute -inset-px h-[calc(100%+2px)] w-[calc(100%+2px)] rounded-[7px]"
+        className="bg-card pointer-events-none absolute -inset-[2px] h-[calc(100%+4px)] w-[calc(100%+4px)] rounded-[8px]"
       />
     );
   };
