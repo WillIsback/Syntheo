@@ -272,7 +272,7 @@ describe("Auto format editor", () => {
 
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith(
-        "unknown variables: customer",
+        "The format uses an unknown variable: customer. Allowed variables: language, current_date.",
       ),
     );
     expect(screen.queryByRole("alert")).toBeNull();

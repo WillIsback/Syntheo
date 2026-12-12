@@ -112,6 +112,16 @@ msgstr "{0, plural, one {Déplacer # réunion dans ce dossier :} other {Déplac
 msgid "{0, plural, one {Remove # meeting from its folder:} other {Remove # meetings from their folder:}}"
 msgstr "{0, plural, one {Retirer # réunion de son dossier :} other {Retirer # réunions de leur dossier :}}"
 
+#. placeholder {0}: variables.length
+#: src/templates/auto-format-error.ts
+msgid "{0, plural, one {The format uses an unknown variable: {names}. Allowed variables: {allowed}.} other {The format uses unknown variables: {names}. Allowed variables: {allowed}.}}"
+msgstr "{0, plural, one {Le format utilise une variable inconnue : {names}. Variables permises : {allowed}.} other {Le format utilise des variables inconnues : {names}. Variables permises : {allowed}.}}"
+
+#. placeholder {0}: filters.length
+#: src/templates/auto-format-error.ts
+msgid "{0, plural, one {Unknown filter: {filterNames}.} other {Unknown filters: {filterNames}.}}"
+msgstr "{0, plural, one {Filtre inconnu : {filterNames}.} other {Filtres inconnus : {filterNames}.}}"
+
 #. placeholder {0}: proposals.length
 #: src/session/components/pending-proposals-banner.tsx
 msgid "{0} pending edits"
