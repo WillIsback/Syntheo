@@ -206,7 +206,7 @@ These commands are for managed deployments (legal hold, usage measurement). They
 syntheo --json meetings --source local initialize-managed
 ```
 
-Creates or migrates the local database before the app's first launch. Requires `--source local`, the app closed and a `managed_settings.json` file (version 1, `settings` object) next to `app.db`, which disables intelligence (`intelligence_disabled: true`).
+Creates or migrates the local database before the app's first launch. Requires `--source local`, the app closed and a `managed_settings.json` file (version 1, `settings` object), the computer-wide one or else the one next to `app.db` (see [Enterprise deployment](/en/security#enterprise-deployment)), which disables intelligence (`intelligence_disabled: true`).
 
 ### `meetings hold-list`
 

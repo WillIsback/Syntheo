@@ -126,7 +126,17 @@ Sous Windows, **Paramètres → Avancé → Confidentialité** → « Verrouille
 
 ## Déploiement en entreprise
 
-Un administrateur peut imposer certains réglages en plaçant un fichier `managed_settings.json` dans le dossier de données, à côté de `app.db`. Les réglages qu'il fixe ne sont plus modifiables dans l'application. Un fichier invalide empêche Syntheo de démarrer. Le fichier est relu à chaque lancement : une restriction retirée du fichier (ou le fichier supprimé) revient à sa valeur par défaut au lancement suivant ; un serveur, un modèle ou un choix d'enregistrement imposé puis libéré reste tel quel, de nouveau modifiable.
+Un administrateur peut imposer certains réglages avec un fichier `managed_settings.json`. Syntheo le cherche d'abord dans un dossier commun à tout le poste :
+
+| Système | Emplacement pour tout le poste |
+| --- | --- |
+| Windows | `%ProgramData%\Syntheo\managed_settings.json` (en général `C:\ProgramData\Syntheo\`) |
+| macOS | `/Library/Application Support/Syntheo/managed_settings.json` |
+| Linux | `/etc/syntheo/managed_settings.json` |
+
+Si ce fichier existe, il s'applique seul : un `managed_settings.json` placé dans le dossier de données de l'utilisateur, à côté de `app.db`, est alors ignoré, et le journal de l'application l'indique. Sans fichier pour le poste, Syntheo lit celui du dossier de données ; l'utilisateur peut toutefois supprimer ce dernier, préférez donc l'emplacement du poste. Le fichier du poste est ouvert tel quel : s'il est un lien symbolique, ou si le dossier `Syntheo` qui le contient est un lien ou un point de jonction, Syntheo refuse de démarrer. Sous Windows, vérifiez que les utilisateurs standard ne peuvent ni modifier ni supprimer le dossier `Syntheo` et son fichier : par défaut, ils peuvent créer des dossiers dans `C:\ProgramData`.
+
+Les réglages qu'il fixe ne sont plus modifiables dans l'application. Un fichier invalide empêche Syntheo de démarrer. Le fichier est relu à chaque lancement : une restriction retirée du fichier (ou le fichier supprimé) revient à sa valeur par défaut au lancement suivant ; un serveur, un modèle ou un choix d'enregistrement imposé puis libéré reste tel quel, de nouveau modifiable.
 
 Les réglages les plus utiles à une DSI :
 
