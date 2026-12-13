@@ -201,6 +201,51 @@ fn open_url_passes_only_without_a_chosen_program() {
     }
 }
 
+/// Commandes appelées par `TAURI_INVOKE("…")` et par la forme à type
+/// explicite `TAURI_INVOKE<…>("…")` (issue 903), types imbriqués compris.
+fn invoked_commands(text: &str) -> Vec<String> {
+    let mut commands = Vec::new();
+    for part in text.split("TAURI_INVOKE").skip(1) {
+        let mut rest = part;
+        if rest.starts_with('<') {
+            let mut depth = 0usize;
+            let mut end = None;
+            for (index, ch) in rest.char_indices() {
+                match ch {
+                    '<' => depth += 1,
+                    '>' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            end = Some(index + 1);
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let Some(end) = end else { continue };
+            rest = &rest[end..];
+        }
+        if let Some(call) = rest.strip_prefix("(\"")
+            && let Some(command) = call.split('"').next()
+        {
+            commands.push(command.to_string());
+        }
+    }
+    commands
+}
+
+#[test]
+fn invoked_commands_reads_both_binding_forms() {
+    let text = r#"
+        a: () => __TAURI_INVOKE("plain"),
+        b: (k: string) => __TAURI_INVOKE<string>("typed", { k }),
+        c: () => __TAURI_INVOKE<Result<Array<{ a: Map<string, number> }>, E>>("nested"),
+        d: () => __TAURI_INVOKE<Foo>(name),
+    "#;
+    assert_eq!(invoked_commands(text), ["plain", "typed", "nested"]);
+}
+
 // Chaque commande des liaisons générées est classée : autorisée ou exclue
 // avec sa raison. Une commande nouvelle sans décision fait échouer ce test.
 #[test]
@@ -219,9 +264,7 @@ fn every_bound_command_is_allowed_or_excluded() {
     let mut bound = BTreeSet::new();
     for file in files {
         let text = std::fs::read_to_string(&file).unwrap();
-        for part in text.split("TAURI_INVOKE(\"").skip(1) {
-            bound.insert(part.split('"').next().unwrap().to_string());
-        }
+        bound.extend(invoked_commands(&text));
     }
     assert!(bound.len() > 200, "{} commandes lues", bound.len());
 
