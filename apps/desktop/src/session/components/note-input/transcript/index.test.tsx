@@ -181,6 +181,22 @@ describe("Transcript", () => {
     expect(empty.dataset.uploadTranscript).toBe(offered);
   });
 
+  // Issue 975 : après suppression du seul segment, la ligne de transcription
+  // reste sans mot écrit. L'écran vide s'affiche, sans import tant que cette
+  // ligne existe (comme le menu •••).
+  it("shows the empty screen without imports when a transcript has no word left", () => {
+    transcripts = [{ id: transcriptId, hasWords: false }];
+    listenerState.getSessionMode = () => "inactive";
+    listenerState.live.status = "inactive";
+    listenerState.live.sessionId = null;
+
+    render(<Transcript sessionId={sessionId} scrollRef={createRef()} />);
+
+    const empty = screen.getByTestId("empty-state");
+    expect(empty.dataset.uploadAudio).toBe("false");
+    expect(empty.dataset.uploadTranscript).toBe("false");
+  });
+
   it("switches to transcript viewer after transcript words persist", () => {
     const scrollRef = createRef<HTMLDivElement>();
     const view = render(

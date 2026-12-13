@@ -57,6 +57,12 @@ function TranscriptContent({
   const incompleteCapture = useIncompleteCapture(sessionId);
   const { uploadAudio, uploadTranscript } = useUploadFile(sessionId);
   const listeningUnfinished = useListeningUnfinished(sessionId);
+  // Pas d'import pendant une écoute inachevée (issue 969), ni tant qu'une
+  // ligne de transcription existe, même sans mot écrit (issue 975) : le
+  // menu ••• suit la même règle.
+  const importBlocked =
+    listeningUnfinished ||
+    (screen.kind === "empty" && screen.hasTranscriptRows);
   const stopTranscription = useListener((state) => state.stopTranscription);
   const handleStopTranscription = useCallback(() => {
     void stopTranscription(sessionId);
@@ -104,10 +110,8 @@ function TranscriptContent({
           <TranscriptEmptyState
             isBatching={false}
             error={screen.error}
-            onUploadAudio={listeningUnfinished ? undefined : uploadAudio}
-            onUploadTranscript={
-              listeningUnfinished ? undefined : uploadTranscript
-            }
+            onUploadAudio={importBlocked ? undefined : uploadAudio}
+            onUploadTranscript={importBlocked ? undefined : uploadTranscript}
           />
         )}
         {screen.kind === "ready" && (
