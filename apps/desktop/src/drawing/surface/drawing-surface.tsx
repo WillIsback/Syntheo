@@ -72,7 +72,10 @@ export function DrawingSurface({
   const [elements, setElements] = useState<SketchElement[]>(
     () => initialScene?.elements ?? [],
   );
-  const [tool, setTool] = useState<SketchTool>("pen");
+  // Un croquis rouvert s'ouvre sur la Sélection (alpha 0.10.0-3).
+  const [tool, setTool] = useState<SketchTool>(() =>
+    initialScene?.elements.length ? "select" : "pen",
+  );
   const [ink, setInk] = useState<SketchInk>("green");
   const [text, setText] = useState<TextDraft | null>(null);
   const [flags, setFlags] = useState({ canUndo: false, canRedo: false });

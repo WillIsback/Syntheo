@@ -67,4 +67,43 @@ describe("sélection dans le cadre de dessin", () => {
     fireEvent.click(screen.getByRole("button", { name: "Finish drawing" }));
     expect(onCancel).toHaveBeenCalled();
   });
+
+  // Alpha 0.10.0-3, retour de William : à la réouverture d'un croquis, la
+  // Sélection est proposée d'abord ; un cadre neuf reste au Crayon.
+  it("ouvre un croquis existant sur la Sélection, un cadre neuf sur le Crayon", () => {
+    const pressed = (name: string) =>
+      screen.getByRole("button", { name }).getAttribute("aria-pressed");
+    render(
+      <DrawingSurface
+        initialScene={{
+          version: 1,
+          width: 680,
+          height: 300,
+          elements: [
+            {
+              id: "a",
+              type: "rect",
+              ink: "green",
+              x: 20,
+              y: 40,
+              w: 100,
+              h: 60,
+            },
+          ],
+        }}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(pressed("Select (V)")).toBe("true");
+    cleanup();
+    render(
+      <DrawingSurface
+        initialScene={null}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(pressed("Select (V)")).toBe("false");
+  });
 });

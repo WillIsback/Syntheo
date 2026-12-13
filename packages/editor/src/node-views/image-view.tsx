@@ -13,6 +13,7 @@ import {
   useAttachmentEditingEnabled,
   useAttachmentResolver,
 } from "./attachment-resolver";
+import { setDragThumbnail } from "./drag-thumbnail";
 import { useDrawingEditor } from "./drawing-editor";
 import { getSafeNodePos } from "./error-boundary";
 
@@ -330,6 +331,9 @@ export const ResizableImageView = forwardRef<
         "relative overflow-visible select-none [&_*::selection]:bg-transparent [&::selection]:bg-transparent",
         htmlAttrs.className,
       ])}
+      onDragStart={(event) =>
+        setDragThumbnail(event.dataTransfer, imageRef.current)
+      }
     >
       <div
         ref={attachContainer}
