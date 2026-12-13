@@ -90,12 +90,15 @@ export function ServerFailureBanner({
   failure,
   baseUrl,
   keyMissing = false,
+  managed = false,
 }: {
   kind: "stt" | "llm";
   failure: ServerFailure;
   baseUrl: string;
   /** Refus d'un serveur sans clé enregistrée : la clé manque (issue 939). */
   keyMissing?: boolean;
+  /** Tout est imposé : « Modifier » n'existe pas (issue 945). */
+  managed?: boolean;
 }) {
   const { t } = useLingui();
   const host = displayHost(baseUrl);
@@ -113,7 +116,9 @@ export function ServerFailureBanner({
     case "unauthorized":
       message = keyMissing
         ? t`This server asks for a key. Enter the one you were given.`
-        : t`The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”.`;
+        : managed
+          ? t`The server refused the key. Check that you copied all of it, or ask for a new one, then click “Enter the key”.`
+          : t`The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”.`;
       break;
     case "rate_limited":
       message = t`The server is refusing new requests for now: this key has reached its quota. Try again later, or ask for another key.`;

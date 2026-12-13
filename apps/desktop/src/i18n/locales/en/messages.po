@@ -6786,6 +6786,10 @@ msgstr "The server recognizes this key, but the account has no access to this se
 msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
 msgstr "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
 
+#: src/settings/ai/shared/server-card.tsx
+msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Enter the key”."
+msgstr "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Enter the key”."
+
 #: src/shared/service-error.ts
 msgid "The server refused the request. Check that the API key is allowed to use this model."
 msgstr "The server refused the request. Check that the API key is allowed to use this model."

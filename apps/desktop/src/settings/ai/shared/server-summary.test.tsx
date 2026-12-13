@@ -207,3 +207,35 @@ it("clé enregistrée refusée : message inchangé, pas de Saisir la clé", () =
   );
   expect(screen.queryByRole("button", { name: "Enter the key" })).toBeNull();
 });
+
+// Issue 945 : sous politique, « Modifier » n'existe pas. Une clé enregistrée
+// que le serveur refuse se change par « Saisir la clé », et le message y
+// renvoie.
+it.each(["llm", "stt"] as const)(
+  "%s imposé, clé enregistrée refusée : renvoie vers Saisir la clé",
+  (kind) => {
+    const providerId = kind === "llm" ? "custom" : "openai";
+    mocks.managed = new Set([
+      `ai_provider:${kind}:${providerId}`,
+      `current_${kind}_provider`,
+      `current_${kind}_model`,
+    ]);
+    mocks.connection = {
+      baseUrl: "https://serveur.exemple.fr/v1",
+      apiKey: "sk-cle-fictive",
+      providerId,
+      state: {
+        status: "failed",
+        failure: { ok: false, reason: "unauthorized", status: 401 },
+      },
+    };
+    render(<ServerSummaryCard kind={kind} model="m" />);
+    const alert = screen.getByRole("alert").textContent ?? "";
+    expect(alert).toMatch(/The server refused the key/);
+    expect(alert).toMatch(/“Enter the key”/);
+    expect(alert).not.toMatch(/“Edit”/);
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enter the key" }));
+    expect(useServerWizard.getState()).toMatchObject({ kind, start: "key" });
+  },
+);
