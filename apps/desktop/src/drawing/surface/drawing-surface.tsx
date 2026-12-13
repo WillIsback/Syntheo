@@ -583,7 +583,12 @@ export function DrawingSurface({
           onKeyDown={(e) => {
             e.stopPropagation();
             if (e.key === "Enter") commitText();
-            if (e.key === "Escape") setText(null);
+            if (e.key === "Escape") {
+              // QA 0.10.0-4 : Échap consommé ici (defaultPrevented), sinon le
+              // raccourci global, écouté sur window, quitte la note.
+              e.preventDefault();
+              setText(null);
+            }
           }}
           onBlur={commitText}
           className="text-foreground absolute bg-transparent outline-none"
