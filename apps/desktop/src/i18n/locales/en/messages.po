@@ -5508,6 +5508,10 @@ msgstr "See the update"
 msgid "See what's new and update from Settings."
 msgstr "See what's new and update from Settings."
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Select (V)"
+msgstr "Select (V)"
+
 #: src/contacts/details.tsx
 msgid "Select a person to view details"
 msgstr "Select a person to view details"

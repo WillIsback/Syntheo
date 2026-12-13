@@ -21,12 +21,18 @@ export type PainterScene = {
   ratio: number;
   elements: readonly SketchElement[];
   mode: SketchMode;
+  /** Éléments sortis de la couche fixe pendant un glisser (Sélection). */
+  exclude?: ReadonlySet<string>;
 };
 
 export type PainterOverlay = {
   draft?: SketchElement | null;
   highlight?: ReadonlySet<string>;
   highlightColor?: string;
+  /** Éléments dessinés par-dessus la couche (aperçu d'un déplacement). */
+  extra?: readonly SketchElement[];
+  /** Décor dessiné en dernier, en coordonnées du croquis (sélection). */
+  decorate?: (ctx: CanvasRenderingContext2D) => void;
 };
 
 export function createLayeredPainter(deps: {
@@ -56,7 +62,14 @@ export function createLayeredPainter(deps: {
     layer.ctx.setTransform(1, 0, 0, 1, 0, 0);
     layer.ctx.clearRect(0, 0, w, h);
     layer.ctx.setTransform(current.ratio, 0, 0, current.ratio, 0, 0);
-    deps.draw(layer.ctx, current.elements, { mode: current.mode });
+    const exclude = current.exclude;
+    deps.draw(
+      layer.ctx,
+      exclude?.size
+        ? current.elements.filter((e) => !exclude.has(e.id))
+        : current.elements,
+      { mode: current.mode },
+    );
     layerDirty = false;
   }
 
@@ -66,7 +79,7 @@ export function createLayeredPainter(deps: {
     if (!current) return;
     if (layerDirty) paintLayer(current);
     const { ctx, ratio } = current;
-    const { draft, highlight, highlightColor } = overlay();
+    const { draft, highlight, highlightColor, extra, decorate } = overlay();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(
       0,
@@ -82,18 +95,24 @@ export function createLayeredPainter(deps: {
       ...(highlight?.size
         ? current.elements.filter((e) => highlight.has(e.id))
         : []),
+      ...(extra ?? []),
       ...(draft ? [draft] : []),
     ];
     // Sans couche (contexte indisponible) : tout le croquis sur l'écran.
     const drawn = layer
       ? above
-      : [...current.elements, ...(draft ? [draft] : [])];
+      : [
+          ...current.elements.filter((e) => !current.exclude?.has(e.id)),
+          ...(extra ?? []),
+          ...(draft ? [draft] : []),
+        ];
     if (drawn.length) {
       deps.draw(ctx, drawn, {
         mode: current.mode,
         ...(highlight?.size ? { highlight, highlightColor } : {}),
       });
     }
+    decorate?.(ctx);
   }
 
   return {

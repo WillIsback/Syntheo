@@ -6,6 +6,7 @@ import {
   ArrowCounterClockwise,
   ArrowUpRight,
   Circle,
+  Cursor,
   Eraser,
   PencilSimple,
   Square,
@@ -62,6 +63,11 @@ export function DrawingToolbar(props: {
 }) {
   const { t } = useLingui();
   const tools: { tool: SketchTool; label: string; icon: ReactNode }[] = [
+    {
+      tool: "select",
+      label: t`Select (V)`,
+      icon: <Cursor className="size-4" />,
+    },
     { tool: "pen", label: t`Pen`, icon: <PencilSimple className="size-4" /> },
     { tool: "rect", label: t`Rectangle`, icon: <Square className="size-4" /> },
     { tool: "ellipse", label: t`Ellipse`, icon: <Circle className="size-4" /> },
