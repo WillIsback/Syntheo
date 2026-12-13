@@ -145,7 +145,11 @@ export function ServerSummaryCard({
     <ServerCard
       title={<Trans>My server</Trans>}
       status={
-        <ServerStatusChip state={state} connectedLabel={connectedLabel} />
+        <ServerStatusChip
+          state={state}
+          connectedLabel={connectedLabel}
+          hasKey={!!apiKey}
+        />
       }
     >
       {summary}

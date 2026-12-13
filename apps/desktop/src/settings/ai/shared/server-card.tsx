@@ -40,9 +40,12 @@ export function ServerCard({
 export function ServerStatusChip({
   state,
   connectedLabel,
+  hasKey = true,
 }: {
   state: ServerConnectionState;
   connectedLabel?: string;
+  /** Une clé est enregistrée : un refus est une clé refusée (issue 945). */
+  hasKey?: boolean;
 }) {
   const { t } = useLingui();
   const failureLabel = useServerFailureLabel();
@@ -81,7 +84,7 @@ export function ServerStatusChip({
         connectedLabel ?? t`Connected · ${state.latencyMs} ms`,
       );
     case "failed":
-      return chip("bad", failureLabel(state.failure));
+      return chip("bad", failureLabel(state.failure, hasKey));
   }
 }
 

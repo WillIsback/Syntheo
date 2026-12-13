@@ -185,6 +185,7 @@ it.each(["llm", "stt"] as const)(
     expect(screen.getByRole("alert").textContent).toBe(
       "This server asks for a key. Enter the one you were given.",
     );
+    expect(screen.getByRole("status").textContent).toBe("Key missing");
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Enter the key" }));
     expect(useServerWizard.getState()).toMatchObject({ kind, start: "key" });
