@@ -210,6 +210,10 @@ export function createSummaryFigure(
       return (
         <DrawingSurface
           initialScene={editing}
+          // Décision de William (QA 0.10.0-4) : Échap ne relance pas le
+          // modèle ; on sort par Terminer ou Annuler.
+          escapeFinishes={false}
+          cancelable
           onFinish={(edited) => void finishEdit(edited)}
           onCancel={() => setEditing(null)}
         />

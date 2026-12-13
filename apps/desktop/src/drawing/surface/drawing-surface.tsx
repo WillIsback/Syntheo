@@ -57,10 +57,20 @@ export function DrawingSurface({
   initialScene,
   onFinish,
   onCancel,
+  escapeFinishes = true,
+  cancelable = false,
 }: {
   initialScene: SketchScene | null;
   onFinish: (result: { scene: SketchScene; png: Uint8Array }) => void;
   onCancel: () => void;
+  /**
+   * Échap sans sélection vaut « Terminer » (Mes notes). À false (croquis
+   * repris depuis la synthèse, décision de William, QA 0.10.0-4), il ne fait
+   * rien : on sort par Terminer ou Annuler. Échap reste consommé.
+   */
+  escapeFinishes?: boolean;
+  /** Bouton « Annuler » : quitter sans enregistrer (croquis de la synthèse). */
+  cancelable?: boolean;
 }) {
   const { t } = useLingui();
   const mode = useColorMode();
@@ -503,7 +513,7 @@ export function DrawingSurface({
       redo();
     } else if (event.key === "Escape") {
       event.preventDefault();
-      void finish();
+      if (escapeFinishes) void finish();
     }
     // Rien ne remonte à l'éditeur pendant le dessin.
     event.stopPropagation();
@@ -551,6 +561,7 @@ export function DrawingSurface({
         onUndo={undo}
         onRedo={redo}
         onFinish={() => void finish()}
+        {...(cancelable ? { onCancel } : {})}
       />
       <canvas
         ref={canvasRef}
