@@ -115,4 +115,87 @@ describe("squelette du croquis", () => {
   it("ne renvoie rien pour un croquis sans texte ni forme", () => {
     expect(buildSkeleton(sketch(600, 200).done())).toBeNull();
   });
+
+  // Alpha 0.10.0-4, retour de William (face-à-face de deux équipes) : un
+  // petit cercle devant un nom qui déborde, deux noms d'équipe en haut d'un
+  // même cadre.
+  it("prend pour libellé d'un petit cercle le nom qui en déborde", () => {
+    const s = buildSkeleton(scene("c13-face-a-face"))!;
+    expect(s.nodes.map((n) => n.label).sort()).toEqual(
+      [
+        "Brandt",
+        "Dorian Michaud",
+        "Jules Hardy",
+        "Rémi Vert",
+        "Simon Carré",
+        "Yanis Morel",
+      ].sort(),
+    );
+    expect(s.nodes.every((n) => n.kind === "circle")).toBe(true);
+  });
+
+  it("fait deux groupes de deux titres en haut d'un même cadre, par colonne", () => {
+    const s = buildSkeleton(scene("c13-face-a-face"))!;
+    expect(s.groups.map((g) => g.label)).toEqual(["Faucons", "Ours"]);
+    const members = (label: string) => {
+      const id = s.groups.find((g) => g.label === label)!.id;
+      return s.nodes
+        .filter((n) => n.group === id)
+        .map((n) => n.label)
+        .sort();
+    };
+    expect(members("Faucons")).toEqual(["Brandt", "Rémi Vert", "Simon Carré"]);
+    expect(members("Ours")).toEqual([
+      "Dorian Michaud",
+      "Jules Hardy",
+      "Yanis Morel",
+    ]);
+  });
+
+  it("ne met dans le nom d'un cadre que son titre ; un autre texte du cadre va au modèle", () => {
+    const s = buildSkeleton({
+      version: 1,
+      width: 400,
+      height: 300,
+      elements: [
+        { id: "f", type: "rect", ink: "green", x: 10, y: 10, w: 380, h: 280 },
+        {
+          id: "h",
+          type: "text",
+          ink: "green",
+          x: 20,
+          y: 18,
+          text: "Équipe",
+          w: 52,
+          h: 20,
+          in: "f",
+        },
+        { id: "b", type: "rect", ink: "green", x: 40, y: 80, w: 120, h: 50 },
+        {
+          id: "bt",
+          type: "text",
+          ink: "green",
+          x: 50,
+          y: 90,
+          text: "Accueil",
+          w: 60,
+          h: 20,
+          in: "b",
+        },
+        {
+          id: "x",
+          type: "text",
+          ink: "green",
+          x: 220,
+          y: 240,
+          text: "à revoir",
+          w: 64,
+          h: 20,
+          in: "f",
+        },
+      ],
+    } as never)!;
+    expect(s.groups.map((g) => g.label)).toEqual(["Équipe"]);
+    expect(s.loose.map((l) => l.text)).toEqual(["à revoir"]);
+  });
 });

@@ -37,10 +37,21 @@ export function unregisterSummaryView(
   }
 }
 
+/**
+ * L'image à remplacer : le croquis lui-même, ou le schéma provisoire posé
+ * pour lui (`replaces`, sa scène) ; jamais un schéma modifié entre-temps.
+ */
 function isSketchImage(
   attrs: Record<string, unknown> | undefined,
   sketchAttachmentId: string,
+  replaces?: string,
 ) {
+  if (replaces) {
+    return (
+      attrs?.sketchAttachmentId === sketchAttachmentId &&
+      attrs.diagramSceneId === replaces
+    );
+  }
   return attrs?.attachmentId === sketchAttachmentId && !attrs.diagramSceneId;
 }
 
@@ -49,12 +60,13 @@ export function replaceSketchImages(
   doc: JSONContent,
   sketchAttachmentId: string,
   attrs: DiagramImageAttrs,
+  options: { replaces?: string } = {},
 ): { doc: JSONContent; changed: boolean } {
   let changed = false;
   const visit = (node: JSONContent): JSONContent => {
     if (
       node.type === "image" &&
-      isSketchImage(node.attrs, sketchAttachmentId)
+      isSketchImage(node.attrs, sketchAttachmentId, options.replaces)
     ) {
       changed = true;
       return { ...node, attrs: { ...node.attrs, ...attrs } };
@@ -99,18 +111,21 @@ function placeInView(
   view: EditorView,
   sketchAttachmentId: string,
   attrs: DiagramImageAttrs,
+  replaces?: string,
 ): boolean {
   const tr = view.state.tr;
   view.state.doc.descendants((node, pos) => {
     if (
       node.type.name === "image" &&
-      isSketchImage(node.attrs, sketchAttachmentId)
+      isSketchImage(node.attrs, sketchAttachmentId, replaces)
     ) {
       tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
     }
   });
   if (!tr.docChanged) return false;
-  view.dispatch(tr);
+  // Le schéma final prend la place du provisoire hors historique : un seul
+  // Ctrl Z ramène le croquis.
+  view.dispatch(replaces ? tr.setMeta("addToHistory", false) : tr);
   return true;
 }
 
@@ -120,10 +135,17 @@ export async function placeDiagram(input: {
   enhancedNoteId: string;
   sketchAttachmentId: string;
   attrs: DiagramImageAttrs;
+  /** Scène du schéma provisoire que celui-ci remplace. */
+  replaces?: string;
 }): Promise<boolean> {
   const view = summaryViews.get(input.enhancedNoteId);
   if (view && !view.isDestroyed) {
-    return placeInView(view, input.sketchAttachmentId, input.attrs);
+    return placeInView(
+      view,
+      input.sketchAttachmentId,
+      input.attrs,
+      input.replaces,
+    );
   }
 
   const snapshot = await loadSessionContentSnapshot(input.sessionId);
@@ -137,7 +159,9 @@ export async function placeDiagram(input: {
   } catch {
     return false;
   }
-  const next = replaceSketchImages(doc, input.sketchAttachmentId, input.attrs);
+  const next = replaceSketchImages(doc, input.sketchAttachmentId, input.attrs, {
+    replaces: input.replaces,
+  });
   if (!next.changed) return false;
   await applySessionContentCorrections({
     sessionId: input.sessionId,

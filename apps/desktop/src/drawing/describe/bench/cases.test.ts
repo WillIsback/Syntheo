@@ -5,9 +5,9 @@ import { describeSketchForModel } from "../sketch-text";
 import { BENCH_CASES } from "./cases";
 
 describe("croquis fictifs du banc", () => {
-  it("compte onze croquis aux identifiants uniques", () => {
-    expect(BENCH_CASES).toHaveLength(12);
-    expect(new Set(BENCH_CASES.map((c) => c.id)).size).toBe(12);
+  it("compte treize croquis aux identifiants uniques", () => {
+    expect(BENCH_CASES).toHaveLength(13);
+    expect(new Set(BENCH_CASES.map((c) => c.id)).size).toBe(13);
   });
 
   it.each(BENCH_CASES)(

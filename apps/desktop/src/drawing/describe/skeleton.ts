@@ -19,6 +19,8 @@ type Link = Diagram["links"][number];
 const FREE_END_DISTANCE = 80;
 const CHAR_WIDTH = 8;
 const LINE_HEIGHT = 20;
+/** Marge sous laquelle un texte de cadre compte encore pour son titre. */
+const HEADING_TOLERANCE = 6;
 
 export type SkeletonNode = Node & { at: string };
 
@@ -44,6 +46,16 @@ function textBox(t: Text) {
   const w = t.w ?? Math.max(...lines.map((l) => l.length)) * CHAR_WIDTH;
   const h = t.h ?? lines.length * LINE_HEIGHT;
   return { x: t.x, y: t.y, w, h };
+}
+
+/** Aire commune de deux rectangles. */
+function overlap(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
 }
 
 function center(box: { x: number; y: number; w: number; h: number }): Point {
@@ -128,17 +140,49 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
     arrows.flatMap((a) => (a.label ? [a.label] : [])),
   );
   const shapeIds = new Set(shapes.map((s) => s.id));
+  const frames = shapes.filter((s) => shapes.some((o) => contains(s, o)));
+  const leaves = shapes.filter((s) => !frames.includes(s));
+  const frameIds = new Set(frames.map((f) => f.id));
+
+  // Retour de William (alpha 0.10.0-4) : un petit cercle ou une boîte vide
+  // devant un nom qui en déborde (le centre du texte tombe dehors, dans le
+  // cadre ou à l'air libre) : ce nom est son libellé.
+  const adopted = new Map<string, Text>();
+  const adoptedTexts = new Set<Text>();
+  const loneText = (t: Text) =>
+    clean(t.text) &&
+    !arrowLabels.has(t.id) &&
+    (!t.in || !shapeIds.has(t.in) || frameIds.has(t.in));
+  for (const leaf of leaves) {
+    if (texts.some((t) => t.in === leaf.id && clean(t.text))) continue;
+    let best: { text: Text; score: number } | undefined;
+    for (const t of texts) {
+      if (!loneText(t) || adoptedTexts.has(t)) continue;
+      const score = overlap(textBox(t), leaf);
+      if (score > 0 && (!best || score > best.score)) best = { text: t, score };
+    }
+    if (best) {
+      adopted.set(leaf.id, best.text);
+      adoptedTexts.add(best.text);
+    }
+  }
   const linesOf = (shape: SketchShape) =>
     texts
-      .filter((t) => t.in === shape.id && clean(t.text))
+      .filter(
+        (t) =>
+          (t.in === shape.id && !adoptedTexts.has(t)) ||
+          adopted.get(shape.id) === t,
+      )
+      .filter((t) => clean(t.text))
       .sort((a, b) => a.y - b.y || a.x - b.x)
       .map((t) => clean(t.text));
 
-  const frames = shapes.filter((s) => shapes.some((o) => contains(s, o)));
-  const leaves = shapes.filter((s) => !frames.includes(s));
   const free = texts.filter(
     (t) =>
-      clean(t.text) && !arrowLabels.has(t.id) && !(t.in && shapeIds.has(t.in)),
+      clean(t.text) &&
+      !arrowLabels.has(t.id) &&
+      !adoptedTexts.has(t) &&
+      !(t.in && shapeIds.has(t.in)),
   );
 
   // Textes libres désignés par un bout de flèche : des boîtes au stylet.
@@ -168,15 +212,7 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
   const centers = new Map<string, Point>();
 
   // Cadres : groupes (le plus petit cadre qui contient une boîte la range).
-  const groups: Diagram["groups"] = [];
-  for (const frame of frames) {
-    const label = linesOf(frame).join(" ");
-    const id = unique(slug(label), taken, `g${groups.length + 1}`);
-    idOf.set(frame.id, id);
-    centers.set(id, center(frame));
-    groups.push({ id, label });
-  }
-  const groupOf = (shape: { x: number; y: number; w: number; h: number }) => {
+  const frameOf = (shape: { x: number; y: number; w: number; h: number }) => {
     let best: SketchShape | undefined;
     for (const frame of frames) {
       if (frame === shape) continue;
@@ -188,7 +224,65 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
       if (inside && (!best || frame.w * frame.h < best.w * best.h))
         best = frame;
     }
-    return best ? idOf.get(best.id) : undefined;
+    return best;
+  };
+  // Le nom d'un cadre : ses textes au-dessus de son contenu ; un autre texte
+  // du cadre va au modèle. Deux titres côte à côte (face-à-face) font deux
+  // groupes, chacun avec sa colonne.
+  const groups: Diagram["groups"] = [];
+  const columns = new Map<string, { x: number; id: string }[]>();
+  const frameLoose: Text[] = [];
+  for (const frame of frames) {
+    const own = texts
+      .filter((t) => t.in === frame.id && clean(t.text) && !adoptedTexts.has(t))
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    const members = shapes.filter((s) => frameOf(s) === frame);
+    const contentTop = members.length
+      ? Math.min(...members.map((m) => m.y))
+      : Number.POSITIVE_INFINITY;
+    const headings = own.filter(
+      (t) => textBox(t).y + textBox(t).h <= contentTop + HEADING_TOLERANCE,
+    );
+    frameLoose.push(...own.filter((t) => !headings.includes(t)));
+    const sideBySide =
+      headings.length >= 2 &&
+      headings.every((a, i) =>
+        headings.every(
+          (b, j) =>
+            i === j ||
+            textBox(a).x + textBox(a).w <= textBox(b).x ||
+            textBox(b).x + textBox(b).w <= textBox(a).x,
+        ),
+      );
+    if (sideBySide) {
+      const heads = [...headings].sort((a, b) => a.x - b.x);
+      columns.set(
+        frame.id,
+        heads.map((t) => {
+          const label = clean(t.text);
+          const id = unique(slug(label), taken, `g${groups.length + 1}`);
+          centers.set(id, center(textBox(t)));
+          groups.push({ id, label });
+          return { x: center(textBox(t)).x, id };
+        }),
+      );
+      continue;
+    }
+    const label = headings.map((t) => clean(t.text)).join(" ");
+    const id = unique(slug(label), taken, `g${groups.length + 1}`);
+    idOf.set(frame.id, id);
+    centers.set(id, center(frame));
+    groups.push({ id, label });
+  }
+  const groupOf = (shape: { x: number; y: number; w: number; h: number }) => {
+    const frame = frameOf(shape);
+    if (!frame) return undefined;
+    const split = columns.get(frame.id);
+    if (!split) return idOf.get(frame.id);
+    const x = center(shape).x;
+    return split.reduce((a, b) =>
+      Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a,
+    ).id;
   };
 
   const nodes: SkeletonNode[] = [];
@@ -251,7 +345,7 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
 
   // Textes libres restants : questions en notes, titre en haut, le reste au
   // modèle.
-  const rest = free.filter((t) => !designated.has(t));
+  const rest = [...free.filter((t) => !designated.has(t)), ...frameLoose];
   const drawnTop = Math.min(
     ...[...shapes, ...[...designated].map(textBox)].map((b) => b.y),
   );

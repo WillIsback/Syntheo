@@ -119,3 +119,13 @@ export async function cleanUpSketch(input: {
     return null;
   }
 }
+
+/**
+ * Schéma tiré du seul squelette (code, instantané) : posé tout de suite à la
+ * place du croquis, en attendant la réponse du modèle (retour de William,
+ * alpha 0.10.0-4, chargement optimiste). Rien de dessiné n'y manque.
+ */
+export function draftDiagram(scene: SketchScene): Diagram | null {
+  const skeleton = buildSkeleton(scene);
+  return skeleton ? completeSkeleton(skeleton, EMPTY_COMPLETION) : null;
+}

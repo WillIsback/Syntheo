@@ -10,7 +10,9 @@ import type {
   DiagramNode,
   DiagramScene,
 } from "../diagram/scene";
-import { wrapLabel } from "../diagram/text";
+import { secondLines, wrapLabel } from "../diagram/text";
+
+export { secondLines };
 
 export const DESIGN_WIDTH = 680;
 export const MARGIN = 24;
@@ -59,10 +61,9 @@ type LayerNode = Diagram["nodes"][number];
 
 /** Largeur où le texte d'un nœud tient, entre les bornes. */
 export function naturalWidth(node: LayerNode, o: LayoutOptions): number {
-  const second = node.person ?? node.sub;
   const text = Math.max(
     o.measureLabel(node.label),
-    second ? o.measureSub(second) - 8 : 0,
+    ...secondLines(node).map((line) => o.measureSub(line) - 8),
   );
   const w = Math.ceil(text + NODE_PAD * 2 + 8 + (node.icon ? ICON_SPACE : 0));
   // L'icône prend sa place en plus de la largeur maximale du texte.
@@ -76,8 +77,7 @@ export function naturalWidth(node: LayerNode, o: LayoutOptions): number {
 export function nodeHeight(node: LayerNode, w: number, o: LayoutOptions) {
   const width = w - NODE_PAD * 2 - 8 - (node.icon ? ICON_SPACE : 0);
   const lines = wrapLabel(node.label, width, o.measureLabel).length;
-  const second = node.person ?? node.sub;
-  const subLines = second ? 1 : 0;
+  const subLines = secondLines(node).length;
   const h =
     lines * o.text.labelLine + subLines * o.text.subLine + NODE_V_PAD * 2;
   return Math.ceil(Math.max(node.kind === "note" ? NOTE_MIN_H : NODE_MIN_H, h));

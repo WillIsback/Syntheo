@@ -64,6 +64,27 @@ describe("replaceSketchImages", () => {
   });
 });
 
+describe("replaceSketchImages, schéma provisoire", () => {
+  it("remplace le schéma provisoire qu'il a posé, et lui seul", () => {
+    const placed = replaceSketchImages(SUMMARY, "dessin-1.png", ATTRS).doc;
+    const final = {
+      ...ATTRS,
+      attachmentId: "schema-2.png",
+      diagramSceneId: "schema-2.scene.json",
+    };
+    const replaced = replaceSketchImages(placed, "dessin-1.png", final, {
+      replaces: ATTRS.diagramSceneId,
+    });
+    expect(replaced.changed).toBe(true);
+    expect(replaced.doc.content?.[1]?.attrs).toEqual(final);
+    // Schéma modifié entre-temps (autre fichier) : laissé tel quel.
+    const kept = replaceSketchImages(placed, "dessin-1.png", final, {
+      replaces: "autre.scene.json",
+    });
+    expect(kept.changed).toBe(false);
+  });
+});
+
 describe("withSketchScenes", () => {
   it("gives each sketch image of the summary its scene", () => {
     const doc = withSketchScenes(SUMMARY, [

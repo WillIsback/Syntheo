@@ -4,6 +4,7 @@
 // dans la transcription, attendu en détail d'un élément dessiné (issue 963 :
 // plus aucun nœud ajouté) ; `groups` : cadres et boîtes qu'ils contiennent.
 import type { SketchScene } from "../../sketch/scene";
+import { linkStructure } from "../../sketch/structure";
 import type { DiagramType } from "../diagram-schema";
 import { sketch } from "./sketch-builder";
 
@@ -325,4 +326,68 @@ BENCH_CASES.push({
   id: "c12-cadres-personnes",
   transcript:
     "Chez Atlas, c'est Paula Renard qui pilote le nouveau centre de 12 000 GPU. Cirrus a levé 90 millions, Hugo Martel suit le dossier. Côté Europe, Delta prévoit deux recrutements en avril et Inès Caron coordonne le grand modèle sur 3 000 GPU. On en reparle jeudi.",
+});
+
+// Alpha 0.10.0-4, retour de William : face-à-face de deux équipes dans un
+// seul cadre, nom d'équipe en haut de chaque moitié, petits cercles devant
+// les noms des joueurs (le nom déborde du cercle). Noms fictifs.
+const ink = "green" as const;
+const circle = (id: string, x: number, y: number, w: number, h: number) =>
+  ({ id, type: "ellipse", ink, x, y, w, h }) as const;
+// Largeur mesurée comme dans l'application (Geist 16 px, ~8,6 px par signe).
+const label = (id: string, text: string, x: number, y: number) =>
+  ({
+    id,
+    type: "text",
+    ink,
+    x,
+    y,
+    text,
+    w: Math.round(text.length * 8.6),
+    h: 20,
+  }) as const;
+BENCH_CASES.push({
+  id: "c13-face-a-face",
+  scene: {
+    version: 1,
+    width: 920,
+    height: 340,
+    elements: linkStructure([
+      { id: "cadre", type: "rect", ink, x: 10, y: 10, w: 890, h: 320 },
+      label("eq1", "Faucons", 35, 20),
+      label("eq2", "Ours", 690, 12),
+      circle("c1", 88, 55, 56, 45),
+      label("j1", "Brandt", 106, 68),
+      circle("c2", 92, 148, 64, 60),
+      label("j2", "Simon Carré", 103, 170),
+      circle("c3", 42, 265, 78, 54),
+      label("j3", "Rémi Vert", 62, 272),
+      circle("c4", 620, 52, 40, 54),
+      label("j4", "Yanis Morel", 642, 55),
+      circle("c5", 560, 143, 62, 55),
+      label("j5", "Dorian Michaud", 579, 157),
+      circle("c6", 653, 242, 78, 74),
+      label("j6", "Jules Hardy", 665, 270),
+    ]),
+  },
+  note: "Match Faucons contre Ours.",
+  transcript:
+    "Les Faucons ont gagné, ils redeviennent la meilleure équipe depuis le retour de Simon Carré : trois victoires de suite. Chez les Ours, Dorian Michaud a été très bon mais sans victoire. Brandt ouvre les espaces pour Simon Carré. Jules Hardy a manqué deux lancers en fin de match.",
+  expect: {
+    type: "flux",
+    drawn: [
+      "Faucons",
+      "Ours",
+      "Brandt",
+      "Simon Carré",
+      "Rémi Vert",
+      "Yanis Morel",
+      "Dorian Michaud",
+      "Jules Hardy",
+    ],
+    groups: {
+      Faucons: ["Brandt", "Simon Carré", "Rémi Vert"],
+      Ours: ["Yanis Morel", "Dorian Michaud", "Jules Hardy"],
+    },
+  },
 });
