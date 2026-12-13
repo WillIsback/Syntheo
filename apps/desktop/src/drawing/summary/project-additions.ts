@@ -80,11 +80,15 @@ export function projectAdditions(
   sketch: SketchScene,
   diagram: DiagramAdditions,
 ): Projection {
-  const additions = diagram.nodes.filter((n) => n.origin === "ajout");
-  if (!additions.length) return { scene: sketch, projected: {} };
-
   const skeleton = buildSkeleton(sketch);
   const elementOf = new Map(Object.entries(skeleton?.drawn ?? {}));
+  // QA 0.10.0-6 : un ajout déjà dans le croquis (reporté à une ouverture
+  // précédente, réécrit ou non) y est lu comme une boîte ; il n'est pas
+  // reporté de nouveau.
+  const additions = diagram.nodes.filter(
+    (n) => n.origin === "ajout" && !elementOf.has(n.id),
+  );
+  if (!additions.length) return { scene: sketch, projected: {} };
   const down = skeleton?.direction === "bas";
   const elements = [...sketch.elements];
   const ids = new Set(elements.map((e) => e.id));

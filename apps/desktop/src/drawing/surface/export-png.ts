@@ -20,7 +20,13 @@ export async function exportSketchPng(scene: SketchScene): Promise<Uint8Array> {
   ctx.scale(scale, scale);
   drawSketch(ctx, scene.elements, {
     mode: "light",
-    paper: { color: SKETCH_PAPER, width: scene.width, height: scene.height },
+    // QA 0.10.0-6 : toute la hauteur entière du canvas (565 lignes pour
+    // 564,7), sinon la dernière ligne reste à demi transparente.
+    paper: {
+      color: SKETCH_PAPER,
+      width: canvas.width / scale,
+      height: canvas.height / scale,
+    },
   });
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
