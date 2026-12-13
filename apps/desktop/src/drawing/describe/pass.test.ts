@@ -49,20 +49,10 @@ const scene: SketchScene = {
 
 const valid = JSON.stringify({
   type: "flux",
-  title: "",
-  direction: "droite",
-  groups: [],
-  nodes: [{ id: "postes", label: "Postes", source: "croquis" }],
-  links: [],
+  details: [{ id: "postes", sub: "deux postes" }],
 });
-const empty = JSON.stringify({
-  type: "flux",
-  title: "",
-  direction: "droite",
-  groups: [],
-  nodes: [],
-  links: [],
-});
+const unreadable = "Voici le schéma : des postes.";
+const skeletonOnly = [{ id: "postes", label: "Postes", source: "croquis" }];
 
 function run(model: MockLanguageModelV3, s: SketchScene = scene) {
   return cleanUpSketch({
@@ -74,19 +64,22 @@ function run(model: MockLanguageModelV3, s: SketchScene = scene) {
   });
 }
 
-describe("passe « mise au propre » (§ 4.2)", () => {
-  it("renvoie le schéma réparé et demande un raisonnement bas", async () => {
+describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
+  it("complète le squelette avec la réponse, en raisonnement bas", async () => {
     const { model, calls } = scripted([valid]);
     const diagram = await run(model);
     expect(diagram?.nodes).toEqual([
-      { id: "postes", label: "Postes", source: "croquis" },
+      { id: "postes", label: "Postes", sub: "deux postes", source: "croquis" },
     ]);
     expect(calls[0]?.providerOptions).toEqual({
       local: { reasoningEffort: "low" },
     });
     const prompt = JSON.stringify(calls[0]?.prompt);
-    expect(prompt).toContain("rectangle r1 « Postes »");
-    expect(prompt).toContain("On garde deux postes.");
+    expect(prompt).toContain('\\"label\\": \\"Postes\\"');
+    // Note et transcription avant le squelette : préfixe commun en cache.
+    expect(prompt.indexOf("On garde deux postes.")).toBeLessThan(
+      prompt.indexOf("Sketch skeleton:"),
+    );
   });
 
   it("joint le PNG du croquis quand l'appelant le fournit, sinon rien", async () => {
@@ -111,21 +104,20 @@ describe("passe « mise au propre » (§ 4.2)", () => {
     );
   });
 
-  it("refait une demande quand la réparation ne laisse rien", async () => {
-    const { model, calls } = scripted([empty, valid]);
-    expect(await run(model)).not.toBeNull();
-    expect(calls).toHaveLength(2);
+  it("refait une demande quand la réponse n'est pas lisible", async () => {
+    const { model, calls } = scripted([unreadable, unreadable, valid]);
+    expect((await run(model))?.nodes[0]?.sub).toBe("deux postes");
+    expect(calls.length).toBeGreaterThan(1);
   });
 
-  it("abandonne après une seconde réponse inutilisable : le croquis reste", async () => {
-    const { model, calls } = scripted([empty]);
-    expect(await run(model)).toBeNull();
-    expect(calls).toHaveLength(2);
+  it("donne le squelette seul après des réponses illisibles", async () => {
+    const { model } = scripted([unreadable]);
+    expect((await run(model))?.nodes).toEqual(skeletonOnly);
   });
 
-  it("renvoie null quand le modèle échoue", async () => {
+  it("donne le squelette seul quand le modèle échoue", async () => {
     const { model } = scripted([new Error("serveur indisponible")]);
-    expect(await run(model)).toBeNull();
+    expect((await run(model))?.nodes).toEqual(skeletonOnly);
   });
 
   it("n'appelle pas le modèle pour un croquis vide", async () => {
@@ -150,7 +142,7 @@ describe("passe « mise au propre » (§ 4.2)", () => {
     ).rejects.toThrow();
   });
 
-  it("abandonne après 120 s, nouvelles tentatives comprises", async () => {
+  it("s'arrête après 120 s, nouvelles tentatives comprises : le squelette seul", async () => {
     vi.useFakeTimers();
     try {
       const model = new MockLanguageModelV3({
@@ -163,7 +155,7 @@ describe("passe « mise au propre » (§ 4.2)", () => {
       });
       const result = run(model);
       await vi.advanceTimersByTimeAsync(SKETCH_CLEANUP_TIMEOUT_MS + 1);
-      expect(await result).toBeNull();
+      expect((await result)?.nodes).toEqual(skeletonOnly);
     } finally {
       vi.useRealTimers();
     }

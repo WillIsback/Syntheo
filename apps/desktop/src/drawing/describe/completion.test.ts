@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+
+import { BENCH_CASES } from "./bench/cases";
+import {
+  type Completion,
+  completeSkeleton,
+  completionSchema,
+  EMPTY_COMPLETION,
+} from "./completion";
+import { buildSkeleton } from "./skeleton";
+
+// Fusion des compléments du modèle (spec § 12.1 et 12.2, issue 971) : le
+// dessin reste tel quel, chaque ajout est contrôlé par le code.
+const skeleton = (id: string) =>
+  buildSkeleton(BENCH_CASES.find((c) => c.id === id)!.scene)!;
+const answer = (partial: Partial<Completion>): Completion => ({
+  ...EMPTY_COMPLETION,
+  ...partial,
+});
+
+describe("compléments du modèle au squelette", () => {
+  it("donne un schéma valide sans aucune réponse du modèle", () => {
+    const diagram = completeSkeleton(skeleton("c11-cadres"), EMPTY_COMPLETION)!;
+    expect(diagram.nodes.map((n) => n.label)).toEqual([
+      "Atlas",
+      "Borée",
+      "Frontière",
+      "Delta",
+    ]);
+    expect(diagram.groups).toHaveLength(2);
+    expect(diagram.nodes.every((n) => n.source === "croquis")).toBe(true);
+  });
+
+  it("ajoute détails et responsables aux boîtes dessinées seulement", () => {
+    const diagram = completeSkeleton(
+      skeleton("c2-jardin"),
+      answer({
+        type: "processus",
+        details: [
+          { id: "trouver-le-terrain", person: "Alice", sub: "avant janvier" },
+          { id: "inconnue", sub: "Paula Renard" },
+        ],
+      }),
+    )!;
+    const terrain = diagram.nodes.find((n) => n.id === "trouver-le-terrain")!;
+    // Le nom écrit sous le libellé passe en responsable.
+    expect(terrain.person).toBe("Alice");
+    expect(terrain.sub).toBe("avant janvier");
+    expect(JSON.stringify(diagram)).not.toContain("Paula");
+  });
+
+  it("termine le schéma au bout d'une chaîne, jamais ailleurs", () => {
+    const diagram = completeSkeleton(
+      skeleton("c4-recrutement"),
+      answer({
+        completions: [
+          { from: "accueil", label: "Première mission", what: "step" },
+          { from: "annonce", label: "Diffusion", what: "step" },
+          { from: "entretien", label: "Visite du local", what: "step" },
+        ],
+      }),
+    )!;
+    const added = diagram.nodes.filter((n) => n.source === "ajout");
+    expect(added.map((n) => n.label)).toEqual(["Première mission"]);
+    expect(diagram.links).toContainEqual(
+      expect.objectContaining({ from: "accueil", to: added[0]!.id }),
+    );
+  });
+
+  it("garde 5 ajouts au plus, qui peuvent se suivre", () => {
+    const steps = ["Un", "Deux", "Trois", "Quatre", "Cinq", "Six"];
+    let from = "accueil";
+    const completions = steps.map((label) => {
+      const item = { from, label, what: "step" as const };
+      from = label.toLowerCase();
+      return item;
+    });
+    const diagram = completeSkeleton(
+      skeleton("c4-recrutement"),
+      answer({ completions }),
+    )!;
+    expect(diagram.nodes.filter((n) => n.source === "ajout")).toHaveLength(5);
+  });
+
+  it("met une personne en responsable et un chiffre en détail, pas en boîte", () => {
+    const diagram = completeSkeleton(
+      skeleton("c3-association"),
+      answer({
+        completions: [
+          { from: "benevoles", label: "Nina", what: "person" },
+          { from: "tresorier", label: "3 200 €" },
+        ],
+      }),
+    )!;
+    expect(diagram.nodes).toHaveLength(4);
+    expect(diagram.nodes.find((n) => n.id === "benevoles")?.person).toBe(
+      "Nina",
+    );
+    expect(diagram.nodes.find((n) => n.id === "tresorier")?.sub).toContain(
+      "3 200 €",
+    );
+  });
+
+  it("corrige une faute, mais ne remplace pas un mot écrit", () => {
+    const diagram = completeSkeleton(
+      skeleton("c4-recrutement"),
+      answer({
+        labels: [
+          { id: "annonce", label: "Annonces" },
+          { id: "entretien", label: "Sélection" },
+        ],
+      }),
+    )!;
+    expect(diagram.nodes.map((n) => n.label)).toEqual([
+      "Annonces",
+      "Entretien",
+      "Formation",
+      "Accueil",
+    ]);
+  });
+
+  it("ajoute un lien entre éléments existants, marqué « ajout »", () => {
+    const diagram = completeSkeleton(
+      skeleton("c11-cadres"),
+      answer({
+        links: [
+          { from: "delta", to: "atlas", label: "concurrence" },
+          { from: "delta", to: "inventee" },
+        ],
+      }),
+    )!;
+    expect(diagram.links.filter((l) => l.source === "ajout")).toEqual([
+      { from: "delta", to: "atlas", label: "concurrence", source: "ajout" },
+    ]);
+  });
+
+  it("lit une réponse partielle ou fausse sans la rejeter", () => {
+    const parsed = completionSchema.parse({
+      type: "inconnu",
+      details: "rien",
+      completions: [{ from: "accueil", label: "Suite", what: "autre" }],
+    });
+    expect(parsed.type).toBeUndefined();
+    expect(parsed.details).toEqual([]);
+    expect(parsed.completions).toEqual([
+      {
+        from: "accueil",
+        label: "Suite",
+        what: undefined,
+        linkLabel: undefined,
+      },
+    ]);
+  });
+});

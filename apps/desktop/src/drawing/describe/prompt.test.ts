@@ -7,23 +7,23 @@ import {
 } from "./prompt";
 
 describe("entrée de la passe « mise au propre »", () => {
-  it("assemble croquis, note et transcription", () => {
+  it("met note et transcription avant le squelette (préfixe en cache)", () => {
     expect(
       buildSketchCleanupPrompt({
-        sketchLines: ["rectangle r1 « Postes »"],
+        skeleton: '{"nodes":[]}',
         note: "  Pilote en mars. ",
         transcript: "",
       }),
     ).toBe(
       [
-        "Sketch, drawn elements:",
-        "- rectangle r1 « Postes »",
-        "",
         "Meeting notes:",
         "Pilote en mars.",
         "",
         "Transcript excerpt:",
         "(none)",
+        "",
+        "Sketch skeleton:",
+        '{"nodes":[]}',
       ].join("\n"),
     );
   });
@@ -48,10 +48,20 @@ describe("entrée de la passe « mise au propre »", () => {
     expect(excerpt).not.toContain("mot1999");
   });
 
-  // Retour de William : compléter le dessin seul, sans nouvelle boîte.
-  it("demande de compléter le dessin sans y ajouter de nœud", () => {
-    expect(SKETCH_CLEANUP_INSTRUCTIONS).toMatch(/never add a node/i);
-    expect(SKETCH_CLEANUP_INSTRUCTIONS).not.toMatch(/insert a step/i);
-    expect(SKETCH_CLEANUP_INSTRUCTIONS).not.toMatch(/a missing step/i);
+  // Décision de William (§ 12.8) : terminer un dessin inachevé, 5 ajouts
+  // au plus, jamais un nouveau départ ni une étape intercalée.
+  it("permet de terminer le dessin, sans nouveau départ", () => {
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).toMatch(/at most 5/);
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).toMatch(/never a new starting point/i);
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).toMatch(/never a step between/i);
+  });
+
+  it("demande toujours le type, sans en suggérer un", () => {
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).toMatch(/"type", always given/);
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).not.toMatch(/suggest/i);
+  });
+
+  it("ne dépend pas du croquis (consigne identique d'une requête à l'autre)", () => {
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).not.toMatch(/\$\{|undefined/);
   });
 });

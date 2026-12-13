@@ -1,21 +1,30 @@
-// Passe « mise au propre » d'un croquis (spec § 4.2) : une requête par
-// croquis, en parallèle de la synthèse, en raisonnement bas, 120 s au plus.
-// La réponse est réparée puis validée ; une nouvelle demande au plus si rien
-// d'utilisable ne reste. `null` : le croquis reste tel quel (§ 2.3).
+// Passe « mise au propre » d'un croquis (spec § 4.2 et § 12, issue 971) : le
+// code construit le squelette du schéma, le modèle le complète (une requête
+// par croquis, en parallèle de la synthèse, raisonnement bas, 120 s au plus,
+// une nouvelle demande si la réponse n'est pas lisible). Sans réponse
+// utilisable, le squelette seul fait le schéma. `null` : rien de dessiné
+// (§ 2.3).
 import type { LanguageModel } from "ai";
 
 import type { SketchScene } from "../sketch/scene";
-import { type Diagram, diagramDraftSchema } from "./diagram-schema";
+import {
+  type Completion,
+  completeSkeleton,
+  completionSchema,
+  EMPTY_COMPLETION,
+} from "./completion";
+import type { Diagram } from "./diagram-schema";
 import {
   buildSketchCleanupPrompt,
   SKETCH_CLEANUP_INSTRUCTIONS,
 } from "./prompt";
-import { repairDiagram } from "./repair";
-import { fitDiagramToSketch } from "./sketch-fit";
-import { describeSketchForModel } from "./sketch-text";
+import { buildSkeleton, skeletonForModel } from "./skeleton";
 
 import { reasoningProviderOptions } from "~/ai/reasoning-effort";
-import { generateStructured } from "~/ai/structured-output";
+import {
+  generateStructured,
+  StructuredOutputError,
+} from "~/ai/structured-output";
 
 export const SKETCH_CLEANUP_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_TOKENS = 4000;
@@ -34,13 +43,13 @@ export async function cleanUpSketch(input: {
   now?: () => number;
 }): Promise<Diagram | null> {
   input.signal?.throwIfAborted();
-  const { lines } = describeSketchForModel(input.scene);
-  if (!lines.length) return null;
+  const skeleton = buildSkeleton(input.scene);
+  if (!skeleton) return null;
 
   const now = input.now ?? Date.now;
   const deadline = now() + SKETCH_CLEANUP_TIMEOUT_MS;
   const prompt = buildSketchCleanupPrompt({
-    sketchLines: lines,
+    skeleton: skeletonForModel(skeleton),
     note: input.note,
     transcript: input.transcript,
     transcriptAnchor: input.transcriptAnchor,
@@ -57,7 +66,8 @@ export async function cleanUpSketch(input: {
   const forward = () => controller.abort(input.signal?.reason);
   input.signal?.addEventListener("abort", forward, { once: true });
   try {
-    return await attempts(input.signal, controller.signal);
+    const answer = await attempts(input.signal, controller.signal);
+    return completeSkeleton(skeleton, answer ?? EMPTY_COMPLETION);
   } finally {
     clearTimeout(timer);
     input.signal?.removeEventListener("abort", forward);
@@ -66,16 +76,16 @@ export async function cleanUpSketch(input: {
   async function attempts(
     outer: AbortSignal | undefined,
     signal: AbortSignal,
-  ): Promise<Diagram | null> {
+  ): Promise<Completion | null> {
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const remaining = deadline - now();
       if (remaining <= 0) return null;
       try {
-        const draft = await generateStructured({
+        return await generateStructured({
           model: input.model,
           instructions: SKETCH_CLEANUP_INSTRUCTIONS,
           prompt,
-          schema: diagramDraftSchema,
+          schema: completionSchema,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           maxRetries: 0,
           timeoutMs: remaining,
@@ -83,12 +93,10 @@ export async function cleanUpSketch(input: {
           providerOptions,
           ...(input.image ? { images: [input.image] } : {}),
         });
-        const diagram = repairDiagram(draft);
-        if (diagram) return fitDiagramToSketch(diagram, input.scene);
       } catch (error) {
         if (outer?.aborted) throw error;
         console.warn("[drawing] sketch clean-up failed", error);
-        return null;
+        if (!(error instanceof StructuredOutputError)) return null;
       }
     }
     return null;
