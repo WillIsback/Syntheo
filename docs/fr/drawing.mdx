@@ -1,11 +1,11 @@
 ---
 title: "Dessiner dans une note"
-description: "Tracez un croquis pendant la réunion : Syntheo le met au propre dans la synthèse."
+description: "Tracez un croquis pendant la réunion : Syntheo le met au propre dans la synthèse, et peut illustrer la synthèse elle-même."
 ---
 
 import { Kbd, SettingsPath } from "/snippets/organize.gen.jsx";
 
-Le mode Dessin ouvre une surface de type tableau blanc au milieu de la note. Vous y tracez un schéma, un circuit ou un organigramme à main levée, sans chercher à faire joli. À la génération de la synthèse, Syntheo lit ce croquis et le redessine proprement, avec les éléments que la réunion a précisés.
+Le mode Dessin ouvre une surface de type tableau blanc au milieu de la note. Vous y tracez un schéma, un circuit ou un organigramme à main levée, sans chercher à faire joli. À la génération de la synthèse, Syntheo lit ce croquis et le redessine proprement, avec les éléments que la réunion a précisés. Sans croquis, « Illustrer » tire un schéma ou un tableau de la synthèse elle-même.
 
 ## Ouvrir un dessin
 
@@ -21,32 +21,51 @@ Le cadre fait d'abord toute la largeur de la note. Tirez sa poignée « Agrandir
 
 La barre « Outils de dessin » propose :
 
+- **Sélection (V)** : choisir, déplacer, redimensionner et modifier ce qui est déjà tracé (voir plus bas) ;
 - **Crayon** : un trait libre, qui suit la pression du stylet ;
 - **Rectangle** et **Ellipse** : glissez pour tracer la forme ; Maj donne un carré ou un cercle ;
 - **Flèche** : glissez d'une forme à l'autre. Une extrémité lâchée sur une forme, ou tout près, s'y accroche ;
 - **Texte** : cliquez, tapez, puis Entrée. Un texte posé dans une forme devient son libellé ; posé près d'une flèche, il devient le libellé de la flèche ;
 - **Gomme** : efface un élément entier ;
 - quatre encres : « Encre verte », « Encre noire », « Encre rouge » et « Encre ocre » ;
-- « Annuler » (<Kbd keys="Ctrl+Z" />) et « Rétablir » (<Kbd keys="Ctrl+Maj+Z" /> ou <Kbd keys="Ctrl+Y" />).
+- « Défaire » (<Kbd keys="Ctrl+Z" />) et « Refaire » (<Kbd keys="Ctrl+Maj+Z" /> ou <Kbd keys="Ctrl+Y" />).
+
+Un nouveau dessin s'ouvre sur le Crayon ; un dessin rouvert s'ouvre sur la Sélection.
 
 <Frame caption="Un croquis en cours de retouche, avec la barre « Outils de dessin ».">
   <img className="block dark:hidden" src="/images/drawing/surface-fr-light.webp" alt="Cadre de dessin avec deux formes reliées par une flèche, un trait libre et la barre d'outils" />
   <img className="hidden dark:block" src="/images/drawing/surface-fr-dark.webp" alt="Cadre de dessin avec deux formes reliées par une flèche, un trait libre et la barre d'outils" />
 </Frame>
 
-Cliquez sur « Terminer le dessin », appuyez sur <Kbd keys="Échap" /> ou cliquez en dehors du cadre : le dessin devient une image de la note, avec la légende « Dessin · Syntheo le mettra au propre dans la synthèse ». Dans la note, le croquis suit le thème clair ou sombre de l'application.
+### Retoucher avec la Sélection
+
+Avec l'outil **Sélection (V)** :
+
+- cliquez sur un élément pour le choisir ; Maj + clic ajoute ou retire un élément ; un glisser dans le vide trace un rectangle de sélection ;
+- glissez la sélection pour la déplacer, ou utilisez les flèches du clavier (Maj : 10 pixels). Une forme emporte ses textes et les formes qu'elle contient, et les flèches accrochées suivent ;
+- tirez un coin d'un rectangle ou d'une ellipse pour le redimensionner (Maj garde ses proportions) ;
+- double-cliquez sur un texte pour le modifier, ou sur une forme sans texte pour lui en ajouter un ;
+- choisissez une encre pour recolorer la sélection ;
+- <Kbd keys="Suppr" /> ou <Kbd keys="Retour arrière" /> supprime la sélection, avec ses textes. Une flèche accrochée à une forme supprimée reste, détachée ;
+- <Kbd keys="Échap" /> retire la sélection.
+
+Chaque geste se défait avec « Défaire ».
+
+### Terminer
+
+Cliquez sur « Terminer », appuyez sur <Kbd keys="Échap" /> (sans sélection) ou cliquez en dehors du cadre : le dessin devient une image de la note, avec la légende « Dessin · Syntheo le mettra au propre dans la synthèse ». Dans la note, le croquis suit le thème clair ou sombre de l'application.
 
 Pour retoucher un croquis, double-cliquez dessus : le cadre se rouvre avec tous ses éléments. L'ancienne version reste dans les pièces jointes de la réunion.
 
 <Note>
-  Les formes, les flèches et les textes restent reconnus comme tels : c'est ce qui permet à Syntheo de comprendre votre croquis, même avec un modèle qui ne lit pas les images.
+  Les formes, les flèches et les textes restent reconnus comme tels : c'est ce qui permet à Syntheo de comprendre votre croquis, sans lire son image.
 </Note>
 
 ## Le schéma mis au propre dans la synthèse
 
-Quand vous générez la synthèse, le croquis apparaît à l'endroit où le modèle le cite. Pendant que Syntheo prépare le schéma, sa figure affiche « Mise au propre du schéma… ». Le schéma prend ensuite la place du croquis.
+Quand vous générez la synthèse, le croquis apparaît à l'endroit où le modèle le cite. Syntheo y pose aussitôt un premier schéma tiré de votre seul dessin, avec « Mise au propre du schéma… ». Le schéma complété par le modèle prend ensuite sa place.
 
-Le schéma reprend ce que vous avez dessiné, avec vos mots. Syntheo le complète seulement avec ce que disent la note ou la transcription, par exemple une étape citée à l'oral ou la personne chargée d'une tâche, et n'invente rien. Une question écrite sur le croquis devient une note de vigilance. Quand les deux provenances sont présentes, une légende les distingue : « Votre croquis », en vert et marqué d'un petit crayon, et « Complété par Syntheo ».
+Le schéma reprend tout ce que vous avez dessiné, avec vos mots : chaque forme, chaque flèche, chaque cadre (un cadre devient un groupe, nommé par son titre). Syntheo le complète avec ce que disent la note ou la transcription : un détail, une date ou la personne chargée d'un élément, un lien manquant, une faute de frappe corrigée. Si le dessin est inachevé, il peut ajouter jusqu'à cinq éléments pour le terminer, au bout d'une flèche qui ne pointe sur rien ou après la dernière étape d'une chaîne, jamais un nouveau départ. Une question écrite sur le croquis devient une note de vigilance. Quand les deux provenances sont présentes, une légende les distingue : « Votre croquis », en vert et marqué d'un petit crayon, et « Complété par Syntheo ».
 
 <Frame caption="Le schéma mis au propre dans la synthèse, en style Tableau, avec son pied et ses boutons.">
   <img className="block dark:hidden" src="/images/drawing/figure-fr-light.webp" alt="Schéma de processus mis au propre, avec la légende Votre croquis et Complété par Syntheo" />
@@ -55,17 +74,36 @@ Le schéma reprend ce que vous avez dessiné, avec vos mots. Syntheo le complèt
 
 Sous le schéma, la mention « Reproduit d'après votre croquis · à vérifier » rappelle qu'il faut le relire. Les boutons qui suivent agissent sur ce schéma :
 
-- **Voir le croquis d'origine** affiche votre croquis à sa taille réelle ;
+- **Afficher « Schéma » / « Croquis »** bascule sur place entre le schéma et votre croquis d'origine ;
+- **Modifier le croquis** ouvre votre croquis dans la synthèse, puis refait le schéma (voir plus bas) ;
+- **Revenir au croquis précédent**, après une modification, remet l'ancien croquis et l'ancien schéma, dans la synthèse comme dans « Mes notes », sans rappeler le serveur ;
 - **Garder le croquis seul** remet le croquis à la place du schéma. <Kbd keys="Ctrl+Z" /> annule ce choix ;
-- **Régénérer** relance la mise au propre. Si vous avez retouché le croquis dans la note, c'est sa version actuelle qui est relue. En cas d'échec, le message « Échec de la régénération, le schéma reste inchangé. » s'affiche et le schéma reste en place ;
+- **Régénérer** relance la mise au propre sur la version actuelle du croquis. En cas d'échec, le message « Échec de la régénération, le schéma reste inchangé. » s'affiche et le schéma reste en place ;
+- **Régénérer avec une consigne…** fait de même avec une ou deux phrases à suivre (300 caractères au plus), par exemple « ajouter l'étape de livraison après le fournil ». La consigne oriente les compléments, sans jamais retirer ni réécrire ce que vous avez dessiné ;
 - **Style** dessine le schéma en « Diagramme » ou en « Tableau » ;
 - **Type** remet les mêmes éléments en page en « Processus », « Organigramme » ou « Flux ».
 
 Style et Type ne rappellent pas le serveur de synthèse : le changement est immédiat, et <Kbd keys="Ctrl+Z" /> l'annule.
 
-Si la mise au propre échoue (serveur injoignable, réponse inutilisable, délai dépassé), le croquis reste dans la synthèse avec « Schéma non mis au propre · Réessayer ». Rien d'autre ne change dans la synthèse.
+Si la mise au propre échoue (serveur injoignable, réponse inutilisable, délai de deux minutes dépassé), le schéma tiré de votre seul dessin reste en place. Si même celui-ci n'a pas pu être fait, le croquis reste dans la synthèse avec « Schéma non mis au propre · Réessayer ». Rien d'autre ne change dans la synthèse.
 
-Pour corriger le contenu du schéma, retouchez le croquis dans « Mes notes », puis cliquez sur « Régénérer ». Le schéma lui-même ne se modifie pas à la main dans cette version.
+### Modifier le croquis depuis la synthèse
+
+« Modifier le croquis » ouvre le cadre de dessin à la place du schéma. Les éléments que Syntheo avait ajoutés y apparaissent en pointillé : déplacez-les, réécrivez-les ou supprimez-les comme le reste. Un élément ajouté que vous réécrivez reste marqué comme ajouté ; un élément ajouté que vous supprimez ne revient pas aux mises au propre suivantes.
+
+Ici, <Kbd keys="Échap" /> ne termine pas le dessin : cliquez sur « Terminer » pour refaire le schéma, ou sur « Annuler » pour sortir sans rien changer. À « Terminer », le croquis modifié remplace l'ancien dans la synthèse et dans « Mes notes », puis le schéma est refait. Ce geste ne passe pas par <Kbd keys="Ctrl+Z" /> : « Revenir au croquis précédent » le défait.
+
+## Illustrer la synthèse
+
+Dans la capsule, à l'étape Synthèse, « Illustrer » suit « Exporter » et les automatisations. Son menu propose :
+
+- **Schéma** : un schéma de la synthèse, du type que le modèle juge le plus adapté (processus, organigramme ou flux) ;
+- **Tableau** : un tableau des décisions, des actions avec leurs responsables et leurs échéances, ou des chiffres clés. C'est un tableau de l'éditeur, modifiable comme le reste de la synthèse ;
+- **Croquis** : le même schéma, dessiné dans le style Tableau, comme à main levée.
+
+L'illustration s'ajoute à la fin de la synthèse ; <Kbd keys="Ctrl+Z" /> l'annule. Elle ne reprend que ce que dit la synthèse, sans rien inventer. Sous un schéma ainsi obtenu, la mention « Proposé par Syntheo d'après la synthèse · à vérifier » remplace celle du croquis, avec « Régénérer », « Régénérer avec une consigne… », « Style » et « Type ».
+
+Une seule illustration se prépare à la fois : le bouton affiche alors « Illustration en cours… ». Il est désactivé sans modèle de synthèse, quand l'IA est désactivée ou quand la synthèse est vide. Si la synthèse ne donne rien à représenter, « La synthèse n'a rien donné à illustrer. » s'affiche ; en cas d'échec, « L'illustration a échoué. Réessayez. ».
 
 ## Choisir le style des schémas
 
@@ -80,7 +118,9 @@ Pour corriger le contenu du schéma, retouchez le croquis dans « Mes notes », 
 
 Un schéma déjà mis au propre garde son style. Pour le changer, utilisez le menu **Style** sous ce schéma.
 
-## Copier, exporter, imprimer
+## Copier, enregistrer, exporter
+
+Survolez un croquis de la note ou une figure de la synthèse : le bouton « Actions sur l'image » propose « Copier l'image », « Enregistrer en PNG… » et « Enregistrer en JPEG… ». L'image copiée ou enregistrée est sur fond blanc, quel que soit le thème, prête à coller dans un traitement de texte ou une messagerie.
 
 Le schéma est enregistré comme une image de la synthèse. « Copier », « Exporter » et le PDF le reprennent comme toute image jointe, dans le style affiché et toujours en thème clair. Dans la note, le croquis part de la même façon, sous forme d'image claire.
 
@@ -91,6 +131,8 @@ Le schéma est enregistré comme une image de la synthèse. « Copier », « Exp
 - **la description du croquis**, en texte, jointe à son repère « [Image N] » : formes, flèches, libellés et nombre de traits libres. Elle part toujours, même si le modèle ne lit pas les images ;
 - **l'image du croquis**, comme les autres images de la note, seulement si « Le modèle lit les images » est actif (voir [Configurer la transcription et l'IA](/fr/ai-setup)).
 
-La mise au propre envoie, pour chaque croquis, une requête de plus au même serveur. Elle contient la description du croquis, le texte de vos notes (8 000 caractères au plus) et un extrait de la transcription autour du moment du dessin (6 000 caractères au plus). L'image du croquis n'y est jointe que s'il contient des traits libres et que le modèle lit les images. « Régénérer » envoie la même requête. « Style » et « Type » n'envoient rien.
+La mise au propre envoie, pour chaque croquis, une requête de plus au même serveur, en même temps que la synthèse. Elle contient le schéma tiré de votre dessin (en JSON), la langue de la synthèse, le texte de vos notes (14 400 caractères au plus) et un extrait de la transcription autour du moment du dessin (48 000 caractères au plus). L'image du croquis n'y est jamais jointe. « Régénérer » envoie la même requête, avec votre consigne si vous en donnez une. « Modifier le croquis » l'envoie aussi à « Terminer ». « Style » et « Type » n'envoient rien.
 
-Le modèle ne renvoie qu'une description structurée du schéma, vérifiée par Syntheo. C'est Syntheo qui dessine le schéma, sur votre poste. Voir [Données et confidentialité](/fr/data-and-privacy).
+« Illustrer » envoie une requête au même serveur : le texte de la synthèse, sa langue et, à « Régénérer avec une consigne… », votre consigne. Ni la note, ni la transcription, ni les images n'y sont jointes.
+
+Le modèle ne renvoie qu'une description structurée, vérifiée par Syntheo. C'est Syntheo qui dessine le schéma, sur votre poste. Voir [Données et confidentialité](/fr/data-and-privacy).
