@@ -271,3 +271,83 @@ describe("relecture des ajouts reportés dans le croquis", () => {
     expect(skeletonForModel(s)).not.toContain("Relecture");
   });
 });
+
+// Retour de William (alpha 0.10.0-7) : des flèches tirées depuis un cadre
+// vers une boîte, dont la pointe s'arrête un peu avant elle, disparaissaient
+// du schéma (rien de dessiné perdu, spec § 12.1).
+describe("flèches dont un bout n'est pas accroché", () => {
+  const ink = "green" as const;
+  const text = (
+    id: string,
+    t: string,
+    x: number,
+    y: number,
+    inId?: string,
+  ) => ({
+    id,
+    type: "text" as const,
+    ink,
+    x,
+    y,
+    text: t,
+    ...(inId ? { in: inId } : {}),
+  });
+  const frameScene = (
+    arrows: { x1: number; y1: number; x2: number; y2: number }[],
+  ) => ({
+    version: 1 as const,
+    width: 680,
+    height: 320,
+    elements: [
+      { id: "pb", type: "rect" as const, ink, x: 20, y: 20, w: 110, h: 90 },
+      text("pbt", "Problemes", 30, 30, "pb"),
+      { id: "labo", type: "rect" as const, ink, x: 300, y: 10, w: 200, h: 150 },
+      text("labot", "Labo IA", 310, 14, "labo"),
+      { id: "oa", type: "rect" as const, ink, x: 320, y: 40, w: 150, h: 40 },
+      text("oat", "OpenAI", 330, 50, "oa"),
+      { id: "an", type: "rect" as const, ink, x: 320, y: 100, w: 150, h: 40 },
+      text("ant", "Anthropic", 330, 110, "an"),
+      ...arrows.map((a, i) => ({
+        id: `f${i}`,
+        type: "arrow" as const,
+        ink,
+        ...a,
+      })),
+    ],
+  });
+
+  it("une pointe arrêtée à moins de 40 px d'une boîte va à cette boîte", () => {
+    const s = buildSkeleton(
+      frameScene([{ x1: 300, y1: 95, x2: 152, y2: 70 }]),
+    )!;
+    expect(s.links.map((l) => `${l.from}>${l.to}`)).toEqual([
+      "labo-ia>problemes",
+    ]);
+    expect(s.open).toEqual([]);
+  });
+
+  it("un départ dans le vide d'un cadre part de ce cadre", () => {
+    const s = buildSkeleton(
+      frameScene([{ x1: 308, y1: 150, x2: 132, y2: 90 }]),
+    )!;
+    expect(s.links.map((l) => `${l.from}>${l.to}`)).toEqual([
+      "labo-ia>problemes",
+    ]);
+  });
+
+  it("un départ loin de tout part de la boîte la plus proche : rien n'est jeté", () => {
+    const s = buildSkeleton(
+      frameScene([{ x1: 220, y1: 300, x2: 132, y2: 90 }]),
+    )!;
+    expect(s.links).toHaveLength(1);
+    expect(s.links[0]!.to).toBe("problemes");
+  });
+
+  it("une pointe loin de tout reste une flèche ouverte", () => {
+    const s = buildSkeleton(
+      frameScene([{ x1: 300, y1: 95, x2: 200, y2: 260 }]),
+    )!;
+    expect(s.links).toEqual([]);
+    expect(s.open).toEqual([{ from: "labo-ia" }]);
+  });
+});

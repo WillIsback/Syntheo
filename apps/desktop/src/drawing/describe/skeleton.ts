@@ -5,7 +5,7 @@
 // confirme). Tout y est dessiné : le modèle ne fait que compléter
 // (`completion.ts`), et le squelette seul est déjà un schéma utilisable.
 import type { SketchElement, SketchScene, SketchShape } from "../sketch/scene";
-import { distanceToShape } from "../sketch/structure";
+import { distanceToShape, SNAP_DISTANCE } from "../sketch/structure";
 import type { Diagram, DiagramType } from "./diagram-schema";
 import { slug } from "./repair";
 import { clean, contains, isShape } from "./sketch-text";
@@ -17,6 +17,8 @@ type Link = Diagram["links"][number];
 
 /** Distance d'un bout de flèche libre au texte libre qu'il désigne. */
 const FREE_END_DISTANCE = 80;
+/** Distance sous laquelle un bout non accroché vise la forme la plus proche. */
+const AIM_DISTANCE = 40;
 const CHAR_WIDTH = 8;
 const LINE_HEIGHT = 20;
 /** Marge sous laquelle un texte de cadre compte encore pour son titre. */
@@ -331,14 +333,51 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
   // Flèches : liens, ou flèches ouvertes vers rien.
   const links: Link[] = [];
   const open: Skeleton["open"] = [];
-  const endId = (p: Point, attached?: string) => {
+  // Retour de William (alpha 0.10.0-7) : un bout que le dessin n'a pas
+  // accroché vise quand même quelque chose. Dans un cadre (ou sur son bord),
+  // hors de ses boîtes : le cadre ; sinon la boîte la plus proche.
+  const frameTarget = (frame: SketchShape, p: Point) => {
+    const split = columns.get(frame.id);
+    if (!split) return idOf.get(frame.id);
+    return split.reduce((a, b) =>
+      Math.abs(b.x - p.x) < Math.abs(a.x - p.x) ? b : a,
+    ).id;
+  };
+  const aimedAt = (p: Point, max: number, except?: string) => {
+    if (!leaves.some((s) => distanceToShape(p, s) === 0)) {
+      const frame = frames
+        .filter((f) => distanceToShape(p, f) <= SNAP_DISTANCE)
+        .sort((a, b) => a.w * a.h - b.w * b.h)[0];
+      const id = frame && frameTarget(frame, p);
+      if (id && id !== except) return id;
+    }
+    let best: { id: string; d: number } | undefined;
+    const consider = (id: string | undefined, d: number) => {
+      if (id && id !== except && d <= max && (!best || d < best.d)) {
+        best = { id, d };
+      }
+    };
+    for (const s of leaves) consider(idOf.get(s.id), distanceToShape(p, s));
+    for (const t of designated) {
+      consider(idOf.get(t.id), distanceToBox(p, textBox(t)));
+    }
+    return best?.id;
+  };
+  const endId = (p: Point, attached?: string, other?: string) => {
     if (attached && idOf.has(attached)) return idOf.get(attached);
     const t = freeEnd(p, attached);
-    return t ? idOf.get(t.id) : undefined;
+    return t ? idOf.get(t.id) : aimedAt(p, AIM_DISTANCE, other);
   };
   for (const a of arrows) {
-    const from = endId({ x: a.x1, y: a.y1 }, a.from);
-    const to = endId({ x: a.x2, y: a.y2 }, a.to);
+    const start = { x: a.x1, y: a.y1 };
+    const end = { x: a.x2, y: a.y2 };
+    let from = endId(start, a.from);
+    let to = endId(end, a.to, from);
+    // Aucune flèche dessinée n'est jetée : un départ qui ne vise rien part
+    // de la forme la plus proche ; une flèche sans aucun bout rattaché relie
+    // les deux formes les plus proches de ses bouts.
+    if (!from && !to) to = aimedAt(end, Number.POSITIVE_INFINITY);
+    if (!from && to) from = aimedAt(start, Number.POSITIVE_INFINITY, to);
     const labelText = a.label
       ? texts.find((t) => t.id === a.label && clean(t.text))
       : undefined;
