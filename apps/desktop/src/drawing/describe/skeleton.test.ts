@@ -115,4 +115,159 @@ describe("squelette du croquis", () => {
   it("ne renvoie rien pour un croquis sans texte ni forme", () => {
     expect(buildSkeleton(sketch(600, 200).done())).toBeNull();
   });
+
+  // Alpha 0.10.0-4, retour de William (face-à-face de deux équipes) : un
+  // petit cercle devant un nom qui déborde, deux noms d'équipe en haut d'un
+  // même cadre.
+  it("prend pour libellé d'un petit cercle le nom qui en déborde", () => {
+    const s = buildSkeleton(scene("c13-face-a-face"))!;
+    expect(s.nodes.map((n) => n.label).sort()).toEqual(
+      [
+        "Brandt",
+        "Dorian Michaud",
+        "Jules Hardy",
+        "Rémi Vert",
+        "Simon Carré",
+        "Yanis Morel",
+      ].sort(),
+    );
+    expect(s.nodes.every((n) => n.kind === "circle")).toBe(true);
+  });
+
+  it("fait deux groupes de deux titres en haut d'un même cadre, par colonne", () => {
+    const s = buildSkeleton(scene("c13-face-a-face"))!;
+    expect(s.groups.map((g) => g.label)).toEqual(["Faucons", "Ours"]);
+    const members = (label: string) => {
+      const id = s.groups.find((g) => g.label === label)!.id;
+      return s.nodes
+        .filter((n) => n.group === id)
+        .map((n) => n.label)
+        .sort();
+    };
+    expect(members("Faucons")).toEqual(["Brandt", "Rémi Vert", "Simon Carré"]);
+    expect(members("Ours")).toEqual([
+      "Dorian Michaud",
+      "Jules Hardy",
+      "Yanis Morel",
+    ]);
+  });
+
+  it("ne met dans le nom d'un cadre que son titre ; un autre texte du cadre va au modèle", () => {
+    const s = buildSkeleton({
+      version: 1,
+      width: 400,
+      height: 300,
+      elements: [
+        { id: "f", type: "rect", ink: "green", x: 10, y: 10, w: 380, h: 280 },
+        {
+          id: "h",
+          type: "text",
+          ink: "green",
+          x: 20,
+          y: 18,
+          text: "Équipe",
+          w: 52,
+          h: 20,
+          in: "f",
+        },
+        { id: "b", type: "rect", ink: "green", x: 40, y: 80, w: 120, h: 50 },
+        {
+          id: "bt",
+          type: "text",
+          ink: "green",
+          x: 50,
+          y: 90,
+          text: "Accueil",
+          w: 60,
+          h: 20,
+          in: "b",
+        },
+        {
+          id: "x",
+          type: "text",
+          ink: "green",
+          x: 220,
+          y: 240,
+          text: "à revoir",
+          w: 64,
+          h: 20,
+          in: "f",
+        },
+      ],
+    } as never)!;
+    expect(s.groups.map((g) => g.label)).toEqual(["Équipe"]);
+    expect(s.loose.map((l) => l.text)).toEqual(["à revoir"]);
+  });
+});
+
+// Point 3 de la QA 0.10.0-5 (option A) : un ajout du modèle reporté dans le
+// croquis (boîte et flèche marquées) se relit comme un ajout, même réécrit.
+describe("relecture des ajouts reportés dans le croquis", () => {
+  const base = sketch(680, 300)
+    .box("a", ["Collecte"], 30, 60)
+    .box("b", ["Tri"], 260, 60)
+    .arrow("a", "b")
+    .done();
+  const withAddition = (label: string) => ({
+    ...base,
+    elements: [
+      ...base.elements,
+      {
+        id: "x1",
+        type: "rect" as const,
+        ink: "green" as const,
+        origin: "ajout" as const,
+        x: 490,
+        y: 60,
+        w: 140,
+        h: 44,
+      },
+      {
+        id: "x2",
+        type: "text" as const,
+        ink: "green" as const,
+        origin: "ajout" as const,
+        x: 500,
+        y: 72,
+        text: label,
+        in: "x1",
+      },
+      {
+        id: "x3",
+        type: "arrow" as const,
+        ink: "green" as const,
+        origin: "ajout" as const,
+        x1: 400,
+        y1: 90,
+        x2: 490,
+        y2: 82,
+        from: "b",
+        to: "x1",
+      },
+    ],
+  });
+
+  it("lit la boîte et la flèche marquées comme des ajouts, le reste comme dessiné", () => {
+    const s = buildSkeleton(withAddition("Relecture"))!;
+    const source = (label: string) =>
+      s.nodes.find((n) => n.label === label)?.source;
+    expect(source("Collecte")).toBe("croquis");
+    expect(source("Relecture")).toBe("ajout");
+    expect(s.links.find((l) => l.to === "relecture")?.source).toBe("ajout");
+    expect(s.links.find((l) => l.to === "tri")?.source).toBe("croquis");
+    expect(s.drawn).toMatchObject({ collecte: "a", tri: "b", relecture: "x1" });
+  });
+
+  it("une boîte ajoutée dont le texte est réécrit reste un ajout", () => {
+    const s = buildSkeleton(withAddition("Contrôle qualité"))!;
+    expect(s.nodes.find((n) => n.label === "Contrôle qualité")?.source).toBe(
+      "ajout",
+    );
+  });
+
+  it("garde les ajouts refusés de la scène, sans les montrer au modèle", () => {
+    const s = buildSkeleton({ ...base, declined: ["Relecture"] })!;
+    expect(s.declined).toEqual(["Relecture"]);
+    expect(skeletonForModel(s)).not.toContain("Relecture");
+  });
 });

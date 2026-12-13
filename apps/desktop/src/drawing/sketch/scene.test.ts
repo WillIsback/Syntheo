@@ -53,6 +53,20 @@ describe("parseSketchScene", () => {
     expect(parseSketchScene(scene).success).toBe(true);
   });
 
+  // Point 3 de la QA 0.10.0-5 (option A) : ce que le modèle a ajouté est
+  // reporté dans le croquis, marqué ; un ajout supprimé est retenu.
+  it("garde la marque des ajouts du modèle et les ajouts refusés", () => {
+    const marked = {
+      ...scene,
+      declined: ["Relecture"],
+      elements: [{ ...scene.elements[0], origin: "ajout" }],
+    };
+    const parsed = parseSketchScene(marked);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.declined).toEqual(["Relecture"]);
+    expect(parsed.data?.elements[0]).toMatchObject({ origin: "ajout" });
+  });
+
   it("refuse une encre inconnue", () => {
     const bad = { ...scene, elements: [{ ...scene.elements[0], ink: "blue" }] };
     expect(parseSketchScene(bad).success).toBe(false);

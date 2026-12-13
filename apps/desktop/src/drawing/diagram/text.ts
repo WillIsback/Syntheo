@@ -99,3 +99,18 @@ export function wrapLabel(
   kept[maxLines - 1] = fitWithEllipsis(overflow, width, measure);
   return kept;
 }
+
+/**
+ * Lignes sous le libellé d'un nœud : le détail (souvent écrit sur le
+ * croquis) puis la personne. Une personne ajoutée ne masque plus un détail
+ * dessiné (banc 12c, « Borée / Cirrus »).
+ */
+export function secondLines(node: {
+  label: string;
+  sub?: string;
+  person?: string;
+}): string[] {
+  return [node.sub, node.person].filter((line): line is string =>
+    Boolean(line),
+  );
+}

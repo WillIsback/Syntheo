@@ -7,7 +7,7 @@ import { DIAGRAM_ICON_DATA } from "@syntheo/ui/lib/diagram-icons";
 
 import type { DiagramColors } from "./colors";
 import type { DiagramNode } from "./scene";
-import { wrapLabel } from "./text";
+import { secondLines, wrapLabel } from "./text";
 
 export const FONT_GEIST = '"Geist Variable", "Geist", system-ui, sans-serif';
 export const FONT_NEWSREADER =
@@ -153,11 +153,10 @@ export function drawNodeText(
   const subFont = `400 ${style.subSize}px ${style.subFont}`;
   ctx.font = labelFont;
   const lines = wrapLabel(node.label, width, (t) => ctx.measureText(t).width);
-  const second = node.person ?? node.sub;
   ctx.font = subFont;
-  const subLines = second
-    ? wrapLabel(second, width + 8, (t) => ctx.measureText(t).width, 1)
-    : [];
+  const subLines = secondLines(node).flatMap((line) =>
+    wrapLabel(line, width + 8, (t) => ctx.measureText(t).width, 1),
+  );
 
   const blockHeight =
     lines.length * style.labelLine + subLines.length * style.subLine;

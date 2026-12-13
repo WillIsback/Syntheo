@@ -3,12 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   cleanUpSketch: vi.fn(),
+  draftDiagram: vi.fn(),
   buildDiagramScene: vi.fn(),
   renderDiagramPng: vi.fn(),
   saveDiagram: vi.fn(),
   placeDiagram: vi.fn(),
 }));
-vi.mock("../describe/pass", () => ({ cleanUpSketch: mocks.cleanUpSketch }));
+vi.mock("../describe/pass", () => ({
+  cleanUpSketch: mocks.cleanUpSketch,
+  draftDiagram: mocks.draftDiagram,
+}));
 vi.mock("./diagram-file", () => ({
   buildDiagramScene: mocks.buildDiagramScene,
   renderDiagramPng: mocks.renderDiagramPng,
@@ -73,6 +77,7 @@ beforeEach(() => {
     src: "asset://schema-1.png",
   });
   mocks.placeDiagram.mockResolvedValue(true);
+  mocks.draftDiagram.mockReturnValue(null);
 });
 
 describe("transcriptAround", () => {
@@ -108,14 +113,10 @@ describe("startSketchCleanups", () => {
 
     expect(mocks.cleanUpSketch).toHaveBeenCalledTimes(2);
     expect(states()).toEqual({ "s:a.png": "pending", "s:b.png": "pending" });
-    // Spec § 12.3 : le PNG part pour tout croquis quand le modèle lit les
-    // images (il est alors dans le contexte d'images de la synthèse).
-    expect(mocks.cleanUpSketch.mock.calls[0][0].image?.attachmentId).toBe(
-      "a.png",
-    );
-    expect(mocks.cleanUpSketch.mock.calls[1][0].image?.attachmentId).toBe(
-      "b.png",
-    );
+    // Banc 12c : l'image jointe fait tourner le modèle à vide (4 000 jetons,
+    // délai atteint) ; le squelette suffit, le PNG ne part plus.
+    expect(mocks.cleanUpSketch.mock.calls[0][0].image).toBeUndefined();
+    expect(mocks.cleanUpSketch.mock.calls[1][0].image).toBeUndefined();
     // La langue de la synthèse part avec chaque passe.
     expect(mocks.cleanUpSketch.mock.calls[0][0].language).toBe("fr");
     expect(mocks.cleanUpSketch.mock.calls[0][0].providerId).toBe("custom");
@@ -191,5 +192,69 @@ describe("finishSketchCleanups", () => {
 
     expect(mocks.placeDiagram).not.toHaveBeenCalled();
     expect(states()).toEqual({ "s:a.png": "failed" });
+  });
+});
+
+// Retour de William (alpha 0.10.0-4) : chargement optimiste. Le schéma tiré
+// du squelette (code seul, instantané) remplace le croquis tout de suite ;
+// celui du modèle le remplace ensuite, sans toucher à un schéma modifié.
+describe("schéma provisoire", () => {
+  const DRAFT = {
+    ...DIAGRAM,
+    nodes: [{ ...DIAGRAM.nodes[0]!, label: "Postes" }],
+  };
+
+  async function finishWith(result: Promise<unknown>) {
+    mocks.draftDiagram.mockReturnValue(DRAFT);
+    mocks.cleanUpSketch.mockReturnValueOnce(result);
+    mocks.saveDiagram
+      .mockResolvedValueOnce({
+        attachmentId: "brouillon.png",
+        diagramSceneId: "brouillon.scene.json",
+        src: "asset://brouillon.png",
+      })
+      .mockResolvedValueOnce({
+        attachmentId: "schema-1.png",
+        diagramSceneId: "schema-1.scene.json",
+        src: "asset://schema-1.png",
+      });
+    const a = args([sketch("a")]);
+    startSketchCleanups({ sessionId: "s", model: MODEL, args: a });
+    return finishSketchCleanups({
+      deps: {} as never,
+      sessionId: "s",
+      enhancedNoteId: "note-1",
+      jobs: takeSketchCleanups(a),
+      preferences: async () => ({ style: "diagramme", tableauFont: "geist" }),
+      labels: () => ({ kicker: "", legendSketch: "", legendAdded: "" }),
+    });
+  }
+
+  it("pose le schéma du code tout de suite, puis celui du modèle par-dessus", async () => {
+    let answer!: (value: unknown) => void;
+    const done = finishWith(new Promise((resolve) => (answer = resolve)));
+    await vi.waitFor(() => expect(mocks.placeDiagram).toHaveBeenCalledTimes(1));
+    expect(mocks.placeDiagram.mock.calls[0]![0]).toMatchObject({
+      sketchAttachmentId: "a.png",
+      attrs: { attachmentId: "brouillon.png" },
+    });
+    expect(mocks.placeDiagram.mock.calls[0]![0].replaces).toBeUndefined();
+    // Toujours en cours : le pied l'annonce.
+    expect(states()).toEqual({ "s:a.png": "pending" });
+
+    answer(DIAGRAM);
+    await done;
+    expect(mocks.placeDiagram).toHaveBeenCalledTimes(2);
+    expect(mocks.placeDiagram.mock.calls[1]![0]).toMatchObject({
+      attrs: { attachmentId: "schema-1.png" },
+      replaces: "brouillon.scene.json",
+    });
+    expect(states()).toEqual({});
+  });
+
+  it("garde le schéma du code si le modèle ne rend rien", async () => {
+    await finishWith(Promise.resolve(null));
+    expect(mocks.placeDiagram).toHaveBeenCalledTimes(1);
+    expect(states()).toEqual({});
   });
 });

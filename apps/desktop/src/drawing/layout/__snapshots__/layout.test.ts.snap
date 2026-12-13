@@ -12,7 +12,7 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "y": 52,
       },
       "postes-testeurs": {
-        "h": 69,
+        "h": 87,
         "seed": 1608122955,
         "w": 158,
         "x": 324.1,
@@ -136,7 +136,7 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
     ],
     "size": [
       680,
-      755,
+      773,
     ],
   },
   "c10-salon": {
@@ -485,7 +485,7 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "h": 56,
         "seed": 677890690,
         "w": 135,
-        "x": 435,
+        "x": 453,
         "y": 177,
       },
       "nina": {
@@ -506,14 +506,14 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "h": 69,
         "seed": 467506187,
         "w": 142,
-        "x": 269,
+        "x": 287,
         "y": 177,
       },
       "tresorier": {
-        "h": 69,
+        "h": 87,
         "seed": 2004255002,
-        "w": 135,
-        "x": 110,
+        "w": 171,
+        "x": 92,
         "y": 177,
       },
     },
@@ -523,11 +523,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "tresorier",
         [
           [
-            195.5,
+            204.5,
             121,
           ],
           [
-            195.5,
+            204.5,
             177,
           ],
         ],
@@ -546,11 +546,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
             149,
           ],
           [
-            340,
+            358,
             149,
           ],
           [
-            340,
+            358,
             177,
           ],
         ],
@@ -569,11 +569,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
             149,
           ],
           [
-            502.5,
+            520.5,
             149,
           ],
           [
-            502.5,
+            520.5,
             177,
           ],
         ],
@@ -588,27 +588,27 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
             86.5,
           ],
           [
-            584,
+            602,
             86.5,
           ],
           [
-            584,
+            602,
             205,
           ],
           [
-            570,
+            588,
             205,
           ],
         ],
         [
-          621.9,
+          639.9,
           145.8,
         ],
       ],
     ],
     "size": [
       680,
-      318,
+      336,
     ],
   },
   "c4-recrutement": {
@@ -1060,16 +1060,16 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seed": 1274129289,
         "tone": 1,
         "w": 120,
-        "x": 511.5,
-        "y": 221,
+        "x": 399,
+        "y": 369,
       },
       "capitaine": {
-        "h": 69,
+        "h": 87,
         "seed": 2129236418,
         "tone": 1,
-        "w": 135,
-        "x": 360.5,
-        "y": 221,
+        "w": 222,
+        "x": 161,
+        "y": 369,
       },
       "coach": {
         "h": 69,
@@ -1083,7 +1083,7 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seed": 1981451347,
         "tone": 0,
         "w": 120,
-        "x": 184.5,
+        "x": 348,
         "y": 221,
       },
       "gardien": {
@@ -1091,23 +1091,23 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seed": 248797917,
         "tone": 0,
         "w": 120,
-        "x": 48.5,
+        "x": 212,
         "y": 221,
       },
       "juniors": {
-        "h": 129,
+        "h": 147,
         "seed": 628120818,
         "tone": 1,
-        "w": 303,
-        "x": 344.5,
-        "y": 177,
+        "w": 390,
+        "x": 145,
+        "y": 325,
       },
       "seniors": {
         "h": 116,
         "seed": 1785147090,
         "tone": 0,
         "w": 288,
-        "x": 32.5,
+        "x": 196,
         "y": 177,
       },
     },
@@ -1117,11 +1117,11 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "seniors",
         [
           [
-            294.8,
+            340,
             121,
           ],
           [
-            294.8,
+            340,
             177,
           ],
         ],
@@ -1132,12 +1132,12 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
         "juniors",
         [
           [
-            377.8,
+            340,
             121,
           ],
           [
-            377.8,
-            177,
+            340,
+            325,
           ],
         ],
         null,
@@ -1145,7 +1145,7 @@ exports[`mise en page des schémas du banc (lot 5) > garde la mise en page de ch
     ],
     "size": [
       680,
-      378,
+      544,
     ],
   },
 }

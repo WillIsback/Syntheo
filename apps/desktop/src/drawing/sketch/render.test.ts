@@ -33,6 +33,9 @@ function recorder() {
     stroke() {
       calls.push({ op: "stroke", style: ctx.strokeStyle });
     },
+    setLineDash(segments: number[]) {
+      calls.push({ op: "dash", text: segments.join(",") });
+    },
     fillText(text: string) {
       calls.push({ op: "text", text, style: ctx.fillStyle });
     },
@@ -100,5 +103,22 @@ describe("drawSketch", () => {
       highlightColor: "surbrillance",
     });
     expect(calls.some((c) => c.style === "surbrillance")).toBe(true);
+  });
+
+  // Point 3 de la QA 0.10.0-5 (option A) : un ajout du modèle reporté dans
+  // le croquis se trace en pointillé, comme dans le schéma.
+  it("trace en pointillé ce que le modèle a ajouté, en plein le reste", () => {
+    const { ctx, calls } = recorder();
+    drawSketch(
+      ctx,
+      [
+        { ...elements[0]!, origin: "ajout" },
+        { ...elements[2]!, origin: "ajout" },
+        elements[1]!,
+      ],
+      { mode: "light" },
+    );
+    const dashes = calls.filter((c) => c.op === "dash").map((c) => c.text);
+    expect(dashes).toEqual(["6,5", "6,5", ""]);
   });
 });

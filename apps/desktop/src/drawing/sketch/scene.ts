@@ -14,7 +14,15 @@ export type SketchInk = (typeof SKETCH_INKS)[number];
 const coord = z.number().finite().min(-MAX_SKETCH_SIDE).max(MAX_SKETCH_SIDE);
 const side = z.number().finite().min(0).max(MAX_SKETCH_SIDE);
 const id = z.string().min(1).max(32);
-const base = { id, ink: z.enum(SKETCH_INKS) };
+const base = {
+  id,
+  ink: z.enum(SKETCH_INKS),
+  /**
+   * Ajout du modèle reporté dans le croquis à « Modifier le croquis » (QA
+   * 0.10.0-5, option A) : tracé en pointillé, relu comme un ajout.
+   */
+  origin: z.literal("ajout").optional(),
+};
 
 const box = { ...base, x: coord, y: coord, w: side, h: side };
 
@@ -65,6 +73,8 @@ export const sketchSceneSchema = z
     width: side,
     height: side,
     elements: z.array(sketchElementSchema).max(MAX_SKETCH_ELEMENTS),
+    /** Ajouts du modèle que l'utilisateur a supprimés : ils ne reviennent pas. */
+    declined: z.array(z.string().max(200)).max(50).optional(),
   })
   .superRefine((scene, ctx) => {
     const ids = new Set<string>();

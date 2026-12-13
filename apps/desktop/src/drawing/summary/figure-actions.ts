@@ -21,8 +21,6 @@ import {
   transcriptAround,
 } from "./sketch-cleanups";
 
-import { bytesToBase64 } from "~/ai/image-budget";
-
 export type FigureContext = {
   deps: DrawingStoreDeps;
   sessionId: string;
@@ -37,8 +35,6 @@ export type MeetingContext = {
   transcripts: Parameters<typeof transcriptAround>[0];
   /** Langue de la synthèse (spec § 12.3). */
   language?: string;
-  /** Le modèle lit les images : le PNG du croquis part (spec § 12.3). */
-  readsImages?: boolean;
 };
 
 export type SketchRef = { attachmentId: string; sceneId: string };
@@ -69,15 +65,6 @@ export async function regenerateDiagram(
     meeting.transcripts,
     dates.get(input.sketch.sceneId),
   );
-  const image = meeting.readsImages
-    ? await context.deps
-        .read(context.sessionId, input.sketch.attachmentId)
-        .then((png) => ({
-          base64: bytesToBase64(Array.from(png)),
-          mimeType: "image/png",
-        }))
-        .catch(() => undefined)
-    : undefined;
   const model = await cleanUpSketch({
     model: input.model,
     providerId: providerIdOf(input.model),
@@ -87,7 +74,6 @@ export async function regenerateDiagram(
     transcriptAnchor: transcript.anchor,
     language: meeting.language,
     instruction: input.instruction,
-    ...(image ? { image } : {}),
     signal: input.signal,
   });
   if (!model) return null;

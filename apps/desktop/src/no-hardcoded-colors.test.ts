@@ -62,6 +62,11 @@ const ALLOWED_LINES: Array<{ file: string; includes: string; why: string }> = [
     why: "fond blanc de l'image d'un schéma copiée ou enregistrée, indépendant du thème (décision de William)",
   },
   {
+    file: "apps/desktop/src/drawing/sketch/ink.ts",
+    includes: 'export const SKETCH_PAPER = "#ffffff"',
+    why: "fond blanc de l'image d'un croquis copiée ou enregistrée, indépendant du thème (décision de William)",
+  },
+  {
     file: "apps/desktop/src/drawing/image/image-io.ts",
     includes: 'ctx.fillStyle = "#ffffff"',
     why: "aplat blanc d'un croquis ou d'un schéma enregistré en JPEG (pas d'alpha), indépendant du thème",

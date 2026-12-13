@@ -7,7 +7,9 @@ import {
   contentTop,
   type LayoutOptions,
   naturalWidth,
+  nodeHeight,
   orthogonalRoute,
+  secondLines,
   routeAvoiding,
 } from "./common";
 import { LAYOUT_FIXTURES } from "./fixtures";
@@ -434,3 +436,28 @@ function crosses(points: [number, number][], r: Rect) {
   }
   return false;
 }
+
+// Banc 12c : une personne ajoutée ne masque plus le détail dessiné (« Borée /
+// Cirrus » devenait « Borée / Hugo Martel »). Les deux lignes restent, le
+// détail d'abord.
+describe("détail et personne d'un nœud", () => {
+  const base = { id: "b", label: "Borée", source: "croquis" as const };
+  it("garde le détail dessiné et la personne, le détail d'abord", () => {
+    expect(
+      secondLines({ ...base, sub: "Cirrus", person: "Hugo Martel" }),
+    ).toEqual(["Cirrus", "Hugo Martel"]);
+    expect(secondLines({ ...base, person: "Hugo Martel" })).toEqual([
+      "Hugo Martel",
+    ]);
+    expect(secondLines(base)).toEqual([]);
+  });
+  it("compte une ligne de plus quand les deux sont là", () => {
+    const one = nodeHeight({ ...base, sub: "Cirrus" }, 160, options);
+    const two = nodeHeight(
+      { ...base, sub: "Cirrus", person: "Hugo Martel" },
+      160,
+      options,
+    );
+    expect(two - one).toBeCloseTo(options.text.subLine, 0);
+  });
+});

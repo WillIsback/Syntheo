@@ -236,6 +236,56 @@ describe("bascule sur place demandée par le pied de figure", () => {
   });
 });
 
+// QA de l'alpha 0.10.0-5 (point 1) : sur « Croquis », le schéma restait
+// visible au-dessus, sa classe `hidden` perdant contre la règle
+// `.prosemirror-image { display: block }` de l'éditeur. Style calculé, avec
+// cette règle chargée.
+describe("bascule : une seule image visible", () => {
+  it("cache vraiment l'image du schéma, malgré la règle de l'éditeur", () => {
+    const style = document.createElement("style");
+    style.textContent = ".prosemirror-image { display: block; }";
+    document.head.append(style);
+    try {
+      let show:
+        | ((view: { src: string; alt: string } | null) => void)
+        | undefined;
+      function Toggle({
+        showAlternate,
+      }: {
+        showAlternate?: (view: { src: string; alt: string } | null) => void;
+      }) {
+        show = showAlternate;
+        return null;
+      }
+      const { container } = render(
+        view(
+          { diagramSceneId: "schema-1", sketchAttachmentId: "croquis-1.png" },
+          { Footer: Toggle, Diagram: Layer("schema") } as never,
+        ),
+      );
+      const main = container.querySelector("img.prosemirror-image")!;
+      expect(getComputedStyle(main).display).toBe("block");
+      act(() =>
+        show!({
+          src: "asset://localhost/croquis-1.png",
+          alt: "Original sketch",
+        }),
+      );
+      expect(getComputedStyle(main).display).toBe("none");
+      const visible = [...container.querySelectorAll("img")].filter(
+        (img) => getComputedStyle(img).display !== "none",
+      );
+      expect(visible.map((img) => img.getAttribute("alt"))).toEqual([
+        "Original sketch",
+      ]);
+      act(() => show!(null));
+      expect(getComputedStyle(main).display).toBe("block");
+    } finally {
+      style.remove();
+    }
+  });
+});
+
 // QA de l'alpha 0.10.0-3 : les poignées de redimensionnement gardaient un
 // nom anglais ; l'application fournit les libellés traduits.
 describe("libellés des poignées", () => {

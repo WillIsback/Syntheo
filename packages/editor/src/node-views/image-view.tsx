@@ -16,6 +16,7 @@ import {
 import { setDragThumbnail } from "./drag-thumbnail";
 import { useDrawingEditor } from "./drawing-editor";
 import { getSafeNodePos } from "./error-boundary";
+import { useSettledSrc } from "./settled-src";
 import { ZoomableImage } from "./zoomable-image";
 
 const MIN_IMAGE_WIDTH = 15;
@@ -180,6 +181,8 @@ export const ResizableImageView = forwardRef<
     (typeof attachmentId === "string"
       ? knownAttachmentSrc.get(attachmentId)
       : undefined);
+  // L'ancienne image reste jusqu'au décodage de la nouvelle (pas de trou).
+  const shownSrc = useSettledSrc(imageSrc ?? undefined);
   const [isHovered, setIsHovered] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
   // Dessin redessiné en direct par l'application : le PNG est caché et
@@ -366,15 +369,18 @@ export const ResizableImageView = forwardRef<
       >
         <img
           ref={imageRef}
-          src={imageSrc ?? undefined}
+          src={shownSrc}
           alt={node.attrs.alt || ""}
           title={parseImageMetadata(node.attrs.title).title ?? undefined}
           className={cn([
             "prosemirror-image bg-card max-w-full rounded-md transition-[box-shadow,border-color] select-none",
             liveReady ? "invisible" : ring,
             "w-full",
-            alternate && "hidden",
           ])}
+          // QA 0.10.0-5 : une classe `hidden` perd contre la règle
+          // `.prosemirror-image { display: block }` de l'éditeur ; le style
+          // en ligne l'emporte.
+          style={alternate ? { display: "none" } : undefined}
           draggable={false}
         />
         {alternate ? (

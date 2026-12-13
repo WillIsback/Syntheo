@@ -38,24 +38,49 @@ vi.mock("./edit-sketch", () => ({
 vi.mock("./note-sync", () => ({ syncSketchInNotes: mocks.syncSketchInNotes }));
 vi.mock("../surface/drawing-surface", () => ({
   DrawingSurface: ({
+    initialScene,
     onFinish,
     escapeFinishes,
     cancelable,
   }: {
+    initialScene: { elements: { origin?: string; type: string }[] };
     onFinish: (r: { scene: unknown; png: Uint8Array }) => void;
     escapeFinishes?: boolean;
     cancelable?: boolean;
   }) => (
-    <button
-      type="button"
-      data-escape-finishes={String(escapeFinishes ?? true)}
-      data-cancelable={String(cancelable ?? false)}
-      onClick={() =>
-        onFinish({ scene: { edited: true }, png: new Uint8Array([1]) })
-      }
-    >
-      cadre de dessin
-    </button>
+    <>
+      <button
+        type="button"
+        data-escape-finishes={String(escapeFinishes ?? true)}
+        data-cancelable={String(cancelable ?? false)}
+        data-added-boxes={
+          initialScene.elements.filter(
+            (e) => e.origin === "ajout" && e.type === "rect",
+          ).length
+        }
+        onClick={() =>
+          onFinish({ scene: { edited: true }, png: new Uint8Array([1]) })
+        }
+      >
+        cadre de dessin
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onFinish({
+            scene: {
+              ...initialScene,
+              elements: initialScene.elements.filter(
+                (e) => e.origin !== "ajout",
+              ),
+            },
+            png: new Uint8Array([1]),
+          })
+        }
+      >
+        supprimer les ajouts
+      </button>
+    </>
   ),
 }));
 
@@ -354,6 +379,52 @@ describe("pied de figure de la synthèse", () => {
       sceneId: "dessin-1.scene.json",
     });
     expect(input.scene).toEqual({ edited: true });
+  });
+
+  // Point 3 de la QA 0.10.0-5, option A « Dans le croquis » (décision de
+  // William) : les boîtes ajoutées par le modèle s'ouvrent dans le croquis ;
+  // supprimées, elles sont retenues pour ne pas revenir.
+  it("« Modifier le croquis » ouvre les ajouts du schéma dans le croquis, et retient ceux supprimés", async () => {
+    loaded = file(["croquis", "ajout"]);
+    mocks.loadDrawingScene.mockResolvedValue({
+      version: 1,
+      width: 680,
+      height: 300,
+      elements: [
+        { id: "r1", type: "rect", ink: "green", x: 30, y: 60, w: 140, h: 60 },
+        {
+          id: "t1",
+          type: "text",
+          ink: "green",
+          x: 40,
+          y: 70,
+          text: "Nœud 0",
+          in: "r1",
+        },
+      ],
+    });
+    mocks.editSketchInSummary.mockClear();
+    mocks.editSketchInSummary.mockResolvedValue({
+      attrs: { ...NEXT, sketchAttachmentId: "dessin-3.png" },
+      regenerated: true,
+    });
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit the sketch" }),
+    );
+    const frame = await screen.findByRole("button", {
+      name: "cadre de dessin",
+    });
+    expect(frame.getAttribute("data-added-boxes")).toBe("1");
+    fireEvent.click(
+      screen.getByRole("button", { name: "supprimer les ajouts" }),
+    );
+    await waitFor(() => expect(mocks.editSketchInSummary).toHaveBeenCalled());
+    const [, input] = mocks.editSketchInSummary.mock.calls[0] as [
+      unknown,
+      { scene: { declined?: string[] } },
+    ];
+    expect(input.scene.declined).toEqual(["Nœud 1"]);
   });
 
   // Décision de William (QA 0.10.0-3, option B) : pas d'annulation entre

@@ -72,6 +72,9 @@ function arrowHead(
   ctx.stroke();
 }
 
+/** Pointillé des ajouts du modèle reportés dans le croquis. */
+const AJOUT_DASH = [6, 5];
+
 function drawElement(
   ctx: CanvasRenderingContext2D,
   element: SketchElement,
@@ -81,6 +84,9 @@ function drawElement(
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
   ctx.lineWidth = SHAPE_WIDTH + extra;
+  if (element.type !== "text" && element.type !== "stroke") {
+    ctx.setLineDash(element.origin === "ajout" ? AJOUT_DASH : []);
+  }
   switch (element.type) {
     case "rect":
       ctx.beginPath();

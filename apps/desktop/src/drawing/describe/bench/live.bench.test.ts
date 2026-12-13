@@ -1,11 +1,13 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { wrapLanguageModel } from "ai";
-import { writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { Diagram } from "../diagram-schema";
 import { cleanUpSketch } from "../pass";
 import { BENCH_CASES } from "./cases";
+import { sketchToSvg } from "./sketch-svg";
 
 // Banc réel de la passe « mise au propre » (spec § 10, lot 4), ignoré par
 // défaut : il ne tourne que si SYNTHEO_DESSIN_BENCH_OUT désigne le fichier
@@ -17,9 +19,24 @@ const OUT = process.env.SYNTHEO_DESSIN_BENCH_OUT;
 const RUNS = Number(process.env.SYNTHEO_DESSIN_BENCH_RUNS ?? "1");
 // Cas à passer (identifiants séparés par des virgules) ; tous par défaut.
 const ONLY = process.env.SYNTHEO_DESSIN_BENCH_CASES?.split(",").filter(Boolean);
+// Banc 12c (spec § 12.4) : température essayée ; défaut, celle de la passe.
+const TEMPERATURE = process.env.SYNTHEO_DESSIN_BENCH_TEMPERATURE
+  ? Number(process.env.SYNTHEO_DESSIN_BENCH_TEMPERATURE)
+  : undefined;
+// Spec § 12.3 : PNG des croquis (<cas>.png) joints au modèle, tirés des SVG
+// écrits par SYNTHEO_DESSIN_BENCH_SVG_DIR.
+const IMAGES = process.env.SYNTHEO_DESSIN_BENCH_IMAGES;
+const SVG_DIR = process.env.SYNTHEO_DESSIN_BENCH_SVG_DIR;
+const LANGUAGE = process.env.SYNTHEO_DESSIN_BENCH_LANGUAGE ?? "fr";
+// Cas en plus, hors du dépôt (SYNTHEO_DESSIN_BENCH_EXTRA : JSON de
+// BenchCase[]), pour rejouer en local un croquis remonté par William.
+const EXTRA: typeof BENCH_CASES = process.env.SYNTHEO_DESSIN_BENCH_EXTRA
+  ? JSON.parse(readFileSync(process.env.SYNTHEO_DESSIN_BENCH_EXTRA, "utf8"))
+  : [];
+const ALL_CASES = [...BENCH_CASES, ...EXTRA];
 const CASES = ONLY?.length
-  ? BENCH_CASES.filter((c) => ONLY.includes(c.id))
-  : BENCH_CASES;
+  ? ALL_CASES.filter((c) => ONLY.includes(c.id))
+  : ALL_CASES;
 const PROVIDER = "bench";
 
 function fold(value: string) {
@@ -44,6 +61,30 @@ function added(diagram: Diagram) {
       .filter((l) => l.source === "ajout")
       .map((l) => `${l.from} → ${l.to}${l.label ? ` « ${l.label} »` : ""}`),
   ];
+}
+
+describe.skipIf(!SVG_DIR)("croquis du banc en SVG", () => {
+  it("écrit un SVG par cas", () => {
+    mkdirSync(SVG_DIR!, { recursive: true });
+    for (const bench of CASES) {
+      writeFileSync(
+        join(SVG_DIR!, `${bench.id}.svg`),
+        sketchToSvg(bench.scene),
+      );
+    }
+    expect(CASES.length).toBeGreaterThan(0);
+  });
+});
+
+function imageOf(caseId: string) {
+  if (!IMAGES) return undefined;
+  const path = join(IMAGES, `${caseId}.png`);
+  if (!existsSync(path)) throw new Error(`missing bench image ${path}`);
+  return {
+    attachmentId: `${caseId}.png`,
+    base64: readFileSync(path).toString("base64"),
+    mimeType: "image/png",
+  };
 }
 
 describe.skipIf(!OUT)("banc réel de la passe « mise au propre »", () => {
@@ -85,6 +126,9 @@ describe.skipIf(!OUT)("banc réel de la passe « mise au propre »", () => {
             scene: bench.scene,
             note: bench.note,
             transcript: bench.transcript,
+            language: LANGUAGE,
+            ...(TEMPERATURE !== undefined ? { temperature: TEMPERATURE } : {}),
+            ...(IMAGES ? { image: imageOf(bench.id) } : {}),
           });
           const ms = Math.round(performance.now() - start);
           const all = diagram ? texts(diagram) : [];
@@ -93,6 +137,8 @@ describe.skipIf(!OUT)("banc réel de la passe « mise au propre »", () => {
             case: bench.id,
             run,
             model: id,
+            temperature: TEMPERATURE ?? "défaut",
+            image: Boolean(IMAGES),
             ms,
             usage,
             ok: diagram !== null,

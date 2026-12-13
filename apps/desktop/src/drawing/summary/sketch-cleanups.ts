@@ -8,7 +8,7 @@ import type { LanguageModel } from "ai";
 import type { Transcript } from "@syntheo/plugin-template";
 
 import type { Diagram, DiagramType } from "../describe/diagram-schema";
-import { cleanUpSketch } from "../describe/pass";
+import { cleanUpSketch, draftDiagram } from "../describe/pass";
 import type { DiagramLabels } from "../diagram/paint";
 import {
   effectiveStyle,
@@ -31,7 +31,12 @@ import { type DiagramImageAttrs, placeDiagram } from "./place-diagram";
 import type { EnhanceImageContext } from "~/ai/image-budget";
 import { readDocumentPalette } from "~/shared/theme/palette";
 
-type CleanupJob = { sketch: NoteSketch; result: Promise<Diagram | null> };
+type CleanupJob = {
+  sketch: NoteSketch;
+  result: Promise<Diagram | null>;
+  /** Schéma du squelette seul, posé en attendant le modèle. */
+  draft: Diagram | null;
+};
 
 /** Passes en cours, rangées par arguments de la synthèse (même objet). */
 const jobsByArgs = new WeakMap<object, CleanupJob[]>();
@@ -91,7 +96,6 @@ async function runCleanup(input: {
   note: string;
   transcripts: readonly Transcript[];
   language?: string;
-  image?: EnhanceImageContext;
   signal?: AbortSignal;
 }): Promise<Diagram | null> {
   const { sketch } = input;
@@ -105,11 +109,19 @@ async function runCleanup(input: {
       transcript: transcript.text,
       transcriptAnchor: transcript.anchor,
       language: input.language,
-      image: input.image,
       signal: input.signal,
     });
   } catch (error) {
     console.warn("[drawing] sketch clean-up abandoned", error);
+    return null;
+  }
+}
+
+function draftOf(sketch: NoteSketch): Diagram | null {
+  try {
+    return draftDiagram(sketch.scene);
+  } catch (error) {
+    console.warn("[drawing] provisional diagram skipped", error);
     return null;
   }
 }
@@ -127,13 +139,9 @@ export function startSketchCleanups(input: {
     input.args,
     sketches.map((sketch) => {
       setCleanupState(input.sessionId, sketch.attachmentId!, "pending");
-      // Spec § 12.3 : le PNG part pour tout croquis quand le modèle lit les
-      // images (il est alors dans le contexte d'images de la synthèse).
-      const image = input.args.imageContext.find(
-        (candidate) => candidate.attachmentId === sketch.attachmentId,
-      );
       return {
         sketch,
+        draft: draftOf(sketch),
         result: runCleanup({
           sessionId: input.sessionId,
           model: input.model,
@@ -141,7 +149,8 @@ export function startSketchCleanups(input: {
           note: input.args.postMeetingMemo,
           transcripts: input.args.transcripts,
           language: input.args.language ?? undefined,
-          image,
+          // Banc 12c : pas d'image pour cette passe (le modèle tournait à
+          // vide, 4 000 jetons et délai atteint) ; le squelette suffit.
           signal: input.signal,
         }),
       };
@@ -233,14 +242,9 @@ export async function finishSketchCleanups(input: {
   labels: (type: DiagramType) => DiagramLabels;
 }) {
   await Promise.all(
-    input.jobs.map(async ({ sketch, result }) => {
+    input.jobs.map(async ({ sketch, result, draft }) => {
       const sketchAttachmentId = sketch.attachmentId!;
-      try {
-        const model = await result;
-        if (!model) {
-          setCleanupState(input.sessionId, sketchAttachmentId, "failed");
-          return;
-        }
+      const place = async (model: Diagram, replaces?: string) => {
         const attrs = await produceDiagram({
           deps: input.deps,
           sessionId: input.sessionId,
@@ -249,16 +253,44 @@ export async function finishSketchCleanups(input: {
           labels: input.labels,
           sketch: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
         });
-        await placeDiagram({
+        const placed = await placeDiagram({
           sessionId: input.sessionId,
           enhancedNoteId: input.enhancedNoteId,
           sketchAttachmentId,
           attrs,
+          ...(replaces ? { replaces } : {}),
         });
+        return placed ? attrs : null;
+      };
+      // Chargement optimiste : le schéma du code d'abord, sans attendre le
+      // modèle ; un échec ici n'empêche pas la suite.
+      let provisional: DiagramImageAttrs | null = null;
+      if (draft) {
+        provisional = await place(draft).catch((error: unknown) => {
+          console.warn("[drawing] provisional diagram not placed", error);
+          return null;
+        });
+      }
+      try {
+        const model = await result;
+        if (!model) {
+          // Le schéma du code reste : il ne manque rien de dessiné.
+          setCleanupState(
+            input.sessionId,
+            sketchAttachmentId,
+            provisional ? null : "failed",
+          );
+          return;
+        }
+        await place(model, provisional?.diagramSceneId);
         setCleanupState(input.sessionId, sketchAttachmentId, null);
       } catch (error) {
         console.warn("[drawing] diagram not placed", error);
-        setCleanupState(input.sessionId, sketchAttachmentId, "failed");
+        setCleanupState(
+          input.sessionId,
+          sketchAttachmentId,
+          provisional ? null : "failed",
+        );
       }
     }),
   );
