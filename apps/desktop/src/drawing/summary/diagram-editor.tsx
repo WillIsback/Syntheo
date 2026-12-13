@@ -326,10 +326,17 @@ export function DiagramEditor({
         onPointerCancel={onPointerUp}
         onLostPointerCapture={onPointerUp}
         onDoubleClick={onDoubleClick}
-        className="focus-visible:ring-ring relative w-full touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="group relative w-full touch-none outline-none select-none"
         style={{ aspectRatio: `${scene.width} / ${scene.height}` }}
       >
         <canvas ref={canvasRef} className="block size-full" />
+        {/* L'anneau de focus est un calque au-dessus du canvas : une ombre
+            posée sur la surface serait peinte dessous (QA 0.10.0-11). */}
+        <div
+          data-focus-ring
+          aria-hidden
+          className="group-focus-visible:ring-ring pointer-events-none absolute inset-0 z-20 ring-inset group-focus-visible:ring-2"
+        />
         {state.selection.map((target) => {
           const box = targetBox(scene, target);
           if (!box) return null;

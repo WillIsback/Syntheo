@@ -295,10 +295,16 @@ export function targetBox(
   };
 }
 
+/** Écart de hauteur maximal entre deux éléments d'une même rangée (px). */
+const ROW_TOLERANCE = 24;
+
 /** Tous les éléments dans l'ordre de lecture : de haut en bas, puis de gauche à droite. */
 export function visualOrder(scene: DiagramScene): EditTarget[] {
   // Rangées par proximité (QA 0.10.0-10) : un élément rejoint la rangée en
-  // cours si son haut est à moins d'une demi-hauteur de celui qui l'ouvre.
+  // cours si son haut est proche de celui de la boîte qui l'ouvre, à moins
+  // de la demi-hauteur du plus petit des deux, plafonnée (QA 0.10.0-11). Un
+  // groupe ou un lien n'ouvre pas de rangée pour les autres : un grand
+  // groupe ou un long lien avalerait tout ce qu'il couvre.
   const items = allTargets(scene)
     .map((target) => {
       const box = targetBox(scene, target) ?? { x: 0, y: 0, w: 0, h: 0 };
@@ -306,11 +312,17 @@ export function visualOrder(scene: DiagramScene): EditTarget[] {
     })
     .sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
   const rows: (typeof items)[] = [];
+  let head: (typeof items)[number] | undefined;
   for (const item of items) {
-    const row = rows[rows.length - 1];
-    const head = row?.[0];
-    if (row && head && item.box.y - head.box.y < head.box.h / 2) row.push(item);
-    else rows.push([item]);
+    const tolerance = head
+      ? Math.min(head.box.h, item.box.h, 2 * ROW_TOLERANCE) / 2
+      : 0;
+    if (head && item.box.y - head.box.y < tolerance) {
+      rows[rows.length - 1]!.push(item);
+      continue;
+    }
+    rows.push([item]);
+    head = item.target.kind === "node" ? item : undefined;
   }
   return rows.flatMap((row) =>
     row.sort((a, b) => a.box.x - b.box.x).map(({ target }) => target),
