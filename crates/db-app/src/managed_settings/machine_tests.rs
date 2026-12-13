@@ -165,6 +165,83 @@ async fn symlinked_machine_folder_is_refused() {
     );
 }
 
+// Issue 959 : une politique posée sans les droits de l'administration est
+// ignorée comme absente, sans échec : le profil s'applique, le démarrage
+// continue, même avec un JSON invalide.
+#[cfg(unix)]
+async fn assert_machine_policy_ignored(s: &Setup) {
+    write(&s.profile, r#"{"automatic_updates":false}"#);
+    apply_managed_settings_with(s.db.pool(), Some(&s.machine))
+        .await
+        .unwrap();
+    assert_eq!(managed_ids(s.db.pool()).await, ["automatic_updates"]);
+    std::fs::write(&s.machine, "{ invalide").unwrap();
+    apply_managed_settings_with(s.db.pool(), Some(&s.machine))
+        .await
+        .unwrap();
+}
+
+#[cfg(unix)]
+fn set_mode(path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn machine_folder_writable_by_others_is_ignored() {
+    let s = setup().await;
+    write(&s.machine, r#"{"intelligence_disabled":true}"#);
+    set_mode(s.machine.parent().unwrap(), 0o777);
+    assert_machine_policy_ignored(&s).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn machine_file_writable_by_others_is_ignored() {
+    let s = setup().await;
+    write(&s.machine, r#"{"intelligence_disabled":true}"#);
+    set_mode(&s.machine, 0o666);
+    write(&s.profile, r#"{"automatic_updates":false}"#);
+    apply_managed_settings_with(s.db.pool(), Some(&s.machine))
+        .await
+        .unwrap();
+    assert_eq!(managed_ids(s.db.pool()).await, ["automatic_updates"]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn machine_file_with_several_hard_links_is_ignored() {
+    let s = setup().await;
+    let other = s
+        .machine
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("autre.json");
+    write(&other, r#"{"intelligence_disabled":true}"#);
+    std::fs::hard_link(&other, &s.machine).unwrap();
+    write(&s.profile, r#"{"automatic_updates":false}"#);
+    apply_managed_settings_with(s.db.pool(), Some(&s.machine))
+        .await
+        .unwrap();
+    assert_eq!(managed_ids(s.db.pool()).await, ["automatic_updates"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn untrusted_machine_policy_is_not_reported_present() {
+    let dir = tempfile::tempdir().unwrap();
+    let machine = dir.path().join("Syntheo");
+    std::fs::create_dir(&machine).unwrap();
+    let file = machine.join("managed_settings.json");
+    write(&file, r#"{"intelligence_disabled":true}"#);
+    assert!(machine::present(&file));
+    set_mode(&machine, 0o777);
+    assert!(!machine::present(&file));
+}
+
 #[test]
 fn machine_policy_location_per_platform() {
     let path = machine::platform_path();

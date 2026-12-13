@@ -174,7 +174,9 @@ if ($p.ExitCode -ne 0) { Write-Error $err; exit $p.ExitCode }
 
 ## .exe installer
 
-The `.exe` installer installs Syntheo for the user and drops no policy. If you still use it on a managed computer, drop `%ProgramData%\Syntheo\managed_settings.json` yourself and check that standard users can neither change nor delete the folder and its file: by default, they can create folders in `C:\ProgramData`. Prefer the `.msi`.
+The `.exe` installer installs Syntheo for the user and drops no policy. If you still use it on a managed computer, drop `%ProgramData%\Syntheo\managed_settings.json` yourself, from an elevated administrator session. Prefer the `.msi`.
+
+Syntheo applies the policy only if the `Syntheo` folder and its file belong to SYSTEM, Administrators or TrustedInstaller, and no other account can change the file, replace or delete the folder's contents, or change their permissions. The file must have no other hard link. By default, a standard user can create folders in `C:\ProgramData`: a policy they drop there is ignored as if it did not exist, even when its JSON is invalid. Syntheo then starts normally and writes `machine managed settings ignored` to its log, with the reason. The folder the `.msi` creates meets these conditions, and so does a folder created by an administrator in an elevated session.
 
 ## Uninstall
 
@@ -196,4 +198,4 @@ On-device transcription copies its program into the user's data folder before ru
 
 ## Linux and macOS
 
-No package drops a policy: copy the file to `/etc/syntheo/managed_settings.json` (Linux) or `/Library/Application Support/Syntheo/managed_settings.json` (macOS), in a folder owned by `root` that users cannot change. The same rules apply (see [Security](/en/security#enterprise-deployment)), and `--provision-api-key` works the same way with the `syntheo` program.
+No package drops a policy: copy the file to `/etc/syntheo/managed_settings.json` (Linux) or `/Library/Application Support/Syntheo/managed_settings.json` (macOS), in a folder owned by `root` that users cannot change. A folder or file not owned by `root`, writable by an account other than `root` (write permission for others, or for a group other than `root`'s), or a file with several hard links, is ignored as if absent, with the same log line. The same rules apply (see [Security](/en/security#enterprise-deployment)), and `--provision-api-key` works the same way with the `syntheo` program.
