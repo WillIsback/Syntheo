@@ -2,6 +2,7 @@ import {
   type NodeViewComponentProps,
   useEditorEventCallback,
   useIsNodeSelected,
+  useStopEvent,
 } from "@handlewithcare/react-prosemirror";
 import type { NodeSpec } from "prosemirror-model";
 import { forwardRef, useCallback, useRef, useState } from "react";
@@ -203,6 +204,15 @@ export const ResizableImageView = forwardRef<
       }
     };
   }, []);
+  // Le pied de figure (croquis rouvert, menus) garde ses événements : une
+  // touche tapée dans un texte du croquis ne doit pas remplacer le schéma
+  // sélectionné dans la note (alpha 0.10.0-3).
+  const footerRef = useRef<HTMLDivElement>(null);
+  useStopEvent((_view, event) => {
+    const target = event.target;
+    return target instanceof Node && !!footerRef.current?.contains(target);
+  });
+
   const updateAttributes = useEditorEventCallback(
     (view, attrs: Record<string, unknown>) => {
       if (!view) return;
@@ -397,10 +407,12 @@ export const ResizableImageView = forwardRef<
         )}
       </div>
       {drawingEditing?.Footer ? (
-        <drawingEditing.Footer
-          attrs={node.attrs}
-          update={(attrs) => updateAttributes(attrs)}
-        />
+        <div ref={footerRef} contentEditable={false}>
+          <drawingEditing.Footer
+            attrs={node.attrs}
+            update={(attrs) => updateAttributes(attrs)}
+          />
+        </div>
       ) : drawingSceneId && drawingEditing?.caption ? (
         <div className="text-muted-foreground mt-1 text-xs">
           {drawingEditing.caption}
