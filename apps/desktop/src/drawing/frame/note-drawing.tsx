@@ -13,6 +13,7 @@ import {
 } from "@syntheo/editor/widgets";
 import { PencilSimple } from "@syntheo/ui/components/icons";
 
+import { createDrawingImageActions } from "../image/image-actions";
 import {
   drawingTargetFor,
   registerDrawingTarget,
@@ -72,16 +73,21 @@ export function useNoteDrawing(
       createLiveSketch((sceneId) => loadDrawingScene(deps, sessionId, sceneId)),
     [deps, sessionId],
   );
+  const Actions = useMemo(
+    () => createDrawingImageActions(sessionId),
+    [sessionId],
+  );
   const editing = useMemo(
     () => ({
       Live,
+      Actions,
       edit: (view: EditorView, request: { pos: number; sceneId: string }) =>
         void editDrawing(view, request, (sceneId) =>
           loadDrawingScene(deps, sessionId, sceneId),
         ),
       caption: t`Drawing · Syntheo will tidy it up in the summary`,
     }),
-    [Live, deps, sessionId, t],
+    [Actions, Live, deps, sessionId, t],
   );
   const extra = useDrawingSlashCommands(openDrawingHere);
   const slash = useSlashCommandConfig(extra);

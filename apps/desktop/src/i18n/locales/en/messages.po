@@ -1534,6 +1534,10 @@ msgstr "Copy"
 msgid "Copy config"
 msgstr "Copy config"
 
+#: src/drawing/image/image-actions.tsx
+msgid "Copy image"
+msgstr "Copy image"
+
 #: src/settings/developers/cli.tsx
 msgid "Copy install command"
 msgstr "Copy install command"
@@ -1575,6 +1579,10 @@ msgstr "Correction failed"
 #: src/settings/developers/cli.tsx
 msgid "Could not check the CLI: {0}"
 msgstr "Could not check the CLI: {0}"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Could not copy the image."
+msgstr "Could not copy the image."
 
 #: src/settings/dictation.tsx
 msgid "Could not copy the transcript. Select the text above to copy it."
@@ -1619,6 +1627,10 @@ msgstr "Could not restore deleted note"
 #: src/sidebar/folder-name-dialog.tsx
 msgid "Could not save the folder."
 msgstr "Could not save the folder."
+
+#: src/drawing/image/image-actions.tsx
+msgid "Could not save the image."
+msgstr "Could not save the image."
 
 #: src/chat/components/input/use-dictation.ts
 msgid "Could not start voice input"
@@ -1863,6 +1875,7 @@ msgstr "Device authentication is not available on this computer."
 msgid "Device settings"
 msgstr "Device settings"
 
+#: src/drawing/image/image-actions.tsx
 #: src/drawing/summary/summary-figure.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Diagram"
@@ -2826,6 +2839,18 @@ msgstr "Identity"
 #: src/session/components/living-document/after-meeting-folder-suggestion.tsx
 msgid "Ignore"
 msgstr "Ignore"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Image actions"
+msgstr "Image actions"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Image copied"
+msgstr "Image copied"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Image saved"
+msgstr "Image saved"
 
 #: src/session/components/capsule/import-progress.tsx
 msgid "Import"
@@ -5255,6 +5280,14 @@ msgstr "Save and choose the protocol"
 msgid "Save anyway"
 msgstr "Save anyway"
 
+#: src/drawing/image/image-actions.tsx
+msgid "Save as JPEG…"
+msgstr "Save as JPEG…"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Save as PNG…"
+msgstr "Save as PNG…"
+
 #: src/session/components/outer-header/metadata/date.tsx
 msgid "Save date"
 msgstr "Save date"
@@ -5736,6 +5769,10 @@ msgstr "Simulated"
 #: src/folders/project/folder-header-actions.tsx
 msgid "since {first}"
 msgstr "since {first}"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Sketch"
+msgstr "Sketch"
 
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "Sketches, screenshots and images in the note are attached when the summary is generated."

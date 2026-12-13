@@ -361,6 +361,12 @@ export const ResizableImageView = forwardRef<
             onReady={setLiveReady}
           />
         ) : null}
+        {(drawingSceneId || diagramSceneId) && drawingEditing?.Actions ? (
+          <drawingEditing.Actions
+            attrs={node.attrs}
+            visible={isHovered || isSelected}
+          />
+        ) : null}
         {showControls && (
           <>
             <div

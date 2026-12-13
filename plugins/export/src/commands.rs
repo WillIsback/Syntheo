@@ -40,6 +40,17 @@ pub(crate) async fn export_text<R: tauri::Runtime>(
         .await
 }
 
+// « Enregistrer l'image… » d'un croquis ou d'un schéma (spec Dessin § 11.4).
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn export_image<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    path: PathBuf,
+    bytes: Vec<u8>,
+) -> Result<(), String> {
+    app.export().export_image(&path, &bytes).await
+}
+
 // Boîte de dialogue « Enregistrer sous » ouverte côté Rust : le chemin choisi
 // est le seul, hors dossiers d'export, où `export` et `export_text` écrivent.
 #[tauri::command]

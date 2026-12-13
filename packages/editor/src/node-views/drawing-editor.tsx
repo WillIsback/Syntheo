@@ -43,6 +43,16 @@ export type DrawingEditing = {
     attrs: Record<string, unknown>;
     update: (attrs: Record<string, unknown>) => void;
   }>;
+  /**
+   * Actions sur l'image d'un croquis ou d'un schéma (spec Dessin § 11.4 :
+   * copier, enregistrer), posées sur l'image. `visible` : pointeur dessus ou
+   * nœud sélectionné ; le composant peut rester affiché tant que son menu
+   * est ouvert.
+   */
+  Actions?: ComponentType<{
+    attrs: Record<string, unknown>;
+    visible: boolean;
+  }>;
 };
 
 export const DrawingEditorContext = createContext<DrawingEditing | null>(null);
