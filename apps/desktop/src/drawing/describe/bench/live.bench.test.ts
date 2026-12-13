@@ -43,7 +43,7 @@ function added(diagram: Diagram) {
 
 describe.skipIf(!OUT)("banc réel de la passe « mise au propre »", () => {
   it(
-    "passe les dix croquis fictifs",
+    "passe les croquis fictifs",
     async () => {
       const baseURL = process.env.VLLM_BASE_URL!;
       const apiKey = process.env.VLLM_API_KEY!;
@@ -97,12 +97,30 @@ describe.skipIf(!OUT)("banc réel de la passe « mise au propre »", () => {
               (word) => !all.some((t) => t.includes(fold(word))),
             ),
             addedExpected: bench.expect.added ?? null,
+            // Issue 963 : le fait de la transcription vient en détail d'un
+            // élément dessiné, jamais en nœud ajouté.
             addedOk: bench.expect.added
-              ? additions.some((a) =>
-                  fold(a).includes(fold(bench.expect.added!)),
-                )
+              ? all.some((t) => t.includes(fold(bench.expect.added!)))
               : null,
+            nodes: diagram?.nodes.length ?? 0,
             additions,
+            groupsMissing: Object.entries(bench.expect.groups ?? {}).flatMap(
+              ([group, members]) => {
+                const g = diagram?.groups.find((x) =>
+                  fold(x.label).includes(fold(group)),
+                );
+                return members
+                  .filter(
+                    (m) =>
+                      !g ||
+                      !diagram!.nodes.some(
+                        (n) =>
+                          n.group === g.id && fold(n.label).includes(fold(m)),
+                      ),
+                  )
+                  .map((m) => `${group}/${m}`);
+              },
+            ),
             diagram,
           });
           writeFileSync(OUT!, JSON.stringify(results, null, 2));

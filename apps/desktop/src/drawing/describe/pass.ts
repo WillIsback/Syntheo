@@ -11,6 +11,7 @@ import {
   SKETCH_CLEANUP_INSTRUCTIONS,
 } from "./prompt";
 import { repairDiagram } from "./repair";
+import { fitDiagramToSketch } from "./sketch-fit";
 import { describeSketchForModel } from "./sketch-text";
 
 import { reasoningProviderOptions } from "~/ai/reasoning-effort";
@@ -83,7 +84,7 @@ export async function cleanUpSketch(input: {
           ...(input.image ? { images: [input.image] } : {}),
         });
         const diagram = repairDiagram(draft);
-        if (diagram) return diagram;
+        if (diagram) return fitDiagramToSketch(diagram, input.scene);
       } catch (error) {
         if (outer?.aborted) throw error;
         console.warn("[drawing] sketch clean-up failed", error);

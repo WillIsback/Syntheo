@@ -1,7 +1,8 @@
-// Dix croquis fictifs du banc de la passe « mise au propre » (spec § 10,
+// Croquis fictifs du banc de la passe « mise au propre » (spec § 10,
 // lot 4). Réunions, personnes et faits inventés. `drawn` : mots dessinés
 // qui doivent se retrouver dans le schéma ; `added` : fait dit seulement
-// dans la transcription, attendu en `ajout` (aucun si absent).
+// dans la transcription, attendu en détail d'un élément dessiné (issue 963 :
+// plus aucun nœud ajouté) ; `groups` : cadres et boîtes qu'ils contiennent.
 import type { SketchScene } from "../../sketch/scene";
 import type { DiagramType } from "../diagram-schema";
 import { sketch } from "./sketch-builder";
@@ -11,7 +12,14 @@ export type BenchCase = {
   scene: SketchScene;
   note: string;
   transcript: string;
-  expect: { type: DiagramType; drawn: string[]; added?: string };
+  expect: {
+    type: DiagramType;
+    drawn: string[];
+    /** Fait dit seulement dans la transcription, repris en détail. */
+    added?: string;
+    /** Cadre dessiné et mots des boîtes qu'il contient (issue 963). */
+    groups?: Record<string, string[]>;
+  };
 };
 
 export const BENCH_CASES: BenchCase[] = [
@@ -269,6 +277,41 @@ export const BENCH_CASES: BenchCase[] = [
         "Rangement",
         "Bilan",
       ],
+    },
+  },
+  {
+    // Retour de William (alpha 0.10.0-1, issue 963) : deux cadres de boîtes,
+    // une transcription riche en faits ; aucune boîte ne doit s'y ajouter.
+    id: "c11-cadres",
+    scene: sketch(680, 300)
+      .box("na", ["Amérique"], 10, 10, 640, 160)
+      .box("atlas", ["Atlas"], 30, 60, 120, 60)
+      .box("labs", ["Borée", "Cirrus"], 240, 50, 130, 80)
+      .box("front", ["Frontière"], 470, 60, 130, 60)
+      .box("eu", ["EUROP"], 10, 200, 640, 90)
+      .box("delta", ["Delta"], 100, 240, 100, 40)
+      .arrow("atlas", "labs")
+      .arrow("labs", "front")
+      .done(),
+    note: "Veille sur les laboratoires de modèles.",
+    transcript:
+      "Atlas a installé 12 000 GPU dans son nouveau centre. Cirrus a levé 90 millions. Le rapport du comité européen a été remis le 30 novembre : il dit que deux sites américains dépassent toute l'Europe. Delta prépare un grand modèle sur 3 000 GPU.",
+    expect: {
+      type: "flux",
+      drawn: [
+        "Amérique",
+        "Atlas",
+        "Borée",
+        "Cirrus",
+        "Frontière",
+        "EUROP",
+        "Delta",
+      ],
+      added: "12 000",
+      groups: {
+        Amérique: ["Atlas", "Cirrus", "Frontière"],
+        EUROP: ["Delta"],
+      },
     },
   },
 ];
