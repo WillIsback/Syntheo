@@ -22,11 +22,34 @@ import { editDrawing, openDrawing } from "./frame-actions";
 import { drawingFramePlugin } from "./frame-plugin";
 import { DrawingHostContext } from "./frame-widget";
 import { createLiveSketch } from "./live-sketch";
+import { openPendingDrawing } from "./notes-drawing-request";
 import { loadDrawingScene } from "./store";
 import { useDrawingStore } from "./use-drawing-store";
 
 import { useSlashCommandConfig } from "~/editor-bridge/slash-commands";
 import { getShortcut } from "~/shared/shortcuts";
+
+const openDrawingHere = (view: EditorView) => void openDrawing(view);
+
+/** Entrée « Dessin » du menu « / » (issue 756), qui lance `run`. */
+export function useDrawingSlashCommands(
+  run: ExtraSlashCommand["run"],
+): ExtraSlashCommand[] {
+  const { t } = useLingui();
+  return useMemo(
+    () => [
+      {
+        id: "drawing",
+        label: t`Drawing`,
+        keywords: ["draw", "drawing", "sketch", "dessin", "croquis", "schéma"],
+        icon: PencilSimple,
+        badge: t`new`,
+        run,
+      },
+    ],
+    [run, t],
+  );
+}
 
 /** Ouvre un dessin dans la note de la session ; `false` si aucune n'est prête. */
 export function openDrawingInSession(sessionId: string): boolean {
@@ -60,25 +83,15 @@ export function useNoteDrawing(
     }),
     [Live, deps, sessionId, t],
   );
-  const extra = useMemo<ExtraSlashCommand[]>(
-    () => [
-      {
-        id: "drawing",
-        label: t`Drawing`,
-        keywords: ["draw", "drawing", "sketch", "dessin", "croquis", "schéma"],
-        icon: PencilSimple,
-        badge: t`new`,
-        run: (view) => void openDrawing(view),
-      },
-    ],
-    [t],
-  );
+  const extra = useDrawingSlashCommands(openDrawingHere);
   const slash = useSlashCommandConfig(extra);
 
   const handleViewReady = useCallback(
     (view: EditorView) => {
       registerDrawingTarget(sessionId, view);
       onViewReady?.(view);
+      // Dessin demandé depuis la synthèse, avant le montage des notes.
+      openPendingDrawing(sessionId, view);
     },
     [onViewReady, sessionId],
   );
