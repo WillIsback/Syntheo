@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildSketchCleanupPrompt,
+  contextBudget,
   SKETCH_CLEANUP_INSTRUCTIONS,
   transcriptExcerpt,
 } from "./prompt";
@@ -63,5 +64,52 @@ describe("entrée de la passe « mise au propre »", () => {
 
   it("ne dépend pas du croquis (consigne identique d'une requête à l'autre)", () => {
     expect(SKETCH_CLEANUP_INSTRUCTIONS).not.toMatch(/\$\{|undefined/);
+  });
+
+  // Spec § 12.3 (issue 971) : la langue de la réunion est dite ; la
+  // consigne de l'utilisateur vient en dernier ; plus de coupe fixe.
+  it("dit la langue de la réunion, en tête (préfixe en cache)", () => {
+    const prompt = buildSketchCleanupPrompt({
+      skeleton: "{}",
+      note: "",
+      transcript: "",
+      language: "fr",
+    });
+    expect(prompt.split("\n")[0]).toBe(
+      "Meeting language: French (fr). Write all new text in French.",
+    );
+  });
+
+  it("met la consigne de l'utilisateur en dernier", () => {
+    const prompt = buildSketchCleanupPrompt({
+      skeleton: "{}",
+      note: "",
+      transcript: "",
+      instruction: "  Ajoute l'étape de livraison. ",
+    });
+    expect(prompt.endsWith("User request:\nAjoute l'étape de livraison.")).toBe(
+      true,
+    );
+  });
+
+  it("garde une longue réunion entière avec une grande fenêtre de contexte", () => {
+    const transcript = "mot ".repeat(20_000).trim();
+    const prompt = buildSketchCleanupPrompt({
+      skeleton: "{}",
+      note: "",
+      transcript,
+      contextTokens: 131_072,
+    });
+    expect(prompt).toContain(transcript);
+  });
+
+  it("répartit la fenêtre de contexte : la moitié pour la transcription", () => {
+    expect(contextBudget(32_000).transcriptChars).toBe(48_000);
+    expect(contextBudget().transcriptChars).toBe(48_000);
+    expect(contextBudget(8_000).transcriptChars).toBeGreaterThanOrEqual(6_000);
+  });
+
+  it("autorise, sur demande de l'utilisateur, des ajouts ailleurs qu'en fin", () => {
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).toMatch(/User request/);
   });
 });

@@ -160,4 +160,23 @@ describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
       vi.useRealTimers();
     }
   });
+
+  // Spec § 12.4 et 12.8 (issue 971) : température fixée, langue et
+  // consigne de l'utilisateur transmises.
+  it("fixe la température et transmet langue et consigne", async () => {
+    const { model, calls } = scripted([valid]);
+    await cleanUpSketch({
+      model,
+      providerId: "local",
+      scene,
+      note: "",
+      transcript: "",
+      language: "fr",
+      instruction: "Ajoute la livraison.",
+    });
+    expect(calls[0]?.temperature).toBe(0.2);
+    const prompt = JSON.stringify(calls[0]?.prompt);
+    expect(prompt).toContain("Meeting language: French (fr)");
+    expect(prompt).toContain("User request:\\nAjoute la livraison.");
+  });
 });

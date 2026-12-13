@@ -2560,6 +2560,10 @@ msgstr "quelques secondes à {start}"
 msgid "For enabled notifications"
 msgstr "Pour les notifications activées"
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "For example: add the delivery step after the bakehouse."
+msgstr "Par exemple : ajouter l'étape de livraison après le fournil."
+
 #: src/settings/ai/shared/server-address.tsx
 msgid "Forget this server's address and key?"
 msgstr "Oublier l'adresse et la clé de ce serveur ?"
@@ -4942,6 +4946,14 @@ msgstr "Régénérer la synthèse avec les noms"
 #: src/session/late-filing.ts
 msgid "Regenerate the summary with this template? The current version stays in the history."
 msgstr "Régénérer la synthèse avec ce modèle ? La version actuelle reste dans l'historique."
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Regenerate this diagram"
+msgstr "Régénérer ce schéma"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Regenerate with an instruction…"
+msgstr "Régénérer avec une consigne…"
 
 #: src/session/components/living-document/summary-version.tsx
 msgid "Regenerate with my notes"
@@ -8205,6 +8217,10 @@ msgstr "À quoi sert ce modèle ?"
 #: src/chat/components/body/empty.tsx
 msgid "What key decisions were made in my recent meetings?"
 msgstr "Quelles décisions clés ont été prises lors de mes réunions récentes ?"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "What should change?"
+msgstr "Que faut-il changer ?"
 
 #: src/folders/project/folder-side-panel.tsx
 msgid "What these notes are usually about"

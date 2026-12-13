@@ -8,7 +8,37 @@ import { MAX_COMPLETIONS } from "./completion";
 import { DIAGRAM_ICONS, DIAGRAM_LIMITS as L } from "./diagram-schema";
 
 export const TRANSCRIPT_EXCERPT_CHARS = 6000;
-const NOTE_CHARS = 8000;
+
+/** Fenêtre de contexte supposée quand le serveur ne la dit pas. */
+export const DEFAULT_CONTEXT_TOKENS = 32_000;
+/** Caractères par jeton, estimation prudente pour le français. */
+const CHARS_PER_TOKEN = 3;
+
+/**
+ * Part de la fenêtre de contexte (spec § 12.3) : la moitié pour la
+ * transcription, 15 % pour la note ; le reste à la consigne, au squelette et
+ * à la réponse. Jamais moins que les anciennes coupes fixes.
+ */
+export function contextBudget(contextTokens = DEFAULT_CONTEXT_TOKENS) {
+  const chars = Math.max(0, contextTokens) * CHARS_PER_TOKEN;
+  return {
+    transcriptChars: Math.max(
+      TRANSCRIPT_EXCERPT_CHARS,
+      Math.floor(chars * 0.5),
+    ),
+    noteChars: Math.max(8000, Math.floor(chars * 0.15)),
+  };
+}
+
+function languageLine(code: string): string {
+  let name = code;
+  try {
+    name = new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+  } catch {
+    // Code inconnu : il est dit tel quel.
+  }
+  return `Meeting language: ${name} (${code}). Write all new text in ${name}.`;
+}
 
 export const SKETCH_CLEANUP_INSTRUCTIONS = `You complete a diagram that Syntheo has already built from a hand-drawn meeting sketch. The skeleton (JSON, given last) lists every drawn box ("nodes"), frame ("groups"), arrow ("links"), arrow drawn towards nothing ("openArrows") and text written loose on the sketch ("looseTexts"). All of it is drawn by the user and kept as is: never repeat it. You only add what the meeting notes or the transcript say about it. Answer with one JSON object; every field may be left out.
 - "type", always given: "processus" = ordered steps or actions; "organigramme" = people, roles and teams; "flux" = anything else (places, systems, actors exchanging something, circuits).
@@ -17,6 +47,7 @@ export const SKETCH_CLEANUP_INSTRUCTIONS = `You complete a diagram that Syntheo 
 - "looseTexts": [{"id", "as", "of"}] for each loose text: "title" (the diagram title), "node" (a drawn element), "note" (a remark or question about node "of"), "detail" (a detail of node "of") or "ignore".
 - "links": [{"from", "to", "label"}] a link between two existing ids that the meeting states and that is not drawn.
 - "completions": at most ${MAX_COMPLETIONS} [{"from", "label", "what", "linkLabel"}], only when the drawing is unfinished: a new element that continues it where it stops, at the end of an open arrow or after the last step of a chain. "from" is one of "canFinishFrom", or a completion you add. "what": "step", "item", "person" or "figure". Never a new starting point, never a step between two drawn ones (put it in the "sub" of the step before), never a remark about the meeting itself (scheduling, "we'll talk about it again").
+- A "User request", when given last, comes first: follow it, within the rules above, except that its completions may start from any node (still at most ${MAX_COMPLETIONS}). It never removes or rewrites what is drawn.
 - New text is short, in the language of the meeting: label ${L.nodeLabel} characters, "sub" ${L.sub}, "person" ${L.person}, link label ${L.linkLabel}.`;
 
 function cutAtWord(text: string, from: number, to: number): string {
@@ -56,17 +87,33 @@ export function buildSketchCleanupPrompt(input: {
   note: string;
   transcript: string;
   transcriptAnchor?: number;
+  /** Langue de la réunion (code), celle de la synthèse. */
+  language?: string;
+  /** Consigne de l'utilisateur pour cette régénération (§ 12.8). */
+  instruction?: string;
+  /** Fenêtre de contexte du modèle, en jetons. */
+  contextTokens?: number;
 }): string {
+  const budget = contextBudget(input.contextTokens);
   const note = input.note.trim();
-  const excerpt = transcriptExcerpt(input.transcript, input.transcriptAnchor);
+  const excerpt = transcriptExcerpt(
+    input.transcript,
+    input.transcriptAnchor,
+    budget.transcriptChars,
+  );
+  const instruction = input.instruction?.trim();
+  // Du plus stable au plus changeant : langue, note et transcription (les
+  // mêmes pour tous les croquis d'une séance), squelette, consigne.
   return [
+    ...(input.language ? [languageLine(input.language), ""] : []),
     "Meeting notes:",
-    note ? cutAtWord(note, 0, NOTE_CHARS) : "(none)",
+    note ? cutAtWord(note, 0, budget.noteChars) : "(none)",
     "",
     "Transcript excerpt:",
     excerpt || "(none)",
     "",
     "Sketch skeleton:",
     input.skeleton,
+    ...(instruction ? ["", "User request:", instruction] : []),
   ].join("\n");
 }

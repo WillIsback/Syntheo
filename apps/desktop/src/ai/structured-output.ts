@@ -37,6 +37,8 @@ type StructuredGenerationOptions<T> = {
   maxRetries?: number;
   timeoutMs?: number;
   abortSignal?: AbortSignal;
+  /** Température ; celle du serveur si absente. */
+  temperature?: number;
   /** Options du provider, par exemple `reasoningEffort` (issue 758). */
   providerOptions?: ProviderOptions;
   /** Images jointes après la consigne (croquis à traits libres, issue 758). */
@@ -80,6 +82,7 @@ export async function generateStructured<T>({
   timeoutMs,
   abortSignal,
   providerOptions,
+  temperature,
   images = [],
 }: StructuredGenerationOptions<T>): Promise<T> {
   const input = images.length
@@ -106,6 +109,7 @@ export async function generateStructured<T>({
     ...(timeoutMs ? { timeout: { totalMs: timeoutMs } } : {}),
     abortSignal,
     ...(providerOptions ? { providerOptions } : {}),
+    ...(temperature !== undefined ? { temperature } : {}),
   };
 
   try {

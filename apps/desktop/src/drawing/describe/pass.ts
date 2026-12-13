@@ -28,6 +28,8 @@ import {
 
 export const SKETCH_CLEANUP_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_TOKENS = 4000;
+/** Spec § 12.4 : réponse stable d'un essai à l'autre ; à régler au banc. */
+export const SKETCH_CLEANUP_TEMPERATURE = 0.2;
 const ATTEMPTS = 2;
 
 export async function cleanUpSketch(input: {
@@ -37,7 +39,15 @@ export async function cleanUpSketch(input: {
   note: string;
   transcript: string;
   transcriptAnchor?: number;
-  /** PNG du croquis, seulement s'il a des traits libres (spec § 4.2). */
+  /** Langue de la réunion (code), celle de la synthèse (spec § 12.3). */
+  language?: string;
+  /** Consigne de l'utilisateur pour cette régénération (spec § 12.8). */
+  instruction?: string;
+  /** Fenêtre de contexte du modèle, en jetons, si elle est connue. */
+  contextTokens?: number;
+  /** Température ; par défaut SKETCH_CLEANUP_TEMPERATURE (banc). */
+  temperature?: number;
+  /** PNG du croquis, quand le modèle lit les images (spec § 12.3). */
   image?: { base64: string; mimeType: string };
   signal?: AbortSignal;
   now?: () => number;
@@ -53,7 +63,11 @@ export async function cleanUpSketch(input: {
     note: input.note,
     transcript: input.transcript,
     transcriptAnchor: input.transcriptAnchor,
+    language: input.language,
+    instruction: input.instruction,
+    contextTokens: input.contextTokens,
   });
+  const instructed = Boolean(input.instruction?.trim());
   const providerOptions =
     reasoningProviderOptions(input.providerId, "", "low") ?? undefined;
 
@@ -67,7 +81,9 @@ export async function cleanUpSketch(input: {
   input.signal?.addEventListener("abort", forward, { once: true });
   try {
     const answer = await attempts(input.signal, controller.signal);
-    return completeSkeleton(skeleton, answer ?? EMPTY_COMPLETION);
+    return completeSkeleton(skeleton, answer ?? EMPTY_COMPLETION, {
+      instructed,
+    });
   } finally {
     clearTimeout(timer);
     input.signal?.removeEventListener("abort", forward);
@@ -91,6 +107,7 @@ export async function cleanUpSketch(input: {
           timeoutMs: remaining,
           abortSignal: signal,
           providerOptions,
+          temperature: input.temperature ?? SKETCH_CLEANUP_TEMPERATURE,
           ...(input.image ? { images: [input.image] } : {}),
         });
       } catch (error) {
