@@ -9,6 +9,7 @@ import type { DrawingEditing } from "@syntheo/editor/node-views";
 import { createLiveSketch } from "../frame/live-sketch";
 import { loadDrawingScene } from "../frame/store";
 import { createDrawingStoreDeps } from "../frame/use-drawing-store";
+import { createDrawingImageActions } from "../image/image-actions";
 import { loadDiagramFile } from "./diagram-file";
 import type { FigureContext } from "./figure-actions";
 import { diagramLabels } from "./labels";
@@ -46,6 +47,7 @@ export function useSummaryDrawing(sessionId: string, enhancedNoteId: string) {
       ),
       Diagram: createLiveDiagram(loadFile),
       Footer: createSummaryFigure(context, loadFile),
+      Actions: createDrawingImageActions(sessionId),
     };
   }, [deps, sessionId]);
 

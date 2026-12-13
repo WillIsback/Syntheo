@@ -331,6 +331,18 @@
           "markdownDescription": "Denies the export command without any pre-configured scope."
         },
         {
+          "description": "Enables the export_image command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-export-image",
+          "markdownDescription": "Enables the export_image command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the export_image command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-export-image",
+          "markdownDescription": "Denies the export_image command without any pre-configured scope."
+        },
+        {
           "description": "Enables the export_text command without any pre-configured scope.",
           "type": "string",
           "const": "allow-export-text",
@@ -355,10 +367,10 @@
           "markdownDescription": "Denies the print_pdf command without any pre-configured scope."
         },
         {
-          "description": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-export`\n- `allow-export-text`\n- `allow-choose-export-path`\n- `allow-print-pdf`\n- `allow-cleanup-print-files`",
+          "description": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-export`\n- `allow-export-text`\n- `allow-export-image`\n- `allow-choose-export-path`\n- `allow-print-pdf`\n- `allow-cleanup-print-files`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-export`\n- `allow-export-text`\n- `allow-choose-export-path`\n- `allow-print-pdf`\n- `allow-cleanup-print-files`"
+          "markdownDescription": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-export`\n- `allow-export-text`\n- `allow-export-image`\n- `allow-choose-export-path`\n- `allow-print-pdf`\n- `allow-cleanup-print-files`"
         }
       ]
     }

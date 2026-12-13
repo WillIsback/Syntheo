@@ -74,6 +74,16 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> Export<'a, R, M> {
         destination::write_export(path, destination, &pdf).map_err(|e| e.to_string())
     }
 
+    // Croquis ou schéma enregistré en PNG ou JPEG (spec Dessin § 11.4), au
+    // chemin choisi dans « Enregistrer sous » ou dans un dossier d'export.
+    pub async fn export_image(&self, path: &Path, bytes: &[u8]) -> Result<(), String> {
+        if !destination::is_png_or_jpeg(bytes) {
+            return Err("export image is not a PNG or JPEG".to_string());
+        }
+        let destination = self.authorize(path, destination::IMAGE_EXTENSIONS).await?;
+        destination::write_export(path, destination, bytes).map_err(|e| e.to_string())
+    }
+
     // Images jointes (issue 832) : écrites après l'autorisation du chemin,
     // dans un dossier qui en est dérivé (`text_images`), et retirées si le
     // fichier exporté ne peut pas être écrit.

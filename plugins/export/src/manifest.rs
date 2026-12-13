@@ -5,6 +5,7 @@
 pub(crate) const COMMANDS: &[&str] = &[
     "export",
     "export_text",
+    "export_image",
     "choose_export_path",
     "print_pdf",
     "cleanup_print_files",
