@@ -64,6 +64,24 @@ describe("TranscriptEmptyState", () => {
     }
   });
 
+  // Issue 970 : en français, les deux boutons côte à côte dépassaient la
+  // marge (~280 px) ; ils passent à la ligne au lieu de déborder.
+  it("wraps the import buttons instead of overflowing a narrow margin", () => {
+    render(
+      <TranscriptEmptyState
+        isBatching={false}
+        onUploadAudio={vi.fn()}
+        onUploadTranscript={vi.fn()}
+      />,
+    );
+
+    const row = screen.getByRole("button", { name: "Upload media" })
+      .parentElement as HTMLElement;
+    expect(row.className.split(" ")).toEqual(
+      expect.arrayContaining(["flex-wrap", "justify-center"]),
+    );
+  });
+
   it("hides the stop control while importing audio", () => {
     render(<TranscriptEmptyState isBatching phase="importing" />);
 
