@@ -2186,6 +2186,7 @@ msgstr "Earlier version, read only. The latest summary stays the current one."
 msgid "Earlier versions of this note, newest first."
 msgstr "Earlier versions of this note, newest first."
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/main/windows-title-bar.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/note-input/transcript/renderer/selection-floating-menu.tsx
@@ -3738,6 +3739,7 @@ msgstr "Models partly installed: {0} of {1}."
 msgid "More"
 msgstr "More"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/folders/project/folder-meetings-card.tsx
 #: src/home/note-index.tsx
 #: src/templates/template-form.tsx
