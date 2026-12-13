@@ -13,6 +13,7 @@ import {
   enterTranscriptionKey,
   getEnterKeyLabel,
   getTranscriptionKeyMissingMessage,
+  isTranscriptionKeyMissingError,
 } from "./transcription-key";
 import {
   getBatchProvider,
@@ -179,6 +180,10 @@ function onDeviceImportFailed(cause: string): string {
 export function describeAudioImportError(error: unknown): string {
   if (error instanceof AudioUploadTooLargeError) {
     return t`This file is too large to import (2 GB maximum).`;
+  }
+  // Issue 956 : refus faute de clé (import d'agent, reprise).
+  if (isTranscriptionKeyMissingError(error)) {
+    return getTranscriptionKeyMissingMessage();
   }
   const message = error instanceof Error ? error.message : String(error);
   if (/^audio_upload_/.test(message)) {

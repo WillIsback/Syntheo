@@ -2205,6 +2205,7 @@ msgstr "Enter another name"
 #: src/home/setup-banner-view.tsx
 #: src/onboarding/setup-status.tsx
 #: src/session/components/capsule/session-capsule.tsx
+#: src/session/components/living-document/transcription-failure.tsx
 #: src/session/components/note-input/enhanced/config-error.tsx
 #: src/settings/ai/shared/server-summary.tsx
 #: src/sidebar/toast/registry.tsx

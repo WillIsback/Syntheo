@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { BatchResponseProcessingError } from "./batch-response-processing-error";
 import { completeCaptureTranscript } from "./capture-completion";
 import { NoSpeechDetectedError } from "./no-speech-error";
+import { isTranscriptionKeyMissingError } from "./transcription-key";
 import {
   canRunBatchTranscription,
   EMPTY_CURRENT_CAPTURE_TRANSCRIPT_ERROR_MESSAGE,
@@ -788,6 +789,23 @@ describe("useRunBatch", () => {
     m.startTranscription.mockResolvedValue(undefined);
 
     expect(await runBatchError()).toBeInstanceOf(Error);
+    expect(m.startTranscription).not.toHaveBeenCalled();
+  });
+
+  // Issue 956 : serveur imposé sans clé, import demandé par la CLI d'agent.
+  // Rien n'est envoyé, et l'erreur parle de la clé, pas du modèle.
+  test("refuses with the key-missing error when the server needs a key", async () => {
+    m.useSTTConnection.mockReturnValue({
+      conn: null,
+      serverConn: null,
+      serverKeyMissing: true,
+    });
+
+    const error = await runBatchError({
+      allowRealtimeStream: true,
+      promotion: { scope: "whole_session" },
+    });
+    expect(isTranscriptionKeyMissingError(error)).toBe(true);
     expect(m.startTranscription).not.toHaveBeenCalled();
   });
 

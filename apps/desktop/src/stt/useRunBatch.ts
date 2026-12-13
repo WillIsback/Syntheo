@@ -24,6 +24,7 @@ import {
   toStoredSpeakerHint,
   toStoredTranscriptWord,
 } from "./run-batch-helpers";
+import { TranscriptionKeyMissingError } from "./transcription-key";
 import {
   canUseTranscriptionTarget,
   selectTranscriptionProvider,
@@ -73,7 +74,11 @@ export const useRunBatch = (sessionId: string) => {
   // réel permis) ou la reprise d'un import temps réel passe par le module
   // local, jamais par le serveur configuré à côté. La dictée et les autres
   // usages par lot restent sur le serveur : le module ne fait pas de lot.
-  const { conn: listeningConn, serverConn } = useSTTConnection();
+  const {
+    conn: listeningConn,
+    serverConn,
+    serverKeyMissing,
+  } = useSTTConnection();
   const localConn =
     listeningConn?.baseUrl === ON_DEVICE_BASE_URL ? listeningConn : null;
   const connectionFor = useCallback(
@@ -95,6 +100,9 @@ export const useRunBatch = (sessionId: string) => {
     async (filePath: string, options?: RunOptions) => {
       const conn = connectionFor(options);
       options?.signal?.throwIfAborted();
+      // Issue 956 : serveur qui exige une clé absente (import d'agent,
+      // reprise) : on le dit, au lieu d'accuser le modèle. Rien n'est envoyé.
+      if (!conn && serverKeyMissing) throw new TranscriptionKeyMissingError();
       if (!startTranscription) {
         throw new Error(
           t`The transcription service is not available. Set up transcription in Settings › Transcription.`,
@@ -403,6 +411,7 @@ export const useRunBatch = (sessionId: string) => {
     },
     [
       connectionFor,
+      serverKeyMissing,
       aiLanguage,
       dictionaryTerms,
       session,

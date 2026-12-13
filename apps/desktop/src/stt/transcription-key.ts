@@ -6,6 +6,22 @@ import { openServerWizard } from "~/settings/ai/wizard/open";
 // écoute, import et dictée sont refusés avant tout envoi, avec le même
 // message et la même action que l'accueil : « Saisir la clé ».
 
+// Issue 956 : refus faute de clé levé par la transcription par lot. Le
+// message est un code stable : la note d'un import d'agent le garde tel quel
+// et le traduit à l'affichage.
+const TRANSCRIPTION_KEY_MISSING = "transcription_key_missing";
+
+export class TranscriptionKeyMissingError extends Error {
+  constructor() {
+    super(TRANSCRIPTION_KEY_MISSING);
+    this.name = "TranscriptionKeyMissingError";
+  }
+}
+
+export const isTranscriptionKeyMissingError = (error: unknown): boolean =>
+  (error instanceof Error ? error.message : String(error)) ===
+  TRANSCRIPTION_KEY_MISSING;
+
 export const getTranscriptionKeyMissingMessage = () =>
   t`The transcription server needs a key. Enter it to transcribe.`;
 

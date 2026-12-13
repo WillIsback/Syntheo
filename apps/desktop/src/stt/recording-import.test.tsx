@@ -7,6 +7,10 @@ import {
   isAgentRecordingPath,
   RecordingImportWorker,
 } from "./recording-import";
+import {
+  isTranscriptionKeyMissingError,
+  TranscriptionKeyMissingError,
+} from "./transcription-key";
 import { selectTranscriptionProvider } from "./transcription-route";
 
 const mocks = vi.hoisted(() => ({
@@ -387,6 +391,43 @@ it("shows a failed agent import in the meeting and logs it without secrets", asy
     );
     expect(logged?.[0]).toMatch(/^\[recording-import:transcribing\] /);
     expect(JSON.stringify(logged)).not.toMatch(/secret|abcdefgh|\/v1\/audio/);
+    job.view.unmount();
+    job.client.clear();
+  } finally {
+    consoleError.mockRestore();
+  }
+});
+
+// Issue 956 : import d'agent refusé faute de clé (serveur imposé) : la note
+// garde le code du refus, qu'elle traduit en « Saisir la clé ».
+it("keeps the key-missing refusal of an agent import for its note", async () => {
+  vi.useFakeTimers();
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const job = setupJob(false);
+    mocks.transcribe.mockRejectedValue(new TranscriptionKeyMissingError());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(job.state().status).toBe("failed");
+
+    const recorded = mocks.transaction.mock.calls
+      .flatMap(
+        ([statements]) => statements as { sql: string; params: unknown[] }[],
+      )
+      .find(
+        (statement) =>
+          statement.sql.includes("$.transcription_failure") &&
+          !statement.sql.includes("local_recording_import_jobs"),
+      );
+    const failure = JSON.parse(String(recorded?.params[0])) as {
+      code: string;
+      message: string;
+    };
+    expect(failure.code).toBe("agent_import");
+    expect(isTranscriptionKeyMissingError(new Error(failure.message))).toBe(
+      true,
+    );
     job.view.unmount();
     job.client.clear();
   } finally {

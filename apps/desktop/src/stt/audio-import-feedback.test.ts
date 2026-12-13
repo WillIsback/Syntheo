@@ -10,6 +10,7 @@ import {
   notifyAudioImportFailed,
 } from "./audio-import-feedback";
 import { AudioUploadTooLargeError } from "./audio-upload-stream";
+import { TranscriptionKeyMissingError } from "./transcription-key";
 
 import { useServerWizard } from "~/settings/ai/wizard/open";
 
@@ -159,6 +160,13 @@ describe("getBatchAvailability", () => {
 });
 
 describe("describeAudioImportError", () => {
+  // Issue 956 : refus d'un import faute de clé, dit tel quel.
+  it("asks for the transcription key", () => {
+    expect(describeAudioImportError(new TranscriptionKeyMissingError())).toBe(
+      "The transcription server needs a key. Enter it to transcribe.",
+    );
+  });
+
   it("explains a file over the in-memory limit", () => {
     expect(describeAudioImportError(new AudioUploadTooLargeError())).toBe(
       "This file is too large to import (2 GB maximum).",
