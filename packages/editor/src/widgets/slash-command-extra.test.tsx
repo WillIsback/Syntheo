@@ -108,3 +108,52 @@ describe("commande « / » de l'application", () => {
     expect(document.body.textContent).not.toContain("Drawing");
   });
 });
+
+// Issue 993 (suite) : menu « / » ouvert, puis le focus passe hors de
+// l'éditeur (cadre de dessin ouvert par Ctrl Maj D) : le menu restait
+// affiché, et Échap ne le fermait plus. Il se ferme quand l'éditeur perd
+// le focus vers un autre élément, et au premier Échap, où que soit le
+// focus.
+describe("menu « / » quand le focus quitte l'éditeur", () => {
+  const menuOpen = () => document.body.textContent?.includes("Drawing");
+
+  it("se ferme quand l'éditeur perd le focus vers un autre élément", async () => {
+    const { view } = await mount(() => {});
+    typeAtEnd(view, " /des");
+    expect(menuOpen()).toBe(true);
+
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    act(() => {
+      fireEvent.blur(view.dom, { relatedTarget: outside });
+    });
+
+    expect(menuOpen()).toBe(false);
+    outside.remove();
+  });
+
+  it("reste ouvert quand le focus passe dans le menu lui-même", async () => {
+    const { view } = await mount(() => {});
+    typeAtEnd(view, " /des");
+    const menu = document.querySelector("[data-editor-escape-consumer]")!;
+    const item = menu.querySelector("button")!;
+
+    act(() => {
+      fireEvent.blur(view.dom, { relatedTarget: item });
+    });
+
+    expect(menuOpen()).toBe(true);
+  });
+
+  it("se ferme au premier Échap, même hors de l'éditeur", async () => {
+    const { view } = await mount(() => {});
+    typeAtEnd(view, " /des");
+    expect(menuOpen()).toBe(true);
+
+    act(() => {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    });
+
+    expect(menuOpen()).toBe(false);
+  });
+});
