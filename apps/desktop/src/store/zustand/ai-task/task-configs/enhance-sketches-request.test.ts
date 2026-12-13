@@ -229,3 +229,56 @@ it("gives « Regenerate » the same note as the import", async () => {
   expect(meeting.note).toBe(args.postMeetingMemo);
   expect(meeting.note).not.toContain("char-editor-width");
 });
+
+// QA 0.10.0-12 (point 5) : un croquis déjà dans la note à l'enregistrement
+// est aussi dans le mémo du transcript (« Pre-Meeting Notes »). Il n'y est
+// décrit qu'une fois ; dans la note, son repère renvoie au mémo.
+async function snapshotWithMemo(memo: object, note: object = NOTE) {
+  const current = await mocks.loadSessionContentSnapshot();
+  mocks.loadSessionContentSnapshot.mockResolvedValue({
+    ...current,
+    rawContent: JSON.stringify(note),
+    rawMarkdown: json2md(note as Parameters<typeof json2md>[0]),
+    transcripts: [
+      {
+        id: "t-1",
+        started_at: 0,
+        ended_at: null,
+        memo: JSON.stringify(memo),
+        wordsJson: "[]",
+        speakerHintsJson: "[]",
+        words: [],
+        speaker_hints: [],
+      },
+    ],
+  });
+}
+
+const DESCRIBED = "(croquis de l'utilisateur ; éléments dessinés :";
+const count = (text: string, part: string) => text.split(part).length - 1;
+
+it("describes a sketch once when it is both in the memo and in the note", async () => {
+  await snapshotWithMemo(NOTE);
+  const { args } = await generate("gpt-3.5-turbo");
+
+  expect(count(args.preMeetingMemo, DESCRIBED)).toBe(1);
+  expect(args.postMeetingMemo).not.toContain(DESCRIBED);
+  expect(args.postMeetingMemo).toContain(
+    "[Image] (même croquis que dans les notes d'avant la réunion)",
+  );
+  expect(args.sketches?.map((s) => s.attachmentId)).toEqual(["dessin-1.png"]);
+});
+
+it("still describes a sketch added to the note after the recording began", async () => {
+  await snapshotWithMemo({
+    type: "doc",
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: "Ordre du jour" }] },
+    ],
+  });
+  const { args } = await generate("gpt-3.5-turbo");
+
+  expect(args.preMeetingMemo).not.toContain(DESCRIBED);
+  expect(count(args.postMeetingMemo, DESCRIBED)).toBe(1);
+  expect(args.postMeetingMemo).toContain("« Postes testeurs »");
+});

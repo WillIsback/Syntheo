@@ -60,9 +60,21 @@ export async function loadNoteSketches(
   return sketches;
 }
 
-/** Repère d'une image, suivi de la description si c'est un croquis. */
-export function sketchMarker(marker: string, sketch: NoteSketch | undefined) {
-  return sketch ? formatSketchDescription(marker, sketch.lines) : marker;
+/**
+ * Repère d'une image, suivi de la description si c'est un croquis. Un
+ * croquis déjà décrit dans le mémo (`alreadyDescribed`) n'est pas décrit
+ * une seconde fois : son repère y renvoie (QA 0.10.0-12).
+ */
+export function sketchMarker(
+  marker: string,
+  sketch: NoteSketch | undefined,
+  alreadyDescribed = false,
+) {
+  if (!sketch) return marker;
+  if (alreadyDescribed) {
+    return `${marker} (même croquis que dans les notes d'avant la réunion)`;
+  }
+  return formatSketchDescription(marker, sketch.lines);
 }
 
 /** Croquis à mettre au propre : un par pièce jointe, dans l'ordre. */

@@ -313,19 +313,31 @@ async function collectNoteImages(
   );
   // Les références du mémo précèdent celles de la note : la position d'une
   // image de la note est décalée du nombre d'images du mémo.
-  const label = (index: number) => {
+  const label = (index: number, describedInMemo?: Set<string>) => {
     const rank = rankByReference.get(index);
+    const sketch = sketches.get(index);
     return sketchMarker(
       rank ? `[Image ${rank}]` : "[Image]",
-      sketches.get(index),
+      sketch,
+      !!sketch && !!describedInMemo?.has(sketch.sceneId),
     );
   };
+  // Le mémo (« Pre-Meeting Notes ») copie la note au début de
+  // l'enregistrement : un croquis qu'il décrit déjà n'est pas décrit une
+  // seconde fois dans la note (QA 0.10.0-12).
+  const describedInMemo = new Set<string>();
+  const memoMarkdown = memoDoc
+    ? docToMarkdown(memoDoc, (position) => {
+        const sketch = sketches.get(position);
+        if (sketch) describedInMemo.add(sketch.sceneId);
+        return label(position);
+      })
+    : memo;
   const noteMarkdown = noteDoc
     ? docToMarkdown(noteDoc, (position) =>
-        label(memoReferences.length + position),
+        label(memoReferences.length + position, describedInMemo),
       )
     : snapshot.rawMarkdown;
-  const memoMarkdown = memoDoc ? docToMarkdown(memoDoc, label) : memo;
   const images = attached.map(({ image }) => image);
   // Images que la synthèse doit contenir, replacées ou ajoutées à sa fin
   // (issue 804) ; aucune lecture de fichier de plus.
