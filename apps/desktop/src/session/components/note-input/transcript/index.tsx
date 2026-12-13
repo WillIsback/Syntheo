@@ -12,6 +12,7 @@ import { useTranscriptScreen } from "./state";
 import { useIncompleteCapture } from "~/stt/capture-result";
 import { useListener } from "~/stt/contexts";
 import { formatInterruptions } from "~/stt/interruptions";
+import { useListeningUnfinished } from "~/stt/listening-unfinished";
 import { useUploadFile } from "~/stt/useUploadFile";
 
 export function Transcript({
@@ -55,6 +56,7 @@ function TranscriptContent({
   const screen = useTranscriptScreen({ sessionId });
   const incompleteCapture = useIncompleteCapture(sessionId);
   const { uploadAudio, uploadTranscript } = useUploadFile(sessionId);
+  const listeningUnfinished = useListeningUnfinished(sessionId);
   const stopTranscription = useListener((state) => state.stopTranscription);
   const handleStopTranscription = useCallback(() => {
     void stopTranscription(sessionId);
@@ -102,8 +104,10 @@ function TranscriptContent({
           <TranscriptEmptyState
             isBatching={false}
             error={screen.error}
-            onUploadAudio={uploadAudio}
-            onUploadTranscript={uploadTranscript}
+            onUploadAudio={listeningUnfinished ? undefined : uploadAudio}
+            onUploadTranscript={
+              listeningUnfinished ? undefined : uploadTranscript
+            }
           />
         )}
         {screen.kind === "ready" && (

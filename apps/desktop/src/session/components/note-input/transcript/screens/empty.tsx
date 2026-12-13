@@ -106,7 +106,7 @@ export function TranscriptEmptyState({
         </p>
       </div>
       {(onUploadAudio || onUploadTranscript) && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           {onUploadAudio && (
             <Button variant="outline" size="sm" onClick={onUploadAudio}>
               {t`Upload media`}

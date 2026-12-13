@@ -39,6 +39,7 @@ import { openStandaloneNoteWindow } from "~/session/window";
 import { useConfigValue } from "~/shared/config";
 import { describeAudioImportUnavailable } from "~/stt/audio-import-feedback";
 import { useListener } from "~/stt/contexts";
+import { useListeningUnfinished } from "~/stt/listening-unfinished";
 import { useUploadFile } from "~/stt/useUploadFile";
 
 // L'écoute et l'export vivent dans la capsule (Ctrl+P compris) : ce menu ne
@@ -67,11 +68,13 @@ export function OverflowButton({
   const floatingBarSupported = isFloatingBarSupported();
   const isMeetingInProgress =
     sessionMode === "active" || sessionMode === "finalizing";
-  // Import proposé tant que la note n'a pas de transcription ni d'écoute en
-  // cours, même avec une préparation (issue 962) : elle est gardée et sert à
-  // la synthèse, comme après une écoute (mémo de la transcription). La vue
-  // « synthèse » n'existe qu'avec une transcription : déjà couverte.
-  const showUploadActions = !hasTranscript && !isMeetingInProgress;
+  const listeningUnfinished = useListeningUnfinished(sessionId);
+  // Import proposé tant que la note n'a pas de transcription ni d'écoute
+  // inachevée, pause comprise (issue 969), même avec une préparation
+  // (issue 962) : elle est gardée et sert à la synthèse, comme après une
+  // écoute (mémo de la transcription). La vue « synthèse » n'existe qu'avec
+  // une transcription : déjà couverte.
+  const showUploadActions = !hasTranscript && !listeningUnfinished;
   const canOpenFloatingPanel =
     floatingBarSupported && floatingBarEnabled && sessionMode === "active";
   const openVersionHistory = () => {

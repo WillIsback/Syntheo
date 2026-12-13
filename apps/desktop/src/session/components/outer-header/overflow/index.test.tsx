@@ -179,6 +179,7 @@ type Scenario = {
   mode?: string;
   floatingPanel?: boolean;
   platform?: string;
+  paused?: boolean;
 };
 
 const ACTIONS = [
@@ -204,13 +205,22 @@ function arrange({
   mode = "inactive",
   floatingPanel = false,
   platform = "macos",
+  paused = false,
 }: Scenario) {
   useHasTranscriptMock.mockReturnValue(transcript);
   currentNoteContent.value = content;
   useConfigValueMock.mockReturnValue(floatingPanel);
   platformMock.mockReturnValue(platform);
   useListenerMock.mockImplementation((selector) =>
-    selector({ getSessionMode: () => mode, stop: vi.fn() }),
+    selector({
+      getSessionMode: () => mode,
+      live: {
+        pause: paused
+          ? { sessionId: "session-1", elapsedSeconds: 42, phase: "paused" }
+          : null,
+      },
+      stop: vi.fn(),
+    }),
   );
 }
 
@@ -299,6 +309,14 @@ describe("OverflowButton", () => {
     [
       "finalizing",
       { mode: "finalizing", floatingPanel: true },
+      {},
+      ["Open in New Window", "Delete note"],
+    ],
+    // Issue 969 : une écoute en pause n'est pas terminée ; un import s'y
+    // mélangerait au direct repris et donnerait deux synthèses.
+    [
+      "paused listening",
+      { transcript: false, paused: true },
       {},
       ["Open in New Window", "Delete note"],
     ],
