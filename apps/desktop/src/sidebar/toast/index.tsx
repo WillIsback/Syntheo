@@ -147,6 +147,9 @@ export function ToastNotifications() {
     [expiringKey, i18n.locale, handleOpenLLMSettings, handleOpenSTTSettings],
   );
 
+  // Les textes du registre sont traduits à sa création : la langue active
+  // fait partie des dépendances, sinon un toast affiché garde l'ancienne
+  // langue jusqu'au changement de page (issue 960).
   const registry = useMemo(
     () =>
       createToastRegistry({
@@ -184,6 +187,7 @@ export function ToastNotifications() {
       isHomeTabActive,
       handleOpenLLMSettings,
       handleOpenSTTSettings,
+      i18n.locale,
     ],
   );
 
@@ -221,7 +225,12 @@ export function ToastNotifications() {
             onOpenSTTSettings: handleOpenSTTSettings,
           })
         : null,
-    [devtoolsPreview, handleOpenLLMSettings, handleOpenSTTSettings],
+    [
+      devtoolsPreview,
+      handleOpenLLMSettings,
+      handleOpenSTTSettings,
+      i18n.locale,
+    ],
   );
 
   const displayToast = devtoolsToast ?? currentToast;
