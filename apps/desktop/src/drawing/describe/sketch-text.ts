@@ -33,11 +33,11 @@ const INK_FEMININE: Record<SketchInk, string> = {
   ochre: " ocre",
 };
 
-function isShape(element: SketchElement): element is SketchShape {
+export function isShape(element: SketchElement): element is SketchShape {
   return element.type === "rect" || element.type === "ellipse";
 }
 
-function clean(value: string): string {
+export function clean(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
@@ -50,7 +50,7 @@ function joinIds(ids: string[]): string {
   return `${ids.slice(0, -1).join(", ")} et ${ids[ids.length - 1]}`;
 }
 
-function contains(outer: SketchShape, inner: SketchShape): boolean {
+export function contains(outer: SketchShape, inner: SketchShape): boolean {
   return (
     outer !== inner &&
     inner.x >= outer.x &&

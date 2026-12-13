@@ -14,11 +14,11 @@ import {
 type Node = Diagram["nodes"][number];
 type Link = Diagram["links"][number];
 
-function fold(value: string): string {
+export function fold(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-function slug(value: string): string {
+export function slug(value: string): string {
   return fold(value)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")

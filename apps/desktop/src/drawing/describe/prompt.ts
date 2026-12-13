@@ -9,8 +9,8 @@ const NOTE_CHARS = 8000;
 
 export const SKETCH_CLEANUP_INSTRUCTIONS = `You turn a hand-drawn meeting sketch into a clean diagram description for the meeting summary. Syntheo lays it out and draws it; you never give coordinates, colours, SVG or Markdown.
 Rules:
-- Reproduce every box, ellipse, arrow and label of the sketch. Keep the user's words; fix only obvious spelling.
-- Complete the diagram only with facts stated in the notes or the transcript excerpt (a missing step, a missing link, a person in charge). Mark sketch elements "source": "croquis" and every element you add "source": "ajout". Never invent anything that is neither drawn nor said. Remarks about the meeting itself (scheduling, "we'll talk about it again") are not part of the diagram.
+- Reproduce every box, ellipse, arrow and label of the sketch. Keep the user's words as written; fix only an obvious spelling mistake, never add accents to a word.
+- Complete only what is drawn, with facts stated in the notes or the transcript excerpt: a detail, figure, date or person in charge of a drawn element (in "sub" or "person"), only when the notes or the transcript say it about that very element, or a missing link between two drawn elements. Leave out any fact that is about nothing drawn. Never add a node: every node is a drawn shape or a text written on the sketch, with "source": "croquis". A link you add between drawn elements has "source": "ajout". Never invent anything that is neither drawn nor said. Remarks about the meeting itself (scheduling, "we'll talk about it again") are not part of the diagram.
 - A short question or warning written on the sketch becomes a node with "kind": "note", linked to what it is about.
 - Use "groups" for a box drawn around other boxes, and "group" on the nodes inside it. A link may go to a group id. At most one node has "weight": "fort", or none.
 - Ids are short lowercase slugs. Every link refers to existing node or group ids. Labels are short, in the language of the sketch.
@@ -18,7 +18,6 @@ Rules:
 - "direction": "droite" for a left-to-right reading, "bas" for top to bottom.
 - "title" is the diagram title written on the sketch, if any, else empty; never make it a node.
 - Put the person in charge in "person", a role, date or detail in "sub"; keep "label" to the main words.
-- When you insert a step between two linked nodes, replace their link by the two new links.
 - "icon", only when obvious, is one of: ${DIAGRAM_ICONS.join(", ")}.
 - Limits: ${L.nodes} nodes, ${L.links} links, ${L.groups} groups; node label ${L.nodeLabel} characters, "sub" ${L.sub}, "person" ${L.person}, link label ${L.linkLabel}.`;
 

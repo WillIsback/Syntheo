@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { buildSketchCleanupPrompt, transcriptExcerpt } from "./prompt";
+import {
+  buildSketchCleanupPrompt,
+  SKETCH_CLEANUP_INSTRUCTIONS,
+  transcriptExcerpt,
+} from "./prompt";
 
 describe("entrée de la passe « mise au propre »", () => {
   it("assemble croquis, note et transcription", () => {
@@ -42,5 +46,12 @@ describe("entrée de la passe « mise au propre »", () => {
     const excerpt = transcriptExcerpt(words, anchor, 120);
     expect(excerpt).toContain("mot999");
     expect(excerpt).not.toContain("mot1999");
+  });
+
+  // Retour de William : compléter le dessin seul, sans nouvelle boîte.
+  it("demande de compléter le dessin sans y ajouter de nœud", () => {
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).toMatch(/never add a node/i);
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).not.toMatch(/insert a step/i);
+    expect(SKETCH_CLEANUP_INSTRUCTIONS).not.toMatch(/a missing step/i);
   });
 });
