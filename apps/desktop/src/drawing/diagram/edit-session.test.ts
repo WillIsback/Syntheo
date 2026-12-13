@@ -10,7 +10,10 @@ import {
   editReducer,
   type EditState,
   hitTest,
+  nextInOrder,
   startEditing,
+  targetBox,
+  visualOrder,
 } from "./edit-session";
 import { textStyle } from "./paint";
 import type { DiagramScene } from "./scene";
@@ -59,6 +62,43 @@ describe("hitTest", () => {
     const point: [number, number] = [(a![0] + b![0]) / 2, (a![1] + b![1]) / 2];
     const hit = hitTest(scene, point);
     expect(hit).toMatchObject({ kind: "link" });
+  });
+
+  // QA 0.10.0-9 (D4) : un libellé posé sur le trait d'une autre flèche
+  // désigne sa propre flèche.
+  it("le libellé d'une flèche passe avant le trait d'une autre", () => {
+    const crossing: DiagramScene = {
+      ...scene,
+      links: [
+        {
+          from: "postes-testeurs",
+          to: "synthese",
+          stroke: "plein",
+          origin: "croquis",
+          points: [
+            [100, 300],
+            [500, 300],
+          ],
+        },
+        {
+          from: "transcription",
+          to: "synthese",
+          label: "chaque soir",
+          stroke: "plein",
+          origin: "croquis",
+          points: [
+            [300, 200],
+            [300, 400],
+          ],
+          labelAt: [300, 300],
+        },
+      ],
+    };
+    expect(hitTest(crossing, [300, 300])).toEqual({
+      kind: "link",
+      from: "transcription",
+      to: "synthese",
+    });
   });
 
   it("rien dans le vide", () => {
@@ -142,12 +182,13 @@ describe("editReducer", () => {
   });
 
   it("Tab passe à l'élément suivant, Maj+Tab au précédent", () => {
+    const order = visualOrder(scene);
     let s = editReducer(start, { type: "cycle", back: false });
-    expect(s.selection).toEqual([{ kind: "node", id: scene.nodes[0]!.id }]);
+    expect(s.selection).toEqual([order[0]]);
     s = editReducer(s, { type: "cycle", back: false });
-    expect(s.selection).toEqual([{ kind: "node", id: scene.nodes[1]!.id }]);
+    expect(s.selection).toEqual([order[1]]);
     s = editReducer(s, { type: "cycle", back: true });
-    expect(s.selection).toEqual([{ kind: "node", id: scene.nodes[0]!.id }]);
+    expect(s.selection).toEqual([order[0]]);
   });
 
   it("garde les retouches d'une séance précédente", () => {
@@ -165,5 +206,30 @@ describe("editReducer", () => {
       "a",
       "serveur-interne",
     ]);
+  });
+});
+
+// QA 0.10.0-9 (D5) : Tab suit l'ordre visuel, puis sort de la surface.
+describe("ordre de Tab", () => {
+  it("de haut en bas, puis de gauche à droite, chaque élément une fois", () => {
+    const order = visualOrder(scene);
+    expect(order).toHaveLength(
+      scene.nodes.length + scene.groups.length + scene.links.length,
+    );
+    const rows = order.map((t) => {
+      const b = targetBox(scene, t)!;
+      return Math.round(b.y / 24);
+    });
+    for (let i = 1; i < rows.length; i++) {
+      expect(rows[i]!).toBeGreaterThanOrEqual(rows[i - 1]!);
+    }
+  });
+
+  it("rend null après le dernier, ou avant le premier", () => {
+    const order = visualOrder(scene);
+    expect(nextInOrder(scene, null, false)).toEqual(order[0]);
+    expect(nextInOrder(scene, null, true)).toEqual(order[order.length - 1]);
+    expect(nextInOrder(scene, order[order.length - 1]!, false)).toBeNull();
+    expect(nextInOrder(scene, order[0]!, true)).toBeNull();
   });
 });

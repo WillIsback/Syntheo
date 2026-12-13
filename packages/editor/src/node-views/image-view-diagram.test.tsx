@@ -390,5 +390,9 @@ describe("ResizableImageView, édition du schéma", () => {
     fireEvent.click(screen.getByText("cacher"));
     const frame = container.querySelector("img")!.parentElement!;
     expect(frame.style.display).toBe("none");
+    // QA 0.10.0-9 (D1) : pas de glisser natif du nœud pendant l'édition.
+    expect(
+      (container.firstElementChild as HTMLElement).getAttribute("draggable"),
+    ).toBe("false");
   });
 });

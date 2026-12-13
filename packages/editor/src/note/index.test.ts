@@ -31,6 +31,7 @@ import {
   type JSONContent,
   type NoteEditorRef,
 } from "./index";
+import { normalizePortableAttachmentUrls } from "./portable-attachments";
 import { schema } from "./schema";
 
 const paragraphDoc = (text: string): JSONContent => ({
@@ -708,5 +709,42 @@ describe("external content and derived ink in the same commit (issue 572)", () =
     const view = ref.current!.view!;
     expect(view.state.doc.textContent).toBe("new summary words");
     expect(view.dom.querySelector(".ink")?.textContent).toBe("summary");
+  });
+});
+
+// QA 0.10.0-9 (issue 983, D3) : la note s'enregistre sans l'adresse locale
+// des images ; ce retour ne doit pas remplacer le document, ni ajouter un pas
+// d'historique (un seul Ctrl Z défait le nouveau schéma).
+describe("adresse locale d'une image enregistrée", () => {
+  afterEach(cleanup);
+
+  it("ne remplace pas le document quand seule l'adresse locale manque", async () => {
+    const image = (src: string): JSONContent => ({
+      type: "doc",
+      content: [
+        {
+          type: "image",
+          attrs: {
+            attachmentId: "schema-2.png",
+            src,
+          },
+        },
+      ],
+    });
+    const { view, rerender } = await renderReadyEditor({
+      initialContent: image("asset://localhost/schema-2.png"),
+      handleChange: vi.fn(),
+    });
+    const before = view.state;
+    // Ce que l'enregistrement renvoie : le document, sans adresse locale.
+    const saved = normalizePortableAttachmentUrls(
+      view.state.doc.toJSON() as JSONContent,
+    );
+    expect(JSON.stringify(saved)).not.toContain("asset:");
+    rerender({ initialContent: saved });
+    expect(view.state).toBe(before);
+    expect(view.state.doc.firstChild?.attrs.src).toBe(
+      "asset://localhost/schema-2.png",
+    );
   });
 });

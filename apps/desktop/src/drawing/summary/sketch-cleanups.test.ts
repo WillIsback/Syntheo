@@ -169,7 +169,7 @@ describe("finishSketchCleanups", () => {
       attrs: {
         attachmentId: "schema-1.png",
         src: "asset://schema-1.png",
-        alt: "Tidied-up diagram : Postes",
+        alt: "Tidied-up diagram: Postes",
         diagramSceneId: "schema-1.scene.json",
         sketchAttachmentId: "a.png",
         drawingSceneId: "a.scene.json",

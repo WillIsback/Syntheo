@@ -7,11 +7,21 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 vi.mock("~/shared/config", () => ({ useConfigValue: () => "syntheo" }));
 vi.mock("../diagram/draw-scene", () => ({ drawScene: vi.fn() }));
 
+import { targetKey } from "../diagram/edit-scene";
+import { visualOrder } from "../diagram/edit-session";
 import { textStyle } from "../diagram/paint";
 import type { LayoutOptions } from "../layout/common";
 import { LAYOUT_FIXTURES } from "../layout/fixtures";
@@ -68,17 +78,14 @@ describe("DiagramEditor", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it("Tab puis Suppr retire la boîte, Terminer rend la scène et les retouches", () => {
+  it("Tab puis Suppr retire le premier élément, Terminer rend la scène et les retouches", () => {
     const { onFinish, surface } = renderEditor();
     fireEvent.keyDown(surface, { key: "Tab" });
     fireEvent.keyDown(surface, { key: "Delete" });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    const first = model.nodes[0]!.id;
+    const first = visualOrder(file.scene)[0]!;
     const result = onFinish.mock.calls[0]![0];
-    expect(result.scene.nodes.map((n: { id: string }) => n.id)).not.toContain(
-      first,
-    );
-    expect(result.edits.removed).toContain(first);
+    expect(result.edits.removed).toContain(targetKey(first));
   });
 
   it("Défaire revient en arrière ; Terminer sans changement annule", () => {
@@ -93,7 +100,10 @@ describe("DiagramEditor", () => {
 
   it("F2 ouvre le nom de la boîte ; Entrée renomme", async () => {
     const { onFinish, surface } = renderEditor();
-    fireEvent.keyDown(surface, { key: "Tab" });
+    const order = visualOrder(file.scene);
+    const at = order.findIndex((t) => t.kind === "node");
+    const node = order[at]!;
+    for (let i = 0; i <= at; i++) fireEvent.keyDown(surface, { key: "Tab" });
     fireEvent.keyDown(surface, { key: "F2" });
     const input = screen.getByRole("textbox", { name: "Label" });
     fireEvent.change(input, { target: { value: "Postes du pilote" } });
@@ -102,7 +112,10 @@ describe("DiagramEditor", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     const result = onFinish.mock.calls[0]![0];
-    expect(result.scene.nodes[0].label).toBe("Postes du pilote");
+    const renamed = result.scene.nodes.find(
+      (n: { id: string }) => node.kind === "node" && n.id === node.id,
+    );
+    expect(renamed.label).toBe("Postes du pilote");
   });
 
   it("Annuler abandonne la séance", () => {
@@ -112,5 +125,103 @@ describe("DiagramEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalled();
     expect(onFinish).not.toHaveBeenCalled();
+  });
+});
+
+// QA 0.10.0-9 (G1013), vrai pointeur et vrai clavier.
+describe("DiagramEditor, retours de la QA 0.10.0-9", () => {
+  const rect = HTMLCanvasElement.prototype.getBoundingClientRect;
+  beforeAll(() => {
+    // La scène s'affiche à l'échelle 1, en haut à gauche de la fenêtre.
+    HTMLCanvasElement.prototype.getBoundingClientRect = function () {
+      return {
+        left: 0,
+        top: 0,
+        x: 0,
+        y: 0,
+        width: file.scene.width,
+        height: file.scene.height,
+        right: file.scene.width,
+        bottom: file.scene.height,
+        toJSON: () => ({}),
+      } as DOMRect;
+    };
+  });
+  afterAll(() => {
+    HTMLCanvasElement.prototype.getBoundingClientRect = rect;
+  });
+
+  const center = (id: string) => {
+    const b = file.scene.el[id]!;
+    return { clientX: b.x + b.w / 2, clientY: b.y + b.h / 2 };
+  };
+
+  // D1 : le glisser natif du nœud image ne doit jamais partir.
+  it("l'appui empêche le glisser natif ; un dragstart est annulé", () => {
+    const { surface } = renderEditor();
+    const pressed = fireEvent.pointerDown(surface, {
+      button: 0,
+      pointerId: 1,
+      ...center("synthese"),
+    });
+    expect(pressed).toBe(false);
+    expect(fireEvent.dragStart(surface)).toBe(false);
+  });
+
+  it("un glissé fini par la perte de capture est validé, et Terminer l'écrit", () => {
+    const { onFinish, surface } = renderEditor();
+    const from = center("synthese");
+    fireEvent.pointerDown(surface, { button: 0, pointerId: 1, ...from });
+    fireEvent.pointerMove(surface, {
+      pointerId: 1,
+      clientX: from.clientX + 30,
+      clientY: from.clientY + 20,
+    });
+    fireEvent.lostPointerCapture(surface, { pointerId: 1 });
+    expect(
+      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    const moved = onFinish.mock.calls[0]![0].scene.el["synthese"];
+    expect(moved.x).toBe(file.scene.el["synthese"]!.x + 30);
+  });
+
+  // D2 : Échap reste dans l'éditeur, sur la surface comme dans la saisie.
+  it("Échap est consommé : l'application ne revient pas à l'accueil", () => {
+    const { surface } = renderEditor();
+    expect(surface.closest("[data-escape-consumer]")).not.toBeNull();
+    expect(fireEvent.keyDown(surface, { key: "Escape" })).toBe(false);
+    fireEvent.keyDown(surface, { key: "Tab" });
+    fireEvent.keyDown(surface, { key: "F2" });
+    const input = screen.getByRole("textbox", { name: "Label" });
+    expect(input.closest("[data-escape-consumer]")).not.toBeNull();
+    expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
+  });
+
+  // D5 : focus visible, Tab sort vers la barre, Ctrl+Entrée termine.
+  it("montre le focus au clavier", () => {
+    const { surface } = renderEditor();
+    expect(surface.className).toContain("focus-visible:");
+  });
+
+  it("après le dernier élément, Tab passe à la barre", () => {
+    const { surface } = renderEditor();
+    const count = visualOrder(file.scene).length;
+    for (let i = 0; i < count; i++) {
+      expect(fireEvent.keyDown(surface, { key: "Tab" })).toBe(false);
+    }
+    fireEvent.keyDown(surface, { key: "Tab" });
+    expect(document.activeElement?.tagName).toBe("BUTTON");
+    expect(screen.getByRole("toolbar").contains(document.activeElement)).toBe(
+      true,
+    );
+  });
+
+  it("Ctrl+Entrée termine", () => {
+    const { onFinish, surface } = renderEditor();
+    fireEvent.keyDown(surface, { key: "Tab" });
+    fireEvent.keyDown(surface, { key: "Delete" });
+    fireEvent.keyDown(surface, { key: "Enter", ctrlKey: true });
+    expect(onFinish).toHaveBeenCalled();
   });
 });

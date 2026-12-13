@@ -7,6 +7,7 @@ import { enhanceTransform } from "./enhance-transform";
 import { enhanceWorkflow } from "./enhance-workflow";
 
 import { sketch } from "~/drawing/describe/bench/sketch-builder";
+import { loadMeetingContext } from "~/drawing/summary/meeting-context";
 
 // Issue 757, de bout en bout : un croquis de la note part avec la description
 // en texte de sa scène après son repère, pour un modèle avec ou sans vision.
@@ -35,6 +36,10 @@ vi.mock("~/settings/providers", () => ({
 
 vi.mock("~/session/content-queries", () => ({
   loadSessionContentSnapshot: mocks.loadSessionContentSnapshot,
+}));
+
+vi.mock("~/settings/queries", () => ({
+  getStoredSettingValues: vi.fn().mockRejectedValue(new Error("hors test")),
 }));
 
 vi.mock("~/templates/queries", () => ({
@@ -214,4 +219,13 @@ it("treats a drawing with an unreadable scene as a plain image", async () => {
   expect(args.postMeetingMemo).not.toContain("croquis de l'utilisateur");
   expect(text).not.toContain("Some images are user sketches");
   expect(args.sketches).toEqual([]);
+});
+
+// Issue 987 (b) : « Régénérer » envoie la note comme l'import, croquis
+// décrit après son repère, jamais le Markdown brut de l'image.
+it("gives « Regenerate » the same note as the import", async () => {
+  const { args } = await generate("gpt-3.5-turbo");
+  const meeting = await loadMeetingContext("session-1");
+  expect(meeting.note).toBe(args.postMeetingMemo);
+  expect(meeting.note).not.toContain("char-editor-width");
 });

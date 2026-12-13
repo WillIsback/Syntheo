@@ -348,6 +348,9 @@ export const ResizableImageView = forwardRef<
     <div
       ref={ref}
       {...htmlAttrs}
+      // Pendant l'édition du schéma sur place, pas de glisser natif du nœud
+      // (QA 0.10.0-9).
+      {...(imageHidden ? { draggable: false } : {})}
       className={cn([
         "relative overflow-visible select-none [&_*::selection]:bg-transparent [&::selection]:bg-transparent",
         htmlAttrs.className,

@@ -2102,8 +2102,8 @@ msgid "Draft follow-up email."
 msgstr "Rédiger un e-mail de suivi."
 
 #: src/drawing/summary/diagram-editor.tsx
-msgid "Drag to move · double-click or F2 to rename · Delete to remove"
-msgstr "Glisser pour déplacer · double-clic ou F2 pour renommer · Suppr pour supprimer"
+msgid "Drag to move · double-click or F2 to rename · Delete to remove · Ctrl+Enter to finish"
+msgstr "Glisser pour déplacer · double-clic ou F2 pour renommer · Suppr pour supprimer · Ctrl+Entrée pour terminer"
 
 #: src/session/components/capsule/draw-button.tsx
 msgid "Draw"
@@ -4845,6 +4845,10 @@ msgstr "Protocole"
 #: src/drawing/summary/labels.ts
 msgid "Provisional diagram"
 msgstr "Schéma provisoire"
+
+#: src/drawing/summary/labels.ts
+msgid "Provisional diagram: {list}"
+msgstr "Schéma provisoire : {list}"
 
 #: src/session/components/capsule/index.tsx
 #: src/store/zustand/listener/muted-channels.ts
@@ -7595,6 +7599,10 @@ msgstr "Trois réglages pour bien démarrer"
 #: src/drawing/summary/labels.ts
 msgid "Tidied-up diagram"
 msgstr "Schéma mis au propre"
+
+#: src/drawing/summary/labels.ts
+msgid "Tidied-up diagram: {list}"
+msgstr "Schéma mis au propre : {list}"
 
 #: src/drawing/summary/summary-figure.tsx
 msgid "Tidying up the diagram…"

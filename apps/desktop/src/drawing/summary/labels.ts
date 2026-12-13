@@ -39,6 +39,10 @@ export function diagramAlt(
     ? [model.title.trim()]
     : model.nodes.map((node) => node.label);
   if (!words.length) return prefix;
-  const alt = `${prefix} : ${words.join(", ")}`;
+  // Issue 987 : la ponctuation suit la langue (espace insécable en français).
+  const list = words.join(", ");
+  const alt = options.provisional
+    ? t`Provisional diagram: ${list}`
+    : t`Tidied-up diagram: ${list}`;
   return alt.length > MAX_ALT ? `${alt.slice(0, MAX_ALT - 1)}…` : alt;
 }
