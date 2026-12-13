@@ -42,8 +42,10 @@ export function beginSelectDrag(
   p: Point,
   shift: boolean,
 ): { selected: Set<string>; drag: SelectDrag | null } {
+  // La poignée passe avant Maj + clic : Maj sur une poignée garde les
+  // proportions (QA de l'alpha 0.10.0-3).
   const shape = singleShape(elements, selected);
-  if (shape && !shift) {
+  if (shape) {
     const corner = hitHandle(boundsOf(shape), p);
     if (corner) {
       return {

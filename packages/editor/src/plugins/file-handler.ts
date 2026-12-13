@@ -1,4 +1,4 @@
-import { Plugin, PluginKey } from "prosemirror-state";
+import { NodeSelection, Plugin, PluginKey } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
 export type FileUploadResult = {
@@ -113,6 +113,22 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
   return new Plugin({
     key: new PluginKey("fileHandler"),
     props: {
+      handleDOMEvents: {
+        // Nœud déjà sélectionné (un dessin, une image) : ProseMirror ne note
+        // pas le nœud glissé et retire au dépôt « la sélection », qui a pu
+        // devenir un curseur vide pendant le glisser ; le nœud était alors
+        // dupliqué (QA de l'alpha 0.10.0-3). Il est noté ici, juste après le
+        // début du glisser ; ProseMirror le suit ensuite dans le document.
+        dragstart(view) {
+          const selection = view.state.selection;
+          if (!(selection instanceof NodeSelection)) return false;
+          queueMicrotask(() => {
+            const dragging = view.dragging as { node?: NodeSelection } | null;
+            if (dragging && !dragging.node) dragging.node = selection;
+          });
+          return false;
+        },
+      },
       handleDrop(view, event) {
         // Glisser interne (déplacer un dessin, un schéma, une image) :
         // WebKitGTK y joint l'image en fichier ; ProseMirror déplace le nœud.

@@ -49,7 +49,12 @@ export function createDrawingImageActions(sessionId: string) {
     }
 
     function save(format: ImageFormat) {
-      const name = imageFileName(isDiagram ? t`Diagram` : t`Sketch`);
+      // Même nom que la bascule « Schéma / Croquis » (QA 0.10.0-3).
+      const name = imageFileName(
+        isDiagram
+          ? t({ message: "Diagram", context: "figure view" })
+          : t`Sketch`,
+      );
       saveDrawingImage({ read, name, format }, saveIo).then(
         (result) => {
           if (result === "saved") toast.success(t`Image saved`);

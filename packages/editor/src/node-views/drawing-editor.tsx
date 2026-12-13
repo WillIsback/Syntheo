@@ -56,6 +56,13 @@ export type DrawingEditing = {
     attrs: Record<string, unknown>;
     visible: boolean;
   }>;
+  labels?: DrawingEditingLabels;
+};
+
+/** Libellés traduits par l'application (le paquet n'a pas de catalogue). */
+export type DrawingEditingLabels = {
+  resizeLeft: string;
+  resizeRight: string;
 };
 
 export const DrawingEditorContext = createContext<DrawingEditing | null>(null);

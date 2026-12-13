@@ -290,5 +290,14 @@ export function recolorElements(
   ids: ReadonlySet<string>,
   ink: SketchInk,
 ): SketchElement[] {
-  return elements.map((e) => (ids.has(e.id) ? { ...e, ink } : e));
+  // Le texte d'une forme et le libellé d'une flèche suivent leur encre.
+  const all = new Set(ids);
+  for (const e of elements) {
+    if (!ids.has(e.id)) continue;
+    if (e.type === "arrow" && e.label) all.add(e.label);
+  }
+  for (const e of elements) {
+    if (e.type === "text" && e.in && ids.has(e.in)) all.add(e.id);
+  }
+  return elements.map((e) => (all.has(e.id) ? { ...e, ink } : e));
 }

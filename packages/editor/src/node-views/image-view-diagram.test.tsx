@@ -37,6 +37,7 @@ vi.mock("@handlewithcare/react-prosemirror", () => ({
   useIsNodeSelected: () => false,
 }));
 
+import { AttachmentEditingContext } from "./attachment-resolver";
 import { DrawingEditorContext, type DrawingEditing } from "./drawing-editor";
 import { ResizableImageView } from "./image-view";
 
@@ -225,5 +226,29 @@ describe("bascule sur place demandée par le pied de figure", () => {
     act(() => show!(null));
     expect(screen.getByTestId("schema")).toBeTruthy();
     expect(screen.queryByTestId("zoomable-image")).toBeNull();
+  });
+});
+
+// QA de l'alpha 0.10.0-3 : les poignées de redimensionnement gardaient un
+// nom anglais ; l'application fournit les libellés traduits.
+describe("libellés des poignées", () => {
+  it("prend les libellés fournis par l'application", () => {
+    const { container } = render(
+      <AttachmentEditingContext.Provider value={true}>
+        {view({ drawingSceneId: "s1" }, {
+          labels: {
+            resizeLeft: "Redimensionner par la gauche",
+            resizeRight: "Redimensionner par la droite",
+          },
+        } as never)}
+      </AttachmentEditingContext.Provider>,
+    );
+    fireEvent.mouseEnter(container.querySelector("img")!.parentElement!);
+    expect(
+      screen.getByRole("button", { name: "Redimensionner par la gauche" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Redimensionner par la droite" }),
+    ).toBeTruthy();
   });
 });

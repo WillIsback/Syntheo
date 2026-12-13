@@ -14,6 +14,9 @@
 
 export type ImageFormat = "png" | "jpg";
 
+/** Délai de la voie Web : sous WebKitGTK, elle peut ne jamais répondre. */
+const WEB_COPY_TIMEOUT_MS = 2000;
+
 export type CopyIo = {
   writeWeb: (png: Promise<Blob>) => Promise<void>;
   writeNative: (png: Uint8Array) => Promise<void>;
@@ -34,19 +37,28 @@ export function copyDrawingImage(
   } catch (error) {
     web = Promise.reject(error);
   }
-  return web.then(
-    () => true,
-    async (error: unknown) => {
-      console.warn("[drawing] web image copy failed", error);
-      try {
-        await io.writeNative(await bytes);
-        return true;
-      } catch (nativeError) {
-        console.warn("[drawing] native image copy failed", nativeError);
-        return false;
-      }
-    },
-  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("web clipboard did not answer")),
+      WEB_COPY_TIMEOUT_MS,
+    );
+  });
+  return Promise.race([web, timeout])
+    .finally(() => clearTimeout(timer))
+    .then(
+      () => true,
+      async (error: unknown) => {
+        console.warn("[drawing] web image copy failed", error);
+        try {
+          await io.writeNative(await bytes);
+          return true;
+        } catch (nativeError) {
+          console.warn("[drawing] native image copy failed", nativeError);
+          return false;
+        }
+      },
+    );
 }
 
 export type SaveIo = {

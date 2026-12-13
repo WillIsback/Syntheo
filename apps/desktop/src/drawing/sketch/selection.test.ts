@@ -132,6 +132,14 @@ describe("redimensionner", () => {
   });
 });
 
+// QA de l'alpha 0.10.0-3 : recolorer une forme laissait son texte dans
+// l'ancienne encre ; le libellé d'une flèche suit aussi la flèche.
+it("recolore aussi le texte d'une forme recolorée", () => {
+  const recolored = recolorElements(scene(), new Set(["a"]), "red");
+  expect(byId(recolored, "ta").ink).toBe("red");
+  expect(byId(recolored, "cadre").ink).toBe("black");
+});
+
 it("recolore la sélection", () => {
   const recolored = recolorElements(scene(), new Set(["a", "s"]), "ochre");
   expect(byId(recolored, "a").ink).toBe("ochre");

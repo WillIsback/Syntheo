@@ -1871,12 +1871,12 @@ msgstr "Device authentication is not available on this computer."
 msgid "Device settings"
 msgstr "Device settings"
 
-#: src/drawing/image/image-actions.tsx
 #: src/drawing/summary/summary-figure.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Diagram"
 msgstr "Diagram"
 
+#: src/drawing/image/image-actions.tsx
 #: src/drawing/summary/summary-figure.tsx
 msgctxt "figure view"
 msgid "Diagram"
@@ -5131,6 +5131,16 @@ msgstr "Reset zoom"
 #: src/drawing/surface/drawing-surface.tsx
 msgid "Resize drawing"
 msgstr "Resize drawing"
+
+#: src/drawing/frame/note-drawing.tsx
+#: src/drawing/summary/use-summary-drawing.tsx
+msgid "Resize image from left"
+msgstr "Resize image from left"
+
+#: src/drawing/frame/note-drawing.tsx
+#: src/drawing/summary/use-summary-drawing.tsx
+msgid "Resize image from right"
+msgstr "Resize image from right"
 
 #: src/settings/general/notification.tsx
 #: src/settings/search-index.ts
