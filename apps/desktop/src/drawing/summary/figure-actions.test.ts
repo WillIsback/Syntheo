@@ -8,7 +8,15 @@ const mocks = vi.hoisted(() => ({
   produceDiagram: vi.fn(),
   listAttachmentDates: vi.fn(),
 }));
-vi.mock("./diagram-file", () => ({ loadDiagramFile: mocks.loadDiagramFile }));
+vi.mock("./diagram-file", () => ({
+  loadDiagramFile: mocks.loadDiagramFile,
+  layoutOptionsFor: () => ({ fake: "options" }),
+  loadDiagramFonts: async () => {},
+}));
+vi.mock("../diagram/edit-scene", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../diagram/edit-scene")>()),
+  restyleScene: (scene: object) => ({ ...scene, restyled: true }),
+}));
 vi.mock("../frame/store", () => ({
   loadDrawingScene: mocks.loadDrawingScene,
 }));
@@ -25,6 +33,7 @@ import {
   type FigureContext,
   regenerateDiagram,
   relayoutDiagram,
+  saveEditedDiagram,
 } from "./figure-actions";
 
 const MODEL_LAYER = {
@@ -178,5 +187,91 @@ describe("regenerateDiagram", () => {
       }),
     ).toBeNull();
     expect(mocks.produceDiagram).not.toHaveBeenCalled();
+  });
+});
+
+// Issue 983 (spec validée par William) : durée de vie des retouches.
+describe("retouches à la main", () => {
+  const EDITS = {
+    renamed: { a: { label: "Postes du pilote" } },
+    removed: ["b"],
+    moved: true,
+  };
+
+  it("« Style » garde les positions : la scène retouchée est retaillée, pas remise en page", async () => {
+    mocks.loadDiagramFile.mockResolvedValue({
+      model: MODEL_LAYER,
+      scene: { type: "flux", style: null, width: 680 },
+      look: { style: "diagramme", labelFont: "geist" },
+      edits: EDITS,
+    });
+    await relayoutDiagram(context, {
+      diagramSceneId: "schema-1.scene.json",
+      sketch: SKETCH,
+      style: "tableau",
+    });
+    expect(mocks.produceDiagram).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: MODEL_LAYER,
+        scene: expect.objectContaining({ restyled: true, style: "tableau" }),
+        edits: EDITS,
+      }),
+    );
+  });
+
+  it("« Type » garde renommages et suppressions, pas les déplacements", async () => {
+    mocks.loadDiagramFile.mockResolvedValue({
+      model: MODEL_LAYER,
+      scene: { type: "flux", style: null },
+      edits: EDITS,
+    });
+    await relayoutDiagram(context, {
+      diagramSceneId: "schema-1.scene.json",
+      sketch: SKETCH,
+      type: "processus",
+    });
+    const call = mocks.produceDiagram.mock.calls[0]![0];
+    expect(call.scene).toBeUndefined();
+    expect(call.type).toBe("processus");
+    expect(call.edits).toEqual({ ...EDITS, moved: false });
+  });
+
+  it("« Régénérer » réapplique renommages et suppressions", async () => {
+    mocks.loadDrawingScene.mockResolvedValue({ version: 1, elements: [] });
+    mocks.cleanUpSketch.mockResolvedValue(MODEL_LAYER);
+    await regenerateDiagram(context, {
+      model: {} as LanguageModel,
+      sketch: SKETCH,
+      edits: EDITS,
+    });
+    expect(mocks.produceDiagram.mock.calls[0]![0].edits).toEqual({
+      ...EDITS,
+      moved: false,
+    });
+  });
+
+  it("enregistre la scène retouchée, dans le style et la police du fichier", async () => {
+    const file = {
+      model: MODEL_LAYER,
+      scene: { type: "flux", style: "tableau" },
+      look: { style: "tableau", labelFont: "kalam" },
+    };
+    const scene = { type: "flux", style: "tableau", edited: true };
+    await saveEditedDiagram(context, {
+      file: file as never,
+      scene: scene as never,
+      model: MODEL_LAYER,
+      edits: EDITS,
+      sketch: SKETCH,
+    });
+    expect(mocks.produceDiagram).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: MODEL_LAYER,
+        scene,
+        edits: EDITS,
+        look: { forced: "tableau", style: "tableau", labelFont: "kalam" },
+        sketch: SKETCH,
+      }),
+    );
   });
 });

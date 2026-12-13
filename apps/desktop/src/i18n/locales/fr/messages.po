@@ -1036,6 +1036,7 @@ msgstr "Impossible d'importer cet audio"
 msgid "Can't reach the update server. Check your connection, then try again."
 msgstr "Le serveur des mises à jour est injoignable. Vérifiez votre connexion, puis réessayez."
 
+#: src/drawing/summary/diagram-editor.tsx
 #: src/drawing/surface/toolbar.tsx
 #: src/folders/folder-actions.tsx
 #: src/folders/project/next-meeting-slot.tsx
@@ -1849,6 +1850,10 @@ msgstr "Description"
 msgid "Destination"
 msgstr "Destination"
 
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Detail"
+msgstr "Détail"
+
 #: src/settings/general/notification.tsx
 msgid "Detect meetings from microphone activity."
 msgstr "Détecter les réunions à partir de l'activité du microphone."
@@ -1896,6 +1901,14 @@ msgstr "Schéma"
 #: src/drawing/summary/labels.ts
 msgid "Diagram · {0}"
 msgstr "Schéma · {0}"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Diagram editing"
+msgstr "Édition du schéma"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Diagram editor"
+msgstr "Éditeur de schéma"
 
 #: src/drawing/summary/summary-figure.tsx
 msgid "Diagram not tidied up"
@@ -2021,6 +2034,11 @@ msgstr "Documentation"
 msgid "Done"
 msgstr "Terminé"
 
+#: src/drawing/summary/diagram-editor.tsx
+msgctxt "diagram editing"
+msgid "Done"
+msgstr "Terminer"
+
 #: src/mesure/measure-dialog.tsx
 msgid "Doubtful measurement: read these numbers with care."
 msgstr "Mesure douteuse : lisez ces chiffres avec prudence."
@@ -2082,6 +2100,10 @@ msgstr "Rédigez un e-mail de suivi à l'intention des participants"
 #: src/chat/components/body/empty.tsx
 msgid "Draft follow-up email."
 msgstr "Rédiger un e-mail de suivi."
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Drag to move · double-click or F2 to rename · Delete to remove"
+msgstr "Glisser pour déplacer · double-clic ou F2 pour renommer · Suppr pour supprimer"
 
 #: src/session/components/capsule/draw-button.tsx
 msgid "Draw"
@@ -2189,6 +2211,10 @@ msgstr "Modifier la synthèse"
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Edit summary — waiting for your review"
 msgstr "Modifier la synthèse — en attente de votre validation"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Edit the diagram"
+msgstr "Modifier le schéma"
 
 #: src/drawing/summary/summary-figure.tsx
 msgid "Edit the sketch"
@@ -3080,6 +3106,10 @@ msgstr "Clé refusée"
 #: src/shared/open-note-dialog.tsx
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Label"
+msgstr "Libellé"
 
 #: src/settings/appearance/palette.tsx
 msgid "Lacquer and ink"
@@ -4945,6 +4975,7 @@ msgstr "Encre rouge"
 msgid "Redo"
 msgstr "Rétablir"
 
+#: src/drawing/summary/diagram-editor.tsx
 #: src/drawing/surface/toolbar.tsx
 msgctxt "drawing toolbar"
 msgid "Redo"
@@ -7863,6 +7894,7 @@ msgstr "Saisissez un nom"
 msgid "Undo"
 msgstr "Annuler"
 
+#: src/drawing/summary/diagram-editor.tsx
 #: src/drawing/surface/toolbar.tsx
 msgctxt "drawing toolbar"
 msgid "Undo"

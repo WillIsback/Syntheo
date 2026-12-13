@@ -15,6 +15,7 @@ import {
 } from "../describe/diagram-schema";
 import { diagramColors } from "../diagram/colors";
 import { drawScene } from "../diagram/draw-scene";
+import { sceneEditsSchema } from "../diagram/edit-scene";
 import {
   type DiagramLabels,
   FONT_GEIST,
@@ -27,6 +28,7 @@ import {
   diagramSceneSchema,
 } from "../diagram/scene";
 import { type DrawingStoreDeps, digest } from "../frame/store";
+import type { LayoutOptions } from "../layout/common";
 import { layoutDiagram } from "../layout/layout";
 
 export const diagramFileSchema = z.object({
@@ -41,6 +43,8 @@ export const diagramFileSchema = z.object({
     style: z.enum(["diagramme", "tableau"]),
     labelFont: z.enum(["kalam", "geist"]),
   }),
+  /** Retouches à la main (issue 983) ; absent : aucune. */
+  edits: sceneEditsSchema.optional(),
 });
 
 export type DiagramFile = z.infer<typeof diagramFileSchema>;
@@ -93,19 +97,23 @@ export async function buildDiagramScene(
   type: DiagramType = model.type,
 ): Promise<DiagramScene> {
   await loadDiagramFonts();
-  const text = textStyle(look.style === "tableau" ? look.labelFont : "geist");
-  const scene = await layoutDiagram(
-    { ...model, type },
-    {
-      measureLabel: measurer(
-        `${text.labelWeight} ${text.labelSize}px ${text.labelFont}`,
-      ),
-      measureSub: measurer(`400 ${text.subSize}px ${text.subFont}`),
-      measureLink: measurer(`400 12px ${FONT_GEIST}`),
-      text,
-    },
-  );
+  const scene = await layoutDiagram({ ...model, type }, layoutOptionsFor(look));
   return { ...scene, style: look.forced };
+}
+
+/** Mesures du style dessiné (polices chargées par l'appelant). */
+export function layoutOptionsFor(
+  look: Pick<DiagramLook, "style" | "labelFont">,
+): LayoutOptions {
+  const text = textStyle(look.style === "tableau" ? look.labelFont : "geist");
+  return {
+    measureLabel: measurer(
+      `${text.labelWeight} ${text.labelSize}px ${text.labelFont}`,
+    ),
+    measureSub: measurer(`400 ${text.subSize}px ${text.subFont}`),
+    measureLink: measurer(`400 12px ${FONT_GEIST}`),
+    text,
+  };
 }
 
 /**

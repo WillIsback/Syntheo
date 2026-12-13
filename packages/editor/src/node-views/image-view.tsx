@@ -220,6 +220,10 @@ export const ResizableImageView = forwardRef<
     alt: string;
   } | null>(null);
   const alternateRef = useRef<HTMLDivElement>(null);
+  // Édition directe du schéma (issue 983) : double clic transmis au pied de
+  // figure, qui cache l'image tant qu'il l'édite sur place.
+  const [diagramEditRequest, setDiagramEditRequest] = useState(0);
+  const [imageHidden, setImageHidden] = useState(false);
   useStopEvent((_view, event) => {
     const target = event.target;
     if (!(target instanceof Node)) return false;
@@ -358,12 +362,17 @@ export const ResizableImageView = forwardRef<
           "relative inline-block w-fit max-w-full overflow-visible",
           liveReady && ["rounded-md", ring],
         ])}
-        style={imageWidth ? { width: imageWidth } : undefined}
+        style={{
+          ...(imageWidth ? { width: imageWidth } : {}),
+          ...(imageHidden ? { display: "none" } : {}),
+        }}
         onMouseEnter={() => setIsHovered(true)}
         onDoubleClick={
           drawingSceneId && drawingEditing?.edit && !diagramSceneId
             ? () => handleDoubleClick()
-            : undefined
+            : diagramSceneId && drawingEditing?.Footer
+              ? () => setDiagramEditRequest((n) => n + 1)
+              : undefined
         }
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -451,6 +460,8 @@ export const ResizableImageView = forwardRef<
             attrs={node.attrs}
             update={(attrs, options) => updateAttributes(attrs, options)}
             showAlternate={setAlternate}
+            editRequest={diagramEditRequest}
+            hideImage={setImageHidden}
           />
         </div>
       ) : drawingSceneId && drawingEditing?.caption ? (

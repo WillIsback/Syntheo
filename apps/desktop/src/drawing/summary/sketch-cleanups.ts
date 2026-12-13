@@ -9,13 +9,18 @@ import type { Transcript } from "@syntheo/plugin-template";
 
 import type { Diagram, DiagramType } from "../describe/diagram-schema";
 import { cleanUpSketch, draftDiagram } from "../describe/pass";
+import {
+  applyEditsToModel,
+  hasEdits,
+  type SceneEdits,
+} from "../diagram/edit-scene";
 import type { DiagramLabels } from "../diagram/paint";
 import {
   effectiveStyle,
   normalizeDiagramStyle,
   normalizeTableauFont,
 } from "../diagram/preferences";
-import type { DiagramStyle } from "../diagram/scene";
+import type { DiagramScene, DiagramStyle } from "../diagram/scene";
 import type { DrawingStoreDeps } from "../frame/store";
 import { setCleanupState } from "./cleanup-status";
 import {
@@ -204,8 +209,18 @@ export async function produceDiagram(input: {
   sketch?: { attachmentId: string | null; sceneId: string | null };
   /** Schéma provisoire, tiré du seul croquis (issue 984). */
   provisional?: boolean;
+  /**
+   * Retouches à la main (issue 983) : renommages et suppressions appliqués
+   * au modèle, retenus dans le fichier.
+   */
+  edits?: SceneEdits;
+  /** Scène déjà faite (retouchée à la main) : pas de nouvelle mise en page. */
+  scene?: DiagramScene;
 }): Promise<DiagramImageAttrs> {
-  const scene = await buildDiagramScene(input.model, input.look, input.type);
+  const edits = input.edits && hasEdits(input.edits) ? input.edits : undefined;
+  const model = edits ? applyEditsToModel(input.model, edits) : input.model;
+  const scene =
+    input.scene ?? (await buildDiagramScene(model, input.look, input.type));
   const png = await renderDiagramPng(
     scene,
     input.look,
@@ -215,16 +230,17 @@ export async function produceDiagram(input: {
   const saved = await saveDiagram(input.deps, input.sessionId, {
     file: {
       version: 1,
-      model: input.model,
+      model,
       scene,
       look: { style: input.look.style, labelFont: input.look.labelFont },
+      ...(edits ? { edits } : {}),
     },
     png,
   });
   return {
     attachmentId: saved.attachmentId,
     src: saved.src,
-    alt: diagramAlt(input.model, { provisional: input.provisional }),
+    alt: diagramAlt(model, { provisional: input.provisional }),
     diagramSceneId: saved.diagramSceneId,
     sketchAttachmentId: input.sketch?.attachmentId ?? null,
     drawingSceneId: input.sketch?.sceneId ?? null,

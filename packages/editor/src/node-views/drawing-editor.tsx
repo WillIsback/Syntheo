@@ -48,6 +48,13 @@ export type DrawingEditing = {
       options?: { history?: boolean },
     ) => void;
     showAlternate: (view: { src: string; alt: string } | null) => void;
+    /**
+     * Compteur des doubles clics sur le schéma (issue 983) : chaque hausse
+     * demande l'édition directe.
+     */
+    editRequest?: number;
+    /** Cache l'image du nœud tant que le pied de figure l'édite sur place. */
+    hideImage?: (hidden: boolean) => void;
   }>;
   /**
    * Actions sur l'image d'un croquis ou d'un schéma (spec Dessin § 11.4 :

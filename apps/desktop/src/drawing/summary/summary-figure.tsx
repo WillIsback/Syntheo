@@ -5,7 +5,7 @@
 // provenances sont là, bascule « Schéma / Croquis » sur place (issue 973),
 // « Garder le croquis seul » (Ctrl Z), « Régénérer », menus Style et Type. Image ordinaire : rien.
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CircleNotch, Sparkle } from "@syntheo/ui/components/icons";
 import { Button } from "@syntheo/ui/components/ui/button";
@@ -27,16 +27,23 @@ import { cn } from "@syntheo/utils";
 import { DIAGRAM_TYPES, type DiagramType } from "../describe/diagram-schema";
 import { type DiagramStyle, provenanceOf } from "../diagram/scene";
 import { loadDrawingScene } from "../frame/store";
+import type { LayoutOptions } from "../layout/common";
 import type { SketchScene } from "../sketch/scene";
 import { DrawingSurface } from "../surface/drawing-surface";
 import { setCleanupState, useCleanupState } from "./cleanup-status";
-import type { DiagramFile } from "./diagram-file";
+import { DiagramEditor, type EditedDiagram } from "./diagram-editor";
+import {
+  type DiagramFile,
+  layoutOptionsFor,
+  loadDiagramFonts,
+} from "./diagram-file";
 import { editSketchInSummary } from "./edit-sketch";
 import {
   type FigureContext,
   regenerateDiagram,
   regenerateIllustration,
   relayoutDiagram,
+  saveEditedDiagram,
 } from "./figure-actions";
 import { diagramTypeName } from "./labels";
 import { syncSketchInNotes } from "./note-sync";
@@ -63,6 +70,10 @@ type FooterProps = {
   ) => void;
   /** Autre image sur place, à la place du schéma (issue 973). */
   showAlternate?: (view: { src: string; alt: string } | null) => void;
+  /** Doubles clics sur le schéma : chaque hausse ouvre l'édition (issue 983). */
+  editRequest?: number;
+  /** Cache l'image du nœud pendant l'édition sur place. */
+  hideImage?: (hidden: boolean) => void;
 };
 
 function text(value: unknown): string | null {
@@ -91,6 +102,8 @@ export function createSummaryFigure(
     attrs,
     update,
     showAlternate,
+    editRequest = 0,
+    hideImage,
   }: FooterProps) {
     const diagramSceneId = text(attrs.diagramSceneId);
     const sketchSceneId = text(attrs.drawingSceneId);
@@ -111,7 +124,71 @@ export function createSummaryFigure(
       projection: Projection;
     } | null>(null);
     const [illustrationFailed, setIllustrationFailed] = useState(false);
+    // Édition directe du schéma (issue 983) : sur place, sans le modèle.
+    const [diagramEditing, setDiagramEditing] = useState<{
+      file: DiagramFile;
+      options: LayoutOptions;
+    } | null>(null);
     const { t } = useLingui();
+
+    async function openDiagramEditor() {
+      if (!file || busy || diagramEditing) return;
+      await loadDiagramFonts();
+      showAlternate?.(null);
+      hideImage?.(true);
+      setDiagramEditing({ file, options: layoutOptionsFor(file.look) });
+    }
+    const openRef = useRef(openDiagramEditor);
+    openRef.current = openDiagramEditor;
+    const seenRequest = useRef(editRequest);
+    useEffect(() => {
+      if (editRequest <= seenRequest.current) return;
+      seenRequest.current = editRequest;
+      void openRef.current();
+    }, [editRequest]);
+    const editingOpen = diagramEditing !== null;
+    useEffect(() => {
+      if (!editingOpen) return;
+      return () => hideImage?.(false);
+    }, [editingOpen, hideImage]);
+
+    if (diagramEditing && diagramSceneId) {
+      const opened = diagramEditing;
+      const close = () => {
+        setDiagramEditing(null);
+        hideImage?.(false);
+      };
+      const finishDiagramEdit = async (edited: EditedDiagram) => {
+        close();
+        setBusy(true);
+        try {
+          const next = await saveEditedDiagram(context, {
+            file: opened.file,
+            scene: edited.scene,
+            model: opened.file.model,
+            edits: edited.edits,
+            sketch: {
+              attachmentId: sketchAttachmentId,
+              sceneId: sketchAttachmentId ? sketchSceneId : null,
+            },
+          });
+          // Un seul pas de Ctrl Z annule toute la séance.
+          update({ ...next });
+        } catch (error) {
+          console.warn("[drawing] diagram edit failed", error);
+        } finally {
+          setBusy(false);
+        }
+      };
+      return (
+        <DiagramEditor
+          file={opened.file}
+          options={opened.options}
+          onFinish={(edited) => void finishDiagramEdit(edited)}
+          onCancel={close}
+        />
+      );
+    }
 
     // Lot 11 (spec § 11.3) : schéma tiré de la synthèse, sans croquis.
     if (diagramSceneId && !sketchAttachmentId) {
@@ -165,6 +242,7 @@ export function createSummaryFigure(
           }
           onStyle={(style) => void relayoutIllustration({ style })}
           onType={(type) => void relayoutIllustration({ type })}
+          onEditDiagram={() => void openDiagramEditor()}
         />
       );
     }
@@ -182,6 +260,7 @@ export function createSummaryFigure(
           sketch: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
           forced: file?.scene.style ?? null,
           ...(instruction?.trim() ? { instruction: instruction.trim() } : {}),
+          ...(file?.edits ? { edits: file.edits } : {}),
         });
         if (!next) {
           setCleanupState(context.sessionId, sketchAttachmentId, "failed");
@@ -253,6 +332,7 @@ export function createSummaryFigure(
             png: edited.png,
             altPrefix: t`Drawing`,
             forced: file?.scene.style ?? null,
+            ...(file?.edits ? { edits: file.edits } : {}),
           },
           {
             syncNotes: async (old, next) => {
@@ -377,6 +457,7 @@ export function createSummaryFigure(
         onRegenerate={(instruction) => void regenerate(instruction)}
         onStyle={(style) => void relayout({ style })}
         onType={(type) => void relayout({ type })}
+        onEditDiagram={() => void openDiagramEditor()}
       />
     );
   };
@@ -397,6 +478,7 @@ export function createSummaryFigure(
     showAlternate,
     canRevert,
     onRevert,
+    onEditDiagram,
   }: {
     file: DiagramFile | null;
     busy: boolean;
@@ -415,6 +497,8 @@ export function createSummaryFigure(
     showAlternate?: FooterProps["showAlternate"];
     canRevert?: boolean;
     onRevert?: () => void;
+    /** Édition directe du schéma (issue 983). */
+    onEditDiagram?: () => void;
   }) {
     const { t } = useLingui();
     const resolve = useAttachmentResolver(context.sessionId);
@@ -478,6 +562,16 @@ export function createSummaryFigure(
           ) : null}
         </div>
         <div className="-ml-1.5 flex flex-wrap items-center gap-0.5">
+          {onEditDiagram ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!file || busy}
+              onClick={onEditDiagram}
+            >
+              <Trans>Edit the diagram</Trans>
+            </Button>
+          ) : null}
           {sketchAttachmentId ? (
             <>
               <div
