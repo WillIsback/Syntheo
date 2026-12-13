@@ -57,10 +57,12 @@ export function ServerSummaryCard({
   const host = hostOf(baseUrl);
   // Serveur sans clé qui refuse la sonde (issue 939) : la clé manque. Un
   // bouton y mène, même quand tout le reste est imposé.
-  const keyMissing =
-    !apiKey &&
-    state.status === "failed" &&
-    state.failure.reason === "unauthorized";
+  const refused =
+    state.status === "failed" && state.failure.reason === "unauthorized";
+  const keyMissing = refused && !apiKey;
+  // Sous politique, « Modifier » n'existe pas (issue 945) : une clé refusée
+  // se change aussi par « Saisir la clé ».
+  const keyButton = keyMissing || (refused && allManaged);
   // Le rappel ne vaut que pour une adresse qui sert : pas pour une synthèse
   // coupée.
   const blocked = useIntelligenceDisabled().blocked && kind === "llm";
@@ -109,7 +111,7 @@ export function ServerSummaryCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         {line ? <p className="text-[13px]">{line}</p> : <span />}
         <div className="flex flex-wrap items-center gap-2">
-          {keyMissing ? (
+          {keyButton ? (
             <button
               type="button"
               className={PRIMARY}
@@ -143,7 +145,11 @@ export function ServerSummaryCard({
     <ServerCard
       title={<Trans>My server</Trans>}
       status={
-        <ServerStatusChip state={state} connectedLabel={connectedLabel} />
+        <ServerStatusChip
+          state={state}
+          connectedLabel={connectedLabel}
+          hasKey={!!apiKey}
+        />
       }
     >
       {summary}
@@ -156,6 +162,7 @@ export function ServerSummaryCard({
           failure={state.failure}
           baseUrl={baseUrl}
           keyMissing={keyMissing}
+          managed={allManaged}
         />
       ) : null}
       {baseUrl && !blocked ? (

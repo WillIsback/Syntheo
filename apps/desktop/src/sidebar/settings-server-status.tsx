@@ -46,11 +46,17 @@ function lowerFirst(label: string) {
   return label.charAt(0).toLocaleLowerCase() + label.slice(1);
 }
 
-function useStatusLabel(kind: ServerKind, state: ServerConnectionState) {
+function useStatusLabel(
+  kind: ServerKind,
+  state: ServerConnectionState,
+  hasKey: boolean,
+) {
   const { t } = useLingui();
   const failureLabel = useServerFailureLabel();
   const reason =
-    state.status === "failed" ? lowerFirst(failureLabel(state.failure)) : "";
+    state.status === "failed"
+      ? lowerFirst(failureLabel(state.failure, hasKey))
+      : "";
   if (kind === "stt") {
     switch (state.status) {
       case "connected":
@@ -103,8 +109,8 @@ type Status = { label: string; tone: Tone; onAction?: () => void };
 // avant l'état du serveur (même règle que le toast et le bandeau).
 function useStatus(kind: ServerKind): Status {
   const { t } = useLingui();
-  const { state, disabled } = useServerConnection(kind);
-  const serverLabel = useStatusLabel(kind, state);
+  const { state, disabled, apiKey } = useServerConnection(kind);
+  const serverLabel = useStatusLabel(kind, state, !!apiKey);
   const transcription = useUsableTranscription();
   const openOnDeviceModels = useOpenOnDeviceModels();
   // Synthèse désactivée par réglage géré (intelligence_disabled) : aucune
