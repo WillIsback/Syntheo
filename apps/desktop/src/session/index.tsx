@@ -200,7 +200,6 @@ function TabContentNoteInner({
             <PerfZone id="session-header">
               <OuterHeader
                 sessionId={sessionId}
-                currentView={currentView}
                 tab={tab}
                 standaloneWindow={standaloneWindow}
               />

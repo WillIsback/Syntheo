@@ -373,7 +373,7 @@ describe("useUploadFile", () => {
     await waitFor(() =>
       expect(selectFileMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: "Upload audio",
+          title: "Upload media",
           defaultPath: "/home/user",
         }),
       ),

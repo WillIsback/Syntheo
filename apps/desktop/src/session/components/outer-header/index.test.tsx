@@ -29,7 +29,6 @@ function renderHeader(withTab = false) {
   return render(
     <OuterHeader
       sessionId="session-1"
-      currentView={view}
       tab={
         withTab
           ? {

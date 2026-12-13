@@ -4,11 +4,7 @@ import { computeCurrentNoteTab } from "@syntheo/utils/session";
 
 import { extractPlainText } from "~/search/contexts/engine/utils";
 import { useEnhancedNotes } from "~/session/hooks/useEnhancedNotes";
-import {
-  useEnhancedNote,
-  useSession,
-  useSessionHasTranscript,
-} from "~/session/queries";
+import { useSessionHasTranscript } from "~/session/queries";
 import type { SessionMode } from "~/store/zustand/listener/general";
 import { type EditorView } from "~/store/zustand/tabs/schema";
 import { useListener } from "~/stt/contexts";
@@ -22,26 +18,6 @@ export function useHasTranscript(sessionId: string): boolean {
 
 export function hasStoredNoteContent(value: unknown): boolean {
   return extractPlainText(value).trim().length > 0;
-}
-
-export function useCurrentNoteHasContent(
-  sessionId: string,
-  currentView: EditorView,
-): boolean {
-  const hasTranscript = useHasTranscript(sessionId);
-  const rawMd = useSession(sessionId)?.raw_md;
-  const enhancedNoteId = currentView.type === "enhanced" ? currentView.id : "";
-  const enhancedContent = useEnhancedNote(enhancedNoteId)?.content;
-
-  if (currentView.type === "enhanced") {
-    return hasStoredNoteContent(enhancedContent);
-  }
-
-  if (currentView.type === "transcript") {
-    return hasTranscript;
-  }
-
-  return hasStoredNoteContent(rawMd);
 }
 
 // Vue affichée pour une note, même quand elle n'est pas ouverte dans un

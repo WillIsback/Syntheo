@@ -3339,6 +3339,10 @@ msgstr "Mesuré : ce poste est trop lent pour la transcription en direct."
 msgid "Measurements and pseudonym erased from this computer. Measurement is now off."
 msgstr "Mesures et pseudonyme effacés de ce poste. La mesure est désactivée."
 
+#: src/stt/select-upload-file.ts
+msgid "Media"
+msgstr "Média"
+
 #: src/settings/ai/llm/server-card.tsx
 msgid "Medium"
 msgstr "Moyen"
@@ -7400,6 +7404,7 @@ msgstr "Transcription…"
 
 #: src/session/components/outer-header/overflow/export-modal.tsx
 #: src/settings/automations/markdown-export-options.tsx
+#: src/stt/select-upload-file.ts
 msgid "Transcript"
 msgstr "Transcription"
 
@@ -7812,12 +7817,12 @@ msgstr "Cette version de test ne recherche pas de mises à jour."
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
 #: src/stt/select-upload-file.ts
-msgid "Upload audio"
-msgstr "Téléverser un audio"
+msgid "Upload media"
+msgstr "Téléverser un média"
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
-msgid "Upload audio or a transcript file to populate this note."
-msgstr "Téléversez un fichier audio ou une transcription pour renseigner cette note."
+msgid "Upload media or a transcript file to populate this note."
+msgstr "Téléversez un média ou une transcription pour renseigner cette note."
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx

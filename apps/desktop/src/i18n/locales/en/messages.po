@@ -3339,6 +3339,10 @@ msgstr "Measured: this computer is too slow for live transcription."
 msgid "Measurements and pseudonym erased from this computer. Measurement is now off."
 msgstr "Measurements and pseudonym erased from this computer. Measurement is now off."
 
+#: src/stt/select-upload-file.ts
+msgid "Media"
+msgstr "Media"
+
 #: src/settings/ai/llm/server-card.tsx
 msgid "Medium"
 msgstr "Medium"
@@ -7400,6 +7404,7 @@ msgstr "Transcribing…"
 
 #: src/session/components/outer-header/overflow/export-modal.tsx
 #: src/settings/automations/markdown-export-options.tsx
+#: src/stt/select-upload-file.ts
 msgid "Transcript"
 msgstr "Transcript"
 
@@ -7812,12 +7817,12 @@ msgstr "Updates are not checked in this build."
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
 #: src/stt/select-upload-file.ts
-msgid "Upload audio"
-msgstr "Upload audio"
+msgid "Upload media"
+msgstr "Upload media"
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
-msgid "Upload audio or a transcript file to populate this note."
-msgstr "Upload audio or a transcript file to populate this note."
+msgid "Upload media or a transcript file to populate this note."
+msgstr "Upload media or a transcript file to populate this note."
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
