@@ -120,7 +120,9 @@ describe.skipIf(!OUT)("banc réel de la passe « mise au propre »", () => {
                       !g ||
                       !diagram!.nodes.some(
                         (n) =>
-                          n.group === g.id && fold(n.label).includes(fold(m)),
+                          n.group === g.id &&
+                          // Deux noms dans une boîte : le second en détail.
+                          fold(`${n.label} ${n.sub ?? ""}`).includes(fold(m)),
                       ),
                   )
                   .map((m) => `${group}/${m}`);
