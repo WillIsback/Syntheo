@@ -68,7 +68,7 @@ function isFileDropRemainder(
 // suit, au début du bloc de texte suivant, ou dans un paragraphe ajouté.
 // Une sélection laissée sur le nœud inséré le ferait remplacer par la
 // touche suivante, ou par l'image collée suivante.
-function selectAfter(tr: Transaction, end: number) {
+export function selectAfter(tr: Transaction, end: number) {
   const $end = tr.doc.resolve(end);
   if ($end.parent.inlineContent) {
     return tr.setSelection(TextSelection.create(tr.doc, end));
@@ -86,21 +86,20 @@ function selectAfter(tr: Transaction, end: number) {
 }
 
 // Insère `node` à `pos` (dépôt) ou à la place de la sélection (collage),
-// puis place le curseur après lui.
+// puis place le curseur après lui. Un dépôt passe par le curseur : une image
+// déposée dans un paragraphe est placée après lui, et `mapping.map(pos)`
+// pointait alors avant l'image (issue 950).
 function insertNode(view: EditorView, node: ProseMirrorNode, pos?: number) {
   const tr = view.state.tr;
-  let end: number;
   if (pos != null) {
-    tr.insert(pos, node);
-    end = tr.mapping.map(pos, 1);
-  } else {
-    tr.replaceSelectionWith(node);
-    const selection = tr.selection;
-    end =
-      selection instanceof NodeSelection && selection.node === node
-        ? selection.to
-        : selection.from;
+    tr.setSelection(Selection.near(tr.doc.resolve(pos)));
   }
+  tr.replaceSelectionWith(node);
+  const selection = tr.selection;
+  const end =
+    selection instanceof NodeSelection && selection.node === node
+      ? selection.to
+      : selection.from;
   view.dispatch(selectAfter(tr, end));
 }
 
@@ -132,13 +131,26 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
     insertNode(view, attachmentType.create(attrs), pos);
   }
 
-  async function handleFiles(view: EditorView, files: File[], pos?: number) {
+  // Issue 950 : le premier fichier va à la position du dépôt, les suivants
+  // au curseur, placé après le précédent. Insérés tous à la même position,
+  // ils arrivaient en ordre inverse, et le texte tapé ensuite se glissait
+  // entre eux.
+  async function handleFiles(
+    view: EditorView,
+    files: File[],
+    dropPos?: number,
+  ) {
+    let pos = dropPos;
+    const inserted = () => {
+      pos = undefined;
+    };
     for (const file of files) {
       if (config.onFileUpload) {
         try {
           const result = await config.onFileUpload(file);
           if (isImageFile(file)) {
             insertImage(view, result.url, result.attachmentId, pos);
+            inserted();
           } else {
             insertFileAttachment(
               view,
@@ -152,6 +164,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
               },
               pos,
             );
+            inserted();
           }
         } catch (error) {
           console.error("Failed to upload file:", error);
@@ -159,10 +172,15 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
         }
       } else if (isImageFile(file)) {
         const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => {
-          insertImage(view, reader.result as string, null, pos);
-        };
+        const url = await new Promise<string | null>((resolve) => {
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+        if (url) {
+          insertImage(view, url, null, pos);
+          inserted();
+        }
       }
     }
   }
