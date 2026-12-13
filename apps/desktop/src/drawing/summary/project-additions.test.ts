@@ -203,3 +203,101 @@ describe("report des ajouts du modèle dans le croquis", () => {
     ).toHaveLength(1);
   });
 });
+
+// QA 0.10.0-7 (issue 984, G1011) : flèches des ajouts.
+describe("flèches des ajouts reportés", () => {
+  const strictlyInside = (p: { x: number; y: number }, b: Box) =>
+    p.x > b.x + 1 &&
+    p.x < b.x + b.w - 1 &&
+    p.y > b.y + 1 &&
+    p.y < b.y + b.h - 1;
+  const crosses = (
+    a: { x1: number; y1: number; x2: number; y2: number },
+    b: Box,
+  ) => {
+    // Échantillonne le segment : assez fin pour des boîtes de 40 px et plus.
+    for (let i = 1; i < 50; i++) {
+      const t = i / 50;
+      if (
+        strictlyInside(
+          { x: a.x1 + (a.x2 - a.x1) * t, y: a.y1 + (a.y2 - a.y1) * t },
+          b,
+        )
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  it("une flèche libre s'arrête au bord de la boîte ajoutée, même déplacée", () => {
+    const open = {
+      ...drawn,
+      elements: [
+        ...drawn.elements,
+        {
+          id: "f9",
+          type: "arrow" as const,
+          ink: "green" as const,
+          x1: 330,
+          y1: 60,
+          x2: 330,
+          y2: 20,
+          from: "b",
+        },
+      ],
+    };
+    const { scene, projected } = projectAdditions(open, {
+      ...diagram,
+      links: [
+        diagram.links[0]!,
+        { from: "tri", to: "relecture", origin: "croquis" as const },
+      ],
+    });
+    const box = boxOf(
+      scene.elements.find((e) => e.id === Object.keys(projected)[0])!,
+    )!;
+    const arrow = scene.elements.find((e) => e.id === "f9")!;
+    if (arrow.type !== "arrow") throw new Error("flèche attendue");
+    const end = { x: arrow.x2, y: arrow.y2 };
+    expect(strictlyInside(end, box)).toBe(false);
+    const gap = Math.hypot(
+      Math.max(box.x - end.x, 0, end.x - (box.x + box.w)),
+      Math.max(box.y - end.y, 0, end.y - (box.y + box.h)),
+    );
+    expect(gap).toBeLessThanOrEqual(1);
+  });
+
+  it("une flèche ajoutée ne traverse ni cadre ni boîte dessinés", () => {
+    const busy = sketch(680, 320)
+      .box("src", ["Contrôle"], 500, 10, 140, 40)
+      .box("eu", ["Europe"], 300, 80, 360, 200)
+      .box("siege", ["Siège"], 480, 160, 140, 60)
+      .box("usa", ["Ventes"], 20, 120, 140, 60)
+      .done();
+    const { scene, projected } = projectAdditions(busy, {
+      nodes: [
+        { id: "controle", label: "Contrôle", origin: "croquis" },
+        { id: "europe", label: "Europe", origin: "croquis" },
+        { id: "siege", label: "Siège", origin: "croquis" },
+        { id: "ventes", label: "Ventes", origin: "croquis" },
+        { id: "expedition", label: "Expédition clients", origin: "ajout" },
+      ],
+      links: [{ from: "controle", to: "expedition", origin: "ajout" }],
+    });
+    const rectId = Object.keys(projected)[0]!;
+    const arrow = scene.elements.find(
+      (e) => e.type === "arrow" && e.to === rectId,
+    )!;
+    if (arrow.type !== "arrow") throw new Error("flèche attendue");
+    for (const e of busy.elements) {
+      const b = boxOf(e);
+      if (b && e.id !== "src") expect(crosses(arrow, b), e.id).toBe(false);
+    }
+    const box = boxOf(scene.elements.find((e) => e.id === rectId)!)!;
+    for (const e of busy.elements) {
+      const b = boxOf(e);
+      if (b) expect(overlaps(box, b), e.id).toBe(false);
+    }
+  });
+});

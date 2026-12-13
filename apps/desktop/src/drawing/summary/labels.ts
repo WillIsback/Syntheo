@@ -27,8 +27,14 @@ export function diagramLabels(type: DiagramType): DiagramLabels {
 const MAX_ALT = 160;
 
 /** Texte de remplacement du PNG : titre, sinon libellés des nœuds. */
-export function diagramAlt(model: Diagram): string {
-  const prefix = t`Tidied-up diagram`;
+export function diagramAlt(
+  model: Diagram,
+  options: { provisional?: boolean } = {},
+): string {
+  // Issue 984 : le schéma provisoire (tiré du seul croquis) le dit.
+  const prefix = options.provisional
+    ? t`Provisional diagram`
+    : t`Tidied-up diagram`;
   const words = model.title.trim()
     ? [model.title.trim()]
     : model.nodes.map((node) => node.label);

@@ -202,6 +202,8 @@ export async function produceDiagram(input: {
   labels: (type: DiagramType) => DiagramLabels;
   /** Absent : schéma tiré de la synthèse (« Illustrer »). */
   sketch?: { attachmentId: string | null; sceneId: string | null };
+  /** Schéma provisoire, tiré du seul croquis (issue 984). */
+  provisional?: boolean;
 }): Promise<DiagramImageAttrs> {
   const scene = await buildDiagramScene(input.model, input.look, input.type);
   const png = await renderDiagramPng(
@@ -222,7 +224,7 @@ export async function produceDiagram(input: {
   return {
     attachmentId: saved.attachmentId,
     src: saved.src,
-    alt: diagramAlt(input.model),
+    alt: diagramAlt(input.model, { provisional: input.provisional }),
     diagramSceneId: saved.diagramSceneId,
     sketchAttachmentId: input.sketch?.attachmentId ?? null,
     drawingSceneId: input.sketch?.sceneId ?? null,
@@ -245,8 +247,13 @@ export async function finishSketchCleanups(input: {
   await Promise.all(
     input.jobs.map(async ({ sketch, result, draft }) => {
       const sketchAttachmentId = sketch.attachmentId!;
-      const place = async (model: Diagram, replaces?: string) => {
+      const place = async (
+        model: Diagram,
+        replaces?: string,
+        isDraft = false,
+      ) => {
         const attrs = await produceDiagram({
+          provisional: isDraft,
           deps: input.deps,
           sessionId: input.sessionId,
           model,
@@ -267,10 +274,12 @@ export async function finishSketchCleanups(input: {
       // modèle ; un échec ici n'empêche pas la suite.
       let provisional: DiagramImageAttrs | null = null;
       if (draft) {
-        provisional = await place(draft).catch((error: unknown) => {
-          console.warn("[drawing] provisional diagram not placed", error);
-          return null;
-        });
+        provisional = await place(draft, undefined, true).catch(
+          (error: unknown) => {
+            console.warn("[drawing] provisional diagram not placed", error);
+            return null;
+          },
+        );
       }
       try {
         const model = await result;
