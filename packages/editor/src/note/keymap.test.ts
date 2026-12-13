@@ -422,14 +422,20 @@ describe("buildInputRules", () => {
 });
 
 describe("buildKeymap", () => {
-  it("does not handle Shift+Enter as a hard break shortcut", () => {
+  // Issue 936 : Maj+Entrée insère un saut de ligne (keymap-hard-break.test).
+  it("handles Shift+Enter as a hard break shortcut", () => {
     const source = createParagraphDoc("hello");
     const { handled, state } = runKeyDown(source, "Enter", {
       init: { shiftKey: true },
     });
 
-    expect(handled).not.toBe(true);
-    expect(state.doc.toJSON()).toEqual(source.toJSON());
+    expect(handled).toBe(true);
+    expect(state.doc.toJSON()).toEqual(
+      docJSON({
+        type: "paragraph",
+        content: [{ type: "text", text: "hello" }, { type: "hardBreak" }],
+      }),
+    );
   });
 
   it("merges task item text backward without changing the list structure", () => {
