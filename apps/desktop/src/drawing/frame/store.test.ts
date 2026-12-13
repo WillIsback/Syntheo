@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { SketchScene } from "../sketch/scene";
-import { type DrawingStoreDeps, loadDrawingScene, saveDrawing } from "./store";
+import {
+  drawingAlt,
+  type DrawingStoreDeps,
+  loadDrawingScene,
+  saveDrawing,
+} from "./store";
 
 const scene: SketchScene = {
   version: 1,
@@ -116,5 +121,29 @@ describe("loadDrawingScene", () => {
       "y.scene.json",
     );
     expect(await loadDrawingScene(d, "s1", "y.scene.json")).toBeNull();
+  });
+});
+
+// QA 0.10.0-12 (point 4) : le texte de remplacement du croquis tient sur une
+// ligne, même quand un texte du croquis en a plusieurs.
+describe("texte de remplacement du croquis", () => {
+  it("remplace les retours à la ligne par des espaces", () => {
+    const alt = drawingAlt("Croquis", {
+      version: 1,
+      width: 680,
+      height: 300,
+      elements: [
+        {
+          id: "t",
+          type: "text",
+          ink: "green",
+          x: 10,
+          y: 10,
+          text: "Depot\nTexas",
+        },
+      ],
+    });
+    expect(alt).not.toContain("\n");
+    expect(alt).toContain("Depot Texas");
   });
 });

@@ -43,3 +43,15 @@ describe("texte de remplacement du schéma", () => {
     expect(diagramAlt(MODEL)).toBe("Tidied-up diagram: Postes, Serveur");
   });
 });
+
+// QA 0.10.0-12 (point 4) : un retour à la ligne dans ![alt](…) peut casser
+// l'image dans le Markdown de la note ; il devient une espace.
+describe("texte de remplacement sur une ligne", () => {
+  it("remplace les retours à la ligne des libellés par des espaces", () => {
+    const alt = diagramAlt({
+      ...MODEL,
+      nodes: [{ id: "a", label: "Depot\nTexas", source: "croquis" as const }],
+    });
+    expect(alt).toBe("Tidied-up diagram: Depot Texas");
+  });
+});

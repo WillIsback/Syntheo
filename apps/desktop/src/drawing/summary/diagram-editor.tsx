@@ -47,6 +47,10 @@ type Renaming = { target: EditTarget; label: string; sub: string | null };
 /** Distance du pointeur avant qu'un appui devienne un glissé. */
 const DRAG_THRESHOLD = 3;
 
+/** Hauteur du formulaire de renommage, avec ou sans le détail (px). */
+const RENAME_FORM = 36;
+const RENAME_FORM_TALL = 64;
+
 export function DiagramEditor({
   file,
   options,
@@ -64,6 +68,10 @@ export function DiagramEditor({
     startEditing(file.scene, file.edits),
   );
   const [renaming, setRenaming] = useState<Renaming | null>(null);
+  // Renommage en cours, lu par la perte du focus et par « Terminer » ;
+  // vidé à Échap avant que le focus ne quitte le champ.
+  const renamingRef = useRef<Renaming | null>(null);
+  renamingRef.current = renaming;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -110,12 +118,28 @@ export function DiagramEditor({
     });
   }, [scene, width, mode, palette, file.look]);
 
+  // QA 0.10.0-12 (KO-2) : un renommage en cours est validé d'abord.
+  const renameAction = (current: Renaming) =>
+    ({
+      type: "rename",
+      target: current.target,
+      label: current.label,
+      ...(current.sub !== null ? { sub: current.sub } : {}),
+      options,
+    }) as const;
+
   const finish = () => {
-    if (!isDirty(state)) {
+    const pending = renamingRef.current;
+    const final = pending ? editReducer(state, renameAction(pending)) : state;
+    if (pending) {
+      renamingRef.current = null;
+      setRenaming(null);
+    }
+    if (!isDirty(final)) {
       onCancel();
       return;
     }
-    onFinish({ scene: state.scene, edits: state.edits });
+    onFinish({ scene: final.scene, edits: final.edits });
   };
 
   const openRename = (target: EditTarget) => {
@@ -133,15 +157,18 @@ export function DiagramEditor({
     }
   };
 
-  const commitRename = () => {
-    if (!renaming) return;
-    dispatch({
-      type: "rename",
-      target: renaming.target,
-      label: renaming.label,
-      ...(renaming.sub !== null ? { sub: renaming.sub } : {}),
-      options,
-    });
+  // `refocus` : faux quand le focus part ailleurs (clic dans la note).
+  const commitRename = (refocus = true) => {
+    const current = renamingRef.current;
+    if (!current) return;
+    renamingRef.current = null;
+    dispatch(renameAction(current));
+    setRenaming(null);
+    if (refocus) surfaceRef.current?.focus();
+  };
+
+  const cancelRename = () => {
+    renamingRef.current = null;
     setRenaming(null);
     surfaceRef.current?.focus();
   };
@@ -297,7 +324,11 @@ export function DiagramEditor({
           <ArrowClockwise className="size-4" />
         </button>
         <span className="text-muted-foreground mx-2 min-w-0 flex-1 text-xs">
-          {t`Drag to move · double-click or F2 to rename · Delete to remove · Ctrl+Enter to finish`}
+          {/* QA 0.10.0-12 (point 3) : l'aide du renommage est ici, jamais
+              rognée par un schéma bas. */}
+          {renaming
+            ? t`Enter: new line · Ctrl+Enter or click outside: confirm`
+            : t`Drag to move · double-click or F2 to rename · Delete to remove · Ctrl+Enter to finish`}
         </span>
         <button
           type="button"
@@ -359,11 +390,28 @@ export function DiagramEditor({
             className="bg-card border-border absolute z-10 flex flex-col gap-1 rounded-md border p-1 shadow-md"
             style={{
               left: Math.max(0, renameBox.x * ratio),
-              top: Math.max(0, renameBox.y * ratio),
+              // Borné dans la surface : un schéma bas ne rogne pas le champ.
+              top: Math.max(
+                0,
+                Math.min(
+                  renameBox.y * ratio,
+                  scene.height * ratio -
+                    (renaming.sub !== null ? RENAME_FORM_TALL : RENAME_FORM),
+                ),
+              ),
               width: Math.max(160, renameBox.w * ratio),
             }}
             onPointerDown={(event) => event.stopPropagation()}
             onDoubleClick={(event) => event.stopPropagation()}
+            // QA 0.10.0-12 (KO-2) : un clic ailleurs valide, comme dans le
+            // croquis ; passer du nom au détail ne valide pas.
+            onBlur={(event) => {
+              const next = event.relatedTarget;
+              if (next instanceof Node && event.currentTarget.contains(next)) {
+                return;
+              }
+              commitRename(next === surfaceRef.current);
+            }}
             onSubmit={(event) => {
               event.preventDefault();
               commitRename();
@@ -372,8 +420,7 @@ export function DiagramEditor({
               event.stopPropagation();
               if (event.key === "Escape") {
                 event.preventDefault();
-                setRenaming(null);
-                surfaceRef.current?.focus();
+                cancelRename();
               } else if (
                 event.key === "Enter" &&
                 // Issue 991 : dans le nom, Entrée passe à la ligne ;
@@ -408,9 +455,6 @@ export function DiagramEditor({
                 className="bg-background text-muted-foreground rounded px-1.5 py-0.5 text-xs outline-none"
               />
             ) : null}
-            <p className="text-muted-foreground px-1 text-xs">
-              {t`Enter: new line · Ctrl+Enter or click outside: confirm`}
-            </p>
           </form>
         ) : null}
       </div>

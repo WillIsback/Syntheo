@@ -155,3 +155,27 @@ describe("réparation de la sortie du modèle (§ 4.2)", () => {
     expect(out?.links).toEqual([link("a", "srv")]);
   });
 });
+
+// QA 0.10.0-12 (KO-1, issue 991) : le schéma mis au propre garde les lignes
+// écrites des libellés de boîte ; seuls les espaces horizontaux sont réduits.
+describe("lignes écrites des libellés", () => {
+  it("garde les retours à la ligne d'un libellé de boîte", () => {
+    const diagram = repairDiagram({
+      type: "flux",
+      title: "",
+      direction: "droite",
+      groups: [{ id: "usa", label: "Région\nouest" }],
+      nodes: [
+        { id: "a", label: "Entrepot  \n\n  Dallas", source: "croquis" },
+        { id: "b", label: "Siège", source: "croquis" },
+      ],
+      links: [
+        { from: "a", to: "b", label: "livre\nchaque jour", source: "croquis" },
+      ],
+    } as never);
+    expect(diagram?.nodes[0]?.label).toBe("Entrepot\nDallas");
+    // Titres de groupe et libellés de lien sont peints sur une ligne.
+    expect(diagram?.groups[0]?.label).toBe("Région ouest");
+    expect(diagram?.links[0]?.label).toBe("livre chaque jour");
+  });
+});
