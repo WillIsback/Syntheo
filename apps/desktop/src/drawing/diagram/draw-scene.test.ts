@@ -156,12 +156,13 @@ describe.each(["diagramme", "tableau"] as const)(
       );
     });
 
-    it("pose un crayon sur les nœuds venus du croquis", () => {
+    // Décision de William (test de la 0.10.0-10) : plus aucun crayon, ni
+    // sur les nœuds ni dans la légende ; il suggérait une édition.
+    it("ne pose aucun crayon", () => {
       const { ctx, counters } = recorder();
       drawScene(ctx, scene, { style, colors, labelFont: "geist", labels });
-      const fromSketch = scene.nodes.filter((n) => n.origin === "croquis");
-      // Un crayon par nœud du croquis, plus celui de la légende.
-      expect(counters.pencils).toBe(fromSketch.length + 1);
+      expect(scene.nodes.some((n) => n.origin === "croquis")).toBe(true);
+      expect(counters.pencils).toBe(0);
     });
   },
 );
