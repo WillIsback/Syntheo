@@ -227,7 +227,7 @@ export const ResizableImageView = forwardRef<
   });
 
   const updateAttributes = useEditorEventCallback(
-    (view, attrs: Record<string, unknown>) => {
+    (view, attrs: Record<string, unknown>, options?: { history?: boolean }) => {
       if (!view) return;
       const pos = getSafeNodePos(getPos);
       if (pos === null) return;
@@ -236,7 +236,9 @@ export const ResizableImageView = forwardRef<
         ...node.attrs,
         ...attrs,
       });
-      view.dispatch(tr);
+      view.dispatch(
+        options?.history === false ? tr.setMeta("addToHistory", false) : tr,
+      );
     },
   );
 
@@ -441,7 +443,7 @@ export const ResizableImageView = forwardRef<
         <div ref={footerRef} contentEditable={false}>
           <drawingEditing.Footer
             attrs={node.attrs}
-            update={(attrs) => updateAttributes(attrs)}
+            update={(attrs, options) => updateAttributes(attrs, options)}
             showAlternate={setAlternate}
           />
         </div>

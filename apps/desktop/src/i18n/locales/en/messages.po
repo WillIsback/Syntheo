@@ -936,6 +936,10 @@ msgstr "Back to Settings"
 msgid "Back to the note"
 msgstr "Back to the note"
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "Back to the previous sketch"
+msgstr "Back to the previous sketch"
+
 #: src/shared/open-note-dialog.tsx
 msgid "Backspace"
 msgstr "Backspace"

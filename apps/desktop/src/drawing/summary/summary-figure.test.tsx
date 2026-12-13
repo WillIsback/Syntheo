@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   relayoutDiagram: vi.fn(),
   loadDrawingScene: vi.fn(),
   editSketchInSummary: vi.fn(),
+  syncSketchInNotes: vi.fn(),
 }));
 vi.mock("~/ai/hooks", () => ({ useLanguageModel: () => mocks.model }));
 vi.mock("~/session/hooks/useAttachmentResolver", () => ({
@@ -34,7 +35,7 @@ vi.mock("../frame/store", () => ({ loadDrawingScene: mocks.loadDrawingScene }));
 vi.mock("./edit-sketch", () => ({
   editSketchInSummary: mocks.editSketchInSummary,
 }));
-vi.mock("./note-sync", () => ({ syncSketchInNotes: vi.fn() }));
+vi.mock("./note-sync", () => ({ syncSketchInNotes: mocks.syncSketchInNotes }));
 vi.mock("../surface/drawing-surface", () => ({
   DrawingSurface: ({
     onFinish,
@@ -305,7 +306,10 @@ describe("pied de figure de la synthèse", () => {
       await screen.findByRole("button", { name: "cadre de dessin" }),
     );
 
-    await waitFor(() => expect(update).toHaveBeenCalledWith(edited));
+    // Décision de William (QA 0.10.0-3) : Ctrl Z ne défait pas ce geste.
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(edited, { history: false }),
+    );
     const [, input] = mocks.editSketchInSummary.mock.calls[0] as [
       unknown,
       { old: unknown; scene: unknown },
@@ -315,5 +319,86 @@ describe("pied de figure de la synthèse", () => {
       sceneId: "dessin-1.scene.json",
     });
     expect(input.scene).toEqual({ edited: true });
+  });
+
+  // Décision de William (QA 0.10.0-3, option B) : pas d'annulation entre
+  // les deux documents ; « Revenir au croquis précédent » remet l'ancien
+  // croquis et l'ancien schéma dans la synthèse et dans Mes notes, sans
+  // rappeler le modèle, jusqu'à la modification suivante.
+  it("« Revenir au croquis précédent » remet l'ancien croquis partout", async () => {
+    const update = vi.fn();
+    mocks.loadDrawingScene.mockResolvedValue({
+      version: 1,
+      width: 680,
+      height: 300,
+      elements: [],
+    });
+    const edited = {
+      ...NEXT,
+      sketchAttachmentId: "dessin-2.png",
+      drawingSceneId: "dessin-2.scene.json",
+    };
+    const notesBefore = {
+      src: "asset://dessin-1.png",
+      attachmentId: "dessin-1.png",
+      drawingSceneId: "dessin-1.scene.json",
+      alt: "Dessin",
+    };
+    mocks.syncSketchInNotes.mockResolvedValueOnce(notesBefore);
+    mocks.editSketchInSummary.mockImplementation(
+      async (
+        _context: unknown,
+        _input: unknown,
+        options: {
+          syncNotes: (old: string, next: unknown) => Promise<unknown>;
+        },
+      ) => {
+        await options.syncNotes("dessin-1.png", {
+          attachmentId: "dessin-2.png",
+        });
+        return { attrs: edited, regenerated: true };
+      },
+    );
+    const { rerender } = render(
+      <Footer
+        attrs={{ ...DIAGRAM, src: "asset://schema-1.png" }}
+        update={update}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Back to the previous sketch" }),
+    ).toBeNull();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit the sketch" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "cadre de dessin" }),
+    );
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    rerender(<Footer attrs={edited} update={update} />);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Back to the previous sketch",
+      }),
+    );
+    expect(update).toHaveBeenLastCalledWith(
+      { ...DIAGRAM, src: "asset://schema-1.png" },
+      { history: false },
+    );
+    expect(mocks.syncSketchInNotes).toHaveBeenLastCalledWith(
+      "s",
+      "dessin-2.png",
+      notesBefore,
+    );
+    rerender(
+      <Footer
+        attrs={{ ...DIAGRAM, src: "asset://schema-1.png" }}
+        update={update}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Back to the previous sketch" }),
+    ).toBeNull();
   });
 });

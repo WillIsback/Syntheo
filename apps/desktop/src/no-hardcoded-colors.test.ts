@@ -57,6 +57,11 @@ const ALLOWED_LINES: Array<{ file: string; includes: string; why: string }> = [
     why: "aplat blanc d'un JPEG exporté (pas d'alpha), indépendant du thème",
   },
   {
+    file: "apps/desktop/src/drawing/summary/diagram-file.ts",
+    includes: 'const PNG_BACKGROUND = "#ffffff"',
+    why: "fond blanc de l'image d'un schéma copiée ou enregistrée, indépendant du thème (décision de William)",
+  },
+  {
     file: "apps/desktop/src/drawing/image/image-io.ts",
     includes: 'ctx.fillStyle = "#ffffff"',
     why: "aplat blanc d'un croquis ou d'un schéma enregistré en JPEG (pas d'alpha), indépendant du thème",

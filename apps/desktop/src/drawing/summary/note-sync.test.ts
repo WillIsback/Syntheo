@@ -33,11 +33,29 @@ describe("croquis modifié reporté dans Mes notes", () => {
       {
         body: JSON.stringify({
           type: "doc",
-          content: [{ type: "image", attrs: { attachmentId: "dessin-1.png" } }],
+          content: [
+            {
+              type: "image",
+              attrs: {
+                attachmentId: "dessin-1.png",
+                src: "asset://dessin-1.png",
+                drawingSceneId: "dessin-1.scene.json",
+                alt: "Dessin",
+              },
+            },
+          ],
         }),
       },
     ]);
-    await syncSketchInNotes("s1", "dessin-1.png", next);
+    // Le croquis remplacé est rendu, pour « Revenir au croquis précédent ».
+    await expect(
+      syncSketchInNotes("s1", "dessin-1.png", next),
+    ).resolves.toEqual({
+      attachmentId: "dessin-1.png",
+      src: "asset://dessin-1.png",
+      drawingSceneId: "dessin-1.scene.json",
+      alt: "Dessin",
+    });
     const [sessionId, changes] = mocks.updateSession.mock
       .calls[0] as unknown as [string, { raw_md: string }];
     expect(sessionId).toBe("s1");
@@ -48,6 +66,9 @@ describe("croquis modifié reporté dans Mes notes", () => {
     const dispatch = vi.fn();
     const tr = {
       docChanged: false,
+      setMeta: vi.fn(function (this: unknown) {
+        return this;
+      }),
       setNodeMarkup: vi.fn(function (this: { docChanged: boolean }) {
         this.docChanged = true;
         return this;
@@ -75,6 +96,8 @@ describe("croquis modifié reporté dans Mes notes", () => {
       editorWidth: 80,
     });
     expect(dispatch).toHaveBeenCalledWith(tr);
+    // Hors historique : Ctrl Z dans les notes ne défait pas ce report.
+    expect(tr.setMeta).toHaveBeenCalledWith("addToHistory", false);
     expect(mocks.execute).not.toHaveBeenCalled();
   });
 });

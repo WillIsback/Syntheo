@@ -74,7 +74,7 @@ export async function editSketchInSummary(
     syncNotes: (
       oldAttachmentId: string,
       next: DrawingImageAttrs,
-    ) => Promise<void>;
+    ) => Promise<unknown>;
   },
 ): Promise<EditedSketch> {
   const saved = await saveDrawing(context.deps, context.sessionId, {

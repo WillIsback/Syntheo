@@ -43,7 +43,10 @@ export type DrawingEditing = {
    */
   Footer?: ComponentType<{
     attrs: Record<string, unknown>;
-    update: (attrs: Record<string, unknown>) => void;
+    update: (
+      attrs: Record<string, unknown>,
+      options?: { history?: boolean },
+    ) => void;
     showAlternate: (view: { src: string; alt: string } | null) => void;
   }>;
   /**

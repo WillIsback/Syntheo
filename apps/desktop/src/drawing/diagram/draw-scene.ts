@@ -28,6 +28,8 @@ export type DrawOptions = {
   /** Police des libellés du style Tableau ; le style Diagramme reste en Geist. */
   labelFont: LabelFont;
   labels: DiagramLabels;
+  /** Fond peint sous le schéma ; celui de la palette par défaut. */
+  background?: string;
 };
 
 export function drawScene(
@@ -39,7 +41,7 @@ export function drawScene(
   const text = textStyle(style === "tableau" ? options.labelFont : "geist");
 
   ctx.save();
-  ctx.fillStyle = colors.set.background;
+  ctx.fillStyle = options.background ?? colors.set.background;
   ctx.fillRect(0, 0, scene.width, scene.height);
   ctx.restore();
 

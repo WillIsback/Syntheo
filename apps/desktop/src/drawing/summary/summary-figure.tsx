@@ -33,13 +33,22 @@ import {
 } from "./figure-actions";
 import { diagramTypeName } from "./labels";
 import { syncSketchInNotes } from "./note-sync";
+import {
+  forgetPreviousSketch,
+  pickFigureAttrs,
+  previousSketchFor,
+  rememberPreviousSketch,
+} from "./previous-sketch";
 
 import { useLanguageModel } from "~/ai/hooks";
 import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
 
 type FooterProps = {
   attrs: Record<string, unknown>;
-  update: (attrs: Record<string, unknown>) => void;
+  update: (
+    attrs: Record<string, unknown>,
+    options?: { history?: boolean },
+  ) => void;
   /** Autre image sur place, à la place du schéma (issue 973). */
   showAlternate?: (view: { src: string; alt: string } | null) => void;
 };
@@ -145,6 +154,8 @@ export function createSummaryFigure(
       setEditing(null);
       if (!sketchAttachmentId || !sketch.sceneId) return;
       setCleanupState(context.sessionId, sketchAttachmentId, "pending");
+      const before = pickFigureAttrs(attrs);
+      let notesBefore: Awaited<ReturnType<typeof syncSketchInNotes>> = null;
       try {
         const result = await editSketchInSummary(
           context,
@@ -157,12 +168,24 @@ export function createSummaryFigure(
             forced: file?.scene.style ?? null,
           },
           {
-            syncNotes: (old, next) =>
-              syncSketchInNotes(context.sessionId, old, next),
+            syncNotes: async (old, next) => {
+              notesBefore = await syncSketchInNotes(
+                context.sessionId,
+                old,
+                next,
+              );
+            },
           },
         );
         setCleanupState(context.sessionId, sketchAttachmentId, null);
-        update({ ...result.attrs });
+        // Décision de William (QA 0.10.0-3) : hors de Ctrl Z, avec
+        // « Revenir au croquis précédent » à la place.
+        rememberPreviousSketch(
+          context.sessionId,
+          result.attrs.sketchAttachmentId,
+          { summary: before, notes: notesBefore },
+        );
+        update({ ...result.attrs }, { history: false });
         if (!result.regenerated) {
           setCleanupState(
             context.sessionId,
@@ -230,6 +253,27 @@ export function createSummaryFigure(
         }}
         showAlternate={showAlternate}
         sketchAttachmentId={sketchAttachmentId}
+        canRevert={Boolean(
+          previousSketchFor(context.sessionId, sketchAttachmentId),
+        )}
+        onRevert={() => {
+          const previous = previousSketchFor(
+            context.sessionId,
+            sketchAttachmentId,
+          );
+          if (!previous) return;
+          forgetPreviousSketch(context.sessionId, sketchAttachmentId);
+          update({ ...previous.summary }, { history: false });
+          if (previous.notes) {
+            void syncSketchInNotes(
+              context.sessionId,
+              sketchAttachmentId,
+              previous.notes,
+            ).catch((error: unknown) =>
+              console.warn("[drawing] notes revert failed", error),
+            );
+          }
+        }}
         onKeepSketch={() =>
           update({
             attachmentId: sketchAttachmentId,
@@ -258,6 +302,8 @@ export function createSummaryFigure(
     onStyle,
     onType,
     showAlternate,
+    canRevert,
+    onRevert,
   }: {
     file: DiagramFile | null;
     busy: boolean;
@@ -271,6 +317,8 @@ export function createSummaryFigure(
     onStyle: (style: DiagramStyle) => void;
     onType: (type: DiagramType) => void;
     showAlternate?: FooterProps["showAlternate"];
+    canRevert: boolean;
+    onRevert: () => void;
   }) {
     const { t } = useLingui();
     const resolve = useAttachmentResolver(context.sessionId);
@@ -353,6 +401,16 @@ export function createSummaryFigure(
           >
             <Trans>Edit the sketch</Trans>
           </Button>
+          {canRevert ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={onRevert}
+            >
+              <Trans>Back to the previous sketch</Trans>
+            </Button>
+          ) : null}
           <Button variant="ghost" size="sm" onClick={onKeepSketch}>
             <Trans>Keep the sketch only</Trans>
           </Button>
