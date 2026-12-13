@@ -129,43 +129,10 @@ describe("regenerateDiagram", () => {
     expect(next).toEqual({ attachmentId: "schema-2.png" });
   });
 
-  // Spec § 12.3 et 12.8 (issue 971) : langue de la réunion, image du
-  // croquis quand le modèle lit les images, consigne de l'utilisateur.
-  it("passes the meeting language, the sketch image and the user request", async () => {
-    mocks.loadDrawingScene.mockResolvedValue({
-      version: 1,
-      width: 10,
-      height: 10,
-      elements: [],
-    });
-    mocks.cleanUpSketch.mockResolvedValue(MODEL_LAYER);
-    const read = vi.fn(async () => new Uint8Array([137, 80, 78, 71]));
-    await regenerateDiagram(
-      {
-        ...context,
-        deps: { read } as never,
-        meeting: async () => ({
-          note: "",
-          transcripts: [],
-          language: "fr",
-          readsImages: true,
-        }),
-      },
-      {
-        model: { provider: "custom.chat" } as LanguageModel,
-        sketch: SKETCH,
-        instruction: "Ajoute la livraison.",
-      },
-    );
-    expect(read).toHaveBeenCalledWith("s", "dessin-1.png");
-    expect(mocks.cleanUpSketch.mock.calls[0][0]).toMatchObject({
-      language: "fr",
-      instruction: "Ajoute la livraison.",
-      image: { base64: "iVBORw==", mimeType: "image/png" },
-    });
-  });
-
-  it("sends no image when the model does not read images", async () => {
+  // Spec § 12.3 et 12.8 (issue 971) : langue de la réunion et consigne de
+  // l'utilisateur. Banc 12c : plus d'image du croquis pour cette passe, même
+  // quand le modèle lit les images (il tourne alors à vide).
+  it("passes the meeting language and the user request, never the sketch image", async () => {
     mocks.loadDrawingScene.mockResolvedValue({
       version: 1,
       width: 10,
@@ -175,10 +142,22 @@ describe("regenerateDiagram", () => {
     mocks.cleanUpSketch.mockResolvedValue(MODEL_LAYER);
     const read = vi.fn();
     await regenerateDiagram(
-      { ...context, deps: { read } as never },
-      { model: { provider: "custom.chat" } as LanguageModel, sketch: SKETCH },
+      {
+        ...context,
+        deps: { read } as never,
+        meeting: async () => ({ note: "", transcripts: [], language: "fr" }),
+      },
+      {
+        model: { provider: "custom.chat" } as LanguageModel,
+        sketch: SKETCH,
+        instruction: "Ajoute la livraison.",
+      },
     );
     expect(read).not.toHaveBeenCalled();
+    expect(mocks.cleanUpSketch.mock.calls[0][0]).toMatchObject({
+      language: "fr",
+      instruction: "Ajoute la livraison.",
+    });
     expect(mocks.cleanUpSketch.mock.calls[0][0].image).toBeUndefined();
   });
 

@@ -96,7 +96,6 @@ async function runCleanup(input: {
   note: string;
   transcripts: readonly Transcript[];
   language?: string;
-  image?: EnhanceImageContext;
   signal?: AbortSignal;
 }): Promise<Diagram | null> {
   const { sketch } = input;
@@ -110,7 +109,6 @@ async function runCleanup(input: {
       transcript: transcript.text,
       transcriptAnchor: transcript.anchor,
       language: input.language,
-      image: input.image,
       signal: input.signal,
     });
   } catch (error) {
@@ -141,11 +139,6 @@ export function startSketchCleanups(input: {
     input.args,
     sketches.map((sketch) => {
       setCleanupState(input.sessionId, sketch.attachmentId!, "pending");
-      // Spec § 12.3 : le PNG part pour tout croquis quand le modèle lit les
-      // images (il est alors dans le contexte d'images de la synthèse).
-      const image = input.args.imageContext.find(
-        (candidate) => candidate.attachmentId === sketch.attachmentId,
-      );
       return {
         sketch,
         draft: draftOf(sketch),
@@ -156,7 +149,8 @@ export function startSketchCleanups(input: {
           note: input.args.postMeetingMemo,
           transcripts: input.args.transcripts,
           language: input.args.language ?? undefined,
-          image,
+          // Banc 12c : pas d'image pour cette passe (le modèle tournait à
+          // vide, 4 000 jetons et délai atteint) ; le squelette suffit.
           signal: input.signal,
         }),
       };

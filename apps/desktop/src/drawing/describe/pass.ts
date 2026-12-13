@@ -28,8 +28,12 @@ import {
 
 export const SKETCH_CLEANUP_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_TOKENS = 4000;
-/** Spec § 12.4 : réponse stable d'un essai à l'autre ; à régler au banc. */
-export const SKETCH_CLEANUP_TEMPERATURE = 0.2;
+/**
+ * Spec § 12.4, réglée au banc 12c (Qwen4, 12 cas × 2) : à 0,5, 24/24 types
+ * justes et la médiane la plus courte (11,5 s) ; 0 et 0,2 : 20/24 ; 0,8 :
+ * 21 s de médiane.
+ */
+export const SKETCH_CLEANUP_TEMPERATURE = 0.5;
 const ATTEMPTS = 2;
 
 export async function cleanUpSketch(input: {

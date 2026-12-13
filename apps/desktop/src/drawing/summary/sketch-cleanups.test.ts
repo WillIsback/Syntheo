@@ -113,14 +113,10 @@ describe("startSketchCleanups", () => {
 
     expect(mocks.cleanUpSketch).toHaveBeenCalledTimes(2);
     expect(states()).toEqual({ "s:a.png": "pending", "s:b.png": "pending" });
-    // Spec § 12.3 : le PNG part pour tout croquis quand le modèle lit les
-    // images (il est alors dans le contexte d'images de la synthèse).
-    expect(mocks.cleanUpSketch.mock.calls[0][0].image?.attachmentId).toBe(
-      "a.png",
-    );
-    expect(mocks.cleanUpSketch.mock.calls[1][0].image?.attachmentId).toBe(
-      "b.png",
-    );
+    // Banc 12c : l'image jointe fait tourner le modèle à vide (4 000 jetons,
+    // délai atteint) ; le squelette suffit, le PNG ne part plus.
+    expect(mocks.cleanUpSketch.mock.calls[0][0].image).toBeUndefined();
+    expect(mocks.cleanUpSketch.mock.calls[1][0].image).toBeUndefined();
     // La langue de la synthèse part avec chaque passe.
     expect(mocks.cleanUpSketch.mock.calls[0][0].language).toBe("fr");
     expect(mocks.cleanUpSketch.mock.calls[0][0].providerId).toBe("custom");

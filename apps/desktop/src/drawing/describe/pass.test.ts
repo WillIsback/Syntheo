@@ -1,4 +1,6 @@
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModelV3CallOptions } from "@ai-sdk/provider";
+import type { LanguageModel } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
 
@@ -54,7 +56,7 @@ const valid = JSON.stringify({
 const unreadable = "Voici le schéma : des postes.";
 const skeletonOnly = [{ id: "postes", label: "Postes", source: "croquis" }];
 
-function run(model: MockLanguageModelV3, s: SketchScene = scene) {
+function run(model: LanguageModel, s: SketchScene = scene) {
   return cleanUpSketch({
     model,
     providerId: "local",
@@ -161,6 +163,32 @@ describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
     }
   });
 
+  // QA 0.10.0-5 (point 7) : à l'échéance, c'est la requête HTTP elle-même
+  // qui est annulée (signal du fetch), pas seulement la promesse.
+  it("annule la requête HTTP à l'échéance", async () => {
+    vi.useFakeTimers();
+    try {
+      const signals: AbortSignal[] = [];
+      const provider = createOpenAICompatible({
+        name: "local",
+        baseURL: "http://127.0.0.1:9/v1",
+        fetch: (_input, init) =>
+          new Promise((_, reject) => {
+            const signal = init?.signal as AbortSignal;
+            signals.push(signal);
+            signal.addEventListener("abort", () => reject(signal.reason));
+          }),
+      });
+      const result = run(provider.chatModel("qwen"));
+      await vi.advanceTimersByTimeAsync(SKETCH_CLEANUP_TIMEOUT_MS + 1);
+      await result;
+      expect(signals.length).toBeGreaterThan(0);
+      expect(signals.every((signal) => signal.aborted)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // Spec § 12.4 et 12.8 (issue 971) : température fixée, langue et
   // consigne de l'utilisateur transmises.
   it("fixe la température et transmet langue et consigne", async () => {
@@ -174,7 +202,9 @@ describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
       language: "fr",
       instruction: "Ajoute la livraison.",
     });
-    expect(calls[0]?.temperature).toBe(0.2);
+    // Banc 12c : 0,5 donne les types justes (24/24) et la médiane la plus
+    // courte ; 0 et 0,2 : 20/24.
+    expect(calls[0]?.temperature).toBe(0.5);
     const prompt = JSON.stringify(calls[0]?.prompt);
     expect(prompt).toContain("Meeting language: French (fr)");
     expect(prompt).toContain("User request:\\nAjoute la livraison.");

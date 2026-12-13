@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   render: vi.fn(),
   settings: vi.fn(),
   language: vi.fn(),
-  readsImages: vi.fn(),
 }));
 vi.mock("@syntheo/plugin-transcription", () => ({
   commands: { renderSessionTranscript: mocks.render },
@@ -19,14 +18,11 @@ vi.mock("~/settings/queries", () => ({
 vi.mock("~/services/enhancer/summary-language", () => ({
   resolveSummaryLanguage: mocks.language,
 }));
-vi.mock("~/ai/model-reads-images", () => ({
-  modelReadsImages: mocks.readsImages,
-}));
 
 import { loadMeetingContext } from "./meeting-context";
 
-// Spec § 12.3 (issue 971) : « Régénérer » reçoit la langue de la synthèse
-// et sait si le modèle lit les images, comme la passe lancée avec elle.
+// Spec § 12.3 (issue 971) : « Régénérer » reçoit la langue de la synthèse,
+// comme la passe lancée avec elle.
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.snapshot.mockResolvedValue({
@@ -42,13 +38,12 @@ beforeEach(() => {
   });
   mocks.settings.mockResolvedValue({ values: { ai_language: "fr" } });
   mocks.language.mockResolvedValue("fr");
-  mocks.readsImages.mockResolvedValue(true);
 });
 
 describe("contexte de la réunion pour une nouvelle passe", () => {
-  it("donne la langue de la synthèse et la lecture des images", async () => {
+  it("donne la langue de la synthèse", async () => {
     const meeting = await loadMeetingContext("s");
-    expect(meeting).toMatchObject({ language: "fr", readsImages: true });
+    expect(meeting.language).toBe("fr");
     expect(mocks.language).toHaveBeenCalledWith({ ai_language: "fr" }, [
       "Bonjour à tous",
     ]);
@@ -59,6 +54,5 @@ describe("contexte de la réunion pour une nouvelle passe", () => {
     const meeting = await loadMeetingContext("s");
     expect(meeting.note).toBe("Pilote");
     expect(meeting.language).toBeUndefined();
-    expect(meeting.readsImages).toBe(false);
   });
 });
