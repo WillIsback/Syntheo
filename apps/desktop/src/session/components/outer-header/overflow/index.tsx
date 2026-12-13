@@ -33,14 +33,10 @@ import { LockNote } from "./lock-note";
 import { NoteMenuAutomationItems } from "~/automations/launch";
 import { openFloatingMeetingPanel } from "~/meeting-float/host";
 import { isFloatingBarSupported } from "~/meeting-float/support";
-import {
-  useCurrentNoteHasContent,
-  useHasTranscript,
-} from "~/session/components/shared";
+import { useHasTranscript } from "~/session/components/shared";
 import { VersionHistoryDialog } from "~/session/components/version-history-dialog";
 import { openStandaloneNoteWindow } from "~/session/window";
 import { useConfigValue } from "~/shared/config";
-import type { EditorView } from "~/store/zustand/tabs/schema";
 import { describeAudioImportUnavailable } from "~/stt/audio-import-feedback";
 import { useListener } from "~/stt/contexts";
 import { useUploadFile } from "~/stt/useUploadFile";
@@ -50,21 +46,15 @@ import { useUploadFile } from "~/stt/useUploadFile";
 export function OverflowButton({
   standaloneWindow = false,
   sessionId,
-  currentView,
 }: {
   standaloneWindow?: boolean;
   sessionId: string;
-  currentView: EditorView;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
   const [hasOpenedVersionHistory, setHasOpenedVersionHistory] = useState(false);
   const hasTranscript = useHasTranscript(sessionId);
-  const currentNoteHasContent = useCurrentNoteHasContent(
-    sessionId,
-    currentView,
-  );
   const { audioImportAvailability, uploadAudio, uploadTranscript } =
     useUploadFile(sessionId);
   // Grisée mais cliquable : l'infobulle et le message expliquent pourquoi,
@@ -77,10 +67,11 @@ export function OverflowButton({
   const floatingBarSupported = isFloatingBarSupported();
   const isMeetingInProgress =
     sessionMode === "active" || sessionMode === "finalizing";
-  // Syntheo ne conserve jamais l'audio : l'import n'est proposé que tant
-  // que la note est vide.
-  const showUploadActions =
-    !hasTranscript && !currentNoteHasContent && !isMeetingInProgress;
+  // Import proposé tant que la note n'a pas de transcription ni d'écoute en
+  // cours, même avec une préparation (issue 962) : elle est gardée et sert à
+  // la synthèse, comme après une écoute (mémo de la transcription). La vue
+  // « synthèse » n'existe qu'avec une transcription : déjà couverte.
+  const showUploadActions = !hasTranscript && !isMeetingInProgress;
   const canOpenFloatingPanel =
     floatingBarSupported && floatingBarEnabled && sessionMode === "active";
   const openVersionHistory = () => {
@@ -166,7 +157,7 @@ export function OverflowButton({
                 >
                   <Waveform />
                   <span>
-                    <Trans>Upload audio</Trans>
+                    <Trans>Upload media</Trans>
                   </span>
                 </DropdownMenuItem>
                 <DropdownMenuItem

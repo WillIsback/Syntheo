@@ -7,17 +7,15 @@ import {
   useWindowControlsGutter,
   WINDOW_CONTROLS_GUTTER_CLASS,
 } from "~/shared/hooks/useWindowControlsGutter";
-import type { EditorView, Tab } from "~/store/zustand/tabs/schema";
+import type { Tab } from "~/store/zustand/tabs/schema";
 
 // Le titre vit désormais dans le document et les actions d'écoute dans la
 // capsule : l'en-tête ne garde que le dossier et le menu « Plus ».
 export function OuterHeader({
   sessionId,
-  currentView,
   standaloneWindow = false,
 }: {
   sessionId: string;
-  currentView: EditorView;
   tab?: Extract<Tab, { type: "sessions" }>;
   standaloneWindow?: boolean;
 }) {
@@ -48,7 +46,6 @@ export function OuterHeader({
         <OverflowButton
           standaloneWindow={standaloneWindow}
           sessionId={sessionId}
-          currentView={currentView}
         />
       </div>
     </div>

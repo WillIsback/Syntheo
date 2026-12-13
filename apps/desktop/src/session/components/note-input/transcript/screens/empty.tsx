@@ -102,14 +102,14 @@ export function TranscriptEmptyState({
       <div className="mb-6 flex max-w-md flex-col gap-2">
         <p className="text-base font-medium">{t`No transcript available`}</p>
         <p className="text-muted-foreground text-sm leading-relaxed">
-          {t`Upload audio or a transcript file to populate this note.`}
+          {t`Upload media or a transcript file to populate this note.`}
         </p>
       </div>
       {(onUploadAudio || onUploadTranscript) && (
         <div className="flex items-center gap-2">
           {onUploadAudio && (
             <Button variant="outline" size="sm" onClick={onUploadAudio}>
-              {t`Upload audio`}
+              {t`Upload media`}
             </Button>
           )}
           {onUploadTranscript && (

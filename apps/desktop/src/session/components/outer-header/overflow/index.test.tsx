@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OverflowButton } from "./index";
 
 import { openFloatingMeetingPanel } from "~/meeting-float/host";
-import type { EditorView } from "~/store/zustand/tabs/schema";
 
 const {
   uploadAudioMock,
@@ -151,6 +150,9 @@ vi.mock("@syntheo/plugin-windows", () => ({
 }));
 
 vi.mock("~/session/components/shared", () => ({
+  // Garde-fou de l'issue 962 : une préparation ne masque plus l'import. Si
+  // le menu relisait le contenu de la note par ce hook, le cas « prepared
+  // note » le verrait.
   useCurrentNoteHasContent: () => currentNoteContent.value.trim().length > 0,
   useHasTranscript: useHasTranscriptMock,
 }));
@@ -180,7 +182,7 @@ type Scenario = {
 };
 
 const ACTIONS = [
-  "Upload audio",
+  "Upload media",
   "Upload transcript",
   "Open floating panel",
   "Open in New Window",
@@ -215,13 +217,7 @@ function arrange({
 function renderOverflow(
   props: Partial<React.ComponentProps<typeof OverflowButton>> = {},
 ) {
-  return render(
-    <OverflowButton
-      sessionId="session-1"
-      currentView={{ type: "enhanced", id: "note-1" } as EditorView}
-      {...props}
-    />,
-  );
+  return render(<OverflowButton sessionId="session-1" {...props} />);
 }
 
 function visibleActions() {
@@ -268,18 +264,26 @@ describe("OverflowButton", () => {
       { transcript: false },
       {},
       [
-        "Upload audio",
+        "Upload media",
         "Upload transcript",
         "Open in New Window",
         "Delete note",
       ],
     ],
+    // Issue 962 : une préparation (ordre du jour, questions) n'empêche pas
+    // d'importer l'enregistrement ; elle est gardée pour la synthèse.
     [
-      "note with content",
-      { transcript: false, content: "Existing content" },
+      "prepared note without a transcript",
+      { transcript: false, content: "Ordre du jour" },
       {},
-      ["Open in New Window", "Delete note"],
+      [
+        "Upload media",
+        "Upload transcript",
+        "Open in New Window",
+        "Delete note",
+      ],
     ],
+
     [
       "transcript without a recording",
       {},
@@ -339,7 +343,7 @@ describe("OverflowButton", () => {
       "Meeting info",
       "Version history",
       "—",
-      "Upload audio",
+      "Upload media",
       "Upload transcript",
       "—",
       expect.stringContaining("Weekly recap"),
@@ -357,7 +361,7 @@ describe("OverflowButton", () => {
     arrange({ transcript: false });
     renderOverflow();
 
-    fireEvent.click(screen.getByRole("button", { name: "Upload audio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Upload media" }));
     fireEvent.click(screen.getByRole("button", { name: "Upload transcript" }));
 
     expect(uploadAudioMock).toHaveBeenCalledTimes(1);
@@ -369,7 +373,7 @@ describe("OverflowButton", () => {
     arrange({ transcript: false });
     renderOverflow();
 
-    const upload = screen.getByRole("button", { name: "Upload audio" });
+    const upload = screen.getByRole("button", { name: "Upload media" });
     expect(upload.getAttribute("aria-disabled")).toBe("true");
     expect(upload.getAttribute("title")).toBe(
       "This model can't transcribe a file. Choose another transcription model.",
