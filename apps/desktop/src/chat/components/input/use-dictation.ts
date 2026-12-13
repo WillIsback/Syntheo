@@ -18,6 +18,11 @@ import {
   isNoSpeechDetectedError,
   NoSpeechDetectedError,
 } from "~/stt/no-speech-error";
+import {
+  enterTranscriptionKey,
+  getEnterKeyLabel,
+  getTranscriptionKeyMissingMessage,
+} from "~/stt/transcription-key";
 import { useRunBatch } from "~/stt/useRunBatch";
 import { useSTTConnection } from "~/stt/useSTTConnection";
 
@@ -36,7 +41,7 @@ export function useDictation({
     `chat-dictation-${crypto.randomUUID()}`,
   ).current;
   const runBatch = useRunBatch(transcriptionSessionId);
-  const { serverConn: conn } = useSTTConnection();
+  const { serverConn: conn, serverKeyMissing } = useSTTConnection();
   const microphoneDevice = useConfigValue("microphone_device");
   const onDeviceChosen = !!useConfigValue("stt_on_device");
   const [phase, setPhaseState] = useState<DictationPhase>("idle");
@@ -87,6 +92,15 @@ export function useDictation({
 
     // La dictée du chat transcrit par lot : un modèle temps réel seul ne la
     // fait pas, on le dit avant d'ouvrir le micro (issue 463).
+    // Serveur sans clé que la sonde voit refuser (issue 943) : rien ne part.
+    if (!conn && serverKeyMissing) {
+      toast.warning(t`Voice input is unavailable`, {
+        id: "chat-dictation-unavailable",
+        description: getTranscriptionKeyMissingMessage(),
+        action: { label: getEnterKeyLabel(), onClick: enterTranscriptionKey },
+      });
+      return;
+    }
     const batchAvailability = getBatchAvailability(conn);
     if (batchAvailability.status !== "ready") {
       toast.warning(t`Voice input is unavailable`, {
@@ -172,6 +186,7 @@ export function useDictation({
     disabled,
     microphoneDevice,
     onDeviceChosen,
+    serverKeyMissing,
     setPhase,
     stopElapsedTimer,
     t,

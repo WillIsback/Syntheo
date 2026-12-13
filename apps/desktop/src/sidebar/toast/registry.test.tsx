@@ -193,3 +193,38 @@ describe("accueil", () => {
     expect(showToast({ hasSttConfigured: false })?.id).toBe("missing-stt");
   });
 });
+
+// Issues 943 et 949 : serveur sans clé que la sonde voit refuser. Le toast
+// dit que la clé manque et mène à sa saisie ; ni « Fournisseur requis », ni
+// « Modèle de langage requis ». L'accueil principal a son rappel.
+describe("clé manquante", () => {
+  it("asks for the transcription key, not for a provider", () => {
+    const onEnterSttKey = vi.fn();
+    const toast = showToast({ sttKeyMissing: true, onEnterSttKey });
+    expect(toast?.id).toBe("stt-key-missing");
+    expect(toast?.description).toBe("The transcription server needs a key");
+    toast?.primaryAction?.onClick();
+    expect(onEnterSttKey).toHaveBeenCalledTimes(1);
+    expect(
+      showToast({ sttKeyMissing: true, isHomeTabActive: true })?.id,
+    ).toBeUndefined();
+    expect(
+      showToast({ sttKeyMissing: true, isAiTranscriptionTabActive: true })?.id,
+    ).toBeUndefined();
+  });
+
+  it("asks for the summary key, outside the home page and the settings", () => {
+    const onEnterLlmKey = vi.fn();
+    const toast = showToast({ llmKeyMissing: true, onEnterLlmKey });
+    expect(toast?.id).toBe("llm-key-missing");
+    expect(toast?.description).toBe("The summary server needs a key");
+    toast?.primaryAction?.onClick();
+    expect(onEnterLlmKey).toHaveBeenCalledTimes(1);
+    for (const where of [
+      { isHomeTabActive: true },
+      { isAiIntelligenceTabActive: true },
+    ]) {
+      expect(showToast({ llmKeyMissing: true, ...where })?.id).toBeUndefined();
+    }
+  });
+});

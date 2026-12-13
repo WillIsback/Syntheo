@@ -11,6 +11,7 @@ const t = (o: Partial<UsableTranscription>): UsableTranscription => ({
   usable: false,
   active: null,
   serverConfigured: false,
+  serverKeyMissing: false,
   onDeviceNotReady: false,
   onDeviceModelsUpdate: false,
   needsProvider: true,
@@ -128,4 +129,25 @@ it("asks for the key of a keyless server that refuses requests", () => {
       }).synthesisNeedsKey,
     ).toBe(false);
   }
+});
+
+// Issue 943 : transcription par un serveur sans clé que la sonde voit
+// refuser : « à régler », avec la saisie de la clé.
+it("asks for the transcription key of a keyless server", () => {
+  const needsKey = resolveSetupReadiness({
+    transcription: t({ needsProvider: false, serverKeyMissing: true }),
+    installPhase: "idle",
+    llm: missing,
+    llmReady: false,
+  });
+  expect(needsKey.transcription).toBe("to_set_up");
+  expect(needsKey.transcriptionNeedsKey).toBe(true);
+  expect(
+    resolveSetupReadiness({
+      transcription: t({}),
+      installPhase: "idle",
+      llm: missing,
+      llmReady: false,
+    }).transcriptionNeedsKey,
+  ).toBe(false);
 });

@@ -220,4 +220,16 @@ describe("bandeau de l'accueil", () => {
     renderHome({ setupBanner: null });
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  // Issues 943 et 949 : rappel de la clé manquante, avec « Saisir la clé ».
+  it.each([
+    ["transcription_key_missing", "The transcription server needs a key"],
+    ["synthesis_key_missing", "The summary server needs a key"],
+  ] as const)("rappelle la clé manquante (%s)", (reason, text) => {
+    const onAction = vi.fn();
+    renderHome({ setupBanner: { reason, onAction } });
+    expect(screen.getByRole("status").textContent).toContain(text);
+    fireEvent.click(screen.getByRole("button", { name: "Enter the key" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
 });

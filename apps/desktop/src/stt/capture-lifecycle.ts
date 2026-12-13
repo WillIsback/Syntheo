@@ -23,6 +23,7 @@ export function useCaptureLifecycle(sessionId: string) {
   const {
     conn,
     onDeviceUnavailable,
+    serverKeyMissing,
     isReady: connectionReady,
     isLoading: connectionLoading,
   } = useSTTConnection();
@@ -99,6 +100,7 @@ export function useCaptureLifecycle(sessionId: string) {
     connectionReady,
     createCaptureLifecycle,
     onDeviceUnavailable,
+    serverKeyMissing,
     session,
     setStopMeetingChatCapture,
     stopMeetingChatTasks,

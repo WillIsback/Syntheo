@@ -1,5 +1,8 @@
-import type { LLMConnectionStatus } from "~/ai/hooks/useLLMConnection";
-import { useLLMConnection } from "~/ai/hooks/useLLMConnection";
+import {
+  isLLMKeyMissing,
+  type LLMConnectionStatus,
+  useLLMConnection,
+} from "~/ai/hooks/useLLMConnection";
 import { useConfigValues } from "~/shared/config";
 import {
   isOnDeviceInstallable,
@@ -34,6 +37,7 @@ export function resolveSetupReadiness(input: {
   llmReady: boolean;
 }): {
   transcription: SetupItemState;
+  transcriptionNeedsKey: boolean;
   synthesis: SetupItemState;
   synthesisNeedsKey: boolean;
 } {
@@ -57,15 +61,20 @@ export function resolveSetupReadiness(input: {
           : "to_set_up";
   // Serveur sans clé que la sonde voit refuser (issue 939) : l'action mène
   // à la saisie de la clé, pas à l'adresse.
-  const synthesisNeedsKey =
-    llm.status === "error" &&
-    llm.reason === "missing_config" &&
-    llm.missing.includes("api_key");
-  return { transcription: transcriptionState, synthesis, synthesisNeedsKey };
+  const synthesisNeedsKey = isLLMKeyMissing(llm);
+  return {
+    transcription: transcriptionState,
+    // Même règle pour la transcription par serveur (issue 943).
+    transcriptionNeedsKey:
+      transcriptionState === "to_set_up" && transcription.serverKeyMissing,
+    synthesis,
+    synthesisNeedsKey,
+  };
 }
 
 export function useSetupReadiness(): {
   transcription: SetupItemState;
+  transcriptionNeedsKey: boolean;
   synthesis: SetupItemState;
   synthesisNeedsKey: boolean;
   canInstallOnDevice: boolean;

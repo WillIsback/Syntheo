@@ -18,6 +18,10 @@ import { createUpdateToast } from "./update-toast";
 import { useDismissedToasts } from "./useDismissedToasts";
 
 import {
+  isLLMKeyMissing,
+  useLLMConnectionStatus,
+} from "~/ai/hooks/useLLMConnection";
+import {
   openUpdateSettings,
   useStartupUpdateCheck,
   useTrayUpdateCheck,
@@ -25,6 +29,7 @@ import {
 import { useUpdater } from "~/services/updater/store";
 import { createKeyExpiryToast } from "~/settings/ai/key-renewal/expiry-toast";
 import { useKeyRenewal } from "~/settings/ai/key-renewal/store";
+import { openServerWizard } from "~/settings/ai/wizard/open";
 import { useIntelligenceDisabled } from "~/settings/managed";
 import { requestSettingFocus } from "~/settings/setting-focus";
 import { useConfigValues } from "~/shared/config";
@@ -32,6 +37,9 @@ import { useLatestRef } from "~/shared/hooks/useLatestRef";
 import { useDevtoolsToastPreview } from "~/store/zustand/devtools-toast-preview";
 import { useTabs } from "~/store/zustand/tabs";
 import { useUsableTranscription } from "~/stt/usable-transcription";
+
+const enterSttKey = () => openServerWizard("stt", { step: "key" });
+const enterLlmKey = () => openServerWizard("llm", { step: "key" });
 
 export function ToastNotifications() {
   const { dismissToast, isDismissed } = useDismissedToasts();
@@ -82,6 +90,9 @@ export function ToastNotifications() {
   const hasSttConfigured = !transcription.needsProvider;
   const onDeviceNotReady = transcription.onDeviceNotReady;
   const onDeviceModelsUpdate = transcription.onDeviceModelsUpdate;
+  // Serveur sans clé que la sonde voit refuser (issues 943 et 949).
+  const sttKeyMissing = transcription.serverKeyMissing;
+  const llmKeyMissing = isLLMKeyMissing(useLLMConnectionStatus());
 
   const currentTab = useTabs((state) => state.currentTab);
   // L'accueil principal (onglet vide) a son propre bandeau (story 7).
@@ -147,6 +158,10 @@ export function ToastNotifications() {
         onDeviceNotReady,
         onDeviceModelsUpdate,
         onUpdateOnDeviceModels: handleUpdateOnDeviceModels,
+        sttKeyMissing,
+        llmKeyMissing,
+        onEnterSttKey: enterSttKey,
+        onEnterLlmKey: enterLlmKey,
         isAiTranscriptionTabActive,
         isAiIntelligenceTabActive,
         isHomeTabActive,
@@ -162,6 +177,8 @@ export function ToastNotifications() {
       onDeviceNotReady,
       onDeviceModelsUpdate,
       handleUpdateOnDeviceModels,
+      sttKeyMissing,
+      llmKeyMissing,
       isAiTranscriptionTabActive,
       isAiIntelligenceTabActive,
       isHomeTabActive,

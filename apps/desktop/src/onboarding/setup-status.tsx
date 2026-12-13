@@ -65,6 +65,15 @@ export function SetupStatus() {
       >
         <Trans>Try again</Trans>
       </button>
+    ) : readiness.transcriptionNeedsKey ? (
+      // Serveur sans clé qui en exige une (issue 943) : tout droit à la clé.
+      <button
+        type="button"
+        className={BUTTON}
+        onClick={() => openServerWizard("stt", { step: "key" })}
+      >
+        <Trans>Enter the key</Trans>
+      </button>
     ) : readiness.canInstallOnDevice ? (
       <button
         type="button"

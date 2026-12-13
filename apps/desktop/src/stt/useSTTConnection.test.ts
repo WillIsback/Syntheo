@@ -66,6 +66,21 @@ vi.mock("~/settings/providers", () => ({
   }),
 }));
 
+// Sonde sans clé (issue 943) : ces serveurs répondent sans clé.
+vi.mock("~/settings/ai/shared/server-connection", () => ({
+  useServerConnection: () => ({
+    baseUrl: String(
+      (
+        providersState[`stt:${config.current_stt_provider}`] as
+          | { base_url?: string }
+          | undefined
+      )?.base_url ?? "",
+    ).trim(),
+    lastProbe: { ok: true },
+    probeSettled: true,
+  }),
+}));
+
 vi.mock("~/settings/queries", () => ({
   useSettingsReady: () => readiness.settings,
 }));

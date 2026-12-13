@@ -17,7 +17,11 @@ import {
   getProviderSelectionBlockers,
   type ProviderEligibilityContext,
 } from "~/settings/ai/shared/eligibility";
-import { useServerConnection } from "~/settings/ai/shared/server-connection";
+import {
+  keylessServerGate,
+  type KeylessProbe,
+  useKeylessProbe,
+} from "~/settings/ai/shared/keyless-gate";
 import { useIsManagedSetting } from "~/settings/managed";
 import { useAiProvider } from "~/settings/providers";
 import { useSettingsReady } from "~/settings/queries";
@@ -86,11 +90,9 @@ export const useLLMConnection = (): LLMConnectionResult => {
   // résultat ne reconstruit pas le modèle.
   const {
     baseUrl: probedUrl,
-    lastProbe,
-    probeSettled,
-  } = useServerConnection("llm");
-  const probeRefused =
-    lastProbe?.ok === false && lastProbe.reason === "unauthorized";
+    refused: probeRefused,
+    settled: probeSettled,
+  } = useKeylessProbe("llm");
 
   return useMemo<LLMConnectionResult>(
     () =>
@@ -134,43 +136,48 @@ export const useLLMConnection = (): LLMConnectionResult => {
   );
 };
 
+/** Le serveur de synthèse exige une clé que personne n'a enregistrée (sonde
+ * sans clé refusée, issue 939) : accueil, rappel et note proposent
+ * « Saisir la clé » (issue 949). */
+export const isLLMKeyMissing = (status: LLMConnectionStatus): boolean =>
+  status.status === "error" &&
+  status.reason === "missing_config" &&
+  status.missing.includes("api_key");
+
 export const useLLMConnectionStatus = (): LLMConnectionStatus => {
   const { status } = useLLMConnection();
   return status;
 };
 
-// Serveur sans clé enregistrée (issue 939) : par exemple imposé par la
-// politique avant le dépôt de la clé. Rien ne dit sans l'interroger s'il en
-// exige une ; un serveur interne peut s'en passer. La sonde de connexion
-// part donc seule, sans clé. Tant qu'elle n'a pas répondu, aucun modèle :
-// la synthèse, le chat et leur vérification attendent. Si le serveur la
-// refuse (401/403), la clé manque, comme un champ requis vide. Une autre
-// réponse (200, serveur injoignable…) laisse le modèle tel quel. La dernière
-// réponse reste valable pendant une nouvelle sonde.
+// Serveur sans clé enregistrée (issue 939) : règle commune avec la
+// transcription (keyless-gate.ts). Sonde en attente : aucun modèle, la
+// synthèse, le chat et leur vérification attendent ; refus : la clé manque,
+// comme un champ requis vide.
 export const gateKeylessServer = (
   result: LLMConnectionResult,
-  probe: { baseUrl: string; refused: boolean; settled: boolean },
+  probe: KeylessProbe,
 ): LLMConnectionResult => {
   const { conn } = result;
-  if (!conn || conn.apiKey || conn.baseUrl !== probe.baseUrl) return result;
-  if (probe.refused) {
-    return {
-      conn: null,
-      status: {
-        status: "error",
-        reason: "missing_config",
-        providerId: conn.providerId,
-        missing: ["api_key"],
-      },
-    };
+  if (!conn) return result;
+  switch (keylessServerGate(conn, probe)) {
+    case "open":
+      return result;
+    case "key_missing":
+      return {
+        conn: null,
+        status: {
+          status: "error",
+          reason: "missing_config",
+          providerId: conn.providerId,
+          missing: ["api_key"],
+        },
+      };
+    case "pending":
+      return {
+        conn: null,
+        status: { status: "pending", reason: "settings_loading" },
+      };
   }
-  if (!probe.settled) {
-    return {
-      conn: null,
-      status: { status: "pending", reason: "settings_loading" },
-    };
-  }
-  return result;
 };
 
 const resolveLLMConnection = (params: {
