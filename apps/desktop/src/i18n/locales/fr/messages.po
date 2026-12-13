@@ -1036,6 +1036,7 @@ msgstr "Impossible d'importer cet audio"
 msgid "Can't reach the update server. Check your connection, then try again."
 msgstr "Le serveur des mises à jour est injoignable. Vérifiez votre connexion, puis réessayez."
 
+#: src/drawing/surface/toolbar.tsx
 #: src/folders/folder-actions.tsx
 #: src/folders/project/next-meeting-slot.tsx
 #: src/mesure/beta-data.tsx

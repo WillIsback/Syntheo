@@ -60,6 +60,8 @@ export function DrawingToolbar(props: {
   onUndo: () => void;
   onRedo: () => void;
   onFinish: () => void;
+  /** Bouton « Annuler » (quitter sans enregistrer), s'il est proposé. */
+  onCancel?: () => void;
 }) {
   const { t } = useLingui();
   const tools: { tool: SketchTool; label: string; icon: ReactNode }[] = [
@@ -130,6 +132,15 @@ export function DrawingToolbar(props: {
       >
         <ArrowClockwise className="size-4" />
       </ToolButton>
+      {props.onCancel ? (
+        <button
+          type="button"
+          onClick={props.onCancel}
+          className="text-muted-foreground hover:bg-muted hover:text-foreground ml-1 shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap"
+        >
+          {t`Cancel`}
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={props.onFinish}

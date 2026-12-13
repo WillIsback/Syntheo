@@ -39,11 +39,17 @@ vi.mock("./note-sync", () => ({ syncSketchInNotes: mocks.syncSketchInNotes }));
 vi.mock("../surface/drawing-surface", () => ({
   DrawingSurface: ({
     onFinish,
+    escapeFinishes,
+    cancelable,
   }: {
     onFinish: (r: { scene: unknown; png: Uint8Array }) => void;
+    escapeFinishes?: boolean;
+    cancelable?: boolean;
   }) => (
     <button
       type="button"
+      data-escape-finishes={String(escapeFinishes ?? true)}
+      data-cancelable={String(cancelable ?? false)}
       onClick={() =>
         onFinish({ scene: { edited: true }, png: new Uint8Array([1]) })
       }
@@ -327,9 +333,13 @@ describe("pied de figure de la synthèse", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Edit the sketch" }),
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "cadre de dessin" }),
-    );
+    const frame = await screen.findByRole("button", {
+      name: "cadre de dessin",
+    });
+    // Décision de William (QA 0.10.0-4) : Échap ne termine pas ici.
+    expect(frame.getAttribute("data-escape-finishes")).toBe("false");
+    expect(frame.getAttribute("data-cancelable")).toBe("true");
+    fireEvent.click(frame);
 
     // Décision de William (QA 0.10.0-3) : Ctrl Z ne défait pas ce geste.
     await waitFor(() =>

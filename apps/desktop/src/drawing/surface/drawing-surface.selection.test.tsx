@@ -1,6 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// L'export PNG (canvas réel) est hors de portée de jsdom.
+vi.mock("./export-png", () => ({
+  exportSketchPng: async () => new Uint8Array([1]),
+}));
+
 import { DrawingSurface } from "./drawing-surface";
 
 // Outil Sélection dans la surface (spec Dessin § 11.2) : V, clic, Suppr.
@@ -147,5 +152,86 @@ describe("sélection dans le cadre de dessin", () => {
     expect(onFinish).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
     expect(container.querySelector("[data-drawing-surface]")).not.toBeNull();
+  });
+
+  // Décision de William (QA 0.10.0-4) : dans la synthèse, Échap sans
+  // sélection ne fait rien (on sort par Terminer ou Annuler) ; il reste
+  // consommé pour ne pas fermer la note. Dans Mes notes, il enregistre.
+  const ONE_BOX = {
+    version: 1 as const,
+    width: 680,
+    height: 300,
+    elements: [
+      {
+        id: "a",
+        type: "rect" as const,
+        ink: "green" as const,
+        x: 20,
+        y: 40,
+        w: 100,
+        h: 60,
+      },
+    ],
+  };
+
+  it("sans « Échap termine », Échap sans sélection ne fait rien", async () => {
+    const onFinish = vi.fn();
+    const onCancel = vi.fn();
+    const { container } = render(
+      <DrawingSurface
+        initialScene={ONE_BOX}
+        escapeFinishes={false}
+        onFinish={onFinish}
+        onCancel={onCancel}
+      />,
+    );
+    const root = container.querySelector("[data-drawing-surface]")!;
+    expect(fireEvent.keyDown(root, { key: "Escape" })).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("par défaut (Mes notes), Échap sans sélection enregistre le dessin", async () => {
+    const onFinish = vi.fn();
+    const { container } = render(
+      <DrawingSurface
+        initialScene={ONE_BOX}
+        onFinish={onFinish}
+        onCancel={vi.fn()}
+      />,
+    );
+    const root = container.querySelector("[data-drawing-surface]")!;
+    expect(fireEvent.keyDown(root, { key: "Escape" })).toBe(false);
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalled());
+  });
+
+  // Avec Échap sans effet, la sortie sans enregistrer passe par « Annuler »
+  // (croquis repris depuis la synthèse) ; Mes notes n'a pas ce bouton.
+  it("« Annuler » quitte sans enregistrer, quand le cadre le propose", () => {
+    const onFinish = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <DrawingSurface
+        initialScene={ONE_BOX}
+        cancelable
+        onFinish={onFinish}
+        onCancel={onCancel}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it("pas de bouton « Annuler » par défaut (Mes notes)", () => {
+    render(
+      <DrawingSurface
+        initialScene={ONE_BOX}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 });
