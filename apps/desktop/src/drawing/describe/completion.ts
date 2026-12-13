@@ -235,6 +235,8 @@ export function completeSkeleton(
       continue;
     }
     if (skeleton.written.some((w) => key(w) === key(label))) continue;
+    // QA 0.10.0-5 (option A) : supprimé du croquis, il ne revient pas.
+    if (skeleton.declined.some((d) => key(d) === key(label))) continue;
     if (added >= MAX_COMPLETIONS) break;
     added += 1;
     const base = slug(label) || `ajout-${added}`;

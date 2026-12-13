@@ -199,3 +199,75 @@ describe("squelette du croquis", () => {
     expect(s.loose.map((l) => l.text)).toEqual(["à revoir"]);
   });
 });
+
+// Point 3 de la QA 0.10.0-5 (option A) : un ajout du modèle reporté dans le
+// croquis (boîte et flèche marquées) se relit comme un ajout, même réécrit.
+describe("relecture des ajouts reportés dans le croquis", () => {
+  const base = sketch(680, 300)
+    .box("a", ["Collecte"], 30, 60)
+    .box("b", ["Tri"], 260, 60)
+    .arrow("a", "b")
+    .done();
+  const withAddition = (label: string) => ({
+    ...base,
+    elements: [
+      ...base.elements,
+      {
+        id: "x1",
+        type: "rect" as const,
+        ink: "green" as const,
+        origin: "ajout" as const,
+        x: 490,
+        y: 60,
+        w: 140,
+        h: 44,
+      },
+      {
+        id: "x2",
+        type: "text" as const,
+        ink: "green" as const,
+        origin: "ajout" as const,
+        x: 500,
+        y: 72,
+        text: label,
+        in: "x1",
+      },
+      {
+        id: "x3",
+        type: "arrow" as const,
+        ink: "green" as const,
+        origin: "ajout" as const,
+        x1: 400,
+        y1: 90,
+        x2: 490,
+        y2: 82,
+        from: "b",
+        to: "x1",
+      },
+    ],
+  });
+
+  it("lit la boîte et la flèche marquées comme des ajouts, le reste comme dessiné", () => {
+    const s = buildSkeleton(withAddition("Relecture"))!;
+    const source = (label: string) =>
+      s.nodes.find((n) => n.label === label)?.source;
+    expect(source("Collecte")).toBe("croquis");
+    expect(source("Relecture")).toBe("ajout");
+    expect(s.links.find((l) => l.to === "relecture")?.source).toBe("ajout");
+    expect(s.links.find((l) => l.to === "tri")?.source).toBe("croquis");
+    expect(s.drawn).toMatchObject({ collecte: "a", tri: "b", relecture: "x1" });
+  });
+
+  it("une boîte ajoutée dont le texte est réécrit reste un ajout", () => {
+    const s = buildSkeleton(withAddition("Contrôle qualité"))!;
+    expect(s.nodes.find((n) => n.label === "Contrôle qualité")?.source).toBe(
+      "ajout",
+    );
+  });
+
+  it("garde les ajouts refusés de la scène, sans les montrer au modèle", () => {
+    const s = buildSkeleton({ ...base, declined: ["Relecture"] })!;
+    expect(s.declined).toEqual(["Relecture"]);
+    expect(skeletonForModel(s)).not.toContain("Relecture");
+  });
+});

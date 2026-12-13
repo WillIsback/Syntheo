@@ -39,6 +39,10 @@ export type Skeleton = {
   ends: string[];
   /** Textes écrits sur le croquis, pour juger une correction. */
   written: string[];
+  /** Ajouts du modèle supprimés du croquis : à ne pas proposer de nouveau. */
+  declined: string[];
+  /** Élément du croquis de chaque boîte (pour y reporter les ajouts). */
+  drawn: Record<string, string>;
 };
 
 function textBox(t: Text) {
@@ -286,6 +290,7 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
   };
 
   const nodes: SkeletonNode[] = [];
+  const drawn: Record<string, string> = {};
   for (const shape of leaves) {
     const [label = "", ...rest] = linesOf(shape);
     const id = unique(slug(label), taken, `n${nodes.length + 1}`);
@@ -295,9 +300,10 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
     const node: SkeletonNode = {
       id,
       label,
-      source: "croquis",
+      source: shape.origin ?? "croquis",
       at: placeIn(c, extent),
     };
+    drawn[id] = shape.id;
     if (rest.length) node.sub = rest.join(" · ");
     if (shape.type === "ellipse") node.kind = "circle";
     const group = groupOf(shape);
@@ -313,9 +319,10 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
     const node: SkeletonNode = {
       id,
       label,
-      source: "croquis",
+      source: t.origin ?? "croquis",
       at: placeIn(c, extent),
     };
+    drawn[id] = t.id;
     const group = groupOf(textBox(t));
     if (group) node.group = group;
     nodes.push(node);
@@ -337,7 +344,12 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
       : undefined;
     const label = labelText ? clean(labelText.text) : undefined;
     if (from && to && from !== to) {
-      links.push({ from, to, source: "croquis", ...(label ? { label } : {}) });
+      links.push({
+        from,
+        to,
+        source: a.origin ?? "croquis",
+        ...(label ? { label } : {}),
+      });
     } else if (from && !to) {
       open.push({ from, ...(label ? { label } : {}) });
     }
@@ -444,6 +456,8 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
     loose,
     ends,
     written: texts.map((t) => clean(t.text)).filter(Boolean),
+    declined: scene.declined ?? [],
+    drawn,
   };
 }
 

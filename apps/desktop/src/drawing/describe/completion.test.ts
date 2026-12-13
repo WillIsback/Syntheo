@@ -169,3 +169,27 @@ describe("compléments du modèle au squelette", () => {
     expect(diagram.nodes.map((n) => n.label)).toContain("Entretien");
   });
 });
+
+// Point 3 de la QA 0.10.0-5 (option A) : une boîte ajoutée que l'utilisateur
+// a supprimée du croquis ne revient pas.
+describe("ajouts refusés", () => {
+  it("n'ajoute pas de nouveau une boîte supprimée par l'utilisateur", () => {
+    const s = skeleton("c1-pilote");
+    const from = s.ends[0] ?? s.nodes[0]!.id;
+    const proposal = answer({
+      completions: [{ from, label: "Relecture par l'animateur", what: "step" }],
+    });
+    const before = completeSkeleton(s, proposal, { instructed: true })!;
+    expect(
+      before.nodes.some((n) => n.label === "Relecture par l'animateur"),
+    ).toBe(true);
+    const after = completeSkeleton(
+      { ...s, declined: ["relecture par l’animateur"] },
+      proposal,
+      { instructed: true },
+    )!;
+    expect(
+      after.nodes.some((n) => n.label === "Relecture par l'animateur"),
+    ).toBe(false);
+  });
+});

@@ -29,7 +29,7 @@ function arrowHead(x1: number, y1: number, x2: number, y2: number): string {
 export function sketchToSvg(scene: SketchScene): string {
   const body = scene.elements.map((element) => {
     const color = inkColor(element.ink, "light");
-    const line = `fill="none" stroke="${color}" stroke-width="${SHAPE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"`;
+    const line = `fill="none" stroke="${color}" stroke-width="${SHAPE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"${element.origin === "ajout" ? ' stroke-dasharray="6 5"' : ""}`;
     switch (element.type) {
       case "rect":
         return `<rect x="${element.x}" y="${element.y}" width="${element.w}" height="${element.h}" rx="6" ${line}/>`;

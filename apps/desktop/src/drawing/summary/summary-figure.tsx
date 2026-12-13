@@ -45,6 +45,11 @@ import {
   previousSketchFor,
   rememberPreviousSketch,
 } from "./previous-sketch";
+import {
+  type Projection,
+  projectAdditions,
+  withDeclined,
+} from "./project-additions";
 
 import { useLanguageModel } from "~/ai/hooks";
 import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
@@ -98,7 +103,12 @@ export function createSummaryFigure(
     const file = useDiagramFile(diagramSceneId);
     const [busy, setBusy] = useState(false);
     // « Modifier le croquis » : scène ouverte dans le cadre de dessin.
-    const [editing, setEditing] = useState<SketchScene | null>(null);
+    // Point 3 de la QA 0.10.0-5 (option A) : avec les ajouts du schéma
+    // reportés dedans, et le croquis tel qu'il était.
+    const [editing, setEditing] = useState<{
+      original: SketchScene;
+      projection: Projection;
+    } | null>(null);
     const { t } = useLingui();
 
     if (!sketchAttachmentId) return null;
@@ -154,11 +164,23 @@ export function createSummaryFigure(
         context.sessionId,
         sketch.sceneId,
       );
-      if (scene) setEditing(scene);
+      if (!scene) return;
+      const projection = file
+        ? projectAdditions(scene, file.scene)
+        : { scene, projected: {} };
+      setEditing({ original: scene, projection });
     }
 
     async function finishEdit(edited: { scene: SketchScene; png: Uint8Array }) {
+      const opened = editing;
       setEditing(null);
+      const scene = opened
+        ? withDeclined(
+            edited.scene,
+            opened.original,
+            opened.projection.projected,
+          )
+        : edited.scene;
       if (!sketchAttachmentId || !sketch.sceneId) return;
       setCleanupState(context.sessionId, sketchAttachmentId, "pending");
       const before = pickFigureAttrs(attrs);
@@ -169,7 +191,7 @@ export function createSummaryFigure(
           {
             model,
             old: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
-            scene: edited.scene,
+            scene,
             png: edited.png,
             altPrefix: t`Drawing`,
             forced: file?.scene.style ?? null,
@@ -209,7 +231,7 @@ export function createSummaryFigure(
     if (editing) {
       return (
         <DrawingSurface
-          initialScene={editing}
+          initialScene={editing.projection.scene}
           // Décision de William (QA 0.10.0-4) : Échap ne relance pas le
           // modèle ; on sort par Terminer ou Annuler.
           escapeFinishes={false}
