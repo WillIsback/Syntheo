@@ -374,20 +374,28 @@ export function DiagramEditor({
                 event.preventDefault();
                 setRenaming(null);
                 surfaceRef.current?.focus();
-              } else if (event.key === "Enter") {
+              } else if (
+                event.key === "Enter" &&
+                // Issue 991 : dans le nom, Entrée passe à la ligne ;
+                // Ctrl+Entrée valide. Le détail tient sur une ligne.
+                (event.ctrlKey ||
+                  event.metaKey ||
+                  !(event.target instanceof HTMLTextAreaElement))
+              ) {
                 event.preventDefault();
                 commitRename();
               }
             }}
           >
-            <input
+            <textarea
               autoFocus
               aria-label={t`Label`}
               value={renaming.label}
+              rows={Math.max(1, renaming.label.split("\n").length)}
               onChange={(event) =>
                 setRenaming({ ...renaming, label: event.target.value })
               }
-              className="bg-background rounded px-1.5 py-0.5 text-sm outline-none"
+              className="bg-background resize-none rounded px-1.5 py-0.5 text-sm outline-none"
             />
             {renaming.sub !== null ? (
               <input
@@ -400,6 +408,9 @@ export function DiagramEditor({
                 className="bg-background text-muted-foreground rounded px-1.5 py-0.5 text-xs outline-none"
               />
             ) : null}
+            <p className="text-muted-foreground px-1 text-xs">
+              {t`Enter: new line · Ctrl+Enter or click outside: confirm`}
+            </p>
           </form>
         ) : null}
       </div>

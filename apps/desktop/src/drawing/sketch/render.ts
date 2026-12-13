@@ -116,7 +116,10 @@ function drawElement(
     case "text":
       ctx.font = SKETCH_FONT;
       ctx.textBaseline = "top";
-      ctx.fillText(element.text, element.x, element.y + 2);
+      // Issue 991 : une ligne écrite par ligne peinte.
+      element.text.split("\n").forEach((line, i) => {
+        ctx.fillText(line, element.x, element.y + 2 + i * SKETCH_LINE_HEIGHT);
+      });
       break;
     case "stroke":
       fillOutline(

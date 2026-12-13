@@ -2316,6 +2316,11 @@ msgstr "Saisissez une clé valide."
 msgid "Enter another name"
 msgstr "Saisir un autre nom"
 
+#: src/drawing/summary/diagram-editor.tsx
+#: src/drawing/surface/drawing-surface.tsx
+msgid "Enter: new line · Ctrl+Enter or click outside: confirm"
+msgstr "Entrée : nouvelle ligne · Ctrl+Entrée ou clic ailleurs : valider"
+
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Entered as {arg}"
 msgstr "Saisi comme {arg}"

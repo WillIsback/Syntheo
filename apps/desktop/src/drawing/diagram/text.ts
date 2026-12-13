@@ -57,13 +57,25 @@ function splitLongWord(word: string, width: number, measure: Measure) {
 /**
  * Coupe `label` en lignes d'au plus `width` px selon `measure`, sur
  * `maxLines` lignes ; la dernière se termine par « … » si le texte ne tient
- * pas.
+ * pas. Chaque ligne écrite par l'utilisateur (issue 991) est gardée et
+ * coupée à part, sur `maxLines` lignes au plus.
  */
 export function wrapLabel(
   label: string,
   width: number,
   measure: Measure,
   maxLines = 2,
+): string[] {
+  return label
+    .split("\n")
+    .flatMap((line) => wrapLine(line, width, measure, maxLines));
+}
+
+function wrapLine(
+  label: string,
+  width: number,
+  measure: Measure,
+  maxLines: number,
 ): string[] {
   const words = label
     .trim()

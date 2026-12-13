@@ -315,14 +315,19 @@ export function DrawingSurface({
     if (!value) return;
     const ctx = canvasRef.current?.getContext("2d");
     if (ctx) ctx.font = SKETCH_FONT;
-    const w = ctx?.measureText(value).width ?? value.length * 8;
+    // Issue 991 : le cadre du texte couvre sa plus longue ligne écrite.
+    const lines = value.split("\n");
+    const w = Math.max(
+      ...lines.map((line) => ctx?.measureText(line).width ?? line.length * 8),
+    );
+    const h = lines.length * SKETCH_LINE_HEIGHT;
     if (edited?.type === "text") {
       if (edited.text === value) return;
       commit(
         linkStructure(
           current.map((e) =>
             e.id === edited.id
-              ? { ...edited, w, text: value.slice(0, 200) }
+              ? { ...edited, w, h, text: value.slice(0, 200) }
               : e,
           ),
         ),
@@ -336,7 +341,7 @@ export function DrawingSurface({
       x: text.x,
       y: text.y,
       w,
-      h: SKETCH_LINE_HEIGHT,
+      h,
       text: value.slice(0, 200),
     };
     commit(linkStructure([...current, element]));
@@ -485,7 +490,12 @@ export function DrawingSurface({
   };
 
   const onKeyDown = (event: ReactKeyboardEvent) => {
-    if (event.target instanceof HTMLInputElement) return;
+    if (
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLTextAreaElement
+    ) {
+      return;
+    }
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
     const selected = selectedRef.current;
@@ -609,31 +619,49 @@ export function DrawingSurface({
           onDoubleClick={onDoubleClick}
         />
         {text && (
-          <input
-            autoFocus
-            aria-label={t`Text`}
-            value={text.value}
-            maxLength={200}
-            onChange={(e) => setText({ ...text, value: e.target.value })}
-            onKeyDown={(e) => {
-              e.stopPropagation();
-              if (e.key === "Enter") commitText();
-              if (e.key === "Escape") {
-                // QA 0.10.0-4 : Échap consommé ici (defaultPrevented), sinon le
-                // raccourci global, écouté sur window, quitte la note.
-                e.preventDefault();
-                setText(null);
-              }
-            }}
-            onBlur={commitText}
-            className="text-foreground absolute bg-transparent outline-none"
-            style={{
-              left: `${(text.x / width) * 100}%`,
-              top: `${(text.y / height) * 100}%`,
-              font: SKETCH_FONT,
-              minWidth: 80,
-            }}
-          />
+          <>
+            <textarea
+              autoFocus
+              aria-label={t`Text`}
+              value={text.value}
+              maxLength={200}
+              rows={Math.max(1, text.value.split("\n").length)}
+              cols={Math.max(
+                12,
+                ...text.value.split("\n").map((line) => line.length + 1),
+              )}
+              onChange={(e) => setText({ ...text, value: e.target.value })}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                // Issue 991 : Entrée passe à la ligne, Ctrl+Entrée valide.
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  commitText();
+                }
+                if (e.key === "Escape") {
+                  // QA 0.10.0-4 : Échap consommé ici (defaultPrevented), sinon le
+                  // raccourci global, écouté sur window, quitte la note.
+                  e.preventDefault();
+                  setText(null);
+                }
+              }}
+              onBlur={commitText}
+              className="text-foreground absolute resize-none overflow-hidden bg-transparent outline-none"
+              style={{
+                left: `${(text.x / width) * 100}%`,
+                top: `${(text.y / height) * 100}%`,
+                font: SKETCH_FONT,
+                lineHeight: `${SKETCH_LINE_HEIGHT}px`,
+                minWidth: 80,
+              }}
+            />
+            <p
+              aria-hidden
+              className="text-muted-foreground pointer-events-none absolute right-2 bottom-3 text-xs"
+            >
+              {t`Enter: new line · Ctrl+Enter or click outside: confirm`}
+            </p>
+          </>
         )}
         <div
           role="separator"

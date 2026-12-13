@@ -240,7 +240,7 @@ describe("sélection dans le cadre de dessin", () => {
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
-  it("rend le focus au cadre après Entrée dans un texte", () => {
+  it("rend le focus au cadre après Ctrl+Entrée dans un texte", () => {
     const { container } = render(
       <DrawingSurface
         initialScene={ONE_BOX}
@@ -252,7 +252,7 @@ describe("sélection dans le cadre de dessin", () => {
     fireEvent.doubleClick(canvas, { clientX: 70, clientY: 70 });
     const input = screen.getByRole("textbox", { name: "Text" });
     fireEvent.change(input, { target: { value: "Accueil" } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
     expect(screen.queryByRole("textbox", { name: "Text" })).toBeNull();
     expect(document.activeElement).toBe(
       container.querySelector("[data-drawing-surface]"),

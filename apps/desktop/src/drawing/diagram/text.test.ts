@@ -48,3 +48,22 @@ describe("wrapLabel", () => {
     expect(wrapLabel("   ", 100, measure)).toEqual([]);
   });
 });
+
+// Issue 991 : un retour à la ligne écrit par l'utilisateur est gardé.
+describe("wrapLabel et lignes écrites", () => {
+  it("garde chaque ligne écrite, même au-delà de deux", () => {
+    expect(wrapLabel("Livraison\nmardi\nvendredi", 400, measure)).toEqual([
+      "Livraison",
+      "mardi",
+      "vendredi",
+    ]);
+  });
+
+  it("coupe encore une ligne écrite trop longue", () => {
+    expect(wrapLabel("Relecture de la synthèse\nlundi", 160, measure)).toEqual([
+      "Relecture",
+      "de la synthèse",
+      "lundi",
+    ]);
+  });
+});
