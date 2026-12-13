@@ -183,6 +183,12 @@ msiexec /x Syntheo-windows-x64.msi /qn
 
 La désinstallation retire l'application et le dossier `%ProgramData%\Syntheo` s'il appartient à Administrateurs ou à SYSTEM ; sinon, elle le laisse en place et le note au journal. Une mise à jour ne le retire jamais. Les données et les clés d'API de chaque utilisateur restent dans son profil : pour les retirer, voir [Désinstaller Syntheo](/fr/uninstall).
 
+Le `.msi` enregistre le protocole `syntheo://` pour toute la machine, et la désinstallation le retire. Jusqu'à la version 0.9.2, l'application installée par le `.msi` l'enregistrait aussi dans le profil de chaque utilisateur, au lancement : la clé `HKCU\Software\Classes\syntheo` reste alors après la désinstallation et pointe vers un `syntheo.exe` supprimé. Retirez-la par un script d'ouverture de session :
+
+```bat
+reg delete "HKCU\Software\Classes\syntheo" /f
+```
+
 ## Postes à contrôle des applications
 
 La transcription sur le poste copie son programme dans le dossier de données de l'utilisateur avant de le lancer. Une politique AppLocker à règles de chemin la bloque ; une règle d'éditeur sur la signature de Syntheo l'autorise. Voir [Postes à contrôle des applications](/fr/on-device-transcription#postes-à-contrôle-des-applications).
