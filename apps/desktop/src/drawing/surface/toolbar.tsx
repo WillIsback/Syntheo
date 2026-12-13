@@ -93,7 +93,7 @@ export function DrawingToolbar(props: {
       aria-label={t`Drawing tools`}
       // QA 0.10.0-5 (D-b) : jamais plus large que le cadre ; à l'étroit, la
       // barre passe à la ligne au lieu de rogner ses boutons.
-      className="border-border bg-card absolute top-2 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-lg border p-1 shadow-sm"
+      className="border-border bg-card mx-auto mt-2 mb-1 flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-center gap-0.5 rounded-lg border p-1 shadow-sm"
     >
       {tools.map((item) => (
         <ToolButton

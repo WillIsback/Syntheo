@@ -564,8 +564,9 @@ export function DrawingSurface({
       onKeyDown={onKeyDown}
       data-drawing-surface=""
       aria-label={t`Drawing`}
-      className="border-border bg-card relative my-2 w-full max-w-full overflow-hidden rounded-lg border outline-none"
-      style={{ aspectRatio: `${width} / ${height}`, maxWidth: width }}
+      className="border-border bg-card my-2 flex w-full max-w-full flex-col overflow-hidden rounded-lg border outline-none"
+      // Bordure comprise : la zone de dessin ne dépasse jamais sa taille.
+      style={{ maxWidth: width + 2 }}
     >
       <DrawingToolbar
         tool={tool}
@@ -580,60 +581,67 @@ export function DrawingSurface({
         onFinish={() => void finish()}
         {...(cancelable ? { onCancel } : {})}
       />
-      <canvas
-        ref={canvasRef}
-        className="block size-full touch-none"
-        style={{
-          cursor:
-            tool === "text"
-              ? "text"
-              : tool === "select"
-                ? "default"
-                : "crosshair",
-          // Fond à points de 20 px, à l'écran seulement (spec § 2.1).
-          backgroundImage:
-            "radial-gradient(hsl(var(--border)) 1.2px, transparent 1.2px)",
-          backgroundSize: `${(20 / width) * 100}% ${(20 / height) * 100}%`,
-        }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onDoubleClick={onDoubleClick}
-      />
-      {text && (
-        <input
-          autoFocus
-          aria-label={t`Text`}
-          value={text.value}
-          maxLength={200}
-          onChange={(e) => setText({ ...text, value: e.target.value })}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Enter") commitText();
-            if (e.key === "Escape") {
-              // QA 0.10.0-4 : Échap consommé ici (defaultPrevented), sinon le
-              // raccourci global, écouté sur window, quitte la note.
-              e.preventDefault();
-              setText(null);
-            }
-          }}
-          onBlur={commitText}
-          className="text-foreground absolute bg-transparent outline-none"
-          style={{
-            left: `${(text.x / width) * 100}%`,
-            top: `${(text.y / height) * 100}%`,
-            font: SKETCH_FONT,
-            minWidth: 80,
-          }}
-        />
-      )}
+      {/* QA 0.10.0-6 (G1010) : la barre a sa bande au-dessus ; aucun point
+          de la scène n'est sous elle (ajout, départ d'un tracé). */}
       <div
-        role="separator"
-        aria-label={t`Resize drawing`}
-        onPointerDown={startResize}
-        className="bg-border hover:bg-muted-foreground absolute bottom-1 left-1/2 h-1 w-10 -translate-x-1/2 cursor-ns-resize rounded-full"
-      />
+        className="relative w-full"
+        style={{ aspectRatio: `${width} / ${height}` }}
+      >
+        <canvas
+          ref={canvasRef}
+          className="block size-full touch-none"
+          style={{
+            cursor:
+              tool === "text"
+                ? "text"
+                : tool === "select"
+                  ? "default"
+                  : "crosshair",
+            // Fond à points de 20 px, à l'écran seulement (spec § 2.1).
+            backgroundImage:
+              "radial-gradient(hsl(var(--border)) 1.2px, transparent 1.2px)",
+            backgroundSize: `${(20 / width) * 100}% ${(20 / height) * 100}%`,
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={onDoubleClick}
+        />
+        {text && (
+          <input
+            autoFocus
+            aria-label={t`Text`}
+            value={text.value}
+            maxLength={200}
+            onChange={(e) => setText({ ...text, value: e.target.value })}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter") commitText();
+              if (e.key === "Escape") {
+                // QA 0.10.0-4 : Échap consommé ici (defaultPrevented), sinon le
+                // raccourci global, écouté sur window, quitte la note.
+                e.preventDefault();
+                setText(null);
+              }
+            }}
+            onBlur={commitText}
+            className="text-foreground absolute bg-transparent outline-none"
+            style={{
+              left: `${(text.x / width) * 100}%`,
+              top: `${(text.y / height) * 100}%`,
+              font: SKETCH_FONT,
+              minWidth: 80,
+            }}
+          />
+        )}
+        <div
+          role="separator"
+          aria-label={t`Resize drawing`}
+          onPointerDown={startResize}
+          className="bg-border hover:bg-muted-foreground absolute bottom-1 left-1/2 h-1 w-10 -translate-x-1/2 cursor-ns-resize rounded-full"
+        />
+      </div>
     </div>
   );
 }
