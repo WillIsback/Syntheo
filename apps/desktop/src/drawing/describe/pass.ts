@@ -118,6 +118,9 @@ export async function cleanUpSketch(input: {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           maxRetries: 0,
           timeoutMs: remaining,
+          // Issue 984 : la relance en texte suit la même règle des 60 s.
+          fallbackMinMs: MIN_ATTEMPT_MS,
+          now,
           abortSignal: signal,
           providerOptions,
           temperature: input.temperature ?? SKETCH_CLEANUP_TEMPERATURE,

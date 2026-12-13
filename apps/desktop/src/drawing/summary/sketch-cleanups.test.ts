@@ -239,6 +239,10 @@ describe("schéma provisoire", () => {
       attrs: { attachmentId: "brouillon.png" },
     });
     expect(mocks.placeDiagram.mock.calls[0]![0].replaces).toBeUndefined();
+    // Issue 984 : le schéma provisoire le dit dans son texte alternatif.
+    expect(mocks.placeDiagram.mock.calls[0]![0].attrs.alt).toMatch(
+      /^Provisional diagram/,
+    );
     // Toujours en cours : le pied l'annonce.
     expect(states()).toEqual({ "s:a.png": "pending" });
 
@@ -249,6 +253,9 @@ describe("schéma provisoire", () => {
       attrs: { attachmentId: "schema-1.png" },
       replaces: "brouillon.scene.json",
     });
+    expect(mocks.placeDiagram.mock.calls[1]![0].attrs.alt).toMatch(
+      /^Tidied-up diagram/,
+    );
     expect(states()).toEqual({});
   });
 

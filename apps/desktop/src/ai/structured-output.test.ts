@@ -104,6 +104,58 @@ describe("generateStructured", () => {
     expect(calls).toHaveLength(2);
   });
 
+  // Issue 984 (QA 0.10.0-7) : la relance en texte, jusqu'à deux fois plus
+  // longue, ne part plus quand le temps restant ne suffit pas.
+  it("skips the text retry when less than fallbackMinMs remains", async () => {
+    let clock = 0;
+    const { model, calls } = scriptedModel([{ text: "", finish: "length" }]);
+    const slow = new MockLanguageModelV3({
+      doGenerate: async (options) => {
+        clock += 125_000;
+        return model.doGenerate(options);
+      },
+    });
+    const error = await generateStructured({
+      model: slow,
+      instructions: "Return the agenda.",
+      prompt: "{}",
+      schema,
+      maxRetries: 0,
+      timeoutMs: 180_000,
+      fallbackMinMs: 60_000,
+      now: () => clock,
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(StructuredOutputError);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("keeps the text retry when enough time remains", async () => {
+    let clock = 0;
+    const { model, calls } = scriptedModel([
+      { text: "", finish: "length" },
+      { text: '{"items":["a"]}' },
+    ]);
+    const quick = new MockLanguageModelV3({
+      doGenerate: async (options) => {
+        clock += 30_000;
+        return model.doGenerate(options);
+      },
+    });
+    await expect(
+      generateStructured({
+        model: quick,
+        instructions: "Return the agenda.",
+        prompt: "{}",
+        schema,
+        maxRetries: 0,
+        timeoutMs: 180_000,
+        fallbackMinMs: 60_000,
+        now: () => clock,
+      }),
+    ).resolves.toEqual({ items: ["a"] });
+    expect(calls).toHaveLength(2);
+  });
+
   it("fails with a clear French message after the second failure", async () => {
     i18n.load("fr", frMessages);
     i18n.activate("fr");

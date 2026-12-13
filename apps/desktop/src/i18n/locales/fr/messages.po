@@ -4812,6 +4812,10 @@ msgstr "protocole"
 msgid "Protocol"
 msgstr "Protocole"
 
+#: src/drawing/summary/labels.ts
+msgid "Provisional diagram"
+msgstr "Schéma provisoire"
+
 #: src/session/components/capsule/index.tsx
 #: src/store/zustand/listener/muted-channels.ts
 msgid "Put on pause"

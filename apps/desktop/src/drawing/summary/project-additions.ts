@@ -46,6 +46,20 @@ const overlaps = (a: Box, b: Box) =>
 
 const centerOf = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
+/** Le segment passe-t-il dans la boîte (bords exclus) ? */
+function segmentCrosses(a: Point, b: Point, box: Box): boolean {
+  const steps = Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const x = a.x + (b.x - a.x) * t;
+    const y = a.y + (b.y - a.y) * t;
+    if (x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Point du bord de `box` sur la droite qui va de son centre vers `toward`. */
 function edgeToward(box: Box, toward: Point): Point {
   const c = centerOf(box);
@@ -125,6 +139,36 @@ export function projectAdditions(
     return box;
   };
 
+  const crossesSomething = (from: Point, to: Point, except: Box) =>
+    occupied.some((o) => o !== except && segmentCrosses(from, to, o));
+  // Places autour de la source : celle voulue, puis à droite, dessous, à
+  // gauche, dessus ; la première libre d'où la flèche ne traverse rien.
+  const clearSpot = (
+    source: Box,
+    preferred: Point,
+    w: number,
+    h: number,
+  ): Box | null => {
+    const candidates: Point[] = [
+      preferred,
+      { x: source.x + source.w + GAP, y: source.y },
+      { x: source.x, y: source.y + source.h + GAP },
+      { x: source.x - w - GAP, y: source.y },
+      { x: source.x, y: source.y - h - GAP },
+    ];
+    for (const c of candidates) {
+      const box = { x: c.x, y: c.y, w, h };
+      if (box.x < MARGIN || box.y < MARGIN || box.x + w + MARGIN > width) {
+        continue;
+      }
+      if (occupied.some((o) => overlaps(box, o))) continue;
+      const from = edgeToward(source, centerOf(box));
+      const to = edgeToward(box, centerOf(source));
+      if (!crossesSomething(from, to, source)) return box;
+    }
+    return null;
+  };
+
   const projected: Record<string, string> = {};
   const usedArrows = new Set<string>();
   for (const node of additions) {
@@ -166,7 +210,11 @@ export function projectAdditions(
       const bottom = Math.max(MARGIN, ...occupied.map((o) => o.y + o.h));
       wanted = { x: MARGIN, y: bottom + GAP / 2 };
     }
-    const box = freeSpot(wanted, w, h);
+    // QA 0.10.0-7 (issue 984) : une flèche ajoutée ne traverse ni cadre ni
+    // boîte ; autour de sa source, la première place libre d'où elle passe.
+    const box =
+      (!open && sourceBox && clearSpot(sourceBox, wanted, w, h)) ||
+      freeSpot(wanted, w, h);
     occupied.push(box);
     height = Math.max(height, box.y + h + MARGIN * 2);
 
@@ -188,7 +236,10 @@ export function projectAdditions(
     if (open) {
       usedArrows.add(open.id);
       const index = elements.indexOf(open);
-      elements[index] = { ...open, to: rectId };
+      // La pointe s'arrête au bord de la boîte (issue 984), même quand la
+      // boîte a dû se décaler : elle ne barre plus son libellé.
+      const tip = edgeToward(box, { x: open.x1, y: open.y1 });
+      elements[index] = { ...open, x2: tip.x, y2: tip.y, to: rectId };
     } else if (source && sourceBox) {
       const from = edgeToward(sourceBox, centerOf(box));
       const to = edgeToward(box, centerOf(sourceBox));

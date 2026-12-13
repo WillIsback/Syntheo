@@ -129,6 +129,29 @@ describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
     expect(SKETCH_CLEANUP_TIMEOUT_MS).toBe(180_000);
   });
 
+  // Issue 984 : un 1er essai de 125 s (plafond atteint) ; la relance en
+  // texte n'a plus le temps, la passe s'arrête à 1 requête.
+  it("ne lance pas la relance en texte quand il reste moins d'une minute", async () => {
+    let clock = 0;
+    const { model, calls } = scripted([unreadable]);
+    const slow = new MockLanguageModelV3({
+      doGenerate: async (options) => {
+        clock += 125_000;
+        return model.doGenerate(options);
+      },
+    });
+    const result = await cleanUpSketch({
+      model: slow,
+      providerId: "local",
+      scene,
+      note: "",
+      transcript: "",
+      now: () => clock,
+    });
+    expect(result).toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
   it("ne relance pas la passe quand il reste moins d'une minute", async () => {
     let clock = 0;
     const { model, calls } = scripted([unreadable]);

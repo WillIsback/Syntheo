@@ -43,6 +43,13 @@ type StructuredGenerationOptions<T> = {
   providerOptions?: ProviderOptions;
   /** Images jointes après la consigne (croquis à traits libres, issue 758). */
   images?: ReadonlyArray<{ base64: string; mimeType: string }>;
+  /**
+   * Avec `timeoutMs` : la relance en texte ne part pas s'il reste moins que
+   * ce temps (issue 984). Absent : elle part toujours.
+   */
+  fallbackMinMs?: number;
+  /** Horloge, pour les tests. */
+  now?: () => number;
 };
 
 function isAbort(error: unknown, signal?: AbortSignal): boolean {
@@ -84,7 +91,10 @@ export async function generateStructured<T>({
   providerOptions,
   temperature,
   images = [],
+  fallbackMinMs,
+  now = Date.now,
 }: StructuredGenerationOptions<T>): Promise<T> {
+  const startedAt = now();
   const input = images.length
     ? {
         messages: [
@@ -123,6 +133,14 @@ export async function generateStructured<T>({
     return result.output;
   } catch (error) {
     if (isAbort(error, abortSignal)) throw error;
+    if (
+      timeoutMs &&
+      fallbackMinMs &&
+      timeoutMs - (now() - startedAt) < fallbackMinMs
+    ) {
+      console.warn("[ai] structured output failed, no time to retry", error);
+      throw new StructuredOutputError(error);
+    }
     console.warn("[ai] structured output failed, retrying once", error);
   }
 
