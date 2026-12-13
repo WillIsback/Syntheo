@@ -7,7 +7,7 @@ import { type DiagramColors, mixColor } from "./colors";
 import {
   drawLinkLabel,
   drawNodeText,
-  endAngle,
+  linkHeads,
   iconInk,
   FONT_GEIST,
   type TextStyle,
@@ -148,16 +148,17 @@ export function drawLinkDiagramme(
     ctx.fill();
     ctx.stroke();
   } else {
-    const angle = endAngle(link.points);
-    ctx.beginPath();
-    for (const side of [-1, 1]) {
-      ctx.moveTo(x, y);
-      ctx.lineTo(
-        x - 7 * Math.cos(angle + side * 0.6),
-        y - 7 * Math.sin(angle + side * 0.6),
-      );
+    for (const head of linkHeads(link)) {
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        ctx.moveTo(head.x, head.y);
+        ctx.lineTo(
+          head.x - 7 * Math.cos(head.angle + side * 0.6),
+          head.y - 7 * Math.sin(head.angle + side * 0.6),
+        );
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
   }
   ctx.restore();
 

@@ -48,3 +48,56 @@ describe("barre d'outils du dessin", () => {
     expect(onTool).toHaveBeenCalledWith("select");
   });
 });
+
+// Issue 990 : choix des pointes, visible avec l'outil Flèche ou une flèche
+// sélectionnée.
+describe("pointes de flèche dans la barre", () => {
+  const renderBar = (props: {
+    tool: "pen" | "arrow" | "select";
+    arrowHeads?: "none" | "end" | "both";
+    showArrowHeads?: boolean;
+    onArrowHeads?: (heads: "none" | "end" | "both") => void;
+  }) =>
+    render(
+      <DrawingToolbar
+        ink="green"
+        mode="light"
+        canUndo={false}
+        canRedo={false}
+        onTool={vi.fn()}
+        onInk={vi.fn()}
+        onUndo={vi.fn()}
+        onRedo={vi.fn()}
+        onFinish={vi.fn()}
+        arrowHeads={props.arrowHeads ?? "end"}
+        onArrowHeads={props.onArrowHeads ?? vi.fn()}
+        {...props}
+      />,
+    );
+
+  it("propose aucune, une ou deux pointes avec l'outil Flèche", () => {
+    const onArrowHeads = vi.fn();
+    renderBar({ tool: "arrow", arrowHeads: "end", onArrowHeads });
+    const group = screen.getByRole("group", { name: "Arrowheads" });
+    expect(group).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "One arrowhead" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(
+      screen.getByRole("button", { name: "No arrowhead (line)" }),
+    );
+    expect(onArrowHeads).toHaveBeenCalledWith("none");
+    fireEvent.click(screen.getByRole("button", { name: "Two arrowheads" }));
+    expect(onArrowHeads).toHaveBeenCalledWith("both");
+  });
+
+  it("le cache avec un autre outil, sauf flèche sélectionnée", () => {
+    renderBar({ tool: "pen" });
+    expect(screen.queryByRole("group", { name: "Arrowheads" })).toBeNull();
+    cleanup();
+    renderBar({ tool: "select", showArrowHeads: true });
+    expect(screen.getByRole("group", { name: "Arrowheads" })).toBeTruthy();
+  });
+});

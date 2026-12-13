@@ -8,6 +8,7 @@ import {
   moveElements,
   pickElement,
   recolorElements,
+  setArrowHeads,
   resizeShape,
   selectInBox,
 } from "./selection";
@@ -145,4 +146,19 @@ it("recolore la sélection", () => {
   expect(byId(recolored, "a").ink).toBe("ochre");
   expect(byId(recolored, "s").ink).toBe("ochre");
   expect(byId(recolored, "b").ink).toBe("green");
+});
+
+// Issue 990 : le choix des pointes s'applique aux flèches sélectionnées.
+describe("setArrowHeads", () => {
+  it("change les pointes des seules flèches sélectionnées", () => {
+    const elements: SketchElement[] = [
+      { id: "a", type: "arrow", ink: "black", x1: 0, y1: 0, x2: 50, y2: 0 },
+      { id: "b", type: "arrow", ink: "black", x1: 0, y1: 9, x2: 50, y2: 9 },
+      { id: "r", type: "rect", ink: "black", x: 0, y: 40, w: 20, h: 20 },
+    ];
+    const out = setArrowHeads(elements, new Set(["a", "r"]), "both");
+    expect(out.find((e) => e.id === "a")).toMatchObject({ heads: "both" });
+    expect(out.find((e) => e.id === "b")).not.toHaveProperty("heads");
+    expect(out.find((e) => e.id === "r")).toEqual(elements[2]);
+  });
 });

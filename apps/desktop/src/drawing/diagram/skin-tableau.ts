@@ -10,7 +10,7 @@ import { type DiagramColors, mixColor } from "./colors";
 import {
   drawLinkLabel,
   drawNodeText,
-  endAngle,
+  linkHeads,
   iconInk,
   type TextStyle,
 } from "./paint";
@@ -185,19 +185,20 @@ export function drawLinkTableau(
     );
   } else {
     // Pointe ouverte : deux traits de 11,5 px à ±27°.
-    const angle = endAngle(link.points);
-    for (const side of [-1, 1]) {
-      paint(
-        ctx,
-        generator.line(
-          x,
-          y,
-          x - 11.5 * Math.cos(angle + side * 0.47),
-          y - 11.5 * Math.sin(angle + side * 0.47),
-          { ...options, seed: seed + side + 2 },
-        ),
-      );
-    }
+    linkHeads(link).forEach((head, i) => {
+      for (const side of [-1, 1]) {
+        paint(
+          ctx,
+          generator.line(
+            head.x,
+            head.y,
+            head.x - 11.5 * Math.cos(head.angle + side * 0.47),
+            head.y - 11.5 * Math.sin(head.angle + side * 0.47),
+            { ...options, seed: seed + side + 2 + i * 5 },
+          ),
+        );
+      }
+    });
   }
 
   if (link.label && link.labelAt) {

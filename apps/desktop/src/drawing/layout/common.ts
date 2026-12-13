@@ -455,6 +455,7 @@ export function sceneLink(
     to: link.to,
     ...(link.label ? { label: link.label } : {}),
     stroke: link.stroke ?? "plein",
+    ...(link.heads && link.heads !== "end" ? { heads: link.heads } : {}),
     origin: link.source,
     points: points.slice(0, 32),
     ...(link.label

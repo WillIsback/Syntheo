@@ -2,7 +2,12 @@
 // élément, une zone, déplacer, supprimer, redimensionner, recolorer. Chaque
 // opération rend une nouvelle liste d'éléments, structure recalculée
 // (`linkStructure`), à pousser dans l'historique de la séance.
-import type { SketchElement, SketchInk, SketchShape } from "./scene";
+import type {
+  ArrowHeads,
+  SketchElement,
+  SketchInk,
+  SketchShape,
+} from "./scene";
 import { linkStructure } from "./structure";
 import { hitElement } from "./tools";
 
@@ -283,6 +288,19 @@ export function resizeShape(
       return next;
     }),
   );
+}
+
+/** Change les pointes des flèches sélectionnées (issue 990). */
+export function setArrowHeads(
+  elements: readonly SketchElement[],
+  ids: ReadonlySet<string>,
+  heads: ArrowHeads,
+): SketchElement[] {
+  return elements.map((e) => {
+    if (e.type !== "arrow" || !ids.has(e.id)) return e;
+    const { heads: _old, ...rest } = e;
+    return heads === "end" ? rest : { ...rest, heads };
+  });
 }
 
 export function recolorElements(

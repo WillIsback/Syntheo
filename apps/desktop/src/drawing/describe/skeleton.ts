@@ -388,6 +388,8 @@ export function buildSkeleton(scene: SketchScene): Skeleton | null {
         to,
         source: a.origin ?? "croquis",
         ...(label ? { label } : {}),
+        // Issue 990 : un trait sans pointe reste un lien, sans sens.
+        ...(a.heads && a.heads !== "end" ? { heads: a.heads } : {}),
       });
     } else if (from && !to) {
       open.push({ from, ...(label ? { label } : {}) });

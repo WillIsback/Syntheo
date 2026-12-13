@@ -770,6 +770,10 @@ msgstr "Arguments"
 msgid "Arrow"
 msgstr "Flèche"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Arrowheads"
+msgstr "Pointes"
+
 #: src/mesure/measure-dialog.tsx
 msgid "Artifact"
 msgstr "Artefact"
@@ -3949,6 +3953,10 @@ msgstr "Non"
 msgid "No apps found."
 msgstr "Aucune application trouvée."
 
+#: src/drawing/surface/toolbar.tsx
+msgid "No arrowhead (line)"
+msgstr "Sans pointe (trait)"
+
 #: src/store/zustand/listener/general-shared.ts
 msgid "No audio is being captured"
 msgstr "Aucun audio n'est capté"
@@ -4403,6 +4411,10 @@ msgstr "la transcription sur ce poste est désactivée par votre organisation"
 #: src/stt/on-device-cause.ts
 msgid "on-device transcription is not available"
 msgstr "la transcription sur ce poste n'est pas disponible"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "One arrowhead"
+msgstr "Une pointe"
 
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Only your microphone is transcribed: the people in your video calls will not be transcribed on this computer."
@@ -7889,6 +7901,10 @@ msgstr "Régler la transcription pour ce poste"
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Tuning did not complete: {0}"
 msgstr "Le réglage n'a pas abouti : {0}"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Two arrowheads"
+msgstr "Deux pointes"
 
 #: src/drawing/summary/summary-figure.tsx
 #: src/mesure/measure-dialog.tsx

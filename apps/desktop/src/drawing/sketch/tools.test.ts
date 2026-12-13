@@ -114,3 +114,34 @@ describe("hitElement", () => {
     expect(hitElement(text, { x: 25, y: 10 })).toBe(true);
   });
 });
+
+// Issue 990 : le choix des pointes s'applique au prochain tracé.
+describe("pointes de la flèche tracée", () => {
+  it("donne à la flèche les pointes choisies", () => {
+    const g = beginGesture(
+      {
+        tool: "arrow",
+        ink: "black",
+        elements: [],
+        newId: ids,
+        arrowHeads: "none",
+      },
+      { x: 500, y: 300 },
+    );
+    g.move({ x: 600, y: 300 });
+    expect(g.end()?.find((e) => e.type === "arrow")).toMatchObject({
+      heads: "none",
+    });
+  });
+
+  it("laisse la pointe par défaut sans choix", () => {
+    const g = beginGesture(
+      { tool: "arrow", ink: "black", elements: [], newId: ids },
+      { x: 500, y: 300 },
+    );
+    g.move({ x: 600, y: 300 });
+    const arrow = g.end()?.find((e) => e.type === "arrow");
+    expect(arrow).toBeDefined();
+    expect(arrow).not.toHaveProperty("heads");
+  });
+});

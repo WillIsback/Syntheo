@@ -770,6 +770,10 @@ msgstr "Arguments"
 msgid "Arrow"
 msgstr "Arrow"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Arrowheads"
+msgstr "Arrowheads"
+
 #: src/mesure/measure-dialog.tsx
 msgid "Artifact"
 msgstr "Artifact"
@@ -3949,6 +3953,10 @@ msgstr "No"
 msgid "No apps found."
 msgstr "No apps found."
 
+#: src/drawing/surface/toolbar.tsx
+msgid "No arrowhead (line)"
+msgstr "No arrowhead (line)"
+
 #: src/store/zustand/listener/general-shared.ts
 msgid "No audio is being captured"
 msgstr "No audio is being captured"
@@ -4403,6 +4411,10 @@ msgstr "on-device transcription is disabled by your organization"
 #: src/stt/on-device-cause.ts
 msgid "on-device transcription is not available"
 msgstr "on-device transcription is not available"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "One arrowhead"
+msgstr "One arrowhead"
 
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Only your microphone is transcribed: the people in your video calls will not be transcribed on this computer."
@@ -7889,6 +7901,10 @@ msgstr "Tune the transcription for this computer"
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Tuning did not complete: {0}"
 msgstr "Tuning did not complete: {0}"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Two arrowheads"
+msgstr "Two arrowheads"
 
 #: src/drawing/summary/summary-figure.tsx
 #: src/mesure/measure-dialog.tsx

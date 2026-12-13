@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Diagram } from "../describe/diagram-schema";
+import { type Diagram, diagramDraftSchema } from "../describe/diagram-schema";
+import { repairDiagram } from "../describe/repair";
 import { textStyle } from "../diagram/paint";
 import type { DiagramScene } from "../diagram/scene";
 import {
@@ -459,5 +460,32 @@ describe("détail et personne d'un nœud", () => {
       options,
     );
     expect(two - one).toBeCloseTo(options.text.subLine, 0);
+  });
+});
+
+// Issue 990 : les pointes d'un lien dessiné vont jusqu'au schéma placé.
+describe("pointes des liens", () => {
+  it("passent du brouillon du modèle à la scène", async () => {
+    const draft = diagramDraftSchema.parse({
+      type: "flux",
+      direction: "droite",
+      nodes: [
+        { id: "a", label: "Accueil", source: "croquis" },
+        { id: "b", label: "Commande", source: "croquis" },
+        { id: "c", label: "Livraison", source: "croquis" },
+      ],
+      links: [
+        { from: "a", to: "b", heads: "none", source: "croquis" },
+        { from: "b", to: "c", heads: "both", source: "croquis" },
+        { from: "a", to: "c", heads: "n'importe", source: "ajout" },
+      ],
+    });
+    const diagram = repairDiagram(draft)!;
+    const scene = await layoutDiagram(diagram, options);
+    const heads = (from: string, to: string) =>
+      scene.links.find((l) => l.from === from && l.to === to)?.heads;
+    expect(heads("a", "b")).toBe("none");
+    expect(heads("b", "c")).toBe("both");
+    expect(heads("a", "c")).toBeUndefined();
   });
 });

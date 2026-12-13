@@ -36,6 +36,8 @@ const link = z.object({
   to: id,
   label: z.string().max(24).optional(),
   stroke: z.enum(["plein", "pointillé"]).default("plein"),
+  /** Pointes (issue 990) ; absent : une pointe à l'arrivée. */
+  heads: z.enum(["none", "end", "both"]).optional(),
   origin,
   /** Route calculée, de l'origine à la pointe. */
   points: z.array(point).min(2).max(32),
