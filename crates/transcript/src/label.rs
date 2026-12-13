@@ -83,15 +83,24 @@ pub fn render_speaker_label(
     ctx: Option<&SpeakerLabelContext>,
     mut labeler: Option<&mut SpeakerLabeler>,
 ) -> String {
+    // Un humain sans nom n'est jamais affiché par son identifiant (issues 819
+    // et 937) : « You » s'il s'agit de soi, sinon le libellé générique.
     if let Some(ctx) = ctx {
         if let Some(human_id) = key.speaker_human_id.as_ref() {
-            if let Some(name) = ctx.human_name_by_id.get(human_id) {
+            if let Some(name) = ctx
+                .human_name_by_id
+                .get(human_id)
+                .filter(|name| !name.trim().is_empty())
+            {
                 return name.clone();
             }
-            return human_id.clone();
+            if ctx.self_human_id.as_ref() == Some(human_id) {
+                return "You".to_string();
+            }
         }
 
         if key.channel == ChannelProfile::DirectMic
+            && key.speaker_human_id.is_none()
             && let Some(self_human_id) = ctx.self_human_id.as_ref()
         {
             if let Some(name) = ctx.human_name_by_id.get(self_human_id) {
@@ -99,8 +108,6 @@ pub fn render_speaker_label(
             }
             return "You".to_string();
         }
-    } else if let Some(human_id) = key.speaker_human_id.as_ref() {
-        return human_id.clone();
     }
 
     if let Some(labeler) = labeler.as_mut() {
@@ -202,5 +209,47 @@ mod tests {
 
         assert!(key.is_known_speaker(Some(&ctx)));
         assert_eq!(render_speaker_label(&key, Some(&ctx), None), "You");
+    }
+
+    // Issues 819 et 937 : un humain sans nom (absent de `human_name_by_id`,
+    // filtré par `name <> ''`) s'affichait par son identifiant (UUID).
+    #[test]
+    fn never_renders_an_unnamed_human_id() {
+        let remote_id = "0b5c6a52-8f7e-4d1c-9a3e-2f1d4c5b6a70";
+        let ctx = SpeakerLabelContext {
+            self_human_id: Some("self".to_string()),
+            human_name_by_id: HashMap::new(),
+        };
+        let remote = SegmentKey {
+            channel: ChannelProfile::RemoteParty,
+            speaker_index: Some(0),
+            speaker_human_id: Some(remote_id.to_string()),
+        };
+        let mut labeler = SpeakerLabeler::new();
+
+        assert_eq!(
+            render_speaker_label(&remote, Some(&ctx), Some(&mut labeler)),
+            "Speaker 1"
+        );
+        assert_eq!(render_speaker_label(&remote, Some(&ctx), None), "Speaker 1");
+        assert_eq!(render_speaker_label(&remote, None, None), "Speaker 1");
+
+        let unnamed_self = SegmentKey {
+            channel: ChannelProfile::RemoteParty,
+            speaker_index: None,
+            speaker_human_id: Some("self".to_string()),
+        };
+        assert_eq!(render_speaker_label(&unnamed_self, Some(&ctx), None), "You");
+
+        // Micro attribué à un autre humain sans nom : pas « You ».
+        let mic_other = SegmentKey {
+            channel: ChannelProfile::DirectMic,
+            speaker_index: None,
+            speaker_human_id: Some(remote_id.to_string()),
+        };
+        assert_eq!(
+            render_speaker_label(&mic_other, Some(&ctx), None),
+            "Speaker A"
+        );
     }
 }
