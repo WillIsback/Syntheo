@@ -54,7 +54,6 @@ const valid = JSON.stringify({
   details: [{ id: "postes", sub: "deux postes" }],
 });
 const unreadable = "Voici le schéma : des postes.";
-const skeletonOnly = [{ id: "postes", label: "Postes", source: "croquis" }];
 
 function run(model: LanguageModel, s: SketchScene = scene) {
   return cleanUpSketch({
@@ -112,14 +111,44 @@ describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
     expect(calls.length).toBeGreaterThan(1);
   });
 
-  it("donne le squelette seul après des réponses illisibles", async () => {
+  // QA 0.10.0-6 (G1010) : sans réponse du modèle, la passe le dit (null) ;
+  // l'appelant garde le schéma provisoire, tiré du seul croquis.
+  it("rend null après des réponses illisibles", async () => {
     const { model } = scripted([unreadable]);
-    expect((await run(model))?.nodes).toEqual(skeletonOnly);
+    expect(await run(model)).toBeNull();
   });
 
-  it("donne le squelette seul quand le modèle échoue", async () => {
+  it("rend null quand le modèle échoue", async () => {
     const { model } = scripted([new Error("serveur indisponible")]);
-    expect((await run(model))?.nodes).toEqual(skeletonOnly);
+    expect(await run(model)).toBeNull();
+  });
+
+  // QA 0.10.0-6 (G1010) : un 1er essai au plafond de 4 000 jetons prend
+  // ~94 s ; la relance (~25 à 40 s) doit avoir sa place dans le délai.
+  it("laisse 180 s à la passe, relance comprise", () => {
+    expect(SKETCH_CLEANUP_TIMEOUT_MS).toBe(180_000);
+  });
+
+  it("ne relance pas la passe quand il reste moins d'une minute", async () => {
+    let clock = 0;
+    const { model, calls } = scripted([unreadable]);
+    const timed = new MockLanguageModelV3({
+      doGenerate: async (options) => {
+        clock += 65_000;
+        return model.doGenerate(options);
+      },
+    });
+    const result = await cleanUpSketch({
+      model: timed,
+      providerId: "local",
+      scene,
+      note: "",
+      transcript: "",
+      now: () => clock,
+    });
+    expect(result).toBeNull();
+    // Un essai : la demande et sa relance en texte, puis plus rien.
+    expect(calls).toHaveLength(2);
   });
 
   it("n'appelle pas le modèle pour un croquis vide", async () => {
@@ -144,7 +173,7 @@ describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
     ).rejects.toThrow();
   });
 
-  it("s'arrête après 120 s, nouvelles tentatives comprises : le squelette seul", async () => {
+  it("s'arrête au délai, nouvelles tentatives comprises : null", async () => {
     vi.useFakeTimers();
     try {
       const model = new MockLanguageModelV3({
@@ -157,7 +186,7 @@ describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
       });
       const result = run(model);
       await vi.advanceTimersByTimeAsync(SKETCH_CLEANUP_TIMEOUT_MS + 1);
-      expect((await result)?.nodes).toEqual(skeletonOnly);
+      expect(await result).toBeNull();
     } finally {
       vi.useRealTimers();
     }

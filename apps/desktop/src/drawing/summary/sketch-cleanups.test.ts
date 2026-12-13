@@ -252,9 +252,10 @@ describe("schéma provisoire", () => {
     expect(states()).toEqual({});
   });
 
-  it("garde le schéma du code si le modèle ne rend rien", async () => {
+  // QA 0.10.0-6 (G1010) : le pied dit que le modèle n'a rien complété.
+  it("garde le schéma du code si le modèle ne rend rien, et le dit", async () => {
     await finishWith(Promise.resolve(null));
     expect(mocks.placeDiagram).toHaveBeenCalledTimes(1);
-    expect(states()).toEqual({});
+    expect(states()).toEqual({ "s:a.png": "incomplete" });
   });
 });

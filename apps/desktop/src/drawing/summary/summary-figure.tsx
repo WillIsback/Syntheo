@@ -336,6 +336,7 @@ export function createSummaryFigure(
         file={file}
         busy={busy}
         failed={state === "failed"}
+        incomplete={state === "incomplete"}
         canRegenerate={Boolean(model && sketch.sceneId)}
         canEditSketch={Boolean(sketch.sceneId)}
         onEditSketch={() => {
@@ -384,6 +385,7 @@ export function createSummaryFigure(
     file,
     busy,
     failed,
+    incomplete = false,
     canRegenerate,
     canEditSketch,
     onEditSketch,
@@ -399,6 +401,8 @@ export function createSummaryFigure(
     file: DiagramFile | null;
     busy: boolean;
     failed: boolean;
+    /** Le modèle n'a rien rendu : schéma provisoire (QA 0.10.0-6). */
+    incomplete?: boolean;
     canRegenerate: boolean;
     canEditSketch?: boolean;
     onEditSketch?: () => void;
@@ -462,6 +466,14 @@ export function createSummaryFigure(
           {failed ? (
             <span>
               <Trans>Regeneration failed, the diagram is unchanged.</Trans>
+            </span>
+          ) : null}
+          {incomplete && !failed ? (
+            <span>
+              <Trans>
+                Syntheo could not complete this diagram: it shows your sketch
+                only.
+              </Trans>
             </span>
           ) : null}
         </div>

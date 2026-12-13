@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   relayoutDiagram: vi.fn(),
   loadDrawingScene: vi.fn(),
   editSketchInSummary: vi.fn(),
-  syncSketchInNotes: vi.fn(),
+  syncSketchInNotes: vi.fn(async (): Promise<unknown> => null),
 }));
 vi.mock("~/ai/hooks", () => ({ useLanguageModel: () => mocks.model }));
 vi.mock("~/session/hooks/useAttachmentResolver", () => ({
@@ -212,6 +212,20 @@ describe("pied de figure de la synthèse", () => {
       expect(screen.getByText("Diagram not tidied up")).not.toBeNull(),
     );
     expect(update).not.toHaveBeenCalled();
+  });
+
+  // QA 0.10.0-6 (G1010) : le modèle n'a rien rendu ; le schéma provisoire
+  // reste, et le pied le dit, avec « Régénérer » à côté.
+  it("dit que le schéma n'a pas été complété", async () => {
+    loaded = file(["croquis"]);
+    setCleanupState("s", "dessin-1.png", "incomplete");
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    expect(
+      await screen.findByText(
+        "Syntheo could not complete this diagram: it shows your sketch only.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Regenerate" })).toBeTruthy();
   });
 
   it("montre la mention à vérifier, sans légende si une seule provenance", async () => {

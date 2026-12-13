@@ -4,7 +4,8 @@
 // figure, jusqu'au prochain essai ou au redémarrage.
 import { create } from "zustand";
 
-export type CleanupState = "pending" | "failed";
+/** `incomplete` : le modèle n'a rien rendu, le schéma provisoire reste. */
+export type CleanupState = "pending" | "failed" | "incomplete";
 
 type CleanupStatusStore = {
   states: Record<string, CleanupState>;

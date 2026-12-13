@@ -275,11 +275,12 @@ export async function finishSketchCleanups(input: {
       try {
         const model = await result;
         if (!model) {
-          // Le schéma du code reste : il ne manque rien de dessiné.
+          // Le schéma du code reste : il ne manque rien de dessiné, mais le
+          // pied dit que le modèle ne l'a pas complété (QA 0.10.0-6, G1010).
           setCleanupState(
             input.sessionId,
             sketchAttachmentId,
-            provisional ? null : "failed",
+            provisional ? "incomplete" : "failed",
           );
           return;
         }
