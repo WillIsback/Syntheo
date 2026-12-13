@@ -302,4 +302,23 @@ describe("formatElapsed", () => {
   ])("%i s → %s", (seconds, expected) => {
     expect(formatElapsed(seconds)).toBe(expected);
   });
+
+  // Lot 11 (spec § 11.3) : « Illustrer » entre « Exporter » et « Demander à
+  // la note ».
+  it("places Illustrate between Export and Ask the note", () => {
+    render(
+      <NoteCapsule
+        stage="synthesis"
+        actions={makeActions()}
+        illustrate={<button type="button">Illustrate</button>}
+      />,
+    );
+    const names = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    const at = (label: string) =>
+      names.findIndex((name) => name?.startsWith(label));
+    expect(at("Export")).toBeLessThan(at("Illustrate"));
+    expect(at("Illustrate")).toBeLessThan(at("Ask the note"));
+  });
 });

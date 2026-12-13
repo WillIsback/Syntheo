@@ -84,7 +84,10 @@ describe("modifier le croquis depuis la synthèse", () => {
       sketch: { attachmentId: "dessin-2.png", sceneId: "dessin-2.scene.json" },
       forced: null,
     });
-    expect(result).toEqual({ attrs: diagram, regenerated: true });
+    expect(result).toEqual({
+      attrs: { ...diagram, sketchAttachmentId: "dessin-2.png" },
+      regenerated: true,
+    });
   });
 
   it("si le schéma échoue, garde l'ancien mais l'attache au nouveau croquis", async () => {

@@ -200,7 +200,8 @@ export async function produceDiagram(input: {
   look: DiagramLook;
   type?: DiagramType;
   labels: (type: DiagramType) => DiagramLabels;
-  sketch: { attachmentId: string; sceneId: string | null };
+  /** Absent : schéma tiré de la synthèse (« Illustrer »). */
+  sketch?: { attachmentId: string | null; sceneId: string | null };
 }): Promise<DiagramImageAttrs> {
   const scene = await buildDiagramScene(input.model, input.look, input.type);
   const png = await renderDiagramPng(
@@ -223,8 +224,8 @@ export async function produceDiagram(input: {
     src: saved.src,
     alt: diagramAlt(input.model),
     diagramSceneId: saved.diagramSceneId,
-    sketchAttachmentId: input.sketch.attachmentId,
-    drawingSceneId: input.sketch.sceneId,
+    sketchAttachmentId: input.sketch?.attachmentId ?? null,
+    drawingSceneId: input.sketch?.sceneId ?? null,
   };
 }
 

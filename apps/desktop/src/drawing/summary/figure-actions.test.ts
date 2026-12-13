@@ -42,6 +42,7 @@ const context: FigureContext = {
   preferences: async () => ({ style: "diagramme", tableauFont: "kalam" }),
   labels: () => ({ kicker: "", legendSketch: "", legendAdded: "" }),
   meeting: async () => ({ note: "Pilote en mars.", transcripts: [] }),
+  summary: async () => "## Décisions\n- Pilote en mars.",
 };
 
 const SKETCH = { attachmentId: "dessin-1.png", sceneId: "dessin-1.scene.json" };

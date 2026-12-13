@@ -11,6 +11,7 @@ import type { DiagramLabels } from "../diagram/paint";
 import type { DiagramStyle } from "../diagram/scene";
 import { listAttachmentDates } from "../frame/attachment-io";
 import { type DrawingStoreDeps, loadDrawingScene } from "../frame/store";
+import { illustrateSummary } from "../illustrate/pass";
 import { loadDiagramFile } from "./diagram-file";
 import type { DiagramImageAttrs } from "./place-diagram";
 import {
@@ -28,6 +29,8 @@ export type FigureContext = {
   labels: (type: DiagramType) => DiagramLabels;
   /** Note et transcription de la séance, pour une nouvelle passe. */
   meeting: () => Promise<MeetingContext>;
+  /** Synthèse en Markdown, pour refaire un schéma qui en est tiré. */
+  summary: () => Promise<string>;
 };
 
 export type MeetingContext = {
@@ -95,7 +98,7 @@ export async function relayoutDiagram(
   context: FigureContext,
   input: {
     diagramSceneId: string;
-    sketch: { attachmentId: string; sceneId: string | null };
+    sketch: { attachmentId: string | null; sceneId: string | null };
     style?: DiagramStyle;
     type?: DiagramType;
   },
@@ -115,5 +118,42 @@ export async function relayoutDiagram(
     type: input.type ?? file.scene.type,
     labels: context.labels,
     sketch: input.sketch,
+  });
+}
+
+/**
+ * « Régénérer » un schéma tiré de la synthèse (lot 11, spec § 11.3) : une
+ * nouvelle passe sur la synthèse actuelle ; `null` : échec.
+ */
+export async function regenerateIllustration(
+  context: FigureContext,
+  input: {
+    model: LanguageModel;
+    forced?: DiagramStyle | null;
+    type?: DiagramType;
+    instruction?: string;
+    signal?: AbortSignal;
+  },
+): Promise<DiagramImageAttrs | null> {
+  const [summary, meeting] = await Promise.all([
+    context.summary(),
+    context.meeting(),
+  ]);
+  const model = await illustrateSummary({
+    model: input.model,
+    providerId: providerIdOf(input.model),
+    summary,
+    language: meeting.language,
+    instruction: input.instruction,
+    type: input.type,
+    signal: input.signal,
+  });
+  if (!model) return null;
+  return produceDiagram({
+    deps: context.deps,
+    sessionId: context.sessionId,
+    model,
+    look: diagramLook(input.forced ?? null, await context.preferences()),
+    labels: context.labels,
   });
 }

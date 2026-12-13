@@ -5,6 +5,7 @@ import { commands as transcriptionCommands } from "@syntheo/plugin-transcription
 import type { MeetingContext } from "./figure-actions";
 
 import { resolveSummaryLanguage } from "~/services/enhancer/summary-language";
+import { getStoredNoteMarkdown } from "~/session/components/note-input/header-shared";
 import { loadSessionContentSnapshot } from "~/session/content-queries";
 import { getStoredSettingValues } from "~/settings/queries";
 
@@ -55,4 +56,16 @@ export async function loadMeetingContext(
         ]
       : [],
   };
+}
+
+/** Synthèse actuelle en Markdown (« Illustrer », lot 11) ; vide si absente. */
+export async function loadSummaryMarkdown(
+  sessionId: string,
+  enhancedNoteId: string,
+): Promise<string> {
+  const snapshot = await loadSessionContentSnapshot(sessionId, {
+    includeTranscriptWords: false,
+  });
+  const note = snapshot?.enhancedNotes.find((n) => n.id === enhancedNoteId);
+  return note ? getStoredNoteMarkdown(note.content) : "";
 }

@@ -74,6 +74,7 @@ export function NoteCapsule({
   listening,
   actions,
   automations,
+  illustrate,
   importProgress,
   os = "pc",
 }: {
@@ -83,6 +84,9 @@ export function NoteCapsule({
   // Synthèse : menu « Automatisations » pour lancer une automatisation sur
   // cette note.
   automations?: ReactNode;
+  // Synthèse : menu « Illustrer » (lot 11), entre « Exporter » et
+  // « Demander à la note ».
+  illustrate?: ReactNode;
   // Import audio en cours (issue 526) : remplace les actions de l'étape
   // jusqu'à la fin de l'import.
   importProgress?: ReactNode;
@@ -110,6 +114,7 @@ export function NoteCapsule({
           listening={listening}
           actions={actions}
           automations={automations}
+          illustrate={illustrate}
           os={os}
         />
       )}
@@ -122,12 +127,14 @@ function StageControls({
   listening,
   actions,
   automations,
+  illustrate,
   os,
 }: {
   stage: NoteStage;
   listening?: CapsuleListening;
   actions: CapsuleActions;
   automations?: ReactNode;
+  illustrate?: ReactNode;
   os: ShortcutPlatform;
 }) {
   const { t } = useLingui();
@@ -177,6 +184,7 @@ function StageControls({
             <Trans>Export</Trans>
           </CapsuleButton>
           {automations}
+          {illustrate}
           {actions.onGenerateSummary ? (
             <CapsuleButton
               tone="primary"

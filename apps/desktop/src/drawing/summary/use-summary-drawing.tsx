@@ -15,7 +15,7 @@ import { loadDiagramFile } from "./diagram-file";
 import type { FigureContext } from "./figure-actions";
 import { diagramLabels } from "./labels";
 import { createLiveDiagram } from "./live-diagram";
-import { loadMeetingContext } from "./meeting-context";
+import { loadMeetingContext, loadSummaryMarkdown } from "./meeting-context";
 import { registerSummaryView, unregisterSummaryView } from "./place-diagram";
 import { createSummaryFigure } from "./summary-figure";
 
@@ -32,6 +32,7 @@ export function useSummaryDrawing(sessionId: string, enhancedNoteId: string) {
       sessionId,
       labels: diagramLabels,
       meeting: () => loadMeetingContext(sessionId),
+      summary: () => loadSummaryMarkdown(sessionId, enhancedNoteId),
       preferences: async () => {
         const { values } = await getStoredSettingValues();
         return {
@@ -55,7 +56,7 @@ export function useSummaryDrawing(sessionId: string, enhancedNoteId: string) {
         resizeRight: t`Resize image from right`,
       },
     };
-  }, [deps, sessionId, t]);
+  }, [deps, sessionId, enhancedNoteId, t]);
 
   const onViewReady = useCallback(
     (view: EditorView) => registerSummaryView(enhancedNoteId, view),

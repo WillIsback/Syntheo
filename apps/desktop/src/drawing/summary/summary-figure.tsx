@@ -35,6 +35,7 @@ import { editSketchInSummary } from "./edit-sketch";
 import {
   type FigureContext,
   regenerateDiagram,
+  regenerateIllustration,
   relayoutDiagram,
 } from "./figure-actions";
 import { diagramTypeName } from "./labels";
@@ -109,7 +110,64 @@ export function createSummaryFigure(
       original: SketchScene;
       projection: Projection;
     } | null>(null);
+    const [illustrationFailed, setIllustrationFailed] = useState(false);
     const { t } = useLingui();
+
+    // Lot 11 (spec § 11.3) : schéma tiré de la synthèse, sans croquis.
+    if (diagramSceneId && !sketchAttachmentId) {
+      const regenerateFromSummary = async (instruction?: string) => {
+        if (!model || busy) return;
+        setBusy(true);
+        setIllustrationFailed(false);
+        try {
+          const next = await regenerateIllustration(context, {
+            model,
+            forced: file?.scene.style ?? null,
+            ...(instruction?.trim() ? { instruction: instruction.trim() } : {}),
+          });
+          if (next) update({ ...next });
+          else setIllustrationFailed(true);
+        } catch (error) {
+          console.warn("[drawing] illustration regenerate failed", error);
+          setIllustrationFailed(true);
+        } finally {
+          setBusy(false);
+        }
+      };
+      const relayoutIllustration = async (change: {
+        style?: DiagramStyle;
+        type?: DiagramType;
+      }) => {
+        if (busy) return;
+        setBusy(true);
+        try {
+          const next = await relayoutDiagram(context, {
+            diagramSceneId,
+            sketch: { attachmentId: null, sceneId: null },
+            ...change,
+          });
+          if (next) update({ ...next });
+        } catch (error) {
+          console.warn("[drawing] relayout failed", error);
+        } finally {
+          setBusy(false);
+        }
+      };
+      return (
+        <DiagramFooter
+          file={file}
+          busy={busy}
+          failed={illustrationFailed}
+          canRegenerate={Boolean(model)}
+          sketchAttachmentId={null}
+          onRegenerate={(instruction) =>
+            void regenerateFromSummary(instruction)
+          }
+          onStyle={(style) => void relayoutIllustration({ style })}
+          onType={(type) => void relayoutIllustration({ type })}
+        />
+      );
+    }
 
     if (!sketchAttachmentId) return null;
 
@@ -342,23 +400,26 @@ export function createSummaryFigure(
     busy: boolean;
     failed: boolean;
     canRegenerate: boolean;
-    canEditSketch: boolean;
-    onEditSketch: () => void;
-    sketchAttachmentId: string;
-    onKeepSketch: () => void;
+    canEditSketch?: boolean;
+    onEditSketch?: () => void;
+    /** `null` : schéma tiré de la synthèse, sans gestes du croquis. */
+    sketchAttachmentId: string | null;
+    onKeepSketch?: () => void;
     onRegenerate: (instruction?: string) => void;
     onStyle: (style: DiagramStyle) => void;
     onType: (type: DiagramType) => void;
     showAlternate?: FooterProps["showAlternate"];
-    canRevert: boolean;
-    onRevert: () => void;
+    canRevert?: boolean;
+    onRevert?: () => void;
   }) {
     const { t } = useLingui();
     const resolve = useAttachmentResolver(context.sessionId);
     // Issue 973 : le croquis d'origine se voit sur place, à la place du
     // schéma ; un autre croquis (régénéré, modifié) revient au schéma.
     const [view, setView] = useState<"diagram" | "sketch">("diagram");
-    const sketchSrc = resolve(sketchAttachmentId)?.src ?? null;
+    const sketchSrc = sketchAttachmentId
+      ? (resolve(sketchAttachmentId)?.src ?? null)
+      : null;
     const sketchAlt = t`Original sketch`;
     useEffect(() => {
       setView("diagram");
@@ -382,7 +443,11 @@ export function createSummaryFigure(
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="flex items-center gap-1">
             <Sparkle className="size-3.5" aria-hidden />
-            <Trans>Reproduced from your sketch · check it</Trans>
+            {sketchAttachmentId ? (
+              <Trans>Reproduced from your sketch · check it</Trans>
+            ) : (
+              <Trans>Proposed by Syntheo from the summary · check it</Trans>
+            )}
           </span>
           {provenance?.croquis && provenance.ajout ? (
             <span className="flex items-center gap-3">
@@ -401,52 +466,58 @@ export function createSummaryFigure(
           ) : null}
         </div>
         <div className="-ml-1.5 flex flex-wrap items-center gap-0.5">
-          <div
-            role="group"
-            aria-label={t({ message: "Show", context: "figure view" })}
-            className="bg-muted mr-1 ml-1.5 flex items-center rounded-md p-0.5"
-          >
-            {(["diagram", "sketch"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={view === option}
-                disabled={option === "sketch" && (!sketchSrc || !showAlternate)}
-                onClick={() => show(option)}
-                className={cn(
-                  "rounded px-2 py-0.5 transition-colors disabled:opacity-50",
-                  view === option
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+          {sketchAttachmentId ? (
+            <>
+              <div
+                role="group"
+                aria-label={t({ message: "Show", context: "figure view" })}
+                className="bg-muted mr-1 ml-1.5 flex items-center rounded-md p-0.5"
               >
-                {option === "diagram"
-                  ? t({ message: "Diagram", context: "figure view" })
-                  : t`Sketch`}
-              </button>
-            ))}
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!canEditSketch || busy}
-            onClick={onEditSketch}
-          >
-            <Trans>Edit the sketch</Trans>
-          </Button>
-          {canRevert ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={onRevert}
-            >
-              <Trans>Back to the previous sketch</Trans>
-            </Button>
+                {(["diagram", "sketch"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={view === option}
+                    disabled={
+                      option === "sketch" && (!sketchSrc || !showAlternate)
+                    }
+                    onClick={() => show(option)}
+                    className={cn(
+                      "rounded px-2 py-0.5 transition-colors disabled:opacity-50",
+                      view === option
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {option === "diagram"
+                      ? t({ message: "Diagram", context: "figure view" })
+                      : t`Sketch`}
+                  </button>
+                ))}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!canEditSketch || busy}
+                onClick={onEditSketch}
+              >
+                <Trans>Edit the sketch</Trans>
+              </Button>
+              {canRevert ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={onRevert}
+                >
+                  <Trans>Back to the previous sketch</Trans>
+                </Button>
+              ) : null}
+              <Button variant="ghost" size="sm" onClick={onKeepSketch}>
+                <Trans>Keep the sketch only</Trans>
+              </Button>
+            </>
           ) : null}
-          <Button variant="ghost" size="sm" onClick={onKeepSketch}>
-            <Trans>Keep the sketch only</Trans>
-          </Button>
           <Button
             variant="ghost"
             size="sm"
