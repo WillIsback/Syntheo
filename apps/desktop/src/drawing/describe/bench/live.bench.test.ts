@@ -15,6 +15,11 @@ import { BENCH_CASES } from "./cases";
 
 const OUT = process.env.SYNTHEO_DESSIN_BENCH_OUT;
 const RUNS = Number(process.env.SYNTHEO_DESSIN_BENCH_RUNS ?? "1");
+// Cas à passer (identifiants séparés par des virgules) ; tous par défaut.
+const ONLY = process.env.SYNTHEO_DESSIN_BENCH_CASES?.split(",").filter(Boolean);
+const CASES = ONLY?.length
+  ? BENCH_CASES.filter((c) => ONLY.includes(c.id))
+  : BENCH_CASES;
 const PROVIDER = "bench";
 
 function fold(value: string) {
@@ -57,7 +62,7 @@ describe.skipIf(!OUT)("banc réel de la passe « mise au propre »", () => {
       });
       const results: unknown[] = [];
 
-      for (const bench of BENCH_CASES) {
+      for (const bench of CASES) {
         for (let run = 1; run <= RUNS; run++) {
           const usage = { input: 0, output: 0, calls: 0 };
           const model = wrapLanguageModel({
@@ -126,7 +131,7 @@ describe.skipIf(!OUT)("banc réel de la passe « mise au propre »", () => {
           writeFileSync(OUT!, JSON.stringify(results, null, 2));
         }
       }
-      expect(results).toHaveLength(BENCH_CASES.length * RUNS);
+      expect(results).toHaveLength(CASES.length * RUNS);
     },
     60 * 60 * 1000,
   );

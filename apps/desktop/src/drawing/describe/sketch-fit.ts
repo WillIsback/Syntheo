@@ -1,9 +1,13 @@
 // Le schéma ramené au croquis, après la réparation (issue 963, retours de
 // William sur l'alpha 0.10.0-1). La passe complète le dessin sans y ajouter
 // de boîte :
-// - un nœud « ajout » dont le libellé n'est écrit nulle part sur le croquis
-//   est retiré, avec ses liens ; marqué « ajout » à tort, un nœud dessiné
-//   est gardé, en « croquis » ;
+// - un nœud dont le libellé n'est écrit nulle part sur le croquis est
+//   retiré avec ses liens, quelle que soit la source déclarée (alpha
+//   0.10.0-2 : des boîtes tirées de la transcription arrivaient en
+//   « croquis ») ; son libellé devient le détail du nœud dessiné auquel il
+//   était lié, si ce nœud n'en a pas ; un nœud dessiné marqué « ajout » est
+//   gardé, en « croquis » ; une faute corrigée (une ou deux lettres) compte
+//   comme dessinée ;
 // - un cadre dessiné autour de boîtes devient un groupe du schéma (le nœud
 //   homonyme s'y fond, ses liens vont au groupe), avec le libellé dessiné,
 //   et les nœuds de ses boîtes y sont rangés, sauf si le modèle les a déjà
@@ -17,6 +21,25 @@ import {
 } from "./diagram-schema";
 import { fold, slug, truncateLabel } from "./repair";
 import { clean, contains, isShape } from "./sketch-text";
+
+/** Distance d'édition, arrêtée au-delà de `max`. */
+function within(a: string, b: string, max: number): boolean {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(
+        previous[j]! + 1,
+        row[j - 1]! + 1,
+        previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    if (Math.min(...row) > max) return false;
+    previous = row;
+  }
+  return previous[b.length]! <= max;
+}
 
 function key(value: string): string {
   return fold(value)
@@ -57,14 +80,34 @@ export function fitDiagramToSketch(
   );
   const isDrawn = (label: string) => {
     const k = key(label);
-    return Boolean(k) && drawn.some((d) => k.includes(d) || d.includes(k));
+    if (!k) return false;
+    return drawn.some((d) => {
+      if (k.includes(d) || d.includes(k)) return true;
+      const tolerance = Math.min(k.length, d.length) >= 8 ? 2 : 1;
+      return Math.min(k.length, d.length) >= 4 && within(k, d, tolerance);
+    });
   };
 
   const groups = diagram.groups.map((group) => ({ ...group }));
-  let nodes = diagram.nodes.flatMap((node) => {
-    if (node.source !== "ajout") return [{ ...node }];
-    return isDrawn(node.label) ? [{ ...node, source: "croquis" as const }] : [];
-  });
+  const kept = diagram.nodes.filter((node) => isDrawn(node.label));
+  const removed = diagram.nodes.filter((node) => !isDrawn(node.label));
+  let nodes = kept.map((node) => ({ ...node, source: "croquis" as const }));
+  // Le libellé d'un nœud retiré redevient le détail du nœud dessiné lié.
+  for (const gone of removed) {
+    for (const link of diagram.links) {
+      const other =
+        link.from === gone.id
+          ? link.to
+          : link.to === gone.id
+            ? link.from
+            : null;
+      const target = nodes.find((n) => n.id === other);
+      if (target && !target.sub) {
+        target.sub = truncateLabel(gone.label, L.sub);
+        break;
+      }
+    }
+  }
   const taken = () => new Set([...groups, ...nodes].map((item) => item.id));
 
   for (const container of containers) {
