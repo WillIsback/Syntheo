@@ -23,6 +23,7 @@ import { useSettingsReady } from "~/settings/queries";
 import { useConfigValue } from "~/shared/config";
 import { useListener } from "~/stt/contexts";
 import { notifyDictationUsesServerOnce } from "~/stt/dictation-server-notice";
+import { getTranscriptionKeyMissingMessage } from "~/stt/transcription-key";
 import { canStreamFile } from "~/stt/transcription-route";
 import { useRunBatch } from "~/stt/useRunBatch";
 import { useSTTConnection } from "~/stt/useSTTConnection";
@@ -91,7 +92,7 @@ function ActiveDictation({
   const dictionary = useConfigValue("personalization_dictionary_terms");
   const languages = useConfigValue("spoken_languages");
   const onDeviceChosen = !!useConfigValue("stt_on_device");
-  const { serverConn: conn } = useSTTConnection();
+  const { serverConn: conn, serverKeyMissing } = useSTTConnection();
   const current = useRef({
     runBatch,
     microphone,
@@ -99,6 +100,7 @@ function ActiveDictation({
     languages,
     dictionary,
     conn,
+    serverKeyMissing,
     onDeviceChosen,
   });
   current.current = {
@@ -108,6 +110,7 @@ function ActiveDictation({
     languages,
     dictionary,
     conn,
+    serverKeyMissing,
     onDeviceChosen,
   };
 
@@ -138,10 +141,15 @@ function ActiveDictation({
           microphone,
           livePreview,
           conn,
+          serverKeyMissing,
           languages,
           dictionary,
           onDeviceChosen,
         } = current.current;
+        // Serveur sans clé que la sonde voit refuser (issue 943) : rien ne
+        // part, la clé manque.
+        if (!conn && serverKeyMissing)
+          throw new Error(getTranscriptionKeyMissingMessage());
         // Sans endpoint on-prem, rien ne pourrait transcrire l'enregistrement :
         // on refuse avant d'ouvrir le micro.
         if (!conn)

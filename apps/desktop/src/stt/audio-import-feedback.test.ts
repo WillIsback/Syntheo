@@ -4,16 +4,22 @@ import {
   AUDIO_IMPORT_FAILED_TOAST_DURATION_MS,
   describeAudioImportError,
   describeAudioImportUnavailable,
+  ensureAudioImportAvailable,
   getAudioImportAvailability,
   getBatchAvailability,
   notifyAudioImportFailed,
 } from "./audio-import-feedback";
 import { AudioUploadTooLargeError } from "./audio-upload-stream";
 
-const { toastErrorMock } = vi.hoisted(() => ({ toastErrorMock: vi.fn() }));
+import { useServerWizard } from "~/settings/ai/wizard/open";
+
+const { toastErrorMock, toastWarningMock } = vi.hoisted(() => ({
+  toastErrorMock: vi.fn(),
+  toastWarningMock: vi.fn(),
+}));
 
 vi.mock("@syntheo/ui/components/ui/toast", () => ({
-  toast: { error: toastErrorMock, warning: vi.fn() },
+  toast: { error: toastErrorMock, warning: toastWarningMock },
 }));
 
 vi.mock("./useSTTConnection", () => ({
@@ -72,6 +78,29 @@ describe("getAudioImportAvailability", () => {
     ).toEqual({
       status: "no_provider",
     });
+  });
+
+  // Issue 943 : serveur sans clé que la sonde voit refuser. Rien ne part ;
+  // le toast dit que la clé manque et mène à sa saisie.
+  it("refuses an import while the server key is missing", () => {
+    const availability = getAudioImportAvailability(null, {
+      active: false,
+      usable: false,
+      serverKeyMissing: true,
+    });
+    expect(availability).toEqual({ status: "key_missing" });
+    expect(ensureAudioImportAvailable(availability)).toBe(false);
+    const [, options] = toastWarningMock.mock.lastCall ?? [];
+    expect(options.description).toBe(
+      "The transcription server needs a key. Enter it to transcribe.",
+    );
+    expect(options.action.label).toBe("Enter the key");
+    options.action.onClick();
+    expect(useServerWizard.getState()).toMatchObject({
+      kind: "stt",
+      start: "key",
+    });
+    useServerWizard.getState().close();
   });
 });
 

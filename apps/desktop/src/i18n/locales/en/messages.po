@@ -2202,8 +2202,12 @@ msgstr "Enter a valid key."
 msgid "Enter another name"
 msgstr "Enter another name"
 
+#: src/home/setup-banner-view.tsx
 #: src/onboarding/setup-status.tsx
+#: src/session/components/note-input/enhanced/config-error.tsx
 #: src/settings/ai/shared/server-summary.tsx
+#: src/sidebar/toast/registry.tsx
+#: src/stt/transcription-key.ts
 msgid "Enter the key"
 msgstr "Enter the key"
 
@@ -6903,6 +6907,19 @@ msgstr "The summary is written by an AI model that runs on a server. Choose wher
 msgid "The summary server did not respond. Check that it is running, then try again."
 msgstr "The summary server did not respond. Check that it is running, then try again."
 
+#: src/session/components/note-input/enhanced/config-error.tsx
+msgid "The summary server is set up; only its key is missing to generate a summary of this transcript."
+msgstr "The summary server is set up; only its key is missing to generate a summary of this transcript."
+
+#: src/session/components/note-input/enhanced/config-error.tsx
+#: src/sidebar/toast/registry.tsx
+msgid "The summary server needs a key"
+msgstr "The summary server needs a key"
+
+#: src/home/setup-banner-view.tsx
+msgid "The summary server needs a key: your notes won't get a summary."
+msgstr "The summary server needs a key: your notes won't get a summary."
+
 #: src/session/components/speaker-naming/bar.tsx
 msgid "The summary still mentions unnamed speakers."
 msgstr "The summary still mentions unnamed speakers."
@@ -6997,6 +7014,18 @@ msgstr "The transcription program of this computer has been modified. Reinstall 
 #: src/stt/on-device.ts
 msgid "The transcription program or its models have been modified or are missing. Reinstall Syntheo or install the models again."
 msgstr "The transcription program or its models have been modified or are missing. Reinstall Syntheo or install the models again."
+
+#: src/sidebar/toast/registry.tsx
+msgid "The transcription server needs a key"
+msgstr "The transcription server needs a key"
+
+#: src/home/setup-banner-view.tsx
+msgid "The transcription server needs a key: you won't be able to record a meeting."
+msgstr "The transcription server needs a key: you won't be able to record a meeting."
+
+#: src/stt/transcription-key.ts
+msgid "The transcription server needs a key. Enter it to transcribe."
+msgstr "The transcription server needs a key. Enter it to transcribe."
 
 #: src/stt/live-transcript-interrupted.ts
 msgid "the transcription service"

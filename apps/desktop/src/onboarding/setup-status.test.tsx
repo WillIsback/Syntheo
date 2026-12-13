@@ -148,3 +148,22 @@ it("leads straight to the key when the server asks for one", () => {
   );
   expect(mocks.openServerWizard.mock.calls).toEqual([["llm", { step: "key" }]]);
 });
+
+// Issue 943 : même règle pour la transcription imposée sans clé, même quand
+// « Sur ce poste » pourrait s'installer.
+it("leads straight to the transcription key when the server asks for one", () => {
+  readiness({
+    transcription: "to_set_up",
+    transcriptionNeedsKey: true,
+    synthesis: "ready",
+    canInstallOnDevice: true,
+  });
+  render(<SetupStatus />);
+  const transcription = screen.getAllByRole("listitem")[0]!;
+  expect(within(transcription).getByText("To set up")).toBeTruthy();
+  fireEvent.click(
+    within(transcription).getByRole("button", { name: "Enter the key" }),
+  );
+  expect(mocks.openServerWizard.mock.calls).toEqual([["stt", { step: "key" }]]);
+  expect(mocks.start).not.toHaveBeenCalled();
+});

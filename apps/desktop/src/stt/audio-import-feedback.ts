@@ -10,6 +10,11 @@ import {
 } from "./on-device";
 import { onDeviceAuthenticationCause, onDeviceCause } from "./on-device-cause";
 import {
+  enterTranscriptionKey,
+  getEnterKeyLabel,
+  getTranscriptionKeyMissingMessage,
+} from "./transcription-key";
+import {
   getBatchProvider,
   getFileTranscriptionRoute,
 } from "./transcription-route";
@@ -32,6 +37,8 @@ type AudioImportAvailability =
       target: "server" | "on_device";
     }
   | { status: "no_provider" }
+  // Serveur sans clé que la sonde voit refuser (issue 943).
+  | { status: "key_missing" }
   | { status: "on_device_not_ready"; reason?: OnDeviceUnavailability }
   | { status: "unsupported" };
 
@@ -46,6 +53,7 @@ export function getAudioImportAvailability(
     active: boolean;
     usable: boolean;
     reason?: OnDeviceUnavailability | null;
+    serverKeyMissing?: boolean;
   },
 ): AudioImportAvailability {
   if (onDevice.active) {
@@ -56,7 +64,11 @@ export function getAudioImportAvailability(
       ? { status: "on_device_not_ready", reason: onDevice.reason }
       : { status: "on_device_not_ready" };
   }
-  if (!conn) return { status: "no_provider" };
+  if (!conn) {
+    return onDevice.serverKeyMissing
+      ? { status: "key_missing" }
+      : { status: "no_provider" };
+  }
   // Même choix de cible que `useRunBatch` avec `allowRealtimeStream`.
   const route = getFileTranscriptionRoute(conn);
   return route
@@ -85,7 +97,8 @@ export function getBatchAvailability(
 }
 
 export function useAudioImportAvailability(): AudioImportAvailability {
-  const { conn, serverConn, onDeviceUnavailable } = useSTTConnection();
+  const { conn, serverConn, onDeviceUnavailable, serverKeyMissing } =
+    useSTTConnection();
   const usable = useUsableTranscription();
   const usableOnDevice = usable.active === "on_device";
   const active = usableOnDevice || usable.onDeviceNotReady;
@@ -95,8 +108,16 @@ export function useAudioImportAvailability(): AudioImportAvailability {
         active,
         usable: usableOnDevice,
         reason: onDeviceUnavailable ?? null,
+        serverKeyMissing,
       }),
-    [active, conn, serverConn, usableOnDevice, onDeviceUnavailable],
+    [
+      active,
+      conn,
+      serverConn,
+      usableOnDevice,
+      onDeviceUnavailable,
+      serverKeyMissing,
+    ],
   );
 }
 
@@ -110,6 +131,8 @@ export function describeAudioImportUnavailable(
       return t`This model can't transcribe a file. Choose another transcription model.`;
     case "no_provider":
       return t`No transcription service is set up: importing a file requires a transcription model.`;
+    case "key_missing":
+      return getTranscriptionKeyMissingMessage();
     case "on_device_not_ready":
       return availability.reason
         ? describeOnDeviceUnavailability(availability.reason)
@@ -140,7 +163,11 @@ export function ensureAudioImportAvailable(
     id: "audio-import-unavailable",
     description: reason,
     duration: 10_000,
-    action: settingsAction(),
+    // Seule la clé manque (issue 943) : tout droit à sa saisie.
+    action:
+      availability.status === "key_missing"
+        ? { label: getEnterKeyLabel(), onClick: enterTranscriptionKey }
+        : settingsAction(),
   });
   return false;
 }

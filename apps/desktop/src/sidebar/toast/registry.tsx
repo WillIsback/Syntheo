@@ -27,6 +27,12 @@ type ToastRegistryParams = {
   // le toast propose la mise à jour.
   onDeviceModelsUpdate?: boolean;
   onUpdateOnDeviceModels?: () => void;
+  // Serveur sans clé que la sonde voit refuser (issues 943 et 949) : la clé
+  // manque, le toast mène à sa saisie.
+  sttKeyMissing?: boolean;
+  llmKeyMissing?: boolean;
+  onEnterSttKey?: () => void;
+  onEnterLlmKey?: () => void;
   isAiTranscriptionTabActive: boolean;
   isAiIntelligenceTabActive: boolean;
   // Accueil principal : son bandeau dit déjà que la transcription n'est pas
@@ -51,6 +57,10 @@ export function createToastRegistry({
   onDeviceNotReady = false,
   onDeviceModelsUpdate = false,
   onUpdateOnDeviceModels,
+  sttKeyMissing = false,
+  llmKeyMissing = false,
+  onEnterSttKey,
+  onEnterLlmKey,
   isAiTranscriptionTabActive,
   isAiIntelligenceTabActive,
   isHomeTabActive = false,
@@ -82,6 +92,18 @@ export function createToastRegistry({
         lifecycle: { type: "persistent", dismissal: "session" },
       },
       condition: () => !hasUsableSttConfigured && !transcriptionToastHidden,
+    },
+    {
+      toast: {
+        id: "stt-key-missing",
+        description: t`The transcription server needs a key`,
+        primaryAction: {
+          label: t`Enter the key`,
+          onClick: onEnterSttKey ?? onOpenSTTSettings,
+        },
+        lifecycle: { type: "persistent", dismissal: "session" },
+      },
+      condition: () => sttKeyMissing && !transcriptionToastHidden,
     },
     {
       toast: {
@@ -134,6 +156,23 @@ export function createToastRegistry({
       condition: () =>
         hasUsableSttConfigured &&
         !hasUsableLlmConfigured &&
+        !isAiIntelligenceTabActive &&
+        !isAiTranscriptionTabActive,
+    },
+    {
+      toast: {
+        id: "llm-key-missing",
+        description: t`The summary server needs a key`,
+        primaryAction: {
+          label: t`Enter the key`,
+          onClick: onEnterLlmKey ?? onOpenLLMSettings,
+        },
+        lifecycle: { type: "persistent", dismissal: "session" },
+      },
+      // L'accueil principal a son rappel, l'onglet Synthèse sa carte.
+      condition: () =>
+        llmKeyMissing &&
+        !isHomeTabActive &&
         !isAiIntelligenceTabActive &&
         !isAiTranscriptionTabActive,
     },

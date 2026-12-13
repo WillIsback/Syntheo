@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   unlisten: vi.fn(),
   listener: null as ((event: { payload: { type: string } }) => void) | null,
   toastInfo: vi.fn(),
+  serverKeyMissing: false,
 }));
 vi.mock("./panel", () => ({ waitForDictationPanel: vi.fn(async () => {}) }));
 vi.mock("@tauri-apps/api/core", () => ({
@@ -41,6 +42,7 @@ vi.mock("~/stt/useSTTConnection", () => ({
   useSTTConnection: () => ({
     conn: mocks.connection,
     serverConn: mocks.connection,
+    serverKeyMissing: mocks.serverKeyMissing,
   }),
 }));
 vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => mocks.platform }));
@@ -130,6 +132,7 @@ describe("dictation access and lifecycle", () => {
     vi.clearAllMocks();
     useDictationStatus.setState({ capturingShortcut: false });
     mocks.platform = "macos";
+    mocks.serverKeyMissing = false;
     mocks.connection = {
       provider: "openai",
       model: "whisper-1",
@@ -471,5 +474,23 @@ describe("dictation access and lifecycle", () => {
     expect(useDictationStatus.getState().error).toMatch(
       /endpoint de transcription/u,
     );
+  });
+
+  // Issue 943 : serveur sans clé que la sonde voit refuser. Ni cible ni
+  // audio ; l'erreur dit que la clé manque.
+  it("refuses dictation while the server key is missing", async () => {
+    mocks.connection = null;
+    mocks.serverKeyMissing = true;
+    render(<DictationLifecycle />);
+    await waitFor(() => expect(useDictationStatus.getState().ready).toBe(true));
+    await act(async () => {
+      mocks.listener?.({ payload: { type: "pressed" } });
+    });
+    expect(mocks.captureTarget).not.toHaveBeenCalled();
+    expect(mocks.startSystemRecording).not.toHaveBeenCalled();
+    expect(useDictationStatus.getState().error).toBe(
+      "The transcription server needs a key. Enter it to transcribe.",
+    );
+    mocks.serverKeyMissing = false;
   });
 });

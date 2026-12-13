@@ -2202,8 +2202,12 @@ msgstr "Saisissez une clé valide."
 msgid "Enter another name"
 msgstr "Saisir un autre nom"
 
+#: src/home/setup-banner-view.tsx
 #: src/onboarding/setup-status.tsx
+#: src/session/components/note-input/enhanced/config-error.tsx
 #: src/settings/ai/shared/server-summary.tsx
+#: src/sidebar/toast/registry.tsx
+#: src/stt/transcription-key.ts
 msgid "Enter the key"
 msgstr "Saisir la clé"
 
@@ -6903,6 +6907,19 @@ msgstr "La synthèse est écrite par un modèle d'IA qui tourne sur un serveur. 
 msgid "The summary server did not respond. Check that it is running, then try again."
 msgstr "Le serveur de synthèse n'a pas répondu. Vérifiez qu'il est démarré, puis réessayez."
 
+#: src/session/components/note-input/enhanced/config-error.tsx
+msgid "The summary server is set up; only its key is missing to generate a summary of this transcript."
+msgstr "Le serveur de synthèse est configuré : seule sa clé manque pour résumer cette transcription."
+
+#: src/session/components/note-input/enhanced/config-error.tsx
+#: src/sidebar/toast/registry.tsx
+msgid "The summary server needs a key"
+msgstr "Le serveur de synthèse demande une clé"
+
+#: src/home/setup-banner-view.tsx
+msgid "The summary server needs a key: your notes won't get a summary."
+msgstr "Le serveur de synthèse demande une clé : vos notes n'auront pas de synthèse."
+
 #: src/session/components/speaker-naming/bar.tsx
 msgid "The summary still mentions unnamed speakers."
 msgstr "La synthèse mentionne encore des locuteurs sans nom."
@@ -6997,6 +7014,18 @@ msgstr "Le programme de transcription de ce poste a été modifié. Réinstallez
 #: src/stt/on-device.ts
 msgid "The transcription program or its models have been modified or are missing. Reinstall Syntheo or install the models again."
 msgstr "Le programme de transcription ou ses modèles ont été modifiés ou manquent. Réinstallez Syntheo ou installez à nouveau les modèles."
+
+#: src/sidebar/toast/registry.tsx
+msgid "The transcription server needs a key"
+msgstr "Le serveur de transcription demande une clé"
+
+#: src/home/setup-banner-view.tsx
+msgid "The transcription server needs a key: you won't be able to record a meeting."
+msgstr "Le serveur de transcription demande une clé : vous ne pourrez pas enregistrer de réunion."
+
+#: src/stt/transcription-key.ts
+msgid "The transcription server needs a key. Enter it to transcribe."
+msgstr "Le serveur de transcription demande une clé. Saisissez-la pour transcrire."
 
 #: src/stt/live-transcript-interrupted.ts
 msgid "the transcription service"

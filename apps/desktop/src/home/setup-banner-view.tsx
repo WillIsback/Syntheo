@@ -12,12 +12,17 @@ export function HomeSetupBannerView({ banner }: { banner: HomeSetupBanner }) {
     tuning: t`Syntheo is tuning transcription for this computer…`,
     models_update: t`The transcription models of this computer need an update`,
     on_device_not_ready: t`Transcription on this computer is not ready: you won't be able to record a meeting.`,
+    transcription_key_missing: t`The transcription server needs a key: you won't be able to record a meeting.`,
+    synthesis_key_missing: t`The summary server needs a key: your notes won't get a summary.`,
   } as const;
   const action =
     banner.reason === "tuning" ? null : banner.reason === "no_transcription" ? (
       <Trans>Set up transcription</Trans>
     ) : banner.reason === "remeasure" ? (
       <Trans>Tune now</Trans>
+    ) : banner.reason === "transcription_key_missing" ||
+      banner.reason === "synthesis_key_missing" ? (
+      <Trans>Enter the key</Trans>
     ) : banner.reason === "models_update" ? (
       <Trans>Update the models</Trans>
     ) : (
