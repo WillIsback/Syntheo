@@ -42,6 +42,8 @@ export const diagramFileSchema = z.object({
   look: z.object({
     style: z.enum(["diagramme", "tableau"]),
     labelFont: z.enum(["kalam", "geist"]),
+    /** Largeur du croquis agrandi (issue 989) ; absent : la largeur d'usage. */
+    width: z.number().positive().max(4000).optional(),
   }),
   /** Retouches à la main (issue 983) ; absent : aucune. */
   edits: sceneEditsSchema.optional(),
@@ -58,6 +60,8 @@ export type DiagramLook = {
   /** Style dessiné (forcé, sinon la préférence). */
   style: DiagramStyle;
   labelFont: LabelFont;
+  /** Largeur de mise en page (croquis agrandi, issue 989). */
+  width?: number;
 };
 
 const FONTS_TO_LOAD = [
@@ -103,7 +107,7 @@ export async function buildDiagramScene(
 
 /** Mesures du style dessiné (polices chargées par l'appelant). */
 export function layoutOptionsFor(
-  look: Pick<DiagramLook, "style" | "labelFont">,
+  look: Pick<DiagramLook, "style" | "labelFont" | "width">,
 ): LayoutOptions {
   const text = textStyle(look.style === "tableau" ? look.labelFont : "geist");
   return {
@@ -113,6 +117,7 @@ export function layoutOptionsFor(
     measureSub: measurer(`400 ${text.subSize}px ${text.subFont}`),
     measureLink: measurer(`400 12px ${FONT_GEIST}`),
     text,
+    ...(look.width ? { width: look.width } : {}),
   };
 }
 

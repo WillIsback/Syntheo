@@ -25,6 +25,7 @@ import {
   type SketchScene,
 } from "../sketch/scene";
 import {
+  boundsOf,
   deleteElements,
   moveElements,
   pickElement,
@@ -49,6 +50,11 @@ export const DEFAULT_SKETCH_WIDTH = 680;
 export const DEFAULT_SKETCH_HEIGHT = 300;
 const MIN_HEIGHT = 160;
 const MAX_HEIGHT = 1600;
+// Issue 989 : la poignée de coin règle aussi la largeur, jusqu'à celle de
+// la note ; au clavier, par pas de 20 px.
+const MIN_WIDTH = 320;
+const MAX_WIDTH = 1600;
+const RESIZE_STEP = 20;
 
 /** `editId` : texte existant modifié (double clic de l'outil Sélection). */
 type TextDraft = { x: number; y: number; value: string; editId?: string };
@@ -76,7 +82,9 @@ export function DrawingSurface({
 }) {
   const { t } = useLingui();
   const mode = useColorMode();
-  const width = initialScene?.width ?? DEFAULT_SKETCH_WIDTH;
+  const [width, setWidth] = useState(
+    initialScene?.width ?? DEFAULT_SKETCH_WIDTH,
+  );
   const [height, setHeight] = useState(
     initialScene?.height ?? DEFAULT_SKETCH_HEIGHT,
   );
@@ -571,16 +579,46 @@ export function DrawingSurface({
     event.stopPropagation();
   };
 
-  const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+  // Taille bornée : jamais plus large que la note, jamais assez petite
+  // pour rogner le dessin, qui garde ses coordonnées (issue 989).
+  const resizeTo = (w: number, h: number) => {
+    const ends = historyRef.current
+      .current()
+      .map(boundsOf)
+      .reduce(
+        (acc, b) => ({
+          right: Math.max(acc.right, b.x + b.w),
+          bottom: Math.max(acc.bottom, b.y + b.h),
+        }),
+        { right: 0, bottom: 0 },
+      );
+    const note = rootRef.current?.parentElement?.clientWidth ?? 0;
+    const maxWidth = Math.max(
+      width,
+      note > 0 ? Math.min(MAX_WIDTH, note - 2) : MAX_WIDTH,
+    );
+    const minWidth = Math.min(
+      maxWidth,
+      Math.max(MIN_WIDTH, Math.ceil(ends.right)),
+    );
+    const minHeight = Math.min(
+      MAX_HEIGHT,
+      Math.max(MIN_HEIGHT, Math.ceil(ends.bottom)),
+    );
+    setWidth(Math.round(Math.max(minWidth, Math.min(maxWidth, w))));
+    setHeight(Math.round(Math.max(minHeight, Math.min(MAX_HEIGHT, h))));
+  };
+
+  const startResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
+    const startX = event.clientX;
     const startY = event.clientY;
+    const startWidth = width;
     const startHeight = height;
     const move = (e: PointerEvent) =>
-      setHeight(
-        Math.max(
-          MIN_HEIGHT,
-          Math.min(MAX_HEIGHT, startHeight + e.clientY - startY),
-        ),
+      resizeTo(
+        startWidth + e.clientX - startX,
+        startHeight + e.clientY - startY,
       );
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -588,6 +626,20 @@ export function DrawingSurface({
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+  };
+
+  const resizeByKey = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const steps: Record<string, [number, number]> = {
+      ArrowRight: [RESIZE_STEP, 0],
+      ArrowLeft: [-RESIZE_STEP, 0],
+      ArrowDown: [0, RESIZE_STEP],
+      ArrowUp: [0, -RESIZE_STEP],
+    };
+    const step = steps[event.key];
+    if (!step) return;
+    event.preventDefault();
+    event.stopPropagation();
+    resizeTo(width + step[0], height + step[1]);
   };
 
   return (
@@ -687,18 +739,31 @@ export function DrawingSurface({
             />
             <p
               aria-hidden
-              className="text-muted-foreground pointer-events-none absolute right-2 bottom-3 text-xs"
+              className="text-muted-foreground pointer-events-none absolute bottom-2 left-2 text-xs"
             >
               {t`Enter: new line · Ctrl+Enter or click outside: confirm`}
             </p>
           </>
         )}
-        <div
-          role="separator"
+        <button
+          type="button"
           aria-label={t`Resize drawing`}
+          title={t`Resize drawing`}
           onPointerDown={startResize}
-          className="bg-border hover:bg-muted-foreground absolute bottom-1 left-1/2 h-1 w-10 -translate-x-1/2 cursor-ns-resize rounded-full"
-        />
+          onKeyDown={resizeByKey}
+          className="bg-muted border-input text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute right-1 bottom-1 flex size-6 cursor-nwse-resize items-center justify-center rounded-md border outline-none focus-visible:ring-2"
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 12 12"
+            className="size-3"
+            stroke="currentColor"
+            strokeWidth={1.4}
+          >
+            <line x1={3} y1={11} x2={11} y2={3} />
+            <line x1={7} y1={11} x2={11} y2={7} />
+          </svg>
+        </button>
       </div>
     </div>
   );

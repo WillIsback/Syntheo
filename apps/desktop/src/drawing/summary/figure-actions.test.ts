@@ -250,6 +250,40 @@ describe("retouches à la main", () => {
     });
   });
 
+  // Issue 989 : le schéma suit la largeur du croquis agrandi.
+  it("« Régénérer » met en page à la largeur du croquis agrandi", async () => {
+    mocks.loadDrawingScene.mockResolvedValue({
+      version: 1,
+      width: 900,
+      height: 400,
+      elements: [],
+    });
+    mocks.cleanUpSketch.mockResolvedValue(MODEL_LAYER);
+    await regenerateDiagram(context, {
+      model: { provider: "custom.chat" } as LanguageModel,
+      sketch: SKETCH,
+    });
+    expect(mocks.produceDiagram.mock.calls[0]![0].look).toMatchObject({
+      width: 900,
+    });
+  });
+
+  it("« Type » garde la largeur enregistrée du schéma", async () => {
+    mocks.loadDiagramFile.mockResolvedValue({
+      model: MODEL_LAYER,
+      scene: { type: "flux", style: null },
+      look: { style: "diagramme", labelFont: "geist", width: 900 },
+    });
+    await relayoutDiagram(context, {
+      diagramSceneId: "schema-1.scene.json",
+      sketch: SKETCH,
+      type: "organigramme",
+    });
+    expect(mocks.produceDiagram.mock.calls[0]![0].look).toMatchObject({
+      width: 900,
+    });
+  });
+
   it("enregistre la scène retouchée, dans le style et la police du fichier", async () => {
     const file = {
       model: MODEL_LAYER,

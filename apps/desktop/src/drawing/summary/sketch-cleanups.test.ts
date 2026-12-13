@@ -178,6 +178,33 @@ describe("finishSketchCleanups", () => {
     expect(states()).toEqual({});
   });
 
+  // Issue 989 : un croquis agrandi donne un schéma aussi large.
+  it("lays out the diagram at the width of an enlarged sketch", async () => {
+    mocks.cleanUpSketch.mockResolvedValueOnce(DIAGRAM);
+    const wide = {
+      ...sketch("a"),
+      scene: { ...sketch("a").scene, width: 900 },
+    };
+    const a = args([wide]);
+    startSketchCleanups({ sessionId: "s", model: MODEL, args: a });
+    await finishSketchCleanups({
+      deps: {} as never,
+      sessionId: "s",
+      enhancedNoteId: "note-1",
+      jobs: takeSketchCleanups(a),
+      preferences: async () => ({ style: "tableau", tableauFont: "geist" }),
+      labels: () => ({ kicker: "", legendSketch: "", legendAdded: "" }),
+    });
+    expect(mocks.buildDiagramScene).toHaveBeenCalledWith(
+      DIAGRAM,
+      { forced: null, style: "tableau", labelFont: "geist", width: 900 },
+      undefined,
+    );
+    expect(mocks.saveDiagram.mock.calls[0]![2]).toMatchObject({
+      file: { look: { style: "tableau", labelFont: "geist", width: 900 } },
+    });
+  });
+
   it("keeps the sketch and flags the failure when nothing usable came back", async () => {
     await finish([null, new Error("serveur injoignable")]);
 
