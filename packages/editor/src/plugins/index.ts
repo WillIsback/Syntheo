@@ -28,6 +28,7 @@ export {
 } from "./clip-paste";
 export { type FileHandlerConfig, fileHandlerPlugin } from "./file-handler";
 export { pastedBlobImagesPlugin } from "./pasted-blob-images";
+export { pasteCaretPlugin } from "./paste-caret";
 export { findHashtags, hashtagPlugin, hashtagPluginKey } from "./hashtag";
 export {
   ensureImageTrailingParagraphs,
