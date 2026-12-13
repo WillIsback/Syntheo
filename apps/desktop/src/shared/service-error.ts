@@ -86,6 +86,17 @@ export function describeServiceError(error: unknown): string {
   ) {
     return t`The server took too long to answer. Try again.`;
   }
+  // Connexion perdue en cours de requête (issue 955) : le serveur est tombé
+  // pendant la transcription. Lu avant « error sending request », que reqwest
+  // met aussi devant ce cas.
+  if (
+    text.includes("incompletemessage") ||
+    text.includes("incomplete message") ||
+    text.includes("sendrequest") ||
+    text.includes("connection closed before message completed")
+  ) {
+    return t`The connection to the server was interrupted. Try again.`;
+  }
   if (
     text.includes("error sending request") ||
     // Erreur reqwest en Debug (issue 861) : « ConnectError("tcp connect

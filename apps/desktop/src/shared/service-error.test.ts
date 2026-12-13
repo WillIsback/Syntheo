@@ -75,6 +75,24 @@ describe("describeServiceError", () => {
     ).toMatch(/took too long/);
   });
 
+  // Issue 955 : le serveur tombé pendant la transcription donnait l'erreur
+  // reqwest brute « …SendRequest, hyper::Error(IncompleteMessage)… ».
+  it("reads a connection lost during the request, even when cut", () => {
+    const raw =
+      'HttpMiddleware(Reqwest(reqwest::Error { kind: Request, url: "http://127.0.0.1:8080/v1/audio/transcriptions?model=whisper-large-v3&language=fr&response_format=verbose_json", source: hyper_util::client::legacy::Error(SendRequest, hyper::Error(IncompleteMessage)) }))';
+    expect(describeServiceError(new Error(raw))).toMatch(/was interrupted/);
+    expect(describeServiceError(new Error(sanitizeErrorText(raw)))).toMatch(
+      /was interrupted/,
+    );
+    expect(
+      describeServiceError(
+        new Error(
+          "error sending request for url (http://127.0.0.1:8080/v1/audio/transcriptions): connection closed before message completed",
+        ),
+      ),
+    ).toMatch(/was interrupted/);
+  });
+
   it("does not read a status code in unrelated numbers", () => {
     expect(describeServiceError(new Error("disk has 500 GB free"))).toBe(
       "disk has 500 GB free",
