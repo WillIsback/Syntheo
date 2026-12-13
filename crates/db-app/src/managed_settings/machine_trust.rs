@@ -51,9 +51,11 @@ const FILE_WRITE_RIGHTS: u32 = FILE_WRITE_DATA
 
 /// Droits qui laissent remplacer le fichier du dossier ou changer ses
 /// protections. Ajouter un fichier ou un sous-dossier n'en fait pas partie :
-/// `C:\ProgramData` le donne aux Utilisateurs sur chaque dossier créé
-/// dessous, y compris par un administrateur, et un fichier ainsi ajouté
-/// appartient à son auteur, donc est refusé par son propre contrôle.
+/// un dossier créé à la main sous `C:\ProgramData`, même par un
+/// administrateur, hérite de ce droit pour les Utilisateurs. Le dossier du
+/// .msi n'en hérite pas : sa DACL est protégée et les Utilisateurs n'y ont
+/// que la lecture. Un fichier ajouté appartient à son auteur, donc est
+/// refusé par son propre contrôle.
 #[cfg(any(windows, test))]
 const DIR_WRITE_RIGHTS: u32 = FILE_DELETE_CHILD
     | DELETE
