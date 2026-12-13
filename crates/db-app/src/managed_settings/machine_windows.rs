@@ -32,6 +32,38 @@ const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 const ACCESS_DENIED_ACE_TYPE: u8 = 1;
 
+/// Propriétaire de l'entrée elle-même (lien, jonction, fichier ou dossier),
+/// ouverte sans suivre de point de réanalyse.
+pub(super) fn entry_owner_trusted(path: &Path) -> Result<bool, &'static str> {
+    let handle = std::fs::OpenOptions::new()
+        .access_mode(READ_CONTROL)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path)
+        .map_err(|_| "owner unreadable")?;
+    let mut owner = PSID::default();
+    let mut descriptor = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: `owner` pointe dans `descriptor`, libéré une seule fois après.
+    let status = unsafe {
+        GetSecurityInfo(
+            raw(&handle),
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION,
+            Some(&mut owner),
+            None,
+            None,
+            None,
+            Some(&mut descriptor),
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return Err("owner unreadable");
+    }
+    let trusted = sid_trusted(owner);
+    // SAFETY: descripteur alloué par GetSecurityInfo, libéré une fois.
+    unsafe { LocalFree(Some(HLOCAL(descriptor.0))) };
+    trusted
+}
+
 /// Le dossier `Syntheo` : ouvert lui-même (pas sa cible), puis jugé.
 pub(super) fn dir_protected(dir: &Path) -> Result<(), &'static str> {
     let handle = std::fs::OpenOptions::new()

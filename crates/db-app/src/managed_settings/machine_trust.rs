@@ -154,3 +154,30 @@ pub(super) fn single_link(links: u64) -> Result<(), &'static str> {
         Err("file has several hard links")
     }
 }
+
+/// Suite à donner à une entrée du chemin (dossier `Syntheo` ou fichier), selon
+/// son propre propriétaire, lu sans suivre de lien.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum EntryVerdict {
+    Continue,
+    Ignore(&'static str),
+    Refuse,
+}
+
+/// `owner` : l'entrée appartient à l'administration (SYSTEM, Administrateurs,
+/// TrustedInstaller ; root sous Unix). `unexpected` : lien, jonction, ou
+/// entrée d'un autre type que prévu. Une entrée d'un autre compte est
+/// ignorée, quelle qu'elle soit : il ne doit pas bloquer les autres comptes.
+/// Une entrée inattendue de l'administration est refusée : elle seule a pu
+/// la poser, et doit voir l'erreur.
+pub(super) fn entry_verdict(owner: Result<bool, &'static str>, unexpected: bool) -> EntryVerdict {
+    match owner {
+        Err(reason) => EntryVerdict::Ignore(reason),
+        Ok(false) if unexpected => {
+            EntryVerdict::Ignore("link or unexpected entry not owned by an administrator")
+        }
+        Ok(false) => EntryVerdict::Ignore("owner is not an administrator"),
+        Ok(true) if unexpected => EntryVerdict::Refuse,
+        Ok(true) => EntryVerdict::Continue,
+    }
+}
