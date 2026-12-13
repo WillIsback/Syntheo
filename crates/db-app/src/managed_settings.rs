@@ -15,6 +15,12 @@ mod llm_tests;
 mod machine;
 #[cfg(test)]
 mod machine_tests;
+mod machine_trust;
+#[cfg(test)]
+mod machine_trust_tests;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod machine_windows;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -312,10 +318,11 @@ fn load_managed_policy_in_with(
 }
 
 /// Une politique s'appliquera au prochain démarrage sur ce profil : celle de
-/// la machine (même un lien, refusé ensuite au démarrage) ou celle à côté de
-/// la base, dans `profile_dir`.
+/// la machine (même un lien, refusé ensuite au démarrage ; pas une politique
+/// que l'administration ne tient pas, issue 959) ou celle à côté de la base,
+/// dans `profile_dir`.
 pub fn managed_policy_present(profile_dir: &std::path::Path) -> bool {
-    machine::default_path().is_some_and(|path| std::fs::symlink_metadata(path).is_ok())
+    machine::default_path().is_some_and(|path| machine::present(&path))
         || profile_dir.join("managed_settings.json").is_file()
 }
 

@@ -5,6 +5,11 @@
 //! Le chemin est ouvert tel quel : un lien symbolique ou un point de jonction
 //! (sur le fichier ou sur le dossier `Syntheo`) fait refuser le démarrage
 //! plutôt que d'être suivi ou ignoré.
+//!
+//! Issue 959 : un dossier ou un fichier que l'administration ne tient pas
+//! (propriétaire, droits d'écriture : voir `machine_trust`) est ignoré comme
+//! absent, avec une ligne de journal. Sous Windows, un utilisateur standard
+//! peut créer `%ProgramData%\Syntheo` quand le .msi ne l'a pas fait.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -75,13 +80,18 @@ fn is_link(meta: &std::fs::Metadata) -> bool {
     meta.file_type().is_symlink()
 }
 
-/// Contenu de la politique machine, `None` si elle n'existe pas. Toute autre
-/// situation (lien, dossier, lecture impossible) est une erreur.
+/// Contenu de la politique machine, `None` si elle n'existe pas ou si
+/// l'administration ne la tient pas (issue 959). Toute autre situation (lien,
+/// dossier, lecture impossible) est une erreur.
 pub(super) fn read(path: &Path) -> Result<Option<Vec<u8>>, sqlx::Error> {
     if let Some(dir) = path.parent() {
         match std::fs::symlink_metadata(dir) {
             Ok(meta) if is_link(&meta) || !meta.is_dir() => return Err(refused()),
-            Ok(_) => {}
+            Ok(meta) => {
+                if let Err(reason) = dir_protected(dir, &meta) {
+                    return Ok(ignored(dir, reason));
+                }
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(sqlx::Error::Io(e)),
         }
@@ -99,6 +109,9 @@ pub(super) fn read(path: &Path) -> Result<Option<Vec<u8>>, sqlx::Error> {
     // Remplacé entre la vérification et l'ouverture : refusé.
     if is_link(&opened) || !opened.is_file() || !same_file(&meta, &opened) {
         return Err(refused());
+    }
+    if let Err(reason) = file_protected(&file, &opened) {
+        return Ok(ignored(path, reason));
     }
     let mut bytes = Vec::new();
     file.take(MAX_READ)
@@ -131,4 +144,71 @@ fn same_file(a: &std::fs::Metadata, b: &std::fs::Metadata) -> bool {
 #[cfg(not(unix))]
 fn same_file(_: &std::fs::Metadata, _: &std::fs::Metadata) -> bool {
     true
+}
+
+/// Une politique machine s'appliquera : présente et tenue par
+/// l'administration. Un lien compte (il fera refuser le démarrage).
+pub(super) fn present(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok() && !matches!(read(path), Ok(None))
+}
+
+/// Politique ignorée comme absente, jamais d'échec : un utilisateur ne doit
+/// pas pouvoir bloquer le démarrage des autres comptes.
+fn ignored(path: &Path, reason: &'static str) -> Option<Vec<u8>> {
+    tracing::warn!(
+        path = %path.display(),
+        reason,
+        "machine managed settings ignored: not protected by the administrator"
+    );
+    None
+}
+
+#[cfg(unix)]
+fn dir_protected(_: &Path, meta: &std::fs::Metadata) -> Result<(), &'static str> {
+    use std::os::unix::fs::MetadataExt;
+    super::machine_trust::unix_protected(meta.uid(), meta.gid(), meta.mode(), trusted_uid())
+}
+
+#[cfg(unix)]
+fn file_protected(_: &std::fs::File, meta: &std::fs::Metadata) -> Result<(), &'static str> {
+    use std::os::unix::fs::MetadataExt;
+    super::machine_trust::unix_protected(meta.uid(), meta.gid(), meta.mode(), trusted_uid())?;
+    super::machine_trust::single_link(meta.nlink())
+}
+
+/// root ; dans les tests, l'utilisateur qui les lance (propriétaire de leurs
+/// dossiers temporaires).
+#[cfg(unix)]
+fn trusted_uid() -> u32 {
+    #[cfg(test)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        tempfile::tempfile()
+            .and_then(|file| file.metadata())
+            .map_or(0, |meta| meta.uid())
+    }
+    #[cfg(not(test))]
+    {
+        0
+    }
+}
+
+#[cfg(windows)]
+fn dir_protected(dir: &Path, _: &std::fs::Metadata) -> Result<(), &'static str> {
+    super::machine_windows::dir_protected(dir)
+}
+
+#[cfg(windows)]
+fn file_protected(file: &std::fs::File, _: &std::fs::Metadata) -> Result<(), &'static str> {
+    super::machine_windows::file_protected(file)
+}
+
+#[cfg(not(any(unix, windows)))]
+fn dir_protected(_: &Path, _: &std::fs::Metadata) -> Result<(), &'static str> {
+    Ok(())
+}
+
+#[cfg(not(any(unix, windows)))]
+fn file_protected(_: &std::fs::File, _: &std::fs::Metadata) -> Result<(), &'static str> {
+    Ok(())
 }
