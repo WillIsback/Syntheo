@@ -75,7 +75,7 @@ function insertedEnd(tr: Transaction, node: PMNode, pos?: number) {
   return end;
 }
 
-function placeCaretAfter(tr: Transaction, after: number) {
+export function placeCaretAfter(tr: Transaction, after: number) {
   const $after = tr.doc.resolve(after);
   if ($after.parent.inlineContent) {
     tr.setSelection(TextSelection.create(tr.doc, after));

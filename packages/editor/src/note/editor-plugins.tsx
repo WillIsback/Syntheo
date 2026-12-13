@@ -27,6 +27,7 @@ import {
   linkBoundaryGuardPlugin,
   linkOpenPlugin,
   pastedBlobImagesPlugin,
+  pasteCaretPlugin,
   placeholderPlugin,
   searchPlugin,
   taskIdentityPlugin,
@@ -317,6 +318,8 @@ export function buildNoteEditorPlugins({
         ]
       : []),
     imageTrailingParagraphPlugin(),
+    // Curseur après une image collée en HTML (issue 988).
+    pasteCaretPlugin(),
     searchPlugin(),
     placeholderPlugin(placeholderComponent, persistentPlaceholderComponent),
     clearMarksOnEnterPlugin(),
