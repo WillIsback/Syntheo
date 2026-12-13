@@ -1887,6 +1887,11 @@ msgctxt "figure view"
 msgid "Diagram"
 msgstr "Schéma"
 
+#: src/session/components/capsule/illustrate-menu.tsx
+msgctxt "illustrate"
+msgid "Diagram"
+msgstr "Schéma"
+
 #. placeholder {0}: diagramTypeName(type)
 #: src/drawing/summary/labels.ts
 msgid "Diagram · {0}"
@@ -2850,6 +2855,14 @@ msgstr "Identité"
 #: src/session/components/living-document/after-meeting-folder-suggestion.tsx
 msgid "Ignore"
 msgstr "Ignorer"
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgid "Illustrate"
+msgstr "Illustrer"
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgid "Illustrating…"
+msgstr "Illustration en cours…"
 
 #: src/drawing/image/image-actions.tsx
 msgid "Image actions"
@@ -4778,6 +4791,10 @@ msgstr "Proposer"
 msgid "Propose drafts the agenda from the open points, decisions to confirm and open tasks of this folder, with your local model."
 msgstr "« Proposer » rédige l'ordre du jour à partir des points ouverts, des décisions à confirmer et des tâches non faites de ce dossier, avec votre modèle local."
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "Proposed by Syntheo from the summary · check it"
+msgstr "Proposé par Syntheo d'après la synthèse · à vérifier"
+
 #: src/session/components/living-document/summary-review.tsx
 msgid "Proposed edit to the summary"
 msgstr "Modification proposée de la synthèse"
@@ -5813,6 +5830,11 @@ msgstr "depuis le {first}"
 msgid "Sketch"
 msgstr "Croquis"
 
+#: src/session/components/capsule/illustrate-menu.tsx
+msgctxt "illustrate"
+msgid "Sketch"
+msgstr "Croquis"
+
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "Sketches, screenshots and images in the note are attached when the summary is generated."
 msgstr "Croquis, captures et images de la note sont joints à la génération de la synthèse."
@@ -6457,6 +6479,11 @@ msgstr "Son système"
 msgid "Tab: search inside"
 msgstr "Tab : chercher dedans"
 
+#: src/session/components/capsule/illustrate-menu.tsx
+msgctxt "illustrate"
+msgid "Table"
+msgstr "Tableau"
+
 #: src/onboarding/final.tsx
 msgid "Take your notes while the transcript scrolls in the margin."
 msgstr "Prenez vos notes pendant que la transcription défile en marge."
@@ -6713,6 +6740,10 @@ msgstr "L'export n'a pas pu être construit ou enregistré."
 #: src/stt/on-device.ts
 msgid "The files could not be read or written (disk full?). Try again."
 msgstr "Les fichiers n'ont pas pu être lus ou écrits (disque plein ?). Réessayez."
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgid "The illustration failed. Try again."
+msgstr "L'illustration a échoué. Réessayez."
 
 #: src/stt/audio-import-feedback.ts
 msgid "The import of {name} was abandoned: {reason}"
@@ -7108,6 +7139,10 @@ msgstr "La modification de la synthèse n'a pas pu être appliquée."
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "The summary edit could not be prepared."
 msgstr "La modification de la synthèse n'a pas pu être préparée."
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgid "The summary gave nothing to illustrate."
+msgstr "La synthèse n'a rien donné à illustrer."
 
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "The summary is written by an AI model that runs on a server. Choose where it will come from."

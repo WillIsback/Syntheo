@@ -52,9 +52,10 @@ export function replaceSketchInDocument(
 
 export type EditedSketch = {
   /** Attributs à poser sur l'image du schéma. */
-  attrs:
+  attrs: (
     | DiagramImageAttrs
-    | Pick<DiagramImageAttrs, "sketchAttachmentId" | "drawingSceneId">;
+    | Pick<DiagramImageAttrs, "sketchAttachmentId" | "drawingSceneId">
+  ) & { sketchAttachmentId: string };
   /** `false` : le schéma n'a pas pu être refait ; il reste, attaché au nouveau croquis. */
   regenerated: boolean;
 };
@@ -98,7 +99,12 @@ export async function editSketchInSummary(
         forced: input.forced,
       })
     : null;
-  if (next) return { attrs: next, regenerated: true };
+  if (next) {
+    return {
+      attrs: { ...next, sketchAttachmentId: saved.attachmentId },
+      regenerated: true,
+    };
+  }
   return {
     attrs: {
       sketchAttachmentId: saved.attachmentId,

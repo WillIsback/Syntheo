@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   model: { provider: "custom.chat" } as unknown,
   regenerateDiagram: vi.fn(),
+  regenerateIllustration: vi.fn(),
   relayoutDiagram: vi.fn(),
   loadDrawingScene: vi.fn(),
   editSketchInSummary: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock("~/session/hooks/useAttachmentResolver", () => ({
 }));
 vi.mock("./figure-actions", () => ({
   regenerateDiagram: mocks.regenerateDiagram,
+  regenerateIllustration: mocks.regenerateIllustration,
   relayoutDiagram: mocks.relayoutDiagram,
 }));
 
@@ -150,6 +152,7 @@ const Footer = createSummaryFigure(
     preferences: async () => ({ style: undefined, tableauFont: undefined }),
     labels: () => ({ kicker: "", legendSketch: "", legendAdded: "" }),
     meeting: async () => ({ note: "", transcripts: [] }),
+    summary: async () => "",
   },
   async () => loaded,
 );
@@ -506,5 +509,64 @@ describe("pied de figure de la synthèse", () => {
     expect(
       screen.queryByRole("button", { name: "Back to the previous sketch" }),
     ).toBeNull();
+  });
+
+  // Lot 11, « Illustrer » (spec § 11.3) : un schéma tiré de la synthèse,
+  // sans croquis, a le même pied, sans ce qui touche au croquis.
+  describe("schéma tiré de la synthèse", () => {
+    const ILLUSTRATION = {
+      attachmentId: "schema-9.png",
+      diagramSceneId: "schema-9.scene.json",
+    };
+
+    it("dit qu'il est proposé d'après la synthèse, sans les gestes du croquis", async () => {
+      loaded = file(["ajout"]);
+      render(<Footer attrs={ILLUSTRATION} update={vi.fn()} />);
+      expect(
+        await screen.findByText(
+          "Proposed by Syntheo from the summary · check it",
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole("button", { name: "Edit the sketch" }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Keep the sketch only" }),
+      ).toBeNull();
+      expect(screen.queryByRole("group", { name: "Show" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Style" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Type" })).toBeTruthy();
+    });
+
+    it("« Régénérer » refait le schéma depuis la synthèse", async () => {
+      loaded = file(["ajout"]);
+      const update = vi.fn();
+      const next = { ...ILLUSTRATION, attachmentId: "schema-10.png" };
+      mocks.regenerateIllustration.mockResolvedValue(next);
+      render(<Footer attrs={ILLUSTRATION} update={update} />);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Regenerate" }),
+      );
+      await waitFor(() => expect(update).toHaveBeenCalledWith(next));
+      expect(mocks.regenerateIllustration.mock.calls[0][1]).toMatchObject({
+        model: mocks.model,
+      });
+    });
+
+    it("garde le schéma et le dit quand la nouvelle passe échoue", async () => {
+      loaded = file(["ajout"]);
+      const update = vi.fn();
+      mocks.regenerateIllustration.mockResolvedValue(null);
+      render(<Footer attrs={ILLUSTRATION} update={update} />);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Regenerate" }),
+      );
+      expect(
+        await screen.findByText(
+          "Regeneration failed, the diagram is unchanged.",
+        ),
+      ).toBeTruthy();
+      expect(update).not.toHaveBeenCalled();
+    });
   });
 });

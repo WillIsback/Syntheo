@@ -6,6 +6,7 @@ import { toast } from "@syntheo/ui/components/ui/toast";
 import { hasSummaryContent } from "@syntheo/utils/session";
 
 import { CapsuleAutomationMenu } from "./automation-menu";
+import { CapsuleIllustrateMenu } from "./illustrate-menu";
 import { formatElapsed, NoteCapsule, type NoteStage } from "./index";
 import { LevelMeter } from "./level-meter";
 import {
@@ -311,6 +312,18 @@ export function SessionCapsule({
         automations={
           stage === "synthesis" ? (
             <CapsuleAutomationMenu sessionId={sessionId} />
+          ) : undefined
+        }
+        illustrate={
+          stage === "synthesis" &&
+          enhancedNoteId &&
+          summaryExists &&
+          !summaryBlocked ? (
+            <CapsuleIllustrateMenu
+              sessionId={sessionId}
+              enhancedNoteId={enhancedNoteId}
+              summary={markdown}
+            />
           ) : undefined
         }
         listening={{

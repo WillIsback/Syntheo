@@ -17,7 +17,8 @@ export type DiagramImageAttrs = {
   src: string | null;
   alt?: string;
   diagramSceneId: string;
-  sketchAttachmentId: string;
+  /** `null` : schéma tiré de la synthèse (« Illustrer »), sans croquis. */
+  sketchAttachmentId: string | null;
   drawingSceneId: string | null;
 };
 
@@ -26,6 +27,12 @@ const summaryViews = new Map<string, EditorView>();
 /** Inscrit l'éditeur ouvert d'une synthèse (identité du document). */
 export function registerSummaryView(enhancedNoteId: string, view: EditorView) {
   summaryViews.set(enhancedNoteId, view);
+}
+
+/** Éditeur ouvert de la synthèse, s'il y en a un. */
+export function summaryViewOf(enhancedNoteId: string): EditorView | null {
+  const view = summaryViews.get(enhancedNoteId);
+  return view && !view.isDestroyed ? view : null;
 }
 
 export function unregisterSummaryView(
