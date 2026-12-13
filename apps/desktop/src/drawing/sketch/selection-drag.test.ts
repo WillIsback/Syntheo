@@ -137,4 +137,18 @@ describe("gestes de sélection", () => {
       h: 120,
     });
   });
+
+  // QA de l'alpha 0.10.0-3 : Maj enfoncée avant de saisir la poignée
+  // (pour garder les proportions) retirait la forme de la sélection.
+  it("Maj sur une poignée redimensionne en gardant les proportions", () => {
+    const elements = scene();
+    const begun = beginSelectDrag(
+      elements,
+      new Set(["a"]),
+      { x: 120, y: 100 },
+      true,
+    );
+    expect([...begun.selected]).toEqual(["a"]);
+    expect(begun.drag).toMatchObject({ kind: "resize", id: "a", corner: "se" });
+  });
 });

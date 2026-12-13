@@ -227,7 +227,7 @@ export const ResizableImageView = forwardRef<
   });
 
   const updateAttributes = useEditorEventCallback(
-    (view, attrs: Record<string, unknown>) => {
+    (view, attrs: Record<string, unknown>, options?: { history?: boolean }) => {
       if (!view) return;
       const pos = getSafeNodePos(getPos);
       if (pos === null) return;
@@ -236,7 +236,9 @@ export const ResizableImageView = forwardRef<
         ...node.attrs,
         ...attrs,
       });
-      view.dispatch(tr);
+      view.dispatch(
+        options?.history === false ? tr.setMeta("addToHistory", false) : tr,
+      );
     },
   );
 
@@ -416,7 +418,9 @@ export const ResizableImageView = forwardRef<
             />
             <button
               type="button"
-              aria-label="Resize image from left"
+              aria-label={
+                drawingEditing?.labels?.resizeLeft ?? "Resize image from left"
+              }
               onPointerDown={(event) => handleResizeStart("left", event)}
               className="border-border bg-card/95 absolute top-1/2 left-1 flex h-14 w-4 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full border shadow-sm backdrop-blur-sm"
             >
@@ -424,7 +428,9 @@ export const ResizableImageView = forwardRef<
             </button>
             <button
               type="button"
-              aria-label="Resize image from right"
+              aria-label={
+                drawingEditing?.labels?.resizeRight ?? "Resize image from right"
+              }
               onPointerDown={(event) => handleResizeStart("right", event)}
               className="border-border bg-card/95 absolute top-1/2 right-1 flex h-14 w-4 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full border shadow-sm backdrop-blur-sm"
             >
@@ -437,7 +443,7 @@ export const ResizableImageView = forwardRef<
         <div ref={footerRef} contentEditable={false}>
           <drawingEditing.Footer
             attrs={node.attrs}
-            update={(attrs) => updateAttributes(attrs)}
+            update={(attrs, options) => updateAttributes(attrs, options)}
             showAlternate={setAlternate}
           />
         </div>

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import type { EditorView } from "prosemirror-view";
 import { useCallback, useMemo } from "react";
 
@@ -23,6 +24,7 @@ import { getStoredSettingValues } from "~/settings/queries";
 export function useSummaryDrawing(sessionId: string, enhancedNoteId: string) {
   // Le schéma enregistré porte son adresse (`src`) : pas besoin de
   // rafraîchir la liste des pièces jointes.
+  const { t } = useLingui();
   const deps = useMemo(() => createDrawingStoreDeps(), []);
   const editing = useMemo<DrawingEditing>(() => {
     const context: FigureContext = {
@@ -48,8 +50,12 @@ export function useSummaryDrawing(sessionId: string, enhancedNoteId: string) {
       Diagram: createLiveDiagram(loadFile),
       Footer: createSummaryFigure(context, loadFile),
       Actions: createDrawingImageActions(sessionId),
+      labels: {
+        resizeLeft: t`Resize image from left`,
+        resizeRight: t`Resize image from right`,
+      },
     };
-  }, [deps, sessionId]);
+  }, [deps, sessionId, t]);
 
   const onViewReady = useCallback(
     (view: EditorView) => registerSummaryView(enhancedNoteId, view),

@@ -86,6 +86,10 @@ export function useNoteDrawing(
           loadDrawingScene(deps, sessionId, sceneId),
         ),
       caption: t`Drawing · Syntheo will tidy it up in the summary`,
+      labels: {
+        resizeLeft: t`Resize image from left`,
+        resizeRight: t`Resize image from right`,
+      },
     }),
     [Actions, Live, deps, sessionId, t],
   );

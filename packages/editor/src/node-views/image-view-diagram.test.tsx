@@ -24,10 +24,17 @@ vi.mock("@handlewithcare/react-prosemirror", () => ({
         {
           state: {
             tr: {
-              setNodeMarkup: (pos: number, _: unknown, attrs: unknown) => ({
-                pos,
-                attrs,
-              }),
+              setNodeMarkup: (pos: number, _: unknown, attrs: unknown) => {
+                const tr = { pos, attrs };
+                Object.defineProperty(tr, "setMeta", {
+                  value: (key: string, value: unknown) => ({
+                    pos,
+                    attrs,
+                    meta: { [key]: value },
+                  }),
+                });
+                return tr;
+              },
             },
           },
           dispatch,
@@ -37,6 +44,7 @@ vi.mock("@handlewithcare/react-prosemirror", () => ({
   useIsNodeSelected: () => false,
 }));
 
+import { AttachmentEditingContext } from "./attachment-resolver";
 import { DrawingEditorContext, type DrawingEditing } from "./drawing-editor";
 import { ResizableImageView } from "./image-view";
 
@@ -225,5 +233,59 @@ describe("bascule sur place demandée par le pied de figure", () => {
     act(() => show!(null));
     expect(screen.getByTestId("schema")).toBeTruthy();
     expect(screen.queryByTestId("zoomable-image")).toBeNull();
+  });
+});
+
+// QA de l'alpha 0.10.0-3 : les poignées de redimensionnement gardaient un
+// nom anglais ; l'application fournit les libellés traduits.
+describe("libellés des poignées", () => {
+  it("prend les libellés fournis par l'application", () => {
+    const { container } = render(
+      <AttachmentEditingContext.Provider value={true}>
+        {view({ drawingSceneId: "s1" }, {
+          labels: {
+            resizeLeft: "Redimensionner par la gauche",
+            resizeRight: "Redimensionner par la droite",
+          },
+        } as never)}
+      </AttachmentEditingContext.Provider>,
+    );
+    fireEvent.mouseEnter(container.querySelector("img")!.parentElement!);
+    expect(
+      screen.getByRole("button", { name: "Redimensionner par la gauche" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Redimensionner par la droite" }),
+    ).toBeTruthy();
+  });
+});
+
+// Décision de William (QA 0.10.0-3) : une modification de croquis depuis la
+// synthèse ne passe pas par l'historique (Ctrl Z ne la défait pas).
+describe("modification hors historique", () => {
+  it("pose les attributs sans entrée d'historique quand le pied le demande", () => {
+    dispatch.mockClear();
+    function Silent({
+      update,
+    }: {
+      update: (
+        attrs: Record<string, unknown>,
+        options?: { history?: boolean },
+      ) => void;
+    }) {
+      return (
+        <button
+          type="button"
+          onClick={() => update({ alt: "x" }, { history: false })}
+        >
+          poser
+        </button>
+      );
+    }
+    render(view({ diagramSceneId: "d1" }, { Footer: Silent } as never));
+    fireEvent.click(screen.getByRole("button", { name: "poser" }));
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ meta: { addToHistory: false } }),
+    );
   });
 });

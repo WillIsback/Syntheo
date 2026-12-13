@@ -936,6 +936,10 @@ msgstr "Retour aux Paramètres"
 msgid "Back to the note"
 msgstr "Revenir à la note"
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "Back to the previous sketch"
+msgstr "Revenir au croquis précédent"
+
 #: src/shared/open-note-dialog.tsx
 msgid "Backspace"
 msgstr "Retour arrière"
@@ -1871,12 +1875,12 @@ msgstr "L'authentification de l'appareil n'est pas disponible sur cet ordinateur
 msgid "Device settings"
 msgstr "Réglages des périphériques"
 
-#: src/drawing/image/image-actions.tsx
 #: src/drawing/summary/summary-figure.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Diagram"
 msgstr "Diagramme"
 
+#: src/drawing/image/image-actions.tsx
 #: src/drawing/summary/summary-figure.tsx
 msgctxt "figure view"
 msgid "Diagram"
@@ -5131,6 +5135,16 @@ msgstr "Taille normale"
 #: src/drawing/surface/drawing-surface.tsx
 msgid "Resize drawing"
 msgstr "Agrandir le dessin"
+
+#: src/drawing/frame/note-drawing.tsx
+#: src/drawing/summary/use-summary-drawing.tsx
+msgid "Resize image from left"
+msgstr "Redimensionner l'image par la gauche"
+
+#: src/drawing/frame/note-drawing.tsx
+#: src/drawing/summary/use-summary-drawing.tsx
+msgid "Resize image from right"
+msgstr "Redimensionner l'image par la droite"
 
 #: src/settings/general/notification.tsx
 #: src/settings/search-index.ts

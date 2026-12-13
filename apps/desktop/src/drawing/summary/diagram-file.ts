@@ -108,7 +108,13 @@ export async function buildDiagramScene(
   return { ...scene, style: look.forced };
 }
 
-/** PNG du schéma, thème clair de la palette active (décision 9.3). */
+/**
+ * PNG du schéma, thème clair de la palette active (décision 9.3), sur fond
+ * blanc quel que soit le thème (décision de William, QA de la 0.10.0-3) :
+ * copié, enregistré en PNG ou en JPEG, il se pose sur une page blanche.
+ */
+const PNG_BACKGROUND = "#ffffff";
+
 export async function renderDiagramPng(
   scene: DiagramScene,
   look: DiagramLook,
@@ -127,6 +133,7 @@ export async function renderDiagramPng(
     colors: diagramColors(palette, "light"),
     labelFont: look.labelFont,
     labels,
+    background: PNG_BACKGROUND,
   });
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),

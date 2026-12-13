@@ -111,3 +111,24 @@ describe("enregistrement d'un dessin en image", () => {
     );
   });
 });
+
+// QA de l'alpha 0.10.0-3 : « Copier l'image » copiait sans aucun message.
+// Sous WebKitGTK, l'écriture Web peut ne jamais répondre : après 2 s, la
+// voie du greffon prend le relais, et le résultat est annoncé.
+describe("copie dont la voie Web ne répond pas", () => {
+  it("passe au greffon après 2 s et annonce la copie", async () => {
+    vi.useFakeTimers();
+    try {
+      const writeNative = vi.fn(() => Promise.resolve());
+      const result = copyDrawingImage(() => Promise.resolve(PNG), {
+        writeWeb: () => new Promise<void>(() => {}),
+        writeNative,
+      });
+      await vi.advanceTimersByTimeAsync(2001);
+      await expect(result).resolves.toBe(true);
+      expect(writeNative).toHaveBeenCalledWith(PNG);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
