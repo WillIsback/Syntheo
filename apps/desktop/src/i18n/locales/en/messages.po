@@ -432,6 +432,10 @@ msgstr "Active"
 msgid "Activity"
 msgstr "Activity"
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "Actual size"
+msgstr "Actual size"
+
 #: src/contacts/shared.tsx
 #: src/settings/dictionary/index.tsx
 #: src/sidebar/toast/registry.tsx
@@ -2459,6 +2463,10 @@ msgstr "Finishing…"
 #: src/settings/search-index.ts
 msgid "first name, last name, identity, signature"
 msgstr "first name, last name, identity, signature"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Fit to window"
+msgstr "Fit to window"
 
 #: src/settings/ai/wizard/check-step.tsx
 msgid "Fix the address"

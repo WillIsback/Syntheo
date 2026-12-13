@@ -195,14 +195,24 @@ describe("pied de figure de la synthèse", () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith(NEXT));
   });
 
-  it("montre le croquis d'origine à taille réelle", () => {
+  // Issue 964 : à taille réelle d'emblée (PNG jusqu'à 1280 px), le croquis
+  // débordait d'un écran de portable, sans moyen de l'ajuster.
+  it("montre le croquis d'origine ajusté à la fenêtre, puis à taille réelle", () => {
     render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
     fireEvent.click(
       screen.getByRole("button", { name: "See the original sketch" }),
     );
-    expect(
-      screen.getByRole("img", { name: "Original sketch" }).getAttribute("src"),
-    ).toBe("asset://dessin-1.png");
+    const image = screen.getByRole("img", { name: "Original sketch" });
+    expect(image.getAttribute("src")).toBe("asset://dessin-1.png");
+    expect(image.getAttribute("data-zoom")).toBe("fit");
+    expect(image.className).toContain("max-w-full");
+
+    fireEvent.click(screen.getByRole("button", { name: "Actual size" }));
+    expect(image.getAttribute("data-zoom")).toBe("actual");
+    expect(image.className).toContain("max-w-none");
+
+    fireEvent.click(screen.getByRole("button", { name: "Fit to window" }));
+    expect(image.getAttribute("data-zoom")).toBe("fit");
   });
 
   it("remet en page dans le type choisi, sans rappeler le modèle", async () => {
