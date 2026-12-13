@@ -165,4 +165,39 @@ describe("fileHandlerPlugin : sélection après l'insertion", () => {
     expect(imageIds(view.state.doc)).toEqual(["depot.png"]);
     expect(view.state.doc.textContent).toBe("x");
   });
+
+  it("garde l'ordre de plusieurs fichiers déposés et place le curseur après le dernier", async () => {
+    const { view, plugin } = createView(
+      schema.node("doc", null, [schema.node("paragraph")]),
+      1,
+    );
+    view.posAtCoords = () => ({ pos: 1, inside: -1 });
+    const event = {
+      dataTransfer: {
+        files: [png("a.png"), png("b.png"), png("c.png")],
+        items: undefined,
+      },
+      preventDefault: () => {},
+      clientX: 0,
+      clientY: 0,
+    } as unknown as DragEvent;
+
+    plugin.props.handleDrop!.call(
+      plugin,
+      view,
+      event,
+      view.state.doc.slice(0),
+      false,
+    );
+    for (let i = 0; i < 4; i++) await flush();
+
+    expect(imageIds(view.state.doc)).toEqual(["a.png", "b.png", "c.png"]);
+    type(view, "x");
+    const order: string[] = [];
+    view.state.doc.descendants((node) => {
+      if (node.type.name === "image") order.push(node.attrs.attachmentId);
+      if (node.isText) order.push(node.text!);
+    });
+    expect(order).toEqual(["a.png", "b.png", "c.png", "x"]);
+  });
 });
