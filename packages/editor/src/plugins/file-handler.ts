@@ -114,6 +114,9 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
     key: new PluginKey("fileHandler"),
     props: {
       handleDrop(view, event) {
+        // Glisser interne (déplacer un dessin, un schéma, une image) :
+        // WebKitGTK y joint l'image en fichier ; ProseMirror déplace le nœud.
+        if (view.dragging) return false;
         const files = Array.from(event.dataTransfer?.files ?? []);
         if (files.length === 0) return false;
 

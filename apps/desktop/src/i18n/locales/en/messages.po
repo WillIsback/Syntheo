@@ -2078,6 +2078,7 @@ msgstr "Draw"
 
 #: src/drawing/frame/frame-widget.tsx
 #: src/drawing/frame/note-drawing.tsx
+#: src/drawing/summary/summary-figure.tsx
 #: src/drawing/surface/drawing-surface.tsx
 msgid "Drawing"
 msgstr "Drawing"
@@ -2177,6 +2178,10 @@ msgstr "Edit summary"
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Edit summary — waiting for your review"
 msgstr "Edit summary — waiting for your review"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Edit the sketch"
+msgstr "Edit the sketch"
 
 #: src/folders/project/folder-thread-card.tsx
 msgid "Editable: your corrections are kept when the thread is updated."
@@ -5507,6 +5512,10 @@ msgstr "See the update"
 #: src/sidebar/toast/update-toast.ts
 msgid "See what's new and update from Settings."
 msgstr "See what's new and update from Settings."
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Select (V)"
+msgstr "Select (V)"
 
 #: src/contacts/details.tsx
 msgid "Select a person to view details"

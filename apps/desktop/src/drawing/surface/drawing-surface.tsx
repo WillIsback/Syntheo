@@ -4,6 +4,7 @@
 import { useLingui } from "@lingui/react/macro";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
@@ -22,6 +23,19 @@ import {
   type SketchInk,
   type SketchScene,
 } from "../sketch/scene";
+import {
+  deleteElements,
+  moveElements,
+  pickElement,
+  recolorElements,
+  selectionBounds,
+} from "../sketch/selection";
+import {
+  beginSelectDrag,
+  endSelectDrag,
+  previewSelectDrag,
+  type SelectDrag,
+} from "../sketch/selection-drag";
 import { linkStructure } from "../sketch/structure";
 import { beginGesture, type Gesture, type SketchTool } from "../sketch/tools";
 import { exportSketchPng } from "./export-png";
@@ -34,7 +48,10 @@ export const DEFAULT_SKETCH_HEIGHT = 300;
 const MIN_HEIGHT = 160;
 const MAX_HEIGHT = 1600;
 
-type TextDraft = { x: number; y: number; value: string };
+/** `editId` : texte existant modifié (double clic de l'outil Sélection). */
+type TextDraft = { x: number; y: number; value: string; editId?: string };
+
+const NOTHING: ReadonlySet<string> = new Set();
 
 export function DrawingSurface({
   initialScene,
@@ -60,6 +77,15 @@ export function DrawingSurface({
   const [text, setText] = useState<TextDraft | null>(null);
   const [flags, setFlags] = useState({ canUndo: false, canRedo: false });
   const gestureRef = useRef<Gesture | null>(null);
+  // Outil Sélection (spec § 11.2) : éléments choisis, geste en cours, et
+  // éléments sortis de la couche fixe pendant un glisser.
+  const selectedRef = useRef<Set<string>>(new Set());
+  const selectDragRef = useRef<{
+    drag: SelectDrag;
+    p: { x: number; y: number };
+    shift: boolean;
+  } | null>(null);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(NOTHING);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const finishingRef = useRef(false);
@@ -96,10 +122,67 @@ export function DrawingSurface({
   const highlightColor = DesignPalettes.cha[mode].accent;
   const readOverlay = useCallback(() => {
     const gesture = gestureRef.current;
+    const current = historyRef.current.current();
+    const select = selectDragRef.current;
+    const preview = select
+      ? previewSelectDrag(current, select.drag, select.p, select.shift)
+      : null;
+    const extra = preview?.extra ?? [];
+    const selected = selectedRef.current;
+    const shown = extra.length
+      ? current.map((e) => extra.find((x) => x.id === e.id) ?? e)
+      : current;
+    const box = selected.size ? selectionBounds(shown, selected) : null;
+    const single =
+      selected.size === 1
+        ? shown.find(
+            (e) =>
+              selected.has(e.id) && (e.type === "rect" || e.type === "ellipse"),
+          )
+        : undefined;
+    const marquee = preview?.marquee;
     return {
       draft: gesture?.draft() ?? null,
       highlight: gesture?.highlight(),
       highlightColor,
+      extra,
+      decorate:
+        box || marquee
+          ? (ctx: CanvasRenderingContext2D) => {
+              ctx.save();
+              ctx.strokeStyle = highlightColor;
+              ctx.fillStyle = highlightColor;
+              ctx.lineWidth = 1;
+              ctx.setLineDash([4, 3]);
+              if (box) {
+                const pad = single ? 0 : 4;
+                ctx.strokeRect(
+                  box.x - pad,
+                  box.y - pad,
+                  box.w + pad * 2,
+                  box.h + pad * 2,
+                );
+              }
+              if (single && box) {
+                ctx.setLineDash([]);
+                for (const [x, y] of [
+                  [box.x, box.y],
+                  [box.x + box.w, box.y],
+                  [box.x, box.y + box.h],
+                  [box.x + box.w, box.y + box.h],
+                ] as const) {
+                  ctx.fillRect(x - 3, y - 3, 6, 6);
+                }
+              }
+              if (marquee) {
+                ctx.setLineDash([4, 3]);
+                ctx.strokeRect(marquee.x, marquee.y, marquee.w, marquee.h);
+                ctx.globalAlpha = 0.08;
+                ctx.fillRect(marquee.x, marquee.y, marquee.w, marquee.h);
+              }
+              ctx.restore();
+            }
+          : undefined,
     };
   }, [highlightColor]);
   const paint = useCallback(
@@ -116,9 +199,26 @@ export function DrawingSurface({
     const h = Math.round(height * ratio);
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
-    painterRef.current!.setScene({ ctx, width, height, ratio, elements, mode });
+    painterRef.current!.setScene({
+      ctx,
+      width,
+      height,
+      ratio,
+      elements,
+      mode,
+      // Le texte en cours de modification est caché sous sa saisie.
+      exclude: text?.editId ? new Set([...hidden, text.editId]) : hidden,
+    });
     painterRef.current!.paintNow(readOverlay);
-  }, [elements, height, mode, readOverlay, width]);
+  }, [elements, height, hidden, mode, readOverlay, text?.editId, width]);
+
+  const select = useCallback(
+    (ids: Set<string>) => {
+      selectedRef.current = ids;
+      paint();
+    },
+    [paint],
+  );
 
   const finish = useCallback(async () => {
     if (finishingRef.current) return;
@@ -156,12 +256,15 @@ export function DrawingSurface({
     rootRef.current?.scrollIntoView?.({ block: "nearest" });
   }, []);
 
-  const point = (event: PointerEvent | ReactPointerEvent) => {
+  const point = (event: PointerEvent | ReactPointerEvent | ReactMouseEvent) => {
     const rect = canvasRef.current!.getBoundingClientRect();
     return {
       x: ((event.clientX - rect.left) * width) / rect.width,
       y: ((event.clientY - rect.top) * height) / rect.height,
-      pressure: event.pointerType === "pen" ? event.pressure : undefined,
+      pressure:
+        "pointerType" in event && event.pointerType === "pen"
+          ? event.pressure
+          : undefined,
       shift: event.shiftKey,
     };
   };
@@ -170,10 +273,32 @@ export function DrawingSurface({
     if (!text) return;
     setText(null);
     const value = text.value.trim();
+    const current = historyRef.current.current();
+    const edited = text.editId
+      ? current.find((e) => e.id === text.editId)
+      : undefined;
+    if (edited && !value) {
+      commit(deleteElements(current, new Set([edited.id])));
+      select(new Set());
+      return;
+    }
     if (!value) return;
     const ctx = canvasRef.current?.getContext("2d");
     if (ctx) ctx.font = SKETCH_FONT;
     const w = ctx?.measureText(value).width ?? value.length * 8;
+    if (edited?.type === "text") {
+      if (edited.text === value) return;
+      commit(
+        linkStructure(
+          current.map((e) =>
+            e.id === edited.id
+              ? { ...edited, w, text: value.slice(0, 200) }
+              : e,
+          ),
+        ),
+      );
+      return;
+    }
     const element: SketchElement = {
       id: newId(),
       type: "text",
@@ -184,8 +309,8 @@ export function DrawingSurface({
       h: SKETCH_LINE_HEIGHT,
       text: value.slice(0, 200),
     };
-    commit(linkStructure([...historyRef.current.current(), element]));
-  }, [commit, ink, newId, text]);
+    commit(linkStructure([...current, element]));
+  }, [commit, ink, newId, select, text]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (event.button !== 0) return;
@@ -197,6 +322,19 @@ export function DrawingSurface({
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (tool === "select") {
+      const begun = beginSelectDrag(
+        historyRef.current.current(),
+        selectedRef.current,
+        p,
+        Boolean(p.shift),
+      );
+      selectDragRef.current = begun.drag
+        ? { drag: begun.drag, p, shift: Boolean(p.shift) }
+        : null;
+      select(begun.selected);
+      return;
+    }
     gestureRef.current = beginGesture(
       { tool, ink, elements: historyRef.current.current(), newId },
       p,
@@ -205,6 +343,24 @@ export function DrawingSurface({
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const selecting = selectDragRef.current;
+    if (selecting) {
+      const p = point(event);
+      selecting.p = p;
+      selecting.shift = Boolean(p.shift);
+      if (hidden.size === 0 && selecting.drag.kind !== "marquee") {
+        const preview = previewSelectDrag(
+          historyRef.current.current(),
+          selecting.drag,
+          p,
+          selecting.shift,
+        );
+        // Une seule fois par geste : la couche fixe est redessinée sans eux.
+        if (preview.hidden.size) setHidden(preview.hidden);
+      }
+      paint();
+      return;
+    }
     const gesture = gestureRef.current;
     if (!gesture) return;
     const native = event.nativeEvent;
@@ -216,6 +372,21 @@ export function DrawingSurface({
   };
 
   const onPointerUp = () => {
+    const selecting = selectDragRef.current;
+    if (selecting) {
+      selectDragRef.current = null;
+      const end = endSelectDrag(
+        historyRef.current.current(),
+        selecting.drag,
+        selecting.p,
+        selecting.shift,
+        selectedRef.current,
+      );
+      setHidden(NOTHING);
+      if (end.elements) commit(end.elements);
+      select(end.selected);
+      return;
+    }
     const gesture = gestureRef.current;
     gestureRef.current = null;
     const next = gesture?.end();
@@ -223,20 +394,104 @@ export function DrawingSurface({
     else paint();
   };
 
+  const keepSelectionIn = (next: SketchElement[]) => {
+    const ids = new Set(next.map((e) => e.id));
+    select(new Set([...selectedRef.current].filter((id) => ids.has(id))));
+  };
   const undo = () => {
-    setElements(historyRef.current.undo());
+    const next = historyRef.current.undo();
+    setElements(next);
     syncFlags();
+    keepSelectionIn(next);
   };
   const redo = () => {
-    setElements(historyRef.current.redo());
+    const next = historyRef.current.redo();
+    setElements(next);
     syncFlags();
+    keepSelectionIn(next);
+  };
+
+  const changeTool = (next: SketchTool) => {
+    if (text) commitText();
+    if (next !== "select") select(new Set());
+    setTool(next);
+  };
+
+  const changeInk = (next: SketchInk) => {
+    setInk(next);
+    const selected = selectedRef.current;
+    if (tool === "select" && selected.size) {
+      commit(recolorElements(historyRef.current.current(), selected, next));
+    }
+  };
+
+  // Double clic de la Sélection : modifier un texte, ou écrire dans une forme.
+  const onDoubleClick = (event: ReactMouseEvent<HTMLCanvasElement>) => {
+    if (tool !== "select") return;
+    const current = historyRef.current.current();
+    const picked = pickElement(current, point(event));
+    if (!picked) return;
+    const inside =
+      picked.type === "rect" || picked.type === "ellipse"
+        ? current.find((e) => e.type === "text" && e.in === picked.id)
+        : undefined;
+    const target = picked.type === "text" ? picked : inside;
+    if (target?.type === "text") {
+      setText({
+        x: target.x,
+        y: target.y,
+        value: target.text,
+        editId: target.id,
+      });
+      return;
+    }
+    if (picked.type === "rect" || picked.type === "ellipse") {
+      setText({
+        x: picked.x + picked.w / 2 - 40,
+        y: picked.y + picked.h / 2 - SKETCH_LINE_HEIGHT / 2,
+        value: "",
+      });
+    }
   };
 
   const onKeyDown = (event: ReactKeyboardEvent) => {
     if (event.target instanceof HTMLInputElement) return;
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
-    if (mod && key === "z") {
+    const selected = selectedRef.current;
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    if (!mod && key === "v") {
+      event.preventDefault();
+      changeTool("select");
+    } else if (
+      tool === "select" &&
+      selected.size &&
+      (event.key === "Delete" || event.key === "Backspace")
+    ) {
+      event.preventDefault();
+      commit(deleteElements(historyRef.current.current(), selected));
+      select(new Set());
+    } else if (tool === "select" && selected.size && arrows[event.key]) {
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 1;
+      const [dx, dy] = arrows[event.key]!;
+      commit(
+        moveElements(
+          historyRef.current.current(),
+          selected,
+          dx * step,
+          dy * step,
+        ),
+      );
+    } else if (event.key === "Escape" && selected.size) {
+      event.preventDefault();
+      select(new Set());
+    } else if (mod && key === "z") {
       event.preventDefault();
       if (event.shiftKey) redo();
       else undo();
@@ -288,11 +543,8 @@ export function DrawingSurface({
         mode={mode}
         canUndo={flags.canUndo}
         canRedo={flags.canRedo}
-        onTool={(next) => {
-          if (text) commitText();
-          setTool(next);
-        }}
-        onInk={setInk}
+        onTool={changeTool}
+        onInk={changeInk}
         onUndo={undo}
         onRedo={redo}
         onFinish={() => void finish()}
@@ -301,7 +553,12 @@ export function DrawingSurface({
         ref={canvasRef}
         className="block size-full touch-none"
         style={{
-          cursor: tool === "text" ? "text" : "crosshair",
+          cursor:
+            tool === "text"
+              ? "text"
+              : tool === "select"
+                ? "default"
+                : "crosshair",
           // Fond à points de 20 px, à l'écran seulement (spec § 2.1).
           backgroundImage:
             "radial-gradient(hsl(var(--border)) 1.2px, transparent 1.2px)",
@@ -311,6 +568,7 @@ export function DrawingSurface({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onDoubleClick={onDoubleClick}
       />
       {text && (
         <input

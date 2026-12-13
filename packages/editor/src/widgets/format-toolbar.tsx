@@ -14,7 +14,7 @@ import {
 } from "@handlewithcare/react-prosemirror";
 import { toggleMark } from "prosemirror-commands";
 import type { MarkType } from "prosemirror-model";
-import type { EditorState } from "prosemirror-state";
+import { type EditorState, NodeSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -88,6 +88,15 @@ export function selectionTouchesTitleHeading(state: EditorState): boolean {
   return from < titleEnd && to > titleStart;
 }
 
+/**
+ * Une sélection de texte, pas un objet (dessin, schéma, image, pièce
+ * jointe) : la palette de mise en forme ne s'affiche que pour du texte.
+ */
+export function selectionIsFormattable(state: EditorState): boolean {
+  const { selection } = state;
+  return !(selection instanceof NodeSelection && !selection.node.isTextblock);
+}
+
 function isMarkActive(state: EditorState, type: MarkType): boolean {
   const { from, $from, to, empty } = state.selection;
   if (empty) {
@@ -159,10 +168,13 @@ export function FormatToolbar({
 
   const editorState = useEditorState();
   const canFormatSelection = editorState
-    ? showFormatting && !selectionTouchesTitleHeading(editorState)
+    ? showFormatting &&
+      selectionIsFormattable(editorState) &&
+      !selectionTouchesTitleHeading(editorState)
     : false;
   const shouldShowToolbar = editorState
     ? !editorState.selection.empty &&
+      selectionIsFormattable(editorState) &&
       !isComposing &&
       (canFormatSelection || onComment !== undefined)
     : false;

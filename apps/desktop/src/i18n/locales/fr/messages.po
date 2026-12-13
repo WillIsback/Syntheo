@@ -2078,6 +2078,7 @@ msgstr "Dessiner"
 
 #: src/drawing/frame/frame-widget.tsx
 #: src/drawing/frame/note-drawing.tsx
+#: src/drawing/summary/summary-figure.tsx
 #: src/drawing/surface/drawing-surface.tsx
 msgid "Drawing"
 msgstr "Dessin"
@@ -2177,6 +2178,10 @@ msgstr "Modifier la synthèse"
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Edit summary — waiting for your review"
 msgstr "Modifier la synthèse — en attente de votre validation"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Edit the sketch"
+msgstr "Modifier le croquis"
 
 #: src/folders/project/folder-thread-card.tsx
 msgid "Editable: your corrections are kept when the thread is updated."
@@ -5507,6 +5512,10 @@ msgstr "Voir la mise à jour"
 #: src/sidebar/toast/update-toast.ts
 msgid "See what's new and update from Settings."
 msgstr "Nouveautés et mise à jour dans les Paramètres."
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Select (V)"
+msgstr "Sélection (V)"
 
 #: src/contacts/details.tsx
 msgid "Select a person to view details"

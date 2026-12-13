@@ -123,4 +123,26 @@ describe("rendu en deux couches du cadre de dessin", () => {
       highlightColor: "#0a0",
     });
   });
+
+  it("pendant un glisser, sort de la couche fixe ce qui bouge et le dessine par-dessus, avec le cadre de sélection", () => {
+    const { painter, main, draw, runFrame } = setup();
+    const elements = [stroke("a"), stroke("b"), stroke("c")];
+    painter.setScene({
+      ctx: main,
+      width: 680,
+      height: 300,
+      ratio: 2,
+      elements,
+      mode: "light",
+      exclude: new Set(["b"]),
+    });
+    const moved = { ...stroke("b"), size: 3 };
+    const decorate = vi.fn();
+    painter.schedule(() => ({ extra: [moved], decorate }));
+    runFrame();
+
+    expect(drawnOn(draw, "layer")[0]![1]).toEqual([elements[0], elements[2]]);
+    expect(drawnOn(draw, "main")[0]![1]).toEqual([moved]);
+    expect(decorate).toHaveBeenCalledWith(main);
+  });
 });

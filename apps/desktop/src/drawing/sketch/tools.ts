@@ -5,6 +5,7 @@ import type { SketchElement, SketchInk, SketchShape } from "./scene";
 import { linkStructure, shapeNear, SNAP_DISTANCE } from "./structure";
 
 export type SketchTool =
+  | "select"
   | "pen"
   | "rect"
   | "ellipse"

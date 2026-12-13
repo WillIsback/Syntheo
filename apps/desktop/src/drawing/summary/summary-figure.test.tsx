@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   model: { provider: "custom.chat" } as unknown,
   regenerateDiagram: vi.fn(),
   relayoutDiagram: vi.fn(),
+  loadDrawingScene: vi.fn(),
+  editSketchInSummary: vi.fn(),
 }));
 vi.mock("~/ai/hooks", () => ({ useLanguageModel: () => mocks.model }));
 vi.mock("~/session/hooks/useAttachmentResolver", () => ({
@@ -26,6 +28,28 @@ vi.mock("~/session/hooks/useAttachmentResolver", () => ({
 vi.mock("./figure-actions", () => ({
   regenerateDiagram: mocks.regenerateDiagram,
   relayoutDiagram: mocks.relayoutDiagram,
+}));
+
+vi.mock("../frame/store", () => ({ loadDrawingScene: mocks.loadDrawingScene }));
+vi.mock("./edit-sketch", () => ({
+  editSketchInSummary: mocks.editSketchInSummary,
+}));
+vi.mock("./note-sync", () => ({ syncSketchInNotes: vi.fn() }));
+vi.mock("../surface/drawing-surface", () => ({
+  DrawingSurface: ({
+    onFinish,
+  }: {
+    onFinish: (r: { scene: unknown; png: Uint8Array }) => void;
+  }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onFinish({ scene: { edited: true }, png: new Uint8Array([1]) })
+      }
+    >
+      cadre de dessin
+    </button>
+  ),
 }));
 
 import { setCleanupState, useCleanupStatusStore } from "./cleanup-status";
@@ -266,5 +290,43 @@ describe("pied de figure de la synthèse", () => {
     expect(mocks.relayoutDiagram.mock.calls[0][1]).toMatchObject({
       style: "tableau",
     });
+  });
+
+  it("« Modifier le croquis » ouvre le cadre, puis pose le schéma refait depuis le croquis modifié", async () => {
+    const update = vi.fn();
+    mocks.loadDrawingScene.mockResolvedValue({
+      version: 1,
+      width: 680,
+      height: 300,
+      elements: [],
+    });
+    const edited = {
+      ...NEXT,
+      sketchAttachmentId: "dessin-2.png",
+      drawingSceneId: "dessin-2.scene.json",
+    };
+    mocks.editSketchInSummary.mockResolvedValue({
+      attrs: edited,
+      regenerated: true,
+    });
+    render(<Footer attrs={DIAGRAM} update={update} />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit the sketch" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "cadre de dessin" }),
+    );
+
+    await waitFor(() => expect(update).toHaveBeenCalledWith(edited));
+    const [, input] = mocks.editSketchInSummary.mock.calls[0] as [
+      unknown,
+      { old: unknown; scene: unknown },
+    ];
+    expect(input.old).toEqual({
+      attachmentId: "dessin-1.png",
+      sceneId: "dessin-1.scene.json",
+    });
+    expect(input.scene).toEqual({ edited: true });
   });
 });

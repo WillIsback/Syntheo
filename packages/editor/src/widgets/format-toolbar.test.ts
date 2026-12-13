@@ -1,9 +1,10 @@
-import { EditorState, TextSelection } from "prosemirror-state";
+import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { schema } from "../note/schema";
 import {
   getClipBoundary,
+  selectionIsFormattable,
   selectionTouchesTitleHeading,
 } from "./format-toolbar";
 
@@ -67,5 +68,33 @@ describe("getClipBoundary", () => {
     document.body.append(target);
 
     expect(getClipBoundary(target)).toBe(target);
+  });
+});
+
+// Un dessin, un schéma ou une image sélectionnés ne sont pas du texte : la
+// palette de mise en forme du texte ne s'affiche pas (retour de William,
+// 2026-12-13).
+describe("selectionIsFormattable", () => {
+  const doc = schema.node("doc", null, [
+    schema.node("paragraph", null, [schema.text("Avant")]),
+    schema.node("image", { src: "asset://dessin.png", drawingSceneId: "s1" }),
+    schema.node("paragraph", null, [schema.text("Après")]),
+  ]);
+
+  it("refuse une image sélectionnée", () => {
+    const state = EditorState.create({
+      doc,
+      selection: NodeSelection.create(doc, 7),
+    });
+    expect(state.selection.$from.nodeAfter?.type.name).toBe("image");
+    expect(selectionIsFormattable(state)).toBe(false);
+  });
+
+  it("accepte un texte sélectionné", () => {
+    const state = EditorState.create({
+      doc,
+      selection: TextSelection.create(doc, 1, 4),
+    });
+    expect(selectionIsFormattable(state)).toBe(true);
   });
 });

@@ -25,14 +25,19 @@ import { cn } from "@syntheo/utils";
 
 import { DIAGRAM_TYPES, type DiagramType } from "../describe/diagram-schema";
 import { type DiagramStyle, provenanceOf } from "../diagram/scene";
+import { loadDrawingScene } from "../frame/store";
+import type { SketchScene } from "../sketch/scene";
+import { DrawingSurface } from "../surface/drawing-surface";
 import { setCleanupState, useCleanupState } from "./cleanup-status";
 import type { DiagramFile } from "./diagram-file";
+import { editSketchInSummary } from "./edit-sketch";
 import {
   type FigureContext,
   regenerateDiagram,
   relayoutDiagram,
 } from "./figure-actions";
 import { diagramTypeName } from "./labels";
+import { syncSketchInNotes } from "./note-sync";
 
 import { useLanguageModel } from "~/ai/hooks";
 import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
@@ -76,6 +81,9 @@ export function createSummaryFigure(
     const model = useLanguageModel();
     const file = useDiagramFile(diagramSceneId);
     const [busy, setBusy] = useState(false);
+    // « Modifier le croquis » : scène ouverte dans le cadre de dessin.
+    const [editing, setEditing] = useState<SketchScene | null>(null);
+    const { t } = useLingui();
 
     if (!sketchAttachmentId) return null;
 
@@ -122,6 +130,61 @@ export function createSummaryFigure(
       }
     }
 
+    async function startEdit() {
+      if (!sketch.sceneId) return;
+      const scene = await loadDrawingScene(
+        context.deps,
+        context.sessionId,
+        sketch.sceneId,
+      );
+      if (scene) setEditing(scene);
+    }
+
+    async function finishEdit(edited: { scene: SketchScene; png: Uint8Array }) {
+      setEditing(null);
+      if (!sketchAttachmentId || !sketch.sceneId) return;
+      setCleanupState(context.sessionId, sketchAttachmentId, "pending");
+      try {
+        const result = await editSketchInSummary(
+          context,
+          {
+            model,
+            old: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
+            scene: edited.scene,
+            png: edited.png,
+            altPrefix: t`Drawing`,
+            forced: file?.scene.style ?? null,
+          },
+          {
+            syncNotes: (old, next) =>
+              syncSketchInNotes(context.sessionId, old, next),
+          },
+        );
+        setCleanupState(context.sessionId, sketchAttachmentId, null);
+        update({ ...result.attrs });
+        if (!result.regenerated) {
+          setCleanupState(
+            context.sessionId,
+            result.attrs.sketchAttachmentId,
+            "failed",
+          );
+        }
+      } catch (error) {
+        console.warn("[drawing] sketch edit failed", error);
+        setCleanupState(context.sessionId, sketchAttachmentId, "failed");
+      }
+    }
+
+    if (editing) {
+      return (
+        <DrawingSurface
+          initialScene={editing}
+          onFinish={(edited) => void finishEdit(edited)}
+          onCancel={() => setEditing(null)}
+        />
+      );
+    }
+
     if (state === "pending") {
       return (
         <p
@@ -159,6 +222,8 @@ export function createSummaryFigure(
         busy={busy}
         failed={state === "failed"}
         canRegenerate={Boolean(model && sketch.sceneId)}
+        canEditSketch={Boolean(sketch.sceneId)}
+        onEditSketch={() => void startEdit()}
         sketchAttachmentId={sketchAttachmentId}
         onKeepSketch={() =>
           update({
@@ -180,6 +245,8 @@ export function createSummaryFigure(
     busy,
     failed,
     canRegenerate,
+    canEditSketch,
+    onEditSketch,
     sketchAttachmentId,
     onKeepSketch,
     onRegenerate,
@@ -190,6 +257,8 @@ export function createSummaryFigure(
     busy: boolean;
     failed: boolean;
     canRegenerate: boolean;
+    canEditSketch: boolean;
+    onEditSketch: () => void;
     sketchAttachmentId: string;
     onKeepSketch: () => void;
     onRegenerate: () => void;
@@ -240,6 +309,14 @@ export function createSummaryFigure(
         <div className="-ml-1.5 flex flex-wrap items-center gap-0.5">
           <Button variant="ghost" size="sm" onClick={() => setShowSketch(true)}>
             <Trans>See the original sketch</Trans>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!canEditSketch || busy}
+            onClick={onEditSketch}
+          >
+            <Trans>Edit the sketch</Trans>
           </Button>
           <Button variant="ghost" size="sm" onClick={onKeepSketch}>
             <Trans>Keep the sketch only</Trans>
