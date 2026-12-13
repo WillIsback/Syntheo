@@ -170,3 +170,63 @@ describe("contenance du croquis reportée sur le schéma", () => {
     expect(result.groups.find((g) => g.id === "europ")?.label).toBe("EUROP");
   });
 });
+
+// Alpha 0.10.0-2, QA (D2) : sur « Régénérer », le modèle a ajouté des
+// boîtes tirées de la transcription (des personnes, « +2 recrutements
+// d'avril ») en les déclarant « croquis » ; elles étaient gardées, et les
+// boîtes dessinées avaient perdu leurs détails. Chaque nœud est contrôlé
+// contre le croquis, quelle que soit sa source.
+describe("nœuds absents du croquis, quelle que soit leur source", () => {
+  it("retire un nœud non dessiné déclaré « croquis », et rend son libellé en détail au nœud dessiné lié", () => {
+    const result = fitDiagramToSketch(
+      diagram({
+        nodes: [
+          node("musk", "Musk"),
+          node("mistral", "Mistral"),
+          node("claire", "Claire Martin"),
+          node("recrut", "+2 recrutements d'avril"),
+        ],
+        links: [
+          { from: "claire", to: "musk", source: "croquis" },
+          { from: "mistral", to: "recrut", source: "croquis" },
+        ],
+      }),
+      sketch,
+    );
+    expect(result.nodes.map((n) => n.id)).toEqual(["musk", "mistral"]);
+    expect(result.links).toEqual([]);
+    expect(result.nodes.find((n) => n.id === "musk")?.sub).toBe(
+      "Claire Martin",
+    );
+    expect(result.nodes.find((n) => n.id === "mistral")?.sub).toBe(
+      "+2 recrutements d'avril",
+    );
+  });
+
+  it("garde un nœud dessiné dont le modèle a corrigé l'orthographe", () => {
+    const typo = scene([
+      rect("a", 10, 10, 120, 60),
+      text("t-a", "Antropic", 20, 30, "a"),
+    ]);
+    const result = fitDiagramToSketch(
+      diagram({ nodes: [node("a", "Anthropic")] }),
+      typo,
+    );
+    expect(result.nodes.map((n) => n.label)).toEqual(["Anthropic"]);
+  });
+
+  it("ne remplace pas un détail déjà présent", () => {
+    const result = fitDiagramToSketch(
+      diagram({
+        nodes: [
+          node("musk", "Musk", { sub: "12 000 GPU" }),
+          node("x", "Zorglub"),
+        ],
+        links: [{ from: "x", to: "musk", source: "croquis" }],
+      }),
+      sketch,
+    );
+    expect(result.nodes).toHaveLength(1);
+    expect(result.nodes[0]!.sub).toBe("12 000 GPU");
+  });
+});

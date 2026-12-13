@@ -315,3 +315,14 @@ export const BENCH_CASES: BenchCase[] = [
     },
   },
 ];
+
+// Alpha 0.10.0-2, QA (D2) : même croquis à deux cadres, transcription qui
+// cite des responsables et des recrutements ; sur « Régénérer », le modèle
+// en avait fait des boîtes déclarées « croquis ».
+const twoFrames = BENCH_CASES.find((c) => c.id === "c11-cadres")!;
+BENCH_CASES.push({
+  ...twoFrames,
+  id: "c12-cadres-personnes",
+  transcript:
+    "Chez Atlas, c'est Paula Renard qui pilote le nouveau centre de 12 000 GPU. Cirrus a levé 90 millions, Hugo Martel suit le dossier. Côté Europe, Delta prévoit deux recrutements en avril et Inès Caron coordonne le grand modèle sur 3 000 GPU. On en reparle jeudi.",
+});
