@@ -1,4 +1,11 @@
-import { NodeSelection, Plugin, PluginKey } from "prosemirror-state";
+import type { Node as PMNode } from "prosemirror-model";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type Transaction,
+} from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
 export type FileUploadResult = {
@@ -37,6 +44,58 @@ function isFileDropRemainder(
   );
 }
 
+// Issue 988 : après un collage ou un dépôt, la sélection restait sur le
+// nœud inséré (NodeSelection, sans repère visible) et la frappe le
+// remplaçait. Le curseur est placé juste après lui, dans la même
+// transaction (annuler la défait en un pas) ; un paragraphe vide est créé
+// quand rien ne peut recevoir le texte à cet endroit.
+function insertBlock(view: EditorView, node: PMNode, pos?: number) {
+  const tr =
+    pos != null
+      ? view.state.tr.insert(pos, node)
+      : view.state.tr.replaceSelectionWith(node);
+  const after = insertedEnd(tr, node, pos);
+  if (after != null) placeCaretAfter(tr, after);
+  view.dispatch(tr.scrollIntoView());
+}
+
+function insertedEnd(tr: Transaction, node: PMNode, pos?: number) {
+  if (pos == null) {
+    const { selection } = tr;
+    if (selection instanceof NodeSelection && selection.node === node) {
+      return selection.to;
+    }
+  }
+  let end: number | null = null;
+  tr.doc.descendants((child, at) => {
+    if (end != null) return false;
+    if (child === node) end = at + child.nodeSize;
+    return true;
+  });
+  return end;
+}
+
+function placeCaretAfter(tr: Transaction, after: number) {
+  const $after = tr.doc.resolve(after);
+  if ($after.parent.inlineContent) {
+    tr.setSelection(TextSelection.create(tr.doc, after));
+    return;
+  }
+  if ($after.nodeAfter?.isTextblock) {
+    tr.setSelection(TextSelection.create(tr.doc, after + 1));
+    return;
+  }
+  const paragraph = tr.doc.type.schema.nodes.paragraph;
+  if (
+    !paragraph ||
+    !$after.parent.canReplaceWith($after.index(), $after.index(), paragraph)
+  ) {
+    return;
+  }
+  tr.insert(after, paragraph.create());
+  tr.setSelection(TextSelection.create(tr.doc, after + 1));
+}
+
 export function fileHandlerPlugin(config: FileHandlerConfig) {
   function insertImage(
     view: EditorView,
@@ -45,12 +104,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
     pos?: number,
   ) {
     const imageType = view.state.schema.nodes.image;
-    const node = imageType.create({ src: url, attachmentId });
-    const tr =
-      pos != null
-        ? view.state.tr.insert(pos, node)
-        : view.state.tr.replaceSelectionWith(node);
-    view.dispatch(tr);
+    insertBlock(view, imageType.create({ src: url, attachmentId }), pos);
   }
 
   function insertFileAttachment(
@@ -67,12 +121,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
   ) {
     const attachmentType = view.state.schema.nodes.fileAttachment;
     if (!attachmentType) return;
-    const node = attachmentType.create(attrs);
-    const tr =
-      pos != null
-        ? view.state.tr.insert(pos, node)
-        : view.state.tr.replaceSelectionWith(node);
-    view.dispatch(tr);
+    insertBlock(view, attachmentType.create(attrs), pos);
   }
 
   async function handleFiles(view: EditorView, files: File[], pos?: number) {
