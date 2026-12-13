@@ -22,6 +22,24 @@ export function openDrawing(view: EditorView): boolean {
   return true;
 }
 
+/**
+ * Dessin neuf au bout de la note : à la place d'une dernière ligne vide,
+ * sinon après le dernier bloc (dessin demandé depuis la synthèse).
+ */
+export function openDrawingAtEnd(view: EditorView): boolean {
+  if (!canOpen(view)) return false;
+  const { doc } = view.state;
+  const last = doc.lastChild;
+  const pos =
+    last?.isTextblock && last.content.size === 0
+      ? doc.content.size - last.nodeSize
+      : doc.content.size;
+  view.dispatch(
+    openDrawingTransaction(view.state, { id: crypto.randomUUID(), pos }),
+  );
+  return true;
+}
+
 export async function editDrawing(
   view: EditorView,
   request: { pos: number; sceneId: string },

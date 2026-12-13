@@ -22,6 +22,7 @@ import { SlashCommandContext } from "@syntheo/editor/widgets";
 import { AudioDropTarget } from "../audio-drop-target";
 import { useNoteFileHandlerConfig } from "../file-handler";
 
+import { useDrawFromSummary } from "~/drawing/frame/draw-from-summary";
 import { useSummaryDrawing } from "~/drawing/summary/use-summary-drawing";
 import { AppLinkView } from "~/editor-bridge/app-link-view";
 import { useMentionConfig } from "~/editor-bridge/mention-config";
@@ -202,8 +203,11 @@ const EnhancedEditorInner = forwardRef<
     );
 
     const mentionConfig = useMentionConfig();
-    // Menu « / » traduit (issue 756), sans l'entrée Dessin.
-    const slashConfig = useSlashCommandConfig();
+    // Menu « / » traduit (issue 756). « Dessin » et Ctrl Maj D ouvrent le
+    // dessin dans « Mes notes » : le croquis reste dans les notes, et
+    // « Régénérer » refait la synthèse avec lui (retour de l'alpha 0.10.0-1).
+    const drawFromSummary = useDrawFromSummary(sessionId, persistChanges);
+    const slashConfig = useSlashCommandConfig(drawFromSummary);
     // Stable identity: NoteEditor keys whole-document memos off this.
     const taskSource = useMemo(
       () =>
