@@ -193,6 +193,25 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+// Issue 992 (maquette A, choix de William) : le reste des actions est dans
+// le menu « … ». Ouvre le menu et rend l'élément nommé, une fois actif.
+async function fromMore(name: string, role = "menuitem") {
+  const trigger = await screen.findByRole("button", { name: "More actions" });
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  const item = await screen.findByRole(role, { name });
+  await waitFor(() =>
+    expect(item.getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  return item;
+}
+
+async function notInMore(name: string) {
+  const trigger = await screen.findByRole("button", { name: "More actions" });
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  await screen.findByRole("menu");
+  return screen.queryByRole("menuitem", { name });
+}
+
 describe("pied de figure de la synthèse", () => {
   it("ne rend rien sous une image ordinaire ou un croquis au repos", () => {
     const { container, rerender } = render(
@@ -253,7 +272,7 @@ describe("pied de figure de la synthèse", () => {
         "Syntheo could not complete this diagram: it shows your sketch only.",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Regenerate" })).toBeTruthy();
+    expect(await fromMore("Regenerate")).toBeTruthy();
   });
 
   it("montre la mention à vérifier, sans légende si une seule provenance", async () => {
@@ -274,12 +293,10 @@ describe("pied de figure de la synthèse", () => {
     );
   });
 
-  it("rend l'image au croquis seul, par une modification du nœud", () => {
+  it("rend l'image au croquis seul, par une modification du nœud", async () => {
     const update = vi.fn();
     render(<Footer attrs={DIAGRAM} update={update} />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Keep the sketch only" }),
-    );
+    fireEvent.click(await fromMore("Keep the sketch only"));
     expect(update).toHaveBeenCalledWith({
       attachmentId: "dessin-1.png",
       src: null,
@@ -292,7 +309,7 @@ describe("pied de figure de la synthèse", () => {
     mocks.regenerateDiagram.mockResolvedValue(NEXT);
     const update = vi.fn();
     render(<Footer attrs={DIAGRAM} update={update} />);
-    fireEvent.click(screen.getByRole("button", { name: "Regenerate" }));
+    fireEvent.click(await fromMore("Regenerate"));
     await waitFor(() => expect(update).toHaveBeenCalledWith(NEXT));
   });
 
@@ -302,9 +319,7 @@ describe("pied de figure de la synthèse", () => {
     mocks.regenerateDiagram.mockResolvedValue(NEXT);
     const update = vi.fn();
     render(<Footer attrs={DIAGRAM} update={update} />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Regenerate with an instruction…" }),
-    );
+    fireEvent.click(await fromMore("Regenerate with an instruction…"));
     const field = await screen.findByRole("textbox", {
       name: "What should change?",
     });
@@ -349,12 +364,7 @@ describe("pied de figure de la synthèse", () => {
     mocks.relayoutDiagram.mockResolvedValue(NEXT);
     const update = vi.fn();
     render(<Footer attrs={DIAGRAM} update={update} />);
-    const trigger = await screen.findByRole("button", { name: "Type" });
-    await waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
-    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
-    fireEvent.click(
-      await screen.findByRole("menuitemradio", { name: "Org chart" }),
-    );
+    fireEvent.click(await fromMore("Org chart", "menuitemradio"));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith(NEXT));
     expect(mocks.relayoutDiagram.mock.calls[0][1]).toMatchObject({
@@ -368,12 +378,7 @@ describe("pied de figure de la synthèse", () => {
     mocks.relayoutDiagram.mockResolvedValue(NEXT);
     const update = vi.fn();
     render(<Footer attrs={DIAGRAM} update={update} />);
-    const trigger = await screen.findByRole("button", { name: "Style" });
-    await waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
-    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
-    fireEvent.click(
-      await screen.findByRole("menuitemradio", { name: "Whiteboard" }),
-    );
+    fireEvent.click(await fromMore("Whiteboard", "menuitemradio"));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith(NEXT));
     expect(mocks.relayoutDiagram.mock.calls[0][1]).toMatchObject({
@@ -400,9 +405,7 @@ describe("pied de figure de la synthèse", () => {
     });
     render(<Footer attrs={DIAGRAM} update={update} />);
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Edit the sketch" }),
-    );
+    fireEvent.click(await fromMore("Edit the sketch"));
     const frame = await screen.findByRole("button", {
       name: "cadre de dessin",
     });
@@ -454,9 +457,7 @@ describe("pied de figure de la synthèse", () => {
       regenerated: true,
     });
     render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Edit the sketch" }),
-    );
+    fireEvent.click(await fromMore("Edit the sketch"));
     const frame = await screen.findByRole("button", {
       name: "cadre de dessin",
     });
@@ -516,23 +517,16 @@ describe("pied de figure de la synthèse", () => {
         update={update}
       />,
     );
-    expect(
-      screen.queryByRole("button", { name: "Back to the previous sketch" }),
-    ).toBeNull();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Edit the sketch" }),
-    );
+    expect(await notInMore("Back to the previous sketch")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    fireEvent.click(await fromMore("Edit the sketch"));
     fireEvent.click(
       await screen.findByRole("button", { name: "cadre de dessin" }),
     );
     await waitFor(() => expect(update).toHaveBeenCalled());
     rerender(<Footer attrs={edited} update={update} />);
 
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Back to the previous sketch",
-      }),
-    );
+    fireEvent.click(await fromMore("Back to the previous sketch"));
     expect(update).toHaveBeenLastCalledWith(
       { ...DIAGRAM, src: "asset://schema-1.png" },
       { history: false },
@@ -548,9 +542,7 @@ describe("pied de figure de la synthèse", () => {
         update={update}
       />,
     );
-    expect(
-      screen.queryByRole("button", { name: "Back to the previous sketch" }),
-    ).toBeNull();
+    expect(await notInMore("Back to the previous sketch")).toBeNull();
   });
 
   // Lot 11, « Illustrer » (spec § 11.3) : un schéma tiré de la synthèse,
@@ -569,15 +561,17 @@ describe("pied de figure de la synthèse", () => {
           "Proposed by Syntheo from the summary · check it",
         ),
       ).toBeTruthy();
-      expect(
-        screen.queryByRole("button", { name: "Edit the sketch" }),
-      ).toBeNull();
-      expect(
-        screen.queryByRole("button", { name: "Keep the sketch only" }),
-      ).toBeNull();
       expect(screen.queryByRole("group", { name: "Show" })).toBeNull();
-      expect(screen.getByRole("button", { name: "Style" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Type" })).toBeTruthy();
+      expect(await notInMore("Edit the sketch")).toBeNull();
+      expect(
+        screen.queryByRole("menuitem", { name: "Keep the sketch only" }),
+      ).toBeNull();
+      expect(
+        screen.getByRole("menuitemradio", { name: "Whiteboard" }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("menuitemradio", { name: "Org chart" }),
+      ).toBeTruthy();
     });
 
     it("« Régénérer » refait le schéma depuis la synthèse", async () => {
@@ -586,9 +580,7 @@ describe("pied de figure de la synthèse", () => {
       const next = { ...ILLUSTRATION, attachmentId: "schema-10.png" };
       mocks.regenerateIllustration.mockResolvedValue(next);
       render(<Footer attrs={ILLUSTRATION} update={update} />);
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Regenerate" }),
-      );
+      fireEvent.click(await fromMore("Regenerate"));
       await waitFor(() => expect(update).toHaveBeenCalledWith(next));
       expect(mocks.regenerateIllustration.mock.calls[0][1]).toMatchObject({
         model: mocks.model,
@@ -600,9 +592,7 @@ describe("pied de figure de la synthèse", () => {
       const update = vi.fn();
       mocks.regenerateIllustration.mockResolvedValue(null);
       render(<Footer attrs={ILLUSTRATION} update={update} />);
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Regenerate" }),
-      );
+      fireEvent.click(await fromMore("Regenerate"));
       expect(
         await screen.findByText(
           "Regeneration failed, the diagram is unchanged.",
@@ -610,6 +600,71 @@ describe("pied de figure de la synthèse", () => {
       ).toBeTruthy();
       expect(update).not.toHaveBeenCalled();
     });
+  });
+});
+
+// Issue 992 (maquette A, choix de William) : une ligne, la mention et la
+// légende, « Schéma / Croquis », « Modifier », puis le menu « … ».
+describe("pied de figure en une ligne", () => {
+  it("ne montre que la bascule, « Modifier » et « … », dans cet ordre de Tab", async () => {
+    const { container } = render(
+      <Footer attrs={DIAGRAM} update={vi.fn()} showAlternate={vi.fn()} />,
+    );
+    await act(async () => {});
+    const names = [...container.querySelectorAll("button")].map(
+      (b) => b.getAttribute("aria-label") ?? b.textContent,
+    );
+    expect(names).toEqual([
+      "Diagram",
+      "Sketch",
+      "Edit the diagram",
+      "More actions",
+    ]);
+    expect(
+      screen.getByRole("button", { name: "Edit the diagram" }).textContent,
+    ).toBe("Edit");
+  });
+
+  it("le menu « … » s'ouvre au clavier et range toutes les actions", async () => {
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    await act(async () => {});
+    const trigger = screen.getByRole("button", { name: "More actions" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    const items = [
+      ...menu.querySelectorAll("[role=menuitem], [role=menuitemradio]"),
+    ].map((item) => item.textContent);
+    expect(items).toEqual([
+      "Regenerate",
+      "Regenerate with an instruction…",
+      "Diagram",
+      "Whiteboard",
+      "Process",
+      "Org chart",
+      "Flow",
+      "Edit the sketch",
+      "Keep the sketch only",
+    ]);
+    expect(
+      screen.getByText("Style", { selector: "[role=menu] *" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Type", { selector: "[role=menu] *" }),
+    ).toBeTruthy();
+  });
+
+  it("Échap ferme le menu sans quitter la note", async () => {
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    await act(async () => {});
+    fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), {
+      key: "Enter",
+    });
+    const menu = await screen.findByRole("menu");
+    // Le raccourci global de la note ignore ce qui vient d'un consommateur
+    // d'Échap (useMainShortcuts).
+    expect(menu.closest("[data-escape-consumer]")).not.toBeNull();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 });
 
@@ -675,7 +730,7 @@ describe("édition directe du schéma", () => {
     mocks.regenerateDiagram.mockResolvedValue(NEXT);
     render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: "Regenerate" }));
+    fireEvent.click(await fromMore("Regenerate"));
     await waitFor(() => expect(mocks.regenerateDiagram).toHaveBeenCalled());
     expect(mocks.regenerateDiagram.mock.calls[0][1].edits).toEqual({
       renamed: {},

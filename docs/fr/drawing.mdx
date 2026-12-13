@@ -72,17 +72,18 @@ Le schéma reprend tout ce que vous avez dessiné, avec vos mots : chaque forme,
   <img className="hidden dark:block" src="/images/drawing/figure-fr-dark.webp" alt="Schéma de processus mis au propre, avec la légende Votre croquis et Complété par Syntheo" />
 </Frame>
 
-Sous le schéma, la mention « Reproduit d'après votre croquis · à vérifier » rappelle qu'il faut le relire. Les boutons qui suivent agissent sur ce schéma :
+Sous le schéma, une seule ligne. À gauche, la mention « Reproduit d'après votre croquis · à vérifier » rappelle qu'il faut le relire, avec la légende quand Syntheo a complété le dessin. À droite :
 
-- **Modifier le schéma** (ou un double-clic sur le schéma) permet de le retoucher à la main, sur place (voir plus bas) ;
-- **Afficher « Schéma » / « Croquis »** bascule sur place entre le schéma et votre croquis d'origine ;
-- **Modifier le croquis** ouvre votre croquis dans la synthèse, puis refait le schéma (voir plus bas) ;
-- **Revenir au croquis précédent**, après une modification, remet l'ancien croquis et l'ancien schéma, dans la synthèse comme dans « Mes notes », sans rappeler le serveur ;
-- **Garder le croquis seul** remet le croquis à la place du schéma. <Kbd keys="Ctrl+Z" /> annule ce choix ;
-- **Régénérer** relance la mise au propre sur la version actuelle du croquis. En cas d'échec, le message « Échec de la régénération, le schéma reste inchangé. » s'affiche et le schéma reste en place ;
-- **Régénérer avec une consigne…** fait de même avec une ou deux phrases à suivre (300 caractères au plus), par exemple « ajouter l'étape de livraison après le fournil ». La consigne oriente les compléments, sans jamais retirer ni réécrire ce que vous avez dessiné ;
-- **Style** dessine le schéma en « Diagramme » ou en « Tableau » ;
-- **Type** remet les mêmes éléments en page en « Processus », « Organigramme » ou « Flux ».
+- **Schéma** / **Croquis** bascule sur place entre le schéma et votre croquis d'origine ;
+- **Modifier** (ou un double-clic sur le schéma) permet de le retoucher à la main, sur place (voir plus bas) ;
+- le menu **…** (« Plus d'actions »), qui s'ouvre aussi au clavier (<Kbd keys="Entrée" />, les flèches, <Kbd keys="Échap" /> pour le refermer), range le reste :
+  - **Régénérer** relance la mise au propre sur la version actuelle du croquis. En cas d'échec, le message « Échec de la régénération, le schéma reste inchangé. » s'affiche et le schéma reste en place ;
+  - **Régénérer avec une consigne…** fait de même avec une ou deux phrases à suivre (300 caractères au plus), par exemple « ajouter l'étape de livraison après le fournil ». La consigne oriente les compléments, sans jamais retirer ni réécrire ce que vous avez dessiné ;
+  - **Style** dessine le schéma en « Diagramme » ou en « Tableau » ;
+  - **Type** remet les mêmes éléments en page en « Processus », « Organigramme » ou « Flux » ;
+  - **Modifier le croquis** ouvre votre croquis dans la synthèse, puis refait le schéma (voir plus bas) ;
+  - **Revenir au croquis précédent**, après une modification, remet l'ancien croquis et l'ancien schéma, dans la synthèse comme dans « Mes notes », sans rappeler le serveur ;
+  - **Garder le croquis seul** remet le croquis à la place du schéma. <Kbd keys="Ctrl+Z" /> annule ce choix.
 
 Style et Type ne rappellent pas le serveur de synthèse : le changement est immédiat, et <Kbd keys="Ctrl+Z" /> l'annule.
 
@@ -96,7 +97,7 @@ Ici, <Kbd keys="Échap" /> ne termine pas le dessin : cliquez sur « Terminer »
 
 ### Retoucher le schéma à la main
 
-« Modifier le schéma », ou un double-clic sur le schéma, le rend modifiable sur place, sans rappeler le serveur de synthèse :
+« Modifier », ou un double-clic sur le schéma, le rend modifiable sur place, sans rappeler le serveur de synthèse :
 
 - cliquez sur une boîte, un groupe ou une flèche pour le sélectionner ; <Kbd keys="Maj" /> + clic en ajoute d'autres. <Kbd keys="Tab" /> passe à l'élément suivant, de haut en bas puis de gauche à droite ; après le dernier, il mène aux boutons de la barre ;
 - glissez une boîte ou un groupe pour le déplacer : les flèches suivent et le cadre du groupe s'ajuste. Les flèches du clavier déplacent d'un pixel, de dix avec <Kbd keys="Maj" /> ;
@@ -119,7 +120,7 @@ Dans la capsule, à l'étape Synthèse, « Illustrer » suit « Exporter » et l
 - **Tableau** : un tableau des décisions, des actions avec leurs responsables et leurs échéances, ou des chiffres clés. C'est un tableau de l'éditeur, modifiable comme le reste de la synthèse ;
 - **Croquis** : le même schéma, dessiné dans le style Tableau, comme à main levée.
 
-L'illustration s'ajoute à la fin de la synthèse ; <Kbd keys="Ctrl+Z" /> l'annule. Elle ne reprend que ce que dit la synthèse, sans rien inventer. Sous un schéma ainsi obtenu, la mention « Proposé par Syntheo d'après la synthèse · à vérifier » remplace celle du croquis, avec « Modifier le schéma », « Régénérer », « Régénérer avec une consigne… », « Style » et « Type ».
+L'illustration s'ajoute à la fin de la synthèse ; <Kbd keys="Ctrl+Z" /> l'annule. Elle ne reprend que ce que dit la synthèse, sans rien inventer. Sous un schéma ainsi obtenu, la mention « Proposé par Syntheo d'après la synthèse · à vérifier » remplace celle du croquis, avec « Modifier » et, dans le menu « … », « Régénérer », « Régénérer avec une consigne… », « Style » et « Type ».
 
 Une seule illustration se prépare à la fois : le bouton affiche alors « Illustration en cours… ». Il est désactivé sans modèle de synthèse, quand l'IA est désactivée ou quand la synthèse est vide. Si la synthèse ne donne rien à représenter, « La synthèse n'a rien donné à illustrer. » s'affiche ; en cas d'échec, « L'illustration a échoué. Réessayez. ».
 
@@ -134,7 +135,7 @@ Une seule illustration se prépare à la fois : le bouton affiche alors « Illus
 
 « Écriture du Tableau » choisit la police des libellés en style Tableau : « Kalam, manuscrite » (par défaut) ou « Geist, imprimée ». Les titres et la légende restent dans la police de l'application.
 
-Un schéma déjà mis au propre garde son style. Pour le changer, utilisez le menu **Style** sous ce schéma.
+Un schéma déjà mis au propre garde son style. Pour le changer, utilisez **Style** dans le menu **…** sous ce schéma.
 
 ## Copier, enregistrer, exporter
 
@@ -149,7 +150,7 @@ Le schéma est enregistré comme une image de la synthèse. « Copier », « Exp
 - **la description du croquis**, en texte, jointe à son repère « [Image N] » : formes, flèches, libellés et nombre de traits libres. Elle part toujours, même si le modèle ne lit pas les images ;
 - **l'image du croquis**, comme les autres images de la note, seulement si « Le modèle lit les images » est actif (voir [Configurer la transcription et l'IA](/fr/ai-setup)).
 
-La mise au propre envoie, pour chaque croquis, une requête de plus au même serveur, en même temps que la synthèse. Elle contient le schéma tiré de votre dessin (en JSON), la langue de la synthèse, le texte de vos notes (14 400 caractères au plus) et un extrait de la transcription autour du moment du dessin (48 000 caractères au plus). L'image du croquis n'y est jamais jointe. « Régénérer » envoie la même requête, avec votre consigne si vous en donnez une. « Modifier le croquis » l'envoie aussi à « Terminer ». « Style », « Type » et « Modifier le schéma » n'envoient rien.
+La mise au propre envoie, pour chaque croquis, une requête de plus au même serveur, en même temps que la synthèse. Elle contient le schéma tiré de votre dessin (en JSON), la langue de la synthèse, le texte de vos notes (14 400 caractères au plus) et un extrait de la transcription autour du moment du dessin (48 000 caractères au plus). L'image du croquis n'y est jamais jointe. « Régénérer » envoie la même requête, avec votre consigne si vous en donnez une. « Modifier le croquis » l'envoie aussi à « Terminer ». « Style », « Type » et « Modifier » n'envoient rien.
 
 « Illustrer » envoie une requête au même serveur : le texte de la synthèse, sa langue et, à « Régénérer avec une consigne… », votre consigne. Ni la note, ni la transcription, ni les images n'y sont jointes.
 

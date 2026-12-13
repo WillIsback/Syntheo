@@ -2186,6 +2186,7 @@ msgstr "Version précédente, en lecture seule. La synthèse la plus récente re
 msgid "Earlier versions of this note, newest first."
 msgstr "Versions antérieures de cette note, les plus récentes en premier."
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/main/windows-title-bar.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/note-input/transcript/renderer/selection-floating-menu.tsx
@@ -3738,6 +3739,7 @@ msgstr "Modèles installés en partie : {0} sur {1}."
 msgid "More"
 msgstr "Plus"
 
+#: src/drawing/summary/summary-figure.tsx
 #: src/folders/project/folder-meetings-card.tsx
 #: src/home/note-index.tsx
 #: src/templates/template-form.tsx
