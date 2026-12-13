@@ -12,7 +12,7 @@ import { DictationLifecycle } from "~/dictation/lifecycle";
 import { loadSessionFolderTemplateId } from "~/folders/folder-template";
 import { takePendingWelcomeSession } from "~/onboarding/welcome-note";
 import { useSearchEngine } from "~/search/contexts/engine";
-import { initEnhancerService } from "~/services/enhancer";
+import { getEnhancerService, initEnhancerService } from "~/services/enhancer";
 import { useConfigValue } from "~/shared/config";
 import { useDesktopTabLifecycle } from "~/shared/desktop-tab-lifecycle";
 import { folderIdForNewNote, useSidebarNotes } from "~/sidebar/note-filter";
@@ -136,6 +136,12 @@ function EnhancerInit() {
 
     return () => service.dispose();
   }, [aiTaskStore]);
+
+  // Issue 948 : les synthèses automatiques en attente d'un modèle reprennent
+  // quand il devient disponible, au lieu d'être relancées toutes les 5 s.
+  useEffect(() => {
+    if (model) getEnhancerService()?.onModelAvailable();
+  }, [model]);
 
   return null;
 }
