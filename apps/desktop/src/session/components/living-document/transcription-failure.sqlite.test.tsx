@@ -26,6 +26,7 @@ import {
   recordTranscriptionFailure,
 } from "~/session/transcription-failure";
 import { NoSpeechDetectedError } from "~/stt/no-speech-error";
+import { TranscriptionKeyMissingError } from "~/stt/transcription-key";
 
 // Issue 559 : un import sans parole laissait la note vierge en « Préparer »,
 // avant comme après la relance. L'échec est gardé dans la note, sur une vraie
@@ -41,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
   clearBatchSession: vi.fn(),
   deleteSession: vi.fn(),
+  openServerWizard: vi.fn(),
 }));
 
 function query(sql: string, params: unknown[] = []) {
@@ -93,6 +95,9 @@ vi.mock("~/stt/contexts", () => ({
 // La suppression d'une note (annulation, fenêtres) est testée à part.
 vi.mock("~/session/hooks/useDeleteSession", () => ({
   useDeleteSession: () => mocks.deleteSession,
+}));
+vi.mock("~/settings/ai/wizard/open", () => ({
+  openServerWizard: mocks.openServerWizard,
 }));
 vi.mock("~/session/queries", () => ({
   useSessionSummary: () => ({ title: "Agent import" }),
@@ -209,6 +214,27 @@ describe("TranscriptionFailureNotice", () => {
     expect(mocks.deleteSession).toHaveBeenCalledWith("session-1", {
       title: "Agent import",
     });
+  });
+
+  // Issue 956 : import d'agent refusé faute de clé (serveur imposé) : la note
+  // parle de la clé et propose de la saisir, après une relance aussi.
+  it("asks for the key when an agent import is refused without one", async () => {
+    await recordTranscriptionFailure(
+      "session-1",
+      new TranscriptionKeyMissingError(),
+      AGENT_IMPORT_FAILED_CODE,
+    );
+    render(<TranscriptionFailureNotice sessionId="session-1" />);
+
+    const text = screen.getByRole("alert").textContent ?? "";
+    expect(text).toContain("The import requested by an agent failed.");
+    expect(text).toContain(
+      "The transcription server needs a key. Enter it to transcribe.",
+    );
+    expect(text).not.toContain("can't transcribe a recording afterwards");
+
+    fireEvent.click(screen.getByRole("button", { name: "Enter the key" }));
+    expect(mocks.openServerWizard).toHaveBeenCalledWith("stt", { step: "key" });
   });
 
   it("shows nothing for a note without failure, and clearing it is harmless", async () => {
