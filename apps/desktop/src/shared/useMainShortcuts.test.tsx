@@ -71,8 +71,10 @@ import {
   SHORTCUTS,
 } from "~/shared/shortcuts";
 import {
+  getEscapeShortcutContext,
   NOTE_GUARD_HOTKEYS,
   PAGE_SEARCH_ATTRIBUTE,
+  shouldSkipEscapeShortcut,
   useMainShortcuts,
 } from "~/shared/useMainShortcuts";
 
@@ -230,5 +232,31 @@ describe("useMainShortcuts : table des raccourcis (issue 372)", () => {
     });
 
     expect(document.activeElement).not.toBe(input);
+  });
+});
+
+// QA 0.10.0-4 (D1) : Échap dans un texte du cadre de dessin. Le cadre porte
+// data-escape-consumer ; le raccourci global ne s'efface que si Échap a été
+// consommé (defaultPrevented), sinon il quitte la note.
+describe("Échap consommé par le cadre de dessin", () => {
+  it("laisse le cadre traiter Échap quand il l'a consommé", () => {
+    const frame = document.createElement("div");
+    frame.setAttribute("data-escape-consumer", "");
+    const input = document.createElement("input");
+    frame.append(input);
+    document.body.append(frame);
+    try {
+      const context = getEscapeShortcutContext(input);
+      const consumed = new KeyboardEvent("keydown", {
+        key: "Escape",
+        cancelable: true,
+      });
+      consumed.preventDefault();
+      expect(shouldSkipEscapeShortcut(consumed, context)).toBe(true);
+      const ignored = new KeyboardEvent("keydown", { key: "Escape" });
+      expect(shouldSkipEscapeShortcut(ignored, context)).toBe(false);
+    } finally {
+      frame.remove();
+    }
   });
 });

@@ -106,4 +106,46 @@ describe("sélection dans le cadre de dessin", () => {
     );
     expect(pressed("Select (V)")).toBe("false");
   });
+
+  // QA 0.10.0-4 (D1) : Échap dans un texte n'abandonne que la saisie ; il
+  // est marqué consommé (defaultPrevented) pour que le raccourci global
+  // Échap ne quitte pas la note. Le cadre reste ouvert.
+  it("Échap dans un texte abandonne la saisie sans fermer le cadre", () => {
+    const onFinish = vi.fn();
+    const onCancel = vi.fn();
+    const { container } = render(
+      <DrawingSurface
+        initialScene={{
+          version: 1,
+          width: 680,
+          height: 300,
+          elements: [
+            {
+              id: "a",
+              type: "rect",
+              ink: "green",
+              x: 20,
+              y: 40,
+              w: 100,
+              h: 60,
+            },
+          ],
+        }}
+        onFinish={onFinish}
+        onCancel={onCancel}
+      />,
+    );
+    const canvas = container.querySelector("canvas")!;
+    fireEvent.doubleClick(canvas, { clientX: 70, clientY: 70 });
+    const input = screen.getByRole("textbox", { name: "Text" });
+    fireEvent.change(input, { target: { value: "Siège" } });
+
+    const notPrevented = fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(notPrevented).toBe(false);
+    expect(screen.queryByRole("textbox", { name: "Text" })).toBeNull();
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-drawing-surface]")).not.toBeNull();
+  });
 });
