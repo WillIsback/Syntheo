@@ -36,3 +36,24 @@ describe("Échap dans une note", () => {
     expect(escapeFrom(zone)).toBe(false);
   });
 });
+
+// Issue 993 : un menu de l'éditeur (« / », mentions) encore ouvert quand le
+// focus a quitté la note (cadre de dessin, surface de session) : Échap ne
+// ramène pas à l'accueil.
+describe("Échap avec un menu de l'éditeur ouvert", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("ne quitte pas la note, même sans que l'éditeur ait vu la touche", () => {
+    document.body.innerHTML = `<div data-session-surface><div tabindex="0" id="zone"></div></div><div data-editor-escape-consumer>Commandes</div>`;
+    const zone = document.getElementById("zone")!;
+    zone.focus();
+    const event = new KeyboardEvent("keydown", {
+      key: "Escape",
+      cancelable: true,
+    });
+    const context = getEscapeShortcutContext(zone);
+    expect(shouldSkipEscapeShortcut(event, context)).toBe(true);
+  });
+});
