@@ -7,6 +7,8 @@ use crate::{QueryEvent, Result, TransactionStatement};
 
 mod open;
 mod renderer;
+#[cfg(test)]
+mod startup_tests;
 
 pub use open::{open_app_db, open_app_db_unmigrated};
 
@@ -100,12 +102,25 @@ impl PluginDbRuntime {
 
     /// Applique les migrations, puis publie le résultat attendu par
     /// `wait_until_ready`. Le pool est exposé avant : toute tâche de démarrage
-    /// qui touche au schéma doit attendre `wait_until_ready`.
+    /// qui touche au schéma doit attendre `wait_until_ready`. Un verrou
+    /// passager est repris (issue 968) : un second essai réussissait, mais
+    /// l'échec était déjà publié et l'écran « could not start » affiché.
     pub async fn run_startup(&self) {
-        let result = self
-            .ensure_app_schema()
-            .await
-            .map_err(|error| error.to_string());
+        let mut retries = 0;
+        let result = loop {
+            match self.ensure_app_schema().await {
+                Ok(()) => break Ok(()),
+                Err(error) => {
+                    let error = error.to_string();
+                    if retries >= STARTUP_LOCK_RETRIES || !is_database_busy(&error) {
+                        break Err(error);
+                    }
+                    retries += 1;
+                    tracing::warn!(%error, retries, "database startup retried after a lock");
+                    tokio::time::sleep(STARTUP_LOCK_RETRY_DELAY).await;
+                }
+            }
+        };
         self.finish_startup(result);
     }
 
@@ -220,3 +235,16 @@ impl PluginDbRuntime {
         self.renderer_subscriptions.close(label)
     }
 }
+
+/// Verrou de SQLite (SQLITE_BUSY et ses variantes, même message), y compris
+/// celui que le `busy_timeout` ne couvre pas : montée en écriture d'une
+/// transaction différée, reprise du journal WAL.
+fn is_database_busy(error: &str) -> bool {
+    error.contains("database is locked")
+}
+
+/// Reprises des migrations sur un verrou passager (issue 968), au-delà du
+/// `busy_timeout` de 5 s de chaque connexion : 3 reprises, une seconde
+/// d'écart, soit au plus une vingtaine de secondes avant l'échec.
+const STARTUP_LOCK_RETRIES: u32 = 3;
+const STARTUP_LOCK_RETRY_DELAY: std::time::Duration = std::time::Duration::from_secs(1);
