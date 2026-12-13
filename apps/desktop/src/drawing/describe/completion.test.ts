@@ -111,13 +111,46 @@ describe("compléments du modèle au squelette", () => {
         ],
       }),
     )!;
+    // Issue 978 : ajouter une lettre n'est pas corriger une faute.
     expect(diagram.nodes.map((n) => n.label)).toEqual([
-      "Annonces",
+      "Annonce",
       "Entretien",
       "Formation",
       "Accueil",
     ]);
   });
+
+  // Issue 978 (retour de William, 0.10.0-7) : « Presidente » réécrit en
+  // « Presidentne » ou « President(e) » ; une lettre inversée reste corrigée.
+  it.each([
+    ["Presidente", "Presidentne", "Presidente"],
+    ["Presidente", "President(e)", "Presidente"],
+    ["Contrôel", "Contrôle", "Contrôle"],
+  ])(
+    "libellé écrit « %s », proposé « %s » : « %s »",
+    (written, proposed, kept) => {
+      const diagram = completeSkeleton(
+        {
+          type: "organigramme",
+          direction: "bas",
+          title: "",
+          groups: [],
+          nodes: [
+            { id: "n", label: written, source: "croquis", at: "top left" },
+          ],
+          links: [],
+          open: [],
+          loose: [],
+          ends: [],
+          written: [written],
+          declined: [],
+          drawn: {},
+        },
+        answer({ labels: [{ id: "n", label: proposed }] }),
+      )!;
+      expect(diagram.nodes[0]!.label).toBe(kept);
+    },
+  );
 
   it("ajoute un lien entre éléments existants, marqué « ajout »", () => {
     const diagram = completeSkeleton(

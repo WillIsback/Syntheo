@@ -83,32 +83,54 @@ function key(value: string): string {
     .trim();
 }
 
-/** Distance d'édition, arrêtée au-delà de `max`. */
-export function within(a: string, b: string, max: number): boolean {
-  if (Math.abs(a.length - b.length) > max) return false;
-  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      row[j] = Math.min(
-        previous[j]! + 1,
-        row[j - 1]! + 1,
-        previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
+/**
+ * Lettres remplacées, retirées ou interverties (deux voisines), sans en
+ * ajouter : au plus `max` retouches.
+ */
+function fixedWithoutAdding(a: string, b: string, max: number): boolean {
+  if (b.length > a.length || a.length - b.length > max) return false;
+  const rows: number[][] = [];
+  for (let i = 0; i <= a.length; i++) {
+    const row: number[] = [];
+    for (let j = 0; j <= b.length; j++) {
+      if (i === 0) {
+        row.push(j === 0 ? 0 : Number.POSITIVE_INFINITY);
+        continue;
+      }
+      let best = rows[i - 1]![j]! + 1;
+      if (j > 0) {
+        best = Math.min(
+          best,
+          rows[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+        );
+      }
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        best = Math.min(best, rows[i - 2]![j - 2]! + 1);
+      }
+      row.push(best);
     }
-    if (Math.min(...row) > max) return false;
-    previous = row;
+    rows.push(row);
   }
-  return previous[b.length]! <= max;
+  return rows[a.length]![b.length]! <= max;
 }
 
-/** Une faute corrigée : une lettre, deux au-delà de 8. */
+/**
+ * Une faute corrigée : une lettre, deux au-delà de 8. Issue 978 (retour de
+ * William, 0.10.0-7) : jamais une lettre ni un signe ajouté (« Presidente »
+ * devenu « Presidentne » ou « President(e) »), ni un simple changement
+ * d'accent ou de casse.
+ */
 function isSpellingFix(written: string, fixed: string): boolean {
-  const a = key(written);
-  const b = key(fixed);
-  if (!a || !b || a === b) return a === b;
+  const signs = (v: string) => new Set(fold(v).replace(/[a-z0-9\s]/g, ""));
+  const known = signs(written);
+  if ([...signs(fixed)].some((c) => !known.has(c))) return false;
+  const a = key(written).replace(/ /g, "");
+  const b = key(fixed).replace(/ /g, "");
+  if (!a || !b || a === b) return false;
   const tolerance = Math.min(a.length, b.length) >= 8 ? 2 : 1;
-  return Math.min(a.length, b.length) >= 4 && within(a, b, tolerance);
+  return (
+    Math.min(a.length, b.length) >= 4 && fixedWithoutAdding(a, b, tolerance)
+  );
 }
 
 function isFigure(value: string): boolean {
