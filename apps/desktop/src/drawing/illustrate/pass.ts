@@ -28,9 +28,9 @@ const MAX_ROWS = 30;
 
 export const ILLUSTRATE_DIAGRAM_INSTRUCTIONS = `You turn a meeting summary into one diagram. Use only what the summary says: never invent a step, a person, a date or a figure. Answer with one JSON object:
 {"type": "processus" | "organigramme" | "flux", "title": string, "direction": "droite" | "bas", "groups": [{"id": string, "label": string}], "nodes": [{"id": string, "label": string, "sub"?: string, "person"?: string, "group"?: string, "kind"?: "box" | "circle" | "note"}], "links": [{"from": string, "to": string, "label"?: string}]}
-- "processus": steps in order, each linked to the next. "organigramme": who leads or depends on whom, direction "bas". "flux": what goes between people, teams or tools.
-- Pick what the summary is mostly about: the decided steps, the actions and their owners, or the people involved.
-- At most 12 nodes. A label is 2 to 4 words; a date, a figure or a detail goes in "sub", an owner in "person".
+- "processus": one chain of steps in order, each linked to the next, no groups. "organigramme": who leads or depends on whom, direction "bas". "flux": what goes between people, teams or tools; groups only here, at most 3.
+- Pick the one thing the summary is mostly about (the decided steps, the actions and their owners, or the people involved) and leave the rest out.
+- At most 8 nodes. A label is 2 to 4 words; a date, a figure or a detail goes in "sub", an owner in "person".
 - Write in the language given. Ids are short lowercase words joined by hyphens.`;
 
 export const ILLUSTRATE_TABLE_INSTRUCTIONS = `You turn a meeting summary into one table. Use only what the summary says: never invent a row, a person, a date or a figure. Answer with one JSON object:
@@ -131,10 +131,18 @@ export async function illustrateSummary(
     diagramDraftSchema,
   );
   if (!draft) return null;
+  const type = input.type ?? draft.type;
+  // Un processus est une chaîne : ses groupes se mettent mal en page.
+  const chain = type === "processus";
   return repairDiagram({
     ...draft,
-    ...(input.type ? { type: input.type } : {}),
-    nodes: draft.nodes.map((node) => ({ ...node, source: "ajout" })),
+    type,
+    groups: chain ? [] : draft.groups,
+    nodes: draft.nodes.map((node) => ({
+      ...node,
+      ...(chain ? { group: undefined } : {}),
+      source: "ajout",
+    })),
     links: draft.links.map((link) => ({ ...link, source: "ajout" })),
   });
 }

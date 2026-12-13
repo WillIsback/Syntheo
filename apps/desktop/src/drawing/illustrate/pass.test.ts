@@ -77,6 +77,30 @@ describe("schéma tiré de la synthèse", () => {
     expect(prompt).toContain("fr");
   });
 
+  // Vérification à l'œil (banc réel, 2 synthèses fictives) : un processus
+  // à plusieurs groupes se met mal en page (groupes chevauchés, détachés du
+  // titre). Un processus est une chaîne, sans groupe.
+  it("retire les groupes d'un processus", async () => {
+    const { model } = scripted([
+      JSON.stringify({
+        type: "processus",
+        groups: [{ id: "budget", label: "Budget" }],
+        nodes: [
+          { id: "a", label: "Préparer le sol", group: "budget" },
+          { id: "b", label: "Semer" },
+        ],
+        links: [{ from: "a", to: "b" }],
+      }),
+    ]);
+    const diagram = await illustrateSummary({
+      model,
+      providerId: "custom",
+      summary: SUMMARY,
+    });
+    expect(diagram?.groups).toEqual([]);
+    expect(diagram?.nodes.every((n) => !n.group)).toBe(true);
+  });
+
   it("transmet la consigne et le type demandés", async () => {
     const { model, calls } = scripted([
       JSON.stringify({ type: "flux", nodes: [{ id: "a", label: "A" }] }),
