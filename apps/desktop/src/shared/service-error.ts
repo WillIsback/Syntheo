@@ -38,23 +38,49 @@ export function sanitizeErrorText(text: string, maxLength = 200): string {
   for (const pattern of SECRET_PATTERNS) {
     out = out.replace(pattern, "***");
   }
-  out = out.replace(/\s+/g, " ").trim();
+  // Espaces simples seulement : `\s` prend aussi les espaces insécables, que
+  // la typographie française met devant « : ; ! ? » (issue 957).
+  out = out.replace(/[^\S\u00a0\u202f]+/g, " ").trim();
   return out.length > maxLength ? `${out.slice(0, maxLength - 1)}…` : out;
 }
 
+// Phrases de statut HTTP, seules dans « AI_APICallError: Bad Request »
+// (issue 957).
+const REASON_PHRASES: [string, number][] = [
+  ["bad request", 400],
+  ["payload too large", 413],
+  ["unprocessable entity", 422],
+  ["internal server error", 500],
+  ["bad gateway", 502],
+  ["service unavailable", 503],
+];
+
+function statusCodeOf(error: unknown): number | null {
+  if (error && typeof error === "object" && "statusCode" in error) {
+    const status = (error as { statusCode: unknown }).statusCode;
+    if (typeof status === "number" && status >= 100 && status < 600) {
+      return status;
+    }
+  }
+  return null;
+}
+
 function statusOf(text: string): number | null {
+  const lower = text.toLowerCase();
+  const phrase = REASON_PHRASES.find(([words]) => lower.includes(words));
   const match =
     /status(?:\s*code)?\s*[:=]?\s*\{?\s*(?:status\s*:\s*)?(\d{3})\b/i.exec(
       text,
     ) ?? /\b(?:HTTP|error|code)\s*([45]\d{2})\b/i.exec(text);
-  return match ? Number(match[1]) : null;
+  if (match) return Number(match[1]);
+  return phrase ? phrase[1] : null;
 }
 
 /** Message traduit pour une erreur d'un serveur. */
 export function describeServiceError(error: unknown): string {
   const raw = errorText(error);
   const text = raw.toLowerCase();
-  const status = statusOf(raw);
+  const status = statusCodeOf(error) ?? statusOf(raw);
 
   if (
     status === 401 ||

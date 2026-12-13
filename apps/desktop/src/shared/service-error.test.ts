@@ -93,6 +93,30 @@ describe("describeServiceError", () => {
     ).toMatch(/was interrupted/);
   });
 
+  // Issue 957 : le chat montrait « AI_APICallError: Bad Request » brut, et
+  // le nettoyage changeait les espaces insécables du français en espaces.
+  it("reads an HTTP reason phrase or status code without a number in the text", () => {
+    expect(
+      describeServiceError(new Error("AI_APICallError: Bad Request")),
+    ).toMatch(/could not process this request \(400\)/);
+    expect(
+      describeServiceError(
+        Object.assign(new Error("Bad Request"), { statusCode: 400 }),
+      ),
+    ).toMatch(/could not process this request \(400\)/);
+    expect(
+      describeServiceError(new Error("AI_APICallError: Internal Server Error")),
+    ).toMatch(/returned an error \(500\)/);
+  });
+
+  it("keeps non-breaking spaces of a translated message", () => {
+    const french =
+      "Le format utilise une variable inconnue\u00a0: participants. Variables permises\u00a0: language, current_date.";
+    expect(sanitizeErrorText(french)).toBe(french);
+    expect(describeServiceError(new Error(french))).toBe(french);
+    expect(sanitizeErrorText("a\u202f;  b\n c")).toBe("a\u202f; b c");
+  });
+
   it("does not read a status code in unrelated numbers", () => {
     expect(describeServiceError(new Error("disk has 500 GB free"))).toBe(
       "disk has 500 GB free",
