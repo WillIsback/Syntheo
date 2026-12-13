@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import {
   ArrowClockwise,
@@ -15,8 +15,28 @@ import {
 import { cn } from "@syntheo/utils";
 
 import { inkColor, type SketchMode } from "../sketch/ink";
-import { SKETCH_INKS, type SketchInk } from "../sketch/scene";
+import { type ArrowHeads, SKETCH_INKS, type SketchInk } from "../sketch/scene";
 import type { SketchTool } from "../sketch/tools";
+
+/** Icône d'un trait avec 0, 1 ou 2 pointes (issue 990). */
+function HeadsIcon({ heads }: { heads: ArrowHeads }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 20 10"
+      className="h-2.5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <line x1={2} y1={5} x2={18} y2={5} />
+      {heads !== "none" ? <polyline points="13,1.5 18,5 13,8.5" /> : null}
+      {heads === "both" ? <polyline points="7,1.5 2,5 7,8.5" /> : null}
+    </svg>
+  );
+}
 
 function ToolButton({
   label,
@@ -62,6 +82,11 @@ export function DrawingToolbar(props: {
   onFinish: () => void;
   /** Bouton « Annuler » (quitter sans enregistrer), s'il est proposé. */
   onCancel?: () => void;
+  /** Pointes de la flèche (issue 990) : prochain tracé ou flèche choisie. */
+  arrowHeads?: ArrowHeads;
+  onArrowHeads?: (heads: ArrowHeads) => void;
+  /** Une flèche est sélectionnée : le choix des pointes reste visible. */
+  showArrowHeads?: boolean;
 }) {
   const { t } = useLingui();
   const tools: { tool: SketchTool; label: string; icon: ReactNode }[] = [
@@ -81,6 +106,31 @@ export function DrawingToolbar(props: {
     { tool: "text", label: t`Text`, icon: <TextT className="size-4" /> },
     { tool: "eraser", label: t`Eraser`, icon: <Eraser className="size-4" /> },
   ];
+  const headLabels: Record<ArrowHeads, string> = {
+    none: t`No arrowhead (line)`,
+    end: t`One arrowhead`,
+    both: t`Two arrowheads`,
+  };
+  const { onArrowHeads } = props;
+  const headsGroup =
+    onArrowHeads && (props.tool === "arrow" || props.showArrowHeads) ? (
+      <div
+        role="group"
+        aria-label={t`Arrowheads`}
+        className="bg-muted mx-0.5 flex shrink-0 items-center gap-0.5 rounded-md p-0.5"
+      >
+        {(["none", "end", "both"] as const).map((heads) => (
+          <ToolButton
+            key={heads}
+            label={headLabels[heads]}
+            active={(props.arrowHeads ?? "end") === heads}
+            onClick={() => onArrowHeads(heads)}
+          >
+            <HeadsIcon heads={heads} />
+          </ToolButton>
+        ))}
+      </div>
+    ) : null;
   const inkLabels: Record<SketchInk, string> = {
     green: t`Green ink`,
     black: t`Black ink`,
@@ -96,14 +146,16 @@ export function DrawingToolbar(props: {
       className="border-border bg-card mx-auto mt-2 mb-1 flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-center gap-0.5 rounded-lg border p-1 shadow-sm"
     >
       {tools.map((item) => (
-        <ToolButton
-          key={item.tool}
-          label={item.label}
-          active={props.tool === item.tool}
-          onClick={() => props.onTool(item.tool)}
-        >
-          {item.icon}
-        </ToolButton>
+        <Fragment key={item.tool}>
+          <ToolButton
+            label={item.label}
+            active={props.tool === item.tool}
+            onClick={() => props.onTool(item.tool)}
+          >
+            {item.icon}
+          </ToolButton>
+          {item.tool === "arrow" ? headsGroup : null}
+        </Fragment>
       ))}
       <span className="bg-border mx-1 h-5 w-px" />
       {SKETCH_INKS.map((ink) => (

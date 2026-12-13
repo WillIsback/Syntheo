@@ -246,14 +246,22 @@ function arrowLine(
   if (!from && !to) to = aim(end, Number.POSITIVE_INFINITY);
   if (!from && to) from = aim(start, Number.POSITIVE_INFINITY, to);
   // Sans départ, le squelette n'en fait rien : la flèche reste isolée.
-  let line = `flèche${INK_FEMININE[arrow.ink]}`;
-  if (from && to) line += ` ${from} → ${to}`;
+  // Issue 990 : un trait sans pointe reste une liaison, sans sens ; deux
+  // pointes, un sens dans les deux directions.
+  const heads = arrow.heads ?? "end";
+  let line =
+    heads === "none"
+      ? `trait${INK_MASCULINE[arrow.ink]}`
+      : `flèche${heads === "both" ? " double" : ""}${INK_FEMININE[arrow.ink]}`;
+  const sign = heads === "none" ? "—" : heads === "both" ? "↔" : "→";
+  if (from && to) line += ` ${from} ${sign} ${to}`;
   else if (from) line += ` depuis ${from}`;
-  else line += " isolée";
+  else line += heads === "none" ? " isolé" : " isolée";
   const label = arrow.label ? byId.get(arrow.label) : undefined;
   if (label?.type === "text" && clean(label.text)) {
     line += ` ${quote(clean(label.text))}`;
   }
+  if (heads === "none") line += " (liaison sans sens)";
   return line;
 }
 

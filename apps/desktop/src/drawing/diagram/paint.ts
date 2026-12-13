@@ -199,6 +199,26 @@ export function endAngle(points: [number, number][]) {
   return Math.atan2(y2 - y1, x2 - x1);
 }
 
+/**
+ * Pointes à peindre d'un lien (issue 990) : à l'arrivée par défaut, aucune
+ * pour un simple trait, aux deux bouts pour une flèche double.
+ */
+export function linkHeads(link: {
+  points: [number, number][];
+  heads?: "none" | "end" | "both";
+}): { x: number; y: number; angle: number }[] {
+  const heads = link.heads ?? "end";
+  if (heads === "none") return [];
+  const [x, y] = link.points[link.points.length - 1] ?? [0, 0];
+  const out = [{ x, y, angle: endAngle(link.points) }];
+  if (heads === "both") {
+    const back = [...link.points].reverse();
+    const [bx, by] = back[back.length - 1] ?? [0, 0];
+    out.push({ x: bx, y: by, angle: endAngle(back) });
+  }
+  return out;
+}
+
 export function drawHeader(
   ctx: CanvasRenderingContext2D,
   title: string,

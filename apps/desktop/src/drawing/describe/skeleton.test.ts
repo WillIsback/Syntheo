@@ -351,3 +351,78 @@ describe("flèches dont un bout n'est pas accroché", () => {
     expect(s.open).toEqual([{ from: "labo-ia" }]);
   });
 });
+
+// Issue 990 : un trait sans pointe reste un lien ; ses pointes le suivent.
+describe("pointes des liens du squelette", () => {
+  const sketchWith = (heads: "none" | "both") => ({
+    version: 1 as const,
+    width: 680,
+    height: 300,
+    elements: [
+      {
+        id: "a",
+        type: "rect" as const,
+        ink: "green" as const,
+        x: 20,
+        y: 40,
+        w: 120,
+        h: 60,
+      },
+      {
+        id: "ta",
+        type: "text" as const,
+        ink: "green" as const,
+        x: 30,
+        y: 60,
+        text: "Accueil",
+        in: "a",
+      },
+      {
+        id: "b",
+        type: "rect" as const,
+        ink: "green" as const,
+        x: 400,
+        y: 40,
+        w: 120,
+        h: 60,
+      },
+      {
+        id: "tb",
+        type: "text" as const,
+        ink: "green" as const,
+        x: 410,
+        y: 60,
+        text: "Commande",
+        in: "b",
+      },
+      {
+        id: "f",
+        type: "arrow" as const,
+        ink: "green" as const,
+        x1: 140,
+        y1: 70,
+        x2: 400,
+        y2: 70,
+        from: "a",
+        to: "b",
+        heads,
+      },
+    ],
+  });
+
+  it("garde un trait sans pointe comme lien, sans pointe", () => {
+    const s = buildSkeleton(sketchWith("none"))!;
+    expect(s.links).toEqual([
+      expect.objectContaining({
+        from: "accueil",
+        to: "commande",
+        heads: "none",
+      }),
+    ]);
+  });
+
+  it("garde les deux pointes", () => {
+    const s = buildSkeleton(sketchWith("both"))!;
+    expect(s.links[0]).toMatchObject({ heads: "both" });
+  });
+});

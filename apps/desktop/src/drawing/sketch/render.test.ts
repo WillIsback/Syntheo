@@ -109,6 +109,34 @@ describe("drawSketch", () => {
     ]);
   });
 
+  // Issue 990 : pointes de flèche (aucune, une, deux).
+  it("peint les pointes demandées : aucune, une, deux", () => {
+    const strokes = (heads?: "none" | "end" | "both") => {
+      const { ctx, calls } = recorder();
+      drawSketch(
+        ctx,
+        [
+          {
+            id: "a",
+            type: "arrow",
+            ink: "black",
+            x1: 0,
+            y1: 0,
+            x2: 100,
+            y2: 0,
+            ...(heads ? { heads } : {}),
+          },
+        ],
+        { mode: "light" },
+      );
+      return calls.filter((c) => c.op === "stroke").length;
+    };
+    expect(strokes()).toBe(2);
+    expect(strokes("end")).toBe(2);
+    expect(strokes("none")).toBe(1);
+    expect(strokes("both")).toBe(3);
+  });
+
   it("peint le fond quand il est demandé (PNG)", () => {
     const { ctx, calls } = recorder();
     drawSketch(ctx, [], {

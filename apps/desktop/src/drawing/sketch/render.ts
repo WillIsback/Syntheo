@@ -111,7 +111,13 @@ function drawElement(
       ctx.moveTo(element.x1, element.y1);
       ctx.lineTo(element.x2, element.y2);
       ctx.stroke();
-      arrowHead(ctx, element.x1, element.y1, element.x2, element.y2);
+      // Issue 990 : aucune, une ou deux pointes.
+      if (element.heads !== "none") {
+        arrowHead(ctx, element.x1, element.y1, element.x2, element.y2);
+      }
+      if (element.heads === "both") {
+        arrowHead(ctx, element.x2, element.y2, element.x1, element.y1);
+      }
       break;
     case "text":
       ctx.font = SKETCH_FONT;

@@ -158,6 +158,28 @@ describe.each(["diagramme", "tableau"] as const)(
 
     // Décision de William (test de la 0.10.0-10) : plus aucun crayon, ni
     // sur les nœuds ni dans la légende ; il suggérait une édition.
+    // Issue 990 : le schéma respecte les pointes des liens.
+    it("peint les pointes des liens : aucune, une, deux", () => {
+      const strokes = (heads?: "none" | "both") => {
+        const { ctx, counters } = recorder();
+        const withHeads = {
+          ...scene,
+          nodes: scene.nodes.map((n) => ({ ...n, kind: "box" as const })),
+          links: scene.links.map((l) => (heads ? { ...l, heads } : l)),
+        } as DiagramScene;
+        drawScene(ctx, withHeads, {
+          style,
+          colors,
+          labelFont: "geist",
+          labels,
+        });
+        return counters.strokes;
+      };
+      const base = strokes();
+      expect(strokes("none")).toBeLessThan(base);
+      expect(strokes("both")).toBeGreaterThan(base);
+    });
+
     it("ne pose aucun crayon", () => {
       const { ctx, counters } = recorder();
       drawScene(ctx, scene, { style, colors, labelFont: "geist", labels });

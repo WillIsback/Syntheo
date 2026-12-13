@@ -37,6 +37,8 @@ const source = z.enum(["croquis", "ajout"]);
 const kind = z.enum(["box", "circle", "note"]);
 const weight = z.enum(["normal", "fort"]);
 const stroke = z.enum(["plein", "pointillé"]);
+/** Pointes d'un lien dessiné (issue 990) ; absent : une pointe à l'arrivée. */
+const heads = z.enum(["none", "end", "both"]);
 const icon = z.enum(DIAGRAM_ICONS);
 const direction = z.enum(["droite", "bas"]);
 
@@ -70,6 +72,7 @@ export const diagramDraftSchema = z.object({
         to: z.string(),
         label: lenient(z.string()),
         stroke: lenient(stroke),
+        heads: lenient(heads),
         source: source.catch("croquis"),
       }),
     )
@@ -114,6 +117,7 @@ export const diagramSchema = z
           to: id,
           label: label(L.linkLabel).optional(),
           stroke: stroke.optional(),
+          heads: heads.optional(),
           source,
         }),
       )

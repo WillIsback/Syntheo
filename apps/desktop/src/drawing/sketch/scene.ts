@@ -28,6 +28,10 @@ const box = { ...base, x: coord, y: coord, w: side, h: side };
 
 const rect = z.object({ type: z.literal("rect"), ...box });
 const ellipse = z.object({ type: z.literal("ellipse"), ...box });
+/** Pointes d'une flèche : aucune (simple trait), à l'arrivée, aux deux bouts. */
+export const ARROW_HEADS = ["none", "end", "both"] as const;
+export type ArrowHeads = (typeof ARROW_HEADS)[number];
+
 const arrow = z.object({
   type: z.literal("arrow"),
   ...base,
@@ -38,6 +42,8 @@ const arrow = z.object({
   from: id.optional(),
   to: id.optional(),
   label: id.optional(),
+  /** Pointes (issue 990) : absent vaut « end », une pointe à l'arrivée. */
+  heads: z.enum(ARROW_HEADS).optional(),
 });
 const text = z.object({
   type: z.literal("text"),

@@ -215,3 +215,34 @@ describe("description du croquis pour le modèle (§ 4.1)", () => {
     ]);
   });
 });
+
+// Issue 990 : un trait sans pointe reste une liaison, sans sens.
+describe("pointes des flèches dans la description", () => {
+  const line = (heads: "none" | "both") =>
+    describeSketchForModel(
+      scene([
+        rect("a", 20, 20, 100, 50),
+        rect("b", 300, 20, 100, 50),
+        {
+          id: "f",
+          type: "arrow",
+          ink: "green",
+          x1: 120,
+          y1: 45,
+          x2: 300,
+          y2: 45,
+          from: "a",
+          to: "b",
+          heads,
+        },
+      ]),
+    ).lines;
+
+  it("décrit un trait sans pointe comme une liaison sans sens", () => {
+    expect(line("none")).toContain("trait r1 — r2 (liaison sans sens)");
+  });
+
+  it("décrit une flèche à deux pointes", () => {
+    expect(line("both")).toContain("flèche double r1 ↔ r2");
+  });
+});

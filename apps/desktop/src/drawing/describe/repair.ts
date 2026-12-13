@@ -124,6 +124,7 @@ export function repairDiagram(draft: DiagramDraft): Diagram | null {
     const label = raw.label ? truncateLabel(raw.label, L.linkLabel) : "";
     if (label) link.label = label;
     if (raw.stroke) link.stroke = raw.stroke;
+    if (raw.heads && raw.heads !== "end") link.heads = raw.heads;
     links.push(link);
   }
 

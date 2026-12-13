@@ -18,6 +18,7 @@ import { DesignPalettes } from "@syntheo/design-system";
 import { createHistory } from "../sketch/history";
 import { drawSketch, SKETCH_FONT, SKETCH_LINE_HEIGHT } from "../sketch/render";
 import {
+  type ArrowHeads,
   emptySketchScene,
   type SketchElement,
   type SketchInk,
@@ -28,6 +29,7 @@ import {
   moveElements,
   pickElement,
   recolorElements,
+  setArrowHeads,
   selectionBounds,
 } from "../sketch/selection";
 import {
@@ -87,6 +89,10 @@ export function DrawingSurface({
     initialScene?.elements.length ? "select" : "pen",
   );
   const [ink, setInk] = useState<SketchInk>("green");
+  // Issue 990 : pointes du prochain tracé, et celles de la flèche
+  // sélectionnée (null : aucune flèche sélectionnée).
+  const [arrowHeads, setArrowHeadsChoice] = useState<ArrowHeads>("end");
+  const [selectedHeads, setSelectedHeads] = useState<ArrowHeads | null>(null);
   const [text, setText] = useState<TextDraft | null>(null);
   const [flags, setFlags] = useState({ canUndo: false, canRedo: false });
   const gestureRef = useRef<Gesture | null>(null);
@@ -228,6 +234,10 @@ export function DrawingSurface({
   const select = useCallback(
     (ids: Set<string>) => {
       selectedRef.current = ids;
+      const arrow = historyRef.current
+        .current()
+        .find((e) => e.type === "arrow" && ids.has(e.id));
+      setSelectedHeads(arrow?.type === "arrow" ? (arrow.heads ?? "end") : null);
       paint();
     },
     [paint],
@@ -371,7 +381,13 @@ export function DrawingSurface({
       return;
     }
     gestureRef.current = beginGesture(
-      { tool, ink, elements: historyRef.current.current(), newId },
+      {
+        tool,
+        ink,
+        elements: historyRef.current.current(),
+        newId,
+        arrowHeads,
+      },
       p,
     );
     paint();
@@ -450,6 +466,15 @@ export function DrawingSurface({
     if (text) commitText();
     if (next !== "select") select(new Set());
     setTool(next);
+  };
+
+  const changeArrowHeads = (next: ArrowHeads) => {
+    setArrowHeadsChoice(next);
+    const selected = selectedRef.current;
+    if (tool === "select" && selected.size && selectedHeads) {
+      commit(setArrowHeads(historyRef.current.current(), selected, next));
+      setSelectedHeads(next);
+    }
   };
 
   const changeInk = (next: SketchInk) => {
@@ -586,6 +611,11 @@ export function DrawingSurface({
         canRedo={flags.canRedo}
         onTool={changeTool}
         onInk={changeInk}
+        arrowHeads={
+          tool === "select" && selectedHeads ? selectedHeads : arrowHeads
+        }
+        onArrowHeads={changeArrowHeads}
+        showArrowHeads={tool === "select" && selectedHeads !== null}
         onUndo={undo}
         onRedo={redo}
         onFinish={() => void finish()}

@@ -1,7 +1,12 @@
 // Gestes de la surface de dessin, sans DOM : un geste commence au
 // pointerdown, suit les pointermove et rend, au pointerup, les nouveaux
 // éléments de la scène (ou `null` s'il n'a rien produit).
-import type { SketchElement, SketchInk, SketchShape } from "./scene";
+import type {
+  ArrowHeads,
+  SketchElement,
+  SketchInk,
+  SketchShape,
+} from "./scene";
 import { linkStructure, shapeNear, SNAP_DISTANCE } from "./structure";
 
 export type SketchTool =
@@ -27,6 +32,8 @@ export type GestureContext = {
   elements: readonly SketchElement[];
   newId: () => string;
   penSize?: number;
+  /** Pointes de la prochaine flèche (issue 990) ; absent : une pointe. */
+  arrowHeads?: ArrowHeads;
 };
 
 const MIN_DRAG = 3;
@@ -151,6 +158,9 @@ export function beginGesture(context: GestureContext, start: GesturePoint) {
           y1: start.y,
           x2: current.x,
           y2: current.y,
+          ...(context.arrowHeads && context.arrowHeads !== "end"
+            ? { heads: context.arrowHeads }
+            : {}),
         };
       case "pen":
         return {
