@@ -3194,6 +3194,10 @@ msgstr "Verrouiller l'application"
 msgid "Lock Note"
 msgstr "Verrouiller la note"
 
+#: src/shared/long-load-gate.tsx
+msgid "Log file:"
+msgstr "Journal :"
+
 #: src/settings/ai/llm/server-card.tsx
 msgid "Low"
 msgstr "Faible"
@@ -6351,6 +6355,10 @@ msgstr "L'adresse doit commencer par https://"
 msgid "The address redirects to {target}. Syntheo does not follow redirects: use the final address."
 msgstr "L'adresse redirige vers {target}. Syntheo ne suit pas les redirections : utilisez l'adresse finale."
 
+#: src/shared/long-load-gate.tsx
+msgid "The administration policy on this computer prevents Syntheo from starting: its file (managed_settings.json) is invalid or was replaced by a link. Your existing data was left unchanged. Contact your IT department: Syntheo will start once the policy is fixed."
+msgstr "La politique d'administration de ce poste empêche Syntheo de démarrer : son fichier (managed_settings.json) est invalide ou a été remplacé par un lien. Vos données n'ont pas été modifiées. Contactez votre service informatique : Syntheo démarrera une fois la politique corrigée."
+
 #: src/folders/project/next-meeting-slot.tsx
 msgid "The agenda could not be proposed. Check the language model, then try again."
 msgstr "L'ordre du jour n'a pas pu être proposé. Vérifiez le modèle de langage, puis réessayez."
@@ -6861,10 +6869,6 @@ msgstr "Le serveur transcrit avec le modèle qu'il a chargé, quel que soit le m
 #: src/settings/ai/wizard/check-messages.ts
 msgid "The service is temporarily unavailable. Try again in a few minutes."
 msgstr "Le service est momentanément indisponible. Réessayez dans quelques minutes."
-
-#: src/shared/long-load-gate.tsx
-msgid "The settings file managed by your organization (managed_settings.json) is invalid, so Syntheo does not start. Your existing data was left unchanged. Contact your administrator: Syntheo will start once the file is fixed."
-msgstr "Le fichier de réglages géré par votre organisation (managed_settings.json) est invalide : Syntheo ne démarre pas. Vos données n'ont pas été modifiées. Adressez-vous à votre administrateur : Syntheo démarrera une fois le fichier corrigé."
 
 #: src/dictation/shortcut-error.ts
 msgid "The shortcut was not set up in time. Try again and approve your desktop's shortcut prompt."

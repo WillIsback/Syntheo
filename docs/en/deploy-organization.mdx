@@ -103,7 +103,7 @@ This script only installs Syntheo when it is missing: to deploy a new version, a
 
 - `icacls "%ProgramData%\Syntheo"`: owner Administrators, full control for SYSTEM and Administrators, read and execute for Users, no inherited right.
 - In Syntheo, **Settings › My servers › Transcription** and **Settings › My servers › Synthesis** show "Set by your administrator", and the enforced address cannot be changed.
-- If Syntheo refuses to start, the policy is invalid, or the file or the `Syntheo` folder is a link or a junction: Syntheo refuses rather than ignoring it.
+- If Syntheo refuses to start, the policy is invalid, or the file or the `Syntheo` folder is a link or a junction: Syntheo refuses rather than ignoring it. The failure screen, in the system language, says so ("The administration policy on this computer prevents Syntheo from starting") and shows the path of the `app.log` log, which gives the exact cause.
 
 ## Provision the API keys
 

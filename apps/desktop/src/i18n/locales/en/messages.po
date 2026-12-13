@@ -3194,6 +3194,10 @@ msgstr "Lock app"
 msgid "Lock Note"
 msgstr "Lock Note"
 
+#: src/shared/long-load-gate.tsx
+msgid "Log file:"
+msgstr "Log file:"
+
 #: src/settings/ai/llm/server-card.tsx
 msgid "Low"
 msgstr "Low"
@@ -6351,6 +6355,10 @@ msgstr "The address must start with https://"
 msgid "The address redirects to {target}. Syntheo does not follow redirects: use the final address."
 msgstr "The address redirects to {target}. Syntheo does not follow redirects: use the final address."
 
+#: src/shared/long-load-gate.tsx
+msgid "The administration policy on this computer prevents Syntheo from starting: its file (managed_settings.json) is invalid or was replaced by a link. Your existing data was left unchanged. Contact your IT department: Syntheo will start once the policy is fixed."
+msgstr "The administration policy on this computer prevents Syntheo from starting: its file (managed_settings.json) is invalid or was replaced by a link. Your existing data was left unchanged. Contact your IT department: Syntheo will start once the policy is fixed."
+
 #: src/folders/project/next-meeting-slot.tsx
 msgid "The agenda could not be proposed. Check the language model, then try again."
 msgstr "The agenda could not be proposed. Check the language model, then try again."
@@ -6861,10 +6869,6 @@ msgstr "The server transcribes with the model it loaded, whatever the model chos
 #: src/settings/ai/wizard/check-messages.ts
 msgid "The service is temporarily unavailable. Try again in a few minutes."
 msgstr "The service is temporarily unavailable. Try again in a few minutes."
-
-#: src/shared/long-load-gate.tsx
-msgid "The settings file managed by your organization (managed_settings.json) is invalid, so Syntheo does not start. Your existing data was left unchanged. Contact your administrator: Syntheo will start once the file is fixed."
-msgstr "The settings file managed by your organization (managed_settings.json) is invalid, so Syntheo does not start. Your existing data was left unchanged. Contact your administrator: Syntheo will start once the file is fixed."
 
 #: src/dictation/shortcut-error.ts
 msgid "The shortcut was not set up in time. Try again and approve your desktop's shortcut prompt."
