@@ -1,9 +1,9 @@
 // Passe « mise au propre » d'un croquis (spec § 4.2 et § 12, issue 971) : le
 // code construit le squelette du schéma, le modèle le complète (une requête
-// par croquis, en parallèle de la synthèse, raisonnement bas, 120 s au plus,
-// une nouvelle demande si la réponse n'est pas lisible). Sans réponse
-// utilisable, le squelette seul fait le schéma. `null` : rien de dessiné
-// (§ 2.3).
+// par croquis, en parallèle de la synthèse, raisonnement bas, 180 s au plus,
+// une nouvelle demande si la réponse n'est pas lisible et s'il reste le
+// temps). `null` : rien de dessiné (§ 2.3), ou pas de réponse utilisable ;
+// l'appelant garde alors le schéma provisoire (`draftDiagram`).
 import type { LanguageModel } from "ai";
 
 import type { SketchScene } from "../sketch/scene";
@@ -26,7 +26,14 @@ import {
   StructuredOutputError,
 } from "~/ai/structured-output";
 
-export const SKETCH_CLEANUP_TIMEOUT_MS = 120_000;
+/**
+ * QA 0.10.0-6 (G1010) : sur un croquis dense, un 1er essai peut raisonner
+ * jusqu'au plafond de 4 000 jetons (~94 s, synthèse en parallèle) sans rien
+ * rendre ; sa relance a pris 25 s. 180 s laissent ~85 s à la relance.
+ */
+export const SKETCH_CLEANUP_TIMEOUT_MS = 180_000;
+/** Temps restant sous lequel un nouvel essai ne part plus. */
+const MIN_ATTEMPT_MS = 60_000;
 const MAX_OUTPUT_TOKENS = 4000;
 /**
  * Spec § 12.4, réglée au banc 12c (Qwen4, 12 cas × 2) : à 0,5, 24/24 types
@@ -85,9 +92,9 @@ export async function cleanUpSketch(input: {
   input.signal?.addEventListener("abort", forward, { once: true });
   try {
     const answer = await attempts(input.signal, controller.signal);
-    return completeSkeleton(skeleton, answer ?? EMPTY_COMPLETION, {
-      instructed,
-    });
+    // Sans réponse du modèle : null ; l'appelant garde le schéma provisoire
+    // (draftDiagram) et le dit, au lieu de le reposer comme un succès.
+    return answer ? completeSkeleton(skeleton, answer, { instructed }) : null;
   } finally {
     clearTimeout(timer);
     input.signal?.removeEventListener("abort", forward);
@@ -99,7 +106,9 @@ export async function cleanUpSketch(input: {
   ): Promise<Completion | null> {
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const remaining = deadline - now();
-      if (remaining <= 0) return null;
+      if (remaining <= 0 || (attempt > 0 && remaining < MIN_ATTEMPT_MS)) {
+        return null;
+      }
       try {
         return await generateStructured({
           model: input.model,

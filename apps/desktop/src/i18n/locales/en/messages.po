@@ -6242,6 +6242,10 @@ msgstr "Syntheo CLI"
 msgid "Syntheo completes your notes into a meeting summary."
 msgstr "Syntheo completes your notes into a meeting summary."
 
+#: src/drawing/summary/summary-figure.tsx
+msgid "Syntheo could not complete this diagram: it shows your sketch only."
+msgstr "Syntheo could not complete this diagram: it shows your sketch only."
+
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Syntheo could not find this summary in the note. Ask again from the note."
 msgstr "Syntheo could not find this summary in the note. Ask again from the note."
