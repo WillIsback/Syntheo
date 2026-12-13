@@ -2,18 +2,13 @@
 // Croquis en cours de mise au propre : « Mise au propre du schéma… » ;
 // échec : une info discrète et « Réessayer ». Schéma : « Reproduit d'après
 // votre croquis · à vérifier », légende de provenance si les deux
-// provenances sont là, « Voir le croquis d'origine », « Garder le croquis
-// seul » (Ctrl Z), « Régénérer », menus Style et Type. Image ordinaire : rien.
+// provenances sont là, bascule « Schéma / Croquis » sur place (issue 973),
+// « Garder le croquis seul » (Ctrl Z), « Régénérer », menus Style et Type. Image ordinaire : rien.
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CircleNotch, Sparkle } from "@syntheo/ui/components/icons";
 import { Button } from "@syntheo/ui/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@syntheo/ui/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +40,8 @@ import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
 type FooterProps = {
   attrs: Record<string, unknown>;
   update: (attrs: Record<string, unknown>) => void;
+  /** Autre image sur place, à la place du schéma (issue 973). */
+  showAlternate?: (view: { src: string; alt: string } | null) => void;
 };
 
 function text(value: unknown): string | null {
@@ -69,7 +66,11 @@ export function createSummaryFigure(
     return file;
   }
 
-  return function SummaryFigureFooter({ attrs, update }: FooterProps) {
+  return function SummaryFigureFooter({
+    attrs,
+    update,
+    showAlternate,
+  }: FooterProps) {
     const diagramSceneId = text(attrs.diagramSceneId);
     const sketchSceneId = text(attrs.drawingSceneId);
     const sketchAttachmentId = diagramSceneId
@@ -223,7 +224,11 @@ export function createSummaryFigure(
         failed={state === "failed"}
         canRegenerate={Boolean(model && sketch.sceneId)}
         canEditSketch={Boolean(sketch.sceneId)}
-        onEditSketch={() => void startEdit()}
+        onEditSketch={() => {
+          showAlternate?.(null);
+          void startEdit();
+        }}
+        showAlternate={showAlternate}
         sketchAttachmentId={sketchAttachmentId}
         onKeepSketch={() =>
           update({
@@ -252,6 +257,7 @@ export function createSummaryFigure(
     onRegenerate,
     onStyle,
     onType,
+    showAlternate,
   }: {
     file: DiagramFile | null;
     busy: boolean;
@@ -264,21 +270,28 @@ export function createSummaryFigure(
     onRegenerate: () => void;
     onStyle: (style: DiagramStyle) => void;
     onType: (type: DiagramType) => void;
+    showAlternate?: FooterProps["showAlternate"];
   }) {
     const { t } = useLingui();
-    const [showSketch, setShowSketch] = useState(false);
-    // Issue 964 : ajusté à la fenêtre d'abord, taille réelle à la demande.
-    const [sketchZoom, setSketchZoom] = useState<"fit" | "actual">("fit");
-    // Alpha 0.10.0-2 (D1) : revenu à l'ajusté, la fenêtre restait défilée
-    // là où la taille réelle l'avait laissée, sans plus rien à défiler.
-    const sketchDialogRef = useRef<HTMLDivElement>(null);
-    useLayoutEffect(() => {
-      const dialog = sketchDialogRef.current;
-      if (sketchZoom !== "fit" || !dialog) return;
-      dialog.scrollLeft = 0;
-      dialog.scrollTop = 0;
-    }, [sketchZoom]);
     const resolve = useAttachmentResolver(context.sessionId);
+    // Issue 973 : le croquis d'origine se voit sur place, à la place du
+    // schéma ; un autre croquis (régénéré, modifié) revient au schéma.
+    const [view, setView] = useState<"diagram" | "sketch">("diagram");
+    const sketchSrc = resolve(sketchAttachmentId)?.src ?? null;
+    const sketchAlt = t`Original sketch`;
+    useEffect(() => {
+      setView("diagram");
+      showAlternate?.(null);
+      return () => showAlternate?.(null);
+    }, [sketchAttachmentId, showAlternate]);
+    const show = (next: "diagram" | "sketch") => {
+      setView(next);
+      showAlternate?.(
+        next === "sketch" && sketchSrc
+          ? { src: sketchSrc, alt: sketchAlt }
+          : null,
+      );
+    };
     const provenance = file ? provenanceOf(file.scene) : null;
     const style = file?.look.style;
     const type = file?.scene.type;
@@ -307,9 +320,31 @@ export function createSummaryFigure(
           ) : null}
         </div>
         <div className="-ml-1.5 flex flex-wrap items-center gap-0.5">
-          <Button variant="ghost" size="sm" onClick={() => setShowSketch(true)}>
-            <Trans>See the original sketch</Trans>
-          </Button>
+          <div
+            role="group"
+            aria-label={t({ message: "Show", context: "figure view" })}
+            className="bg-muted mr-1 ml-1.5 flex items-center rounded-md p-0.5"
+          >
+            {(["diagram", "sketch"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={view === option}
+                disabled={option === "sketch" && (!sketchSrc || !showAlternate)}
+                onClick={() => show(option)}
+                className={cn(
+                  "rounded px-2 py-0.5 transition-colors disabled:opacity-50",
+                  view === option
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {option === "diagram"
+                  ? t({ message: "Diagram", context: "figure view" })
+                  : t`Sketch`}
+              </button>
+            ))}
+          </div>
           <Button
             variant="ghost"
             size="sm"
@@ -375,52 +410,6 @@ export function createSummaryFigure(
             />
           ) : null}
         </div>
-        <Dialog
-          open={showSketch}
-          onOpenChange={(open) => {
-            setShowSketch(open);
-            if (!open) setSketchZoom("fit");
-          }}
-        >
-          <DialogContent
-            ref={sketchDialogRef}
-            className="max-h-[90vh] max-w-[90vw] overflow-auto"
-          >
-            <div className="flex items-center justify-between gap-3 pr-8">
-              <DialogTitle>
-                <Trans>Original sketch</Trans>
-              </DialogTitle>
-              {resolve(sketchAttachmentId)?.src ? (
-                <button
-                  type="button"
-                  className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline"
-                  onClick={() =>
-                    setSketchZoom((zoom) => (zoom === "fit" ? "actual" : "fit"))
-                  }
-                >
-                  {sketchZoom === "fit" ? t`Actual size` : t`Fit to window`}
-                </button>
-              ) : null}
-            </div>
-            {resolve(sketchAttachmentId)?.src ? (
-              <img
-                src={resolve(sketchAttachmentId)!.src}
-                alt={t`Original sketch`}
-                data-zoom={sketchZoom}
-                className={cn(
-                  "bg-card rounded-md",
-                  sketchZoom === "fit"
-                    ? "mx-auto max-h-[75vh] max-w-full object-contain"
-                    : "max-w-none",
-                )}
-              />
-            ) : (
-              <p className="text-muted-foreground text-sm">
-                <Trans>The original sketch cannot be found.</Trans>
-              </p>
-            )}
-          </DialogContent>
-        </Dialog>
       </div>
     );
   }

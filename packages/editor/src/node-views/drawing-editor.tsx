@@ -37,11 +37,14 @@ export type DrawingEditing = {
   /**
    * Pied de figure sous chaque image (synthèse) : il lit les attributs du
    * nœud et ne rend rien pour une image ordinaire. `update` modifie le nœud
-   * par une transaction, annulable par Ctrl Z.
+   * par une transaction, annulable par Ctrl Z. `showAlternate` montre une
+   * autre image à la place de celle du nœud, zoomable (issue 973), ou
+   * revient à l'image du nœud avec `null`.
    */
   Footer?: ComponentType<{
     attrs: Record<string, unknown>;
     update: (attrs: Record<string, unknown>) => void;
+    showAlternate: (view: { src: string; alt: string } | null) => void;
   }>;
   /**
    * Actions sur l'image d'un croquis ou d'un schéma (spec Dessin § 11.4 :

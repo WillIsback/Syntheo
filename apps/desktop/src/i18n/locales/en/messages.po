@@ -432,10 +432,6 @@ msgstr "Active"
 msgid "Activity"
 msgstr "Activity"
 
-#: src/drawing/summary/summary-figure.tsx
-msgid "Actual size"
-msgstr "Actual size"
-
 #: src/contacts/shared.tsx
 #: src/settings/dictionary/index.tsx
 #: src/sidebar/toast/registry.tsx
@@ -1881,6 +1877,11 @@ msgstr "Device settings"
 msgid "Diagram"
 msgstr "Diagram"
 
+#: src/drawing/summary/summary-figure.tsx
+msgctxt "figure view"
+msgid "Diagram"
+msgstr "Diagram"
+
 #. placeholder {0}: diagramTypeName(type)
 #: src/drawing/summary/labels.ts
 msgid "Diagram · {0}"
@@ -2481,10 +2482,6 @@ msgstr "Finishing…"
 #: src/settings/search-index.ts
 msgid "first name, last name, identity, signature"
 msgstr "first name, last name, identity, signature"
-
-#: src/drawing/summary/summary-figure.tsx
-msgid "Fit to window"
-msgstr "Fit to window"
 
 #: src/settings/ai/wizard/check-step.tsx
 msgid "Fix the address"
@@ -5501,10 +5498,6 @@ msgstr "See compatible providers"
 msgid "See the guide"
 msgstr "See the guide"
 
-#: src/drawing/summary/summary-figure.tsx
-msgid "See the original sketch"
-msgstr "See the original sketch"
-
 #: src/sidebar/toast/update-toast.ts
 msgid "See the update"
 msgstr "See the update"
@@ -5694,6 +5687,11 @@ msgstr "Shared screens"
 msgid "Shift"
 msgstr "Shift"
 
+#: src/drawing/summary/summary-figure.tsx
+msgctxt "figure view"
+msgid "Show"
+msgstr "Show"
+
 #: src/settings/general/meeting-settings.tsx
 msgid "Show a reminder when a recording starts."
 msgstr "Show a reminder when a recording starts."
@@ -5780,6 +5778,7 @@ msgid "since {first}"
 msgstr "since {first}"
 
 #: src/drawing/image/image-actions.tsx
+#: src/drawing/summary/summary-figure.tsx
 msgid "Sketch"
 msgstr "Sketch"
 
@@ -6857,10 +6856,6 @@ msgstr "The only step that leaves your computer: the JSON is sent to the address
 #: src/stt/on-device.ts
 msgid "The operation failed. Try again."
 msgstr "The operation failed. Try again."
-
-#: src/drawing/summary/summary-figure.tsx
-msgid "The original sketch cannot be found."
-msgstr "The original sketch cannot be found."
 
 #: src/shared/control.tsx
 msgid "The page you're looking for doesn't exist."

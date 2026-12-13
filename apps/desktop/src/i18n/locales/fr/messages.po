@@ -432,10 +432,6 @@ msgstr "Actif"
 msgid "Activity"
 msgstr "Activité"
 
-#: src/drawing/summary/summary-figure.tsx
-msgid "Actual size"
-msgstr "Taille réelle"
-
 #: src/contacts/shared.tsx
 #: src/settings/dictionary/index.tsx
 #: src/sidebar/toast/registry.tsx
@@ -1881,6 +1877,11 @@ msgstr "Réglages des périphériques"
 msgid "Diagram"
 msgstr "Diagramme"
 
+#: src/drawing/summary/summary-figure.tsx
+msgctxt "figure view"
+msgid "Diagram"
+msgstr "Schéma"
+
 #. placeholder {0}: diagramTypeName(type)
 #: src/drawing/summary/labels.ts
 msgid "Diagram · {0}"
@@ -2481,10 +2482,6 @@ msgstr "Finalisation…"
 #: src/settings/search-index.ts
 msgid "first name, last name, identity, signature"
 msgstr "prénom, nom de famille, identité, signature"
-
-#: src/drawing/summary/summary-figure.tsx
-msgid "Fit to window"
-msgstr "Ajuster à la fenêtre"
 
 #: src/settings/ai/wizard/check-step.tsx
 msgid "Fix the address"
@@ -5501,10 +5498,6 @@ msgstr "Voir les fournisseurs compatibles"
 msgid "See the guide"
 msgstr "Voir le guide"
 
-#: src/drawing/summary/summary-figure.tsx
-msgid "See the original sketch"
-msgstr "Voir le croquis d'origine"
-
 #: src/sidebar/toast/update-toast.ts
 msgid "See the update"
 msgstr "Voir la mise à jour"
@@ -5694,6 +5687,11 @@ msgstr "Écrans partagés"
 msgid "Shift"
 msgstr "Maj"
 
+#: src/drawing/summary/summary-figure.tsx
+msgctxt "figure view"
+msgid "Show"
+msgstr "Afficher"
+
 #: src/settings/general/meeting-settings.tsx
 msgid "Show a reminder when a recording starts."
 msgstr "Affichez un rappel lorsqu'un enregistrement commence."
@@ -5780,6 +5778,7 @@ msgid "since {first}"
 msgstr "depuis le {first}"
 
 #: src/drawing/image/image-actions.tsx
+#: src/drawing/summary/summary-figure.tsx
 msgid "Sketch"
 msgstr "Croquis"
 
@@ -6857,10 +6856,6 @@ msgstr "Seule étape qui sort de votre ordinateur : le JSON est envoyé à l'ad
 #: src/stt/on-device.ts
 msgid "The operation failed. Try again."
 msgstr "L'opération a échoué. Réessayez."
-
-#: src/drawing/summary/summary-figure.tsx
-msgid "The original sketch cannot be found."
-msgstr "Le croquis d'origine est introuvable."
 
 #: src/shared/control.tsx
 msgid "The page you're looking for doesn't exist."

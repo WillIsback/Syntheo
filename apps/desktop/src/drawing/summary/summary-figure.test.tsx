@@ -219,41 +219,28 @@ describe("pied de figure de la synthèse", () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith(NEXT));
   });
 
-  // Issue 964 : à taille réelle d'emblée (PNG jusqu'à 1280 px), le croquis
-  // débordait d'un écran de portable, sans moyen de l'ajuster.
-  it("montre le croquis d'origine ajusté à la fenêtre, puis à taille réelle", () => {
-    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "See the original sketch" }),
+  // Issue 973 (retour de William sur la fenêtre de l'issue 964) : plus de
+  // fenêtre ; « Schéma / Croquis » bascule l'image sur place.
+  it("bascule sur place vers le croquis d'origine, puis revient au schéma", () => {
+    const showAlternate = vi.fn();
+    render(
+      <Footer attrs={DIAGRAM} update={vi.fn()} showAlternate={showAlternate} />,
     );
-    const image = screen.getByRole("img", { name: "Original sketch" });
-    expect(image.getAttribute("src")).toBe("asset://dessin-1.png");
-    expect(image.getAttribute("data-zoom")).toBe("fit");
-    expect(image.className).toContain("max-w-full");
-
-    fireEvent.click(screen.getByRole("button", { name: "Actual size" }));
-    expect(image.getAttribute("data-zoom")).toBe("actual");
-    expect(image.className).toContain("max-w-none");
-
-    fireEvent.click(screen.getByRole("button", { name: "Fit to window" }));
-    expect(image.getAttribute("data-zoom")).toBe("fit");
-  });
-
-  // Alpha 0.10.0-2 (QA, D1) : taille réelle, défilement à droite jusqu'au
-  // bout, puis « Ajuster à la fenêtre » : la fenêtre restait défilée
-  // (scrollLeft 104 sans rien à défiler), image et titre coupés.
-  it("revient en haut à gauche en repassant à l'ajusté", () => {
-    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "See the original sketch" }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Actual size" }));
-    const dialog = screen.getByRole("dialog");
-    dialog.scrollLeft = 104;
-    dialog.scrollTop = 40;
-    fireEvent.click(screen.getByRole("button", { name: "Fit to window" }));
-    expect(dialog.scrollLeft).toBe(0);
-    expect(dialog.scrollTop).toBe(0);
+    const pressed = (name: string) =>
+      screen.getByRole("button", { name }).getAttribute("aria-pressed");
+    expect(pressed("Diagram")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Sketch" }));
+    expect(showAlternate).toHaveBeenLastCalledWith({
+      src: "asset://dessin-1.png",
+      alt: "Original sketch",
+    });
+    expect(pressed("Sketch")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Diagram" }));
+    expect(showAlternate).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "See the original sketch" }),
+    ).toBeNull();
   });
 
   it("remet en page dans le type choisi, sans rappeler le modèle", async () => {
