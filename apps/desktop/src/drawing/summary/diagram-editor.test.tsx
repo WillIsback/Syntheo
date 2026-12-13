@@ -201,11 +201,24 @@ describe("DiagramEditor, retours de la QA 0.10.0-9", () => {
   // D5 : focus visible, Tab sort vers la barre, Ctrl+Entrée termine.
   it("montre le focus au clavier", () => {
     const { surface } = renderEditor();
-    expect(surface.className).toContain("focus-visible:");
-    // QA 0.10.0-10 (D5, 1) : le conteneur rogne ce qui dépasse ; l'anneau
-    // est donc dessiné à l'intérieur de la surface.
-    expect(surface.className).toContain("focus-visible:ring-inset");
-    expect(surface.className).not.toContain("ring-offset");
+    // QA 0.10.0-11 (D5 bis) : une ombre posée sur la surface est peinte sous
+    // le canvas qui la remplit. L'anneau est porté par un calque positionné,
+    // placé après le canvas, au-dessus, et qui laisse passer le pointeur.
+    const ring = surface.querySelector<HTMLElement>("[data-focus-ring]");
+    expect(ring).not.toBeNull();
+    const canvas = surface.querySelector("canvas")!;
+    expect(
+      canvas.compareDocumentPosition(ring!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(ring!.className).toMatch(/\babsolute\b/);
+    expect(ring!.className).toMatch(/\binset-0\b/);
+    expect(ring!.className).toMatch(/\bz-\d+\b/);
+    expect(ring!.className).toContain("pointer-events-none");
+    expect(ring!.className).toContain("group-focus-visible:ring-2");
+    expect(ring!.className).toContain("ring-inset");
+    expect(surface.className).toMatch(/\bgroup\b/);
+    expect(surface.className).not.toContain("focus-visible:ring");
+    expect(canvas.className).not.toMatch(/\b(absolute|relative|z-)/);
   });
 
   it("après le dernier élément, Tab passe à la barre", () => {

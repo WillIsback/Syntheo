@@ -276,3 +276,83 @@ describe("rangées de l'ordre de Tab", () => {
     ).toEqual(["siege", "logistique", "bas"]);
   });
 });
+
+// QA 0.10.0-11 (D5 bis) : un groupe haut ou un long lien n'ouvre pas de
+// rangée pour les autres ; la tolérance est bornée.
+describe("rangées : groupes et liens", () => {
+  const node = (id: string, group?: string) => ({
+    id,
+    label: id,
+    kind: "box",
+    weight: "normal",
+    origin: "croquis",
+    ...(group ? { group } : {}),
+  });
+  const box = (x: number, y: number, w: number, h: number) => ({
+    x,
+    y,
+    w,
+    h,
+    seed: 1,
+  });
+  const usa = {
+    ...scene,
+    groups: [{ id: "usa", label: "USA", origin: "croquis" }],
+    nodes: [node("ventes", "usa"), node("stock", "usa"), node("bas")],
+    links: [
+      {
+        from: "ventes",
+        to: "stock",
+        stroke: "plein",
+        origin: "croquis",
+        points: [
+          [317.8, 152],
+          [317.8, 208],
+        ],
+      },
+    ],
+    el: {
+      usa: box(226.3, 52, 350, 317),
+      ventes: box(258.3, 96, 120, 56),
+      stock: box(257.3, 208, 120, 69),
+      bas: box(100, 400, 120, 56),
+    },
+  } as unknown as DiagramScene;
+  const ids = (s: DiagramScene) =>
+    visualOrder(s).map((t) => (t.kind === "link" ? `${t.from}>${t.to}` : t.id));
+
+  it("un groupe haut n'avale pas ses boîtes : usa, ventes, lien, stock", () => {
+    expect(ids(usa)).toEqual(["usa", "ventes", "ventes>stock", "stock", "bas"]);
+  });
+
+  it("une boîte à 1 px à droite mais 112 px au-dessus reste avant", () => {
+    const order = ids(usa);
+    expect(order.indexOf("ventes")).toBeLessThan(order.indexOf("stock"));
+  });
+
+  it("un long lien n'ouvre pas de rangée pour les boîtes qui suivent", () => {
+    const tall = {
+      ...usa,
+      groups: [],
+      nodes: [node("a"), node("b"), node("c")],
+      links: [
+        {
+          from: "a",
+          to: "b",
+          stroke: "plein",
+          origin: "croquis",
+          points: [
+            [400, 100],
+            [400, 500],
+          ],
+        },
+      ],
+      el: {
+        a: box(340, 40, 120, 56),
+        b: box(340, 500, 120, 56),
+        c: box(100, 200, 120, 56),
+      },
+    } as unknown as DiagramScene;
+    expect(ids(tall)).toEqual(["a", "a>b", "c", "b"]);
+  });
+});
