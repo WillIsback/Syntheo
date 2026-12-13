@@ -83,24 +83,19 @@ pub(crate) fn render_transcript_segments_ungrouped(
 
     let base_started_at = earliest_started_at(&transcripts);
     if let Some(mut segments) = preview {
+        // Même règle que le rendu complet (render_speaker_label) : un humain
+        // sans nom (absent de `humans`, filtré par name <> '') n'est jamais
+        // affiché par son identifiant (issues 819 et 937).
+        let ctx = SpeakerLabelContext {
+            self_human_id: self_human_id.clone(),
+            human_name_by_id: humans
+                .iter()
+                .map(|human| (human.human_id.clone(), human.name.trim().to_string()))
+                .collect::<HashMap<_, _>>(),
+        };
         for segment in &mut segments {
-            if let Some(id) = &segment.key.speaker_human_id {
-                // Unnamed humans are not in `humans` (name <> '' filter) — a
-                // raw UUID is never a good label, so fall back the way
-                // `resolve_speaker` does for the local user.
-                segment.speaker_label = humans
-                    .iter()
-                    .find(|human| &human.human_id == id)
-                    .map(|human| human.name.trim())
-                    .filter(|name| !name.is_empty())
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| {
-                        if self_human_id.as_deref() == Some(id.as_str()) {
-                            "You".to_string()
-                        } else {
-                            id.clone()
-                        }
-                    });
+            if segment.key.speaker_human_id.is_some() {
+                segment.speaker_label = render_speaker_label(&segment.key, Some(&ctx), None);
             }
         }
         return match speaker_context {

@@ -428,3 +428,43 @@ fn keeps_missing_started_at_rows_anchored_at_zero() {
     assert_eq!(segments[1].text, "later");
     assert_eq!(segments[1].start_ms, 100);
 }
+
+// Issues 819 et 937 : un segment d'aperçu attribué à un humain sans nom
+// (absent de `humans`) gardait son identifiant (UUID) comme libellé.
+#[test]
+fn preview_unnamed_remote_human_without_context_is_never_its_id() {
+    let remote_id = "0b5c6a52-8f7e-4d1c-9a3e-2f1d4c5b6a70";
+    let preview_segment = |human_id: &str, channel: ChannelProfile| RenderedTranscriptSegment {
+        id: format!("preview-{human_id}"),
+        key: SegmentKey {
+            channel,
+            speaker_index: Some(0),
+            speaker_human_id: Some(human_id.to_string()),
+        },
+        speaker_label: String::new(),
+        provisional_speaker: None,
+        start_ms: 0,
+        end_ms: 1000,
+        text: "Bonjour".to_string(),
+        words: Vec::new(),
+    };
+
+    let segments = render_transcript_segments(RenderTranscriptRequest {
+        speaker_context: None,
+        preview: Some(vec![
+            preview_segment(remote_id, ChannelProfile::RemoteParty),
+            preview_segment("self", ChannelProfile::DirectMic),
+            preview_segment("named", ChannelProfile::RemoteParty),
+        ]),
+        transcripts: Vec::new(),
+        participant_human_ids: vec!["self".to_string(), remote_id.to_string()],
+        self_human_id: Some("self".to_string()),
+        humans: vec![RenderTranscriptHuman {
+            human_id: "named".to_string(),
+            name: "Artem".to_string(),
+        }],
+    });
+
+    let labels: Vec<&str> = segments.iter().map(|s| s.speaker_label.as_str()).collect();
+    assert_eq!(labels, ["Speaker 1", "You", "Artem"]);
+}
