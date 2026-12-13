@@ -290,6 +290,8 @@ export function getEscapeShortcutContext(target: EventTarget | null) {
     hadEditorEscapeConsumer:
       fromProseMirrorEditor &&
       document.querySelector("[data-editor-escape-consumer]") !== null,
+    hadOpenEditorMenu:
+      document.querySelector("[data-editor-escape-consumer]") !== null,
     hadMeaningfulFocus: hasMeaningfulFocus(target),
   };
 }
@@ -303,6 +305,7 @@ export function shouldSkipEscapeShortcut(
     fromEscapeConsumer = false,
     fromTranscriptEditor,
     hadEditorEscapeConsumer,
+    hadOpenEditorMenu = false,
     hadMeaningfulFocus,
   }: {
     fromProseMirrorEditor: boolean;
@@ -312,9 +315,17 @@ export function shouldSkipEscapeShortcut(
     fromEscapeConsumer?: boolean;
     fromTranscriptEditor: boolean;
     hadEditorEscapeConsumer: boolean;
+    /** Un menu de l'éditeur (« / », mentions) était ouvert (issue 993). */
+    hadOpenEditorMenu?: boolean;
     hadMeaningfulFocus: boolean;
   },
 ) {
+  // Échap ne quitte jamais la note tant qu'un menu de l'éditeur est ouvert,
+  // même si le focus est ailleurs (cadre de dessin, surface de session).
+  if (hadOpenEditorMenu) {
+    return true;
+  }
+
   if (!event.defaultPrevented) {
     return false;
   }
