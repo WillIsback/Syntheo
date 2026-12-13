@@ -345,6 +345,28 @@ async function collectNoteImages(
 }
 
 /** Date d'enregistrement de chaque scène, lue une fois à la demande. */
+/**
+ * Note de la séance pour une nouvelle passe « mise au propre » (« Régénérer »,
+ * issue 987) : comme à l'import, chaque image devient « [Image] », suivi de
+ * la description du croquis s'il en est un ; jamais le Markdown brut de
+ * l'image. Aucune image ne part à cette passe.
+ */
+export async function noteMarkdownWithSketches(
+  sessionId: string,
+  snapshot: SessionContentSnapshot,
+): Promise<string> {
+  const noteDoc = parseNoteDoc(snapshot);
+  if (!noteDoc) return snapshot.rawMarkdown;
+  const sketches = await loadNoteSketches(
+    collectImageReferences(snapshot.rawContent),
+    (sceneId) =>
+      loadDrawingScene({ read: readAttachmentBytes }, sessionId, sceneId),
+  );
+  return docToMarkdown(noteDoc, (position) =>
+    sketchMarker("[Image]", sketches.get(position)),
+  );
+}
+
 function sceneDates(sessionId: string) {
   let dates: Promise<Map<string, number>> | undefined;
   return async (sceneId: string) => {

@@ -122,6 +122,30 @@ describe("description du croquis pour le modèle (§ 4.1)", () => {
     ]);
   });
 
+  // Issue 987 (a) : la description vise ce que vise le squelette
+  // (aimedAt) : un bout non accroché près d'une forme, ou dans un cadre.
+  it("rattache un bout non accroché à la forme visée, comme le squelette", () => {
+    const arrow = (
+      id: string,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+    ) => ({ id, type: "arrow", ink: "green", x1, y1, x2, y2 }) as const;
+    const { lines } = describeSketchForModel(
+      scene([
+        rect("a", 0, 0, 100, 50),
+        rect("b", 300, 0, 100, 50),
+        rect("cadre", 0, 150, 400, 200),
+        rect("c", 20, 200, 100, 50),
+        arrow("f", 110, 25, 290, 25),
+        arrow("g", 350, 60, 300, 300),
+      ]),
+    );
+    expect(lines).toContain("flèche r1 → r2");
+    expect(lines).toContain("flèche r2 → r3");
+  });
+
   it("ramène les textes sur une ligne et ignore les textes vides", () => {
     const { lines } = describeSketchForModel(
       scene([text("a", "  deux\n lignes  ", 0, 0), text("b", "   ", 0, 50)]),

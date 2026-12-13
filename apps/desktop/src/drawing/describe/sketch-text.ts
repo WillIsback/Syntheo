@@ -9,11 +9,17 @@ import type {
   SketchScene,
   SketchShape,
 } from "../sketch/scene";
-import { distanceToShape, textCenter } from "../sketch/structure";
+import {
+  distanceToShape,
+  SNAP_DISTANCE,
+  textCenter,
+} from "../sketch/structure";
 
 const MAX_LINES = 80;
 /** Distance d'un bout de flèche libre au texte libre qu'il désigne. */
 const FREE_END_DISTANCE = 80;
+/** Distance où un bout non accroché vise une forme (comme le squelette). */
+const AIM_DISTANCE = 40;
 const CHAR_WIDTH = 8;
 const LINE_HEIGHT = 20;
 
@@ -130,7 +136,7 @@ export function describeSketchForModel(scene: SketchScene): {
 
   for (const element of elements) {
     if (element.type !== "arrow") continue;
-    lines.push(arrowLine(element, shortId, byId, freeTexts));
+    lines.push(arrowLine(element, shortId, byId, freeTexts, shapes));
   }
 
   for (const t of freeTexts) {
@@ -162,6 +168,36 @@ export function describeSketchForModel(scene: SketchScene): {
   return { lines, strokes };
 }
 
+/**
+ * Forme visée par un bout non accroché, comme `aimedAt` du squelette : dans
+ * un cadre (ou sur son bord), hors de ses boîtes, le cadre ; sinon la boîte
+ * la plus proche, à `max` au plus.
+ */
+function aimer(shapes: SketchShape[], shortId: Map<string, string>) {
+  const frames = shapes.filter((s) =>
+    shapes.some((o) => o !== s && contains(s, o)),
+  );
+  const leaves = shapes.filter((s) => !frames.includes(s));
+  return (p: { x: number; y: number }, max: number, except?: string) => {
+    if (!leaves.some((s) => distanceToShape(p, s) === 0)) {
+      const frame = frames
+        .filter((f) => distanceToShape(p, f) <= SNAP_DISTANCE)
+        .sort((a, b) => a.w * a.h - b.w * b.h)[0];
+      const id = frame && shortId.get(frame.id);
+      if (id && id !== except) return id;
+    }
+    let best: { id: string; d: number } | undefined;
+    for (const s of leaves) {
+      const id = shortId.get(s.id);
+      const d = distanceToShape(p, s);
+      if (id && id !== except && d <= max && (!best || d < best.d)) {
+        best = { id, d };
+      }
+    }
+    return best?.id;
+  };
+}
+
 /** Texte libre le plus proche d'un point, s'il est assez près. */
 function textNear(p: { x: number; y: number }, texts: Text[]) {
   let best: { text: Text; d: number } | undefined;
@@ -181,19 +217,30 @@ function arrowLine(
   shortId: Map<string, string>,
   byId: Map<string, SketchElement>,
   freeTexts: Text[],
+  shapes: SketchShape[],
 ): string {
   // Bout sans forme : le texte libre qu'il désigne, comme au stylet où les
-  // cadres sont des traits.
-  const from =
+  // cadres sont des traits ; sinon la forme qu'il vise, comme le squelette
+  // (issue 987).
+  const aim = aimer(shapes, shortId);
+  const start = { x: arrow.x1, y: arrow.y1 };
+  const end = { x: arrow.x2, y: arrow.y2 };
+  let from =
     (arrow.from ? shortId.get(arrow.from) : undefined) ??
-    textNear({ x: arrow.x1, y: arrow.y1 }, freeTexts);
-  const to =
+    textNear(start, freeTexts) ??
+    aim(start, AIM_DISTANCE);
+  let to =
     (arrow.to ? shortId.get(arrow.to) : undefined) ??
-    textNear({ x: arrow.x2, y: arrow.y2 }, freeTexts);
+    textNear(end, freeTexts) ??
+    aim(end, AIM_DISTANCE, from);
+  // Aucune flèche jetée : comme le squelette, un départ libre part de la
+  // forme la plus proche ; une flèche sans bout relie les plus proches.
+  if (!from && !to) to = aim(end, Number.POSITIVE_INFINITY);
+  if (!from && to) from = aim(start, Number.POSITIVE_INFINITY, to);
+  // Sans départ, le squelette n'en fait rien : la flèche reste isolée.
   let line = `flèche${INK_FEMININE[arrow.ink]}`;
   if (from && to) line += ` ${from} → ${to}`;
   else if (from) line += ` depuis ${from}`;
-  else if (to) line += ` vers ${to}`;
   else line += " isolée";
   const label = arrow.label ? byId.get(arrow.label) : undefined;
   if (label?.type === "text" && clean(label.text)) {

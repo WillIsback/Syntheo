@@ -8,6 +8,7 @@ import { resolveSummaryLanguage } from "~/services/enhancer/summary-language";
 import { getStoredNoteMarkdown } from "~/session/components/note-input/header-shared";
 import { loadSessionContentSnapshot } from "~/session/content-queries";
 import { getStoredSettingValues } from "~/settings/queries";
+import { noteMarkdownWithSketches } from "~/store/zustand/ai-task/task-configs/enhance-transform";
 
 export async function loadMeetingContext(
   sessionId: string,
@@ -39,7 +40,10 @@ export async function loadMeetingContext(
       ).catch(() => undefined)
     : undefined;
   return {
-    note: snapshot.rawMarkdown,
+    // Issue 987 : la note telle que l'import l'envoie, croquis décrits.
+    note: await noteMarkdownWithSketches(sessionId, snapshot).catch(
+      () => snapshot.rawMarkdown,
+    ),
     language,
     transcripts: segments.length
       ? [

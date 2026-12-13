@@ -4846,6 +4846,10 @@ msgstr "Protocol"
 msgid "Provisional diagram"
 msgstr "Provisional diagram"
 
+#: src/drawing/summary/labels.ts
+msgid "Provisional diagram: {list}"
+msgstr "Provisional diagram: {list}"
+
 #: src/session/components/capsule/index.tsx
 #: src/store/zustand/listener/muted-channels.ts
 msgid "Put on pause"
@@ -7595,6 +7599,10 @@ msgstr "Three settings to get started"
 #: src/drawing/summary/labels.ts
 msgid "Tidied-up diagram"
 msgstr "Tidied-up diagram"
+
+#: src/drawing/summary/labels.ts
+msgid "Tidied-up diagram: {list}"
+msgstr "Tidied-up diagram: {list}"
 
 #: src/drawing/summary/summary-figure.tsx
 msgid "Tidying up the diagram…"
