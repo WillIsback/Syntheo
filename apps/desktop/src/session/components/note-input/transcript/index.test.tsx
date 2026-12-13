@@ -37,7 +37,19 @@ vi.mock("./screens/batch", () => ({
 }));
 
 vi.mock("./screens/empty", () => ({
-  TranscriptEmptyState: () => <div data-testid="empty-state" />,
+  TranscriptEmptyState: ({
+    onUploadAudio,
+    onUploadTranscript,
+  }: {
+    onUploadAudio?: () => void;
+    onUploadTranscript?: () => void;
+  }) => (
+    <div
+      data-testid="empty-state"
+      data-upload-audio={String(!!onUploadAudio)}
+      data-upload-transcript={String(!!onUploadTranscript)}
+    />
+  ),
 }));
 
 vi.mock("./screens/listening", () => ({
@@ -99,6 +111,11 @@ describe("Transcript", () => {
       transcriptionStalled: boolean;
       requestedLiveTranscription: boolean;
       liveTranscriptionActive: boolean;
+      pause: {
+        sessionId: string;
+        elapsedSeconds: number;
+        phase: "paused";
+      } | null;
     };
     liveSegments: unknown[];
     partialWordsByChannel: Record<number, unknown[]>;
@@ -129,6 +146,7 @@ describe("Transcript", () => {
         transcriptionStalled: false,
         requestedLiveTranscription: true,
         liveTranscriptionActive: true,
+        pause: null,
       },
       liveSegments: [],
       partialWordsByChannel: {},
@@ -137,6 +155,30 @@ describe("Transcript", () => {
 
     useSessionTranscriptMetadataMock.mockImplementation(() => transcripts);
     useListenerMock.mockImplementation((selector) => selector(listenerState));
+  });
+
+  // Issue 969 : en pause, aucune capture n'est ouverte et l'écran vide
+  // s'affiche ; il ne doit pas proposer d'import tant que l'écoute n'est pas
+  // terminée.
+  it.each([
+    ["after the listening ended", null, "true"],
+    [
+      "while the listening is paused",
+      { sessionId: "session-1", elapsedSeconds: 42, phase: "paused" as const },
+      "false",
+    ],
+  ])("offers imports on the empty screen only %s", (_label, pause, offered) => {
+    transcripts = [];
+    listenerState.getSessionMode = () => "inactive";
+    listenerState.live.status = "inactive";
+    listenerState.live.sessionId = null;
+    listenerState.live.pause = pause;
+
+    render(<Transcript sessionId={sessionId} scrollRef={createRef()} />);
+
+    const empty = screen.getByTestId("empty-state");
+    expect(empty.dataset.uploadAudio).toBe(offered);
+    expect(empty.dataset.uploadTranscript).toBe(offered);
   });
 
   it("switches to transcript viewer after transcript words persist", () => {
