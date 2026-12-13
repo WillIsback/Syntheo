@@ -18,6 +18,7 @@ import {
   replaceNoteImages,
 } from "./enhance-image-references";
 import { collectEnhanceImages } from "./enhance-images";
+import { meetingMemos } from "./enhance-memos";
 import { noteImageAttachmentIds } from "./enhance-note-image-ids";
 import {
   getMemoTemplateSections,
@@ -379,12 +380,7 @@ function getSessionContext(
     .join("\n\n");
 
   return {
-    preMeetingMemo: memoMarkdown,
-    postMeetingMemo: supplementalContext
-      ? [noteMarkdown, supplementalContext]
-          .filter((value) => value.trim())
-          .join("\n\n")
-      : noteMarkdown,
+    ...meetingMemos({ noteMarkdown, memoMarkdown, supplementalContext }),
     session: getSessionData(snapshot),
     participants: getParticipants(snapshot),
     transcriptsMeta,
