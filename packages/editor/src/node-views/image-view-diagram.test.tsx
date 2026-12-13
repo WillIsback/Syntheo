@@ -339,3 +339,56 @@ describe("modification hors historique", () => {
     );
   });
 });
+
+// Édition directe du schéma (issue 983) : le double clic sur le schéma le
+// signale au pied de figure, qui peut cacher l'image pendant l'édition.
+describe("ResizableImageView, édition du schéma", () => {
+  afterEach(() => cleanup());
+
+  function EditFooter({
+    editRequest,
+    hideImage,
+  }: {
+    editRequest?: number;
+    hideImage?: (hidden: boolean) => void;
+  }) {
+    return (
+      <div>
+        <span data-testid="requests">{String(editRequest ?? 0)}</span>
+        <button type="button" onClick={() => hideImage?.(true)}>
+          cacher
+        </button>
+      </div>
+    );
+  }
+
+  const editable: DrawingEditing = {
+    caption: "",
+    Diagram: Layer("diagram"),
+    Footer: EditFooter,
+  };
+
+  it("transmet le double clic sur le schéma au pied de figure", () => {
+    const { container } = render(
+      view(
+        {
+          diagramSceneId: "schema-1.scene.json",
+          sketchAttachmentId: "dessin-1.png",
+        },
+        editable,
+      ),
+    );
+    expect(screen.getByTestId("requests").textContent).toBe("0");
+    fireEvent.doubleClick(container.querySelector("img")!);
+    expect(screen.getByTestId("requests").textContent).toBe("1");
+  });
+
+  it("le pied de figure cache l'image pendant l'édition", () => {
+    const { container } = render(
+      view({ diagramSceneId: "schema-1.scene.json" }, editable),
+    );
+    fireEvent.click(screen.getByText("cacher"));
+    const frame = container.querySelector("img")!.parentElement!;
+    expect(frame.style.display).toBe("none");
+  });
+});

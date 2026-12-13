@@ -90,6 +90,21 @@ describe("modifier le croquis depuis la synthèse", () => {
     });
   });
 
+  it("réapplique les retouches à la main au schéma refait (issue 983)", async () => {
+    mocks.saveDrawing.mockResolvedValue(saved);
+    mocks.regenerateDiagram.mockResolvedValue({ attachmentId: "schema-2.png" });
+    const edits = { renamed: { a: { label: "Postes" } }, removed: [] };
+    await editSketchInSummary(
+      context,
+      { ...input, edits },
+      { syncNotes: vi.fn(async () => {}) },
+    );
+    expect(mocks.regenerateDiagram).toHaveBeenCalledWith(
+      context,
+      expect.objectContaining({ edits }),
+    );
+  });
+
   it("si le schéma échoue, garde l'ancien mais l'attache au nouveau croquis", async () => {
     mocks.saveDrawing.mockResolvedValue(saved);
     mocks.regenerateDiagram.mockResolvedValue(null);

@@ -6,6 +6,7 @@
 // transaction : Ctrl Z revient au schéma d'avant.
 import type { LanguageModel } from "ai";
 
+import type { SceneEdits } from "../diagram/edit-scene";
 import type { DiagramStyle } from "../diagram/scene";
 import type { DrawingImageAttrs } from "../frame/frame-state";
 import { saveDrawing } from "../frame/store";
@@ -69,6 +70,8 @@ export async function editSketchInSummary(
     png: Uint8Array;
     altPrefix: string;
     forced: DiagramStyle | null;
+    /** Retouches à la main du schéma remplacé (issue 983). */
+    edits?: SceneEdits;
   },
   io: {
     /** Remplace l'ancien croquis par le nouveau dans Mes notes. */
@@ -97,6 +100,7 @@ export async function editSketchInSummary(
         model: input.model,
         sketch,
         forced: input.forced,
+        ...(input.edits ? { edits: input.edits } : {}),
       })
     : null;
   if (next) {

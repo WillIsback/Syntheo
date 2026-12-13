@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   loadDrawingScene: vi.fn(),
   editSketchInSummary: vi.fn(),
   syncSketchInNotes: vi.fn(async (): Promise<unknown> => null),
+  saveEditedDiagram: vi.fn(),
 }));
 vi.mock("~/ai/hooks", () => ({ useLanguageModel: () => mocks.model }));
 vi.mock("~/session/hooks/useAttachmentResolver", () => ({
@@ -31,6 +32,33 @@ vi.mock("./figure-actions", () => ({
   regenerateDiagram: mocks.regenerateDiagram,
   regenerateIllustration: mocks.regenerateIllustration,
   relayoutDiagram: mocks.relayoutDiagram,
+  saveEditedDiagram: mocks.saveEditedDiagram,
+}));
+vi.mock("./diagram-editor", () => ({
+  DiagramEditor: ({
+    onFinish,
+    onCancel,
+  }: {
+    onFinish: (r: { scene: unknown; edits: unknown }) => void;
+    onCancel: () => void;
+  }) => (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          onFinish({
+            scene: { edited: true },
+            edits: { renamed: {}, removed: ["n0"] },
+          })
+        }
+      >
+        terminer l'édition
+      </button>
+      <button type="button" onClick={onCancel}>
+        annuler l'édition
+      </button>
+    </>
+  ),
 }));
 
 vi.mock("../frame/store", () => ({ loadDrawingScene: mocks.loadDrawingScene }));
@@ -581,6 +609,77 @@ describe("pied de figure de la synthèse", () => {
         ),
       ).toBeTruthy();
       expect(update).not.toHaveBeenCalled();
+    });
+  });
+});
+
+// Édition directe du schéma (issue 983, spec validée par William).
+describe("édition directe du schéma", () => {
+  it("« Edit the diagram » l'ouvre sur place ; Terminer enregistre en un pas annulable", async () => {
+    mocks.saveEditedDiagram.mockResolvedValue(NEXT);
+    const update = vi.fn();
+    const hideImage = vi.fn();
+    render(<Footer attrs={DIAGRAM} update={update} hideImage={hideImage} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Edit the diagram" }));
+    await screen.findByText("terminer l'édition");
+    expect(hideImage).toHaveBeenLastCalledWith(true);
+
+    fireEvent.click(screen.getByText("terminer l'édition"));
+    await waitFor(() => expect(update).toHaveBeenCalledWith(NEXT));
+    expect(update.mock.calls[0]).toHaveLength(1);
+    expect(mocks.saveEditedDiagram).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        file: loaded,
+        scene: { edited: true },
+        edits: { renamed: {}, removed: ["n0"] },
+        sketch: {
+          attachmentId: "dessin-1.png",
+          sceneId: "dessin-1.scene.json",
+        },
+      }),
+    );
+    expect(hideImage).toHaveBeenLastCalledWith(false);
+  });
+
+  it("le double clic sur le schéma l'ouvre aussi ; Annuler le referme sans rien changer", async () => {
+    const update = vi.fn();
+    const hideImage = vi.fn();
+    const { rerender } = render(
+      <Footer
+        attrs={DIAGRAM}
+        update={update}
+        hideImage={hideImage}
+        editRequest={0}
+      />,
+    );
+    await act(async () => {});
+    expect(screen.queryByText("terminer l'édition")).toBeNull();
+    rerender(
+      <Footer
+        attrs={DIAGRAM}
+        update={update}
+        hideImage={hideImage}
+        editRequest={1}
+      />,
+    );
+    fireEvent.click(await screen.findByText("annuler l'édition"));
+    expect(screen.queryByText("terminer l'édition")).toBeNull();
+    expect(hideImage).toHaveBeenLastCalledWith(false);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("« Régénérer » réapplique les retouches du schéma", async () => {
+    loaded = { ...file(["croquis"]), edits: { renamed: {}, removed: ["n0"] } };
+    mocks.regenerateDiagram.mockResolvedValue(NEXT);
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Regenerate" }));
+    await waitFor(() => expect(mocks.regenerateDiagram).toHaveBeenCalled());
+    expect(mocks.regenerateDiagram.mock.calls[0][1].edits).toEqual({
+      renamed: {},
+      removed: ["n0"],
     });
   });
 });

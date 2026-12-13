@@ -74,6 +74,7 @@ The diagram keeps everything you drew, in your words: every shape, every arrow, 
 
 Under the diagram, "Reproduced from your sketch · check it" reminds you to review it. The buttons that follow act on this diagram:
 
+- **Edit the diagram** (or a double-click on the diagram) lets you touch it up by hand, in place (see below);
 - **Show "Diagram" / "Sketch"** switches in place between the diagram and your original sketch;
 - **Edit the sketch** opens your sketch in the summary, then redoes the diagram (see below);
 - **Back to the previous sketch**, after an edit, restores the previous sketch and diagram, in the summary and in "My notes", without calling the server again;
@@ -93,6 +94,23 @@ If the tidy-up fails (server unreachable, unusable answer, three-minute timeout)
 
 Here, <Kbd keys="Esc" /> does not finish the drawing: click "Finish drawing" to redo the diagram, or "Cancel" to leave without changing anything. On "Finish drawing", the edited sketch replaces the previous one in the summary and in "My notes", then the diagram is redone. This action does not go through <Kbd keys="Ctrl+Z" />: "Back to the previous sketch" undoes it.
 
+### Touch up the diagram by hand
+
+"Edit the diagram", or a double-click on the diagram, makes it editable in place, without calling the summary server:
+
+- click a box, a group or an arrow to select it; <Kbd keys="Shift" /> + click adds more, <Kbd keys="Tab" /> moves to the next element;
+- drag a box or a group to move it: the arrows follow and the group frame adjusts. The arrow keys move by one pixel, by ten with <Kbd keys="Shift" />;
+- double-click or press <Kbd keys="F2" /> to rename a box (its label and its detail), a group or an arrow label;
+- <Kbd keys="Delete" /> deletes the selection. A deleted box takes its arrows with it; a deleted group keeps its boxes.
+
+"Undo" and "Redo" work while you touch it up. <Kbd keys="Esc" /> does not end it: "Done" saves it, "Cancel" leaves without changing anything. After "Done", a single <Kbd keys="Ctrl+Z" /> undoes the whole touch-up. An element added by Syntheo that you rename stays marked as added.
+
+Your touch-ups then hold as follows:
+
+- **Style** keeps your positions, names and deletions;
+- **Type** keeps your names and deletions, but lays the elements out again: your moves are lost (<Kbd keys="Ctrl+Z" /> brings them back);
+- **Regenerate** and **Edit the sketch** bring back your names and deletions for the elements that still exist; your moves are lost.
+
 ## Illustrate the summary
 
 In the capsule, at the Summary step, "Illustrate" follows "Export" and the automations. Its menu offers:
@@ -101,7 +119,7 @@ In the capsule, at the Summary step, "Illustrate" follows "Export" and the autom
 - **Table**: a table of the decisions, of the actions with their owners and due dates, or of the key figures. It is an editor table, editable like the rest of the summary;
 - **Sketch**: the same diagram, drawn in the Whiteboard style, as if by hand.
 
-The illustration is added at the end of the summary; <Kbd keys="Ctrl+Z" /> undoes it. It uses only what the summary says, and invents nothing. Under a diagram made this way, "Proposed by Syntheo from the summary · check it" replaces the sketch caption, with "Regenerate", "Regenerate with an instruction…", "Style" and "Type".
+The illustration is added at the end of the summary; <Kbd keys="Ctrl+Z" /> undoes it. It uses only what the summary says, and invents nothing. Under a diagram made this way, "Proposed by Syntheo from the summary · check it" replaces the sketch caption, with "Edit the diagram", "Regenerate", "Regenerate with an instruction…", "Style" and "Type".
 
 Only one illustration is prepared at a time: the button then shows "Illustrating…". It is disabled without a summary model, when AI is turned off, or when the summary is empty. If the summary gives nothing to draw, "The summary gave nothing to illustrate." appears; if it fails, "The illustration failed. Try again.".
 
@@ -131,7 +149,7 @@ When the summary is generated:
 - **the sketch's description**, as text, attached to its "[Image N]" marker: shapes, arrows, labels and the number of freehand lines. It is always sent, even if the model does not read images;
 - **the sketch's image**, like the other images of the note, only if "The model reads images" is on (see [Set up transcription and AI](/en/ai-setup)).
 
-The tidy-up sends, for each sketch, one more request to the same server, at the same time as the summary. It holds the diagram built from your drawing (as JSON), the summary language, the text of your notes (14,400 characters at most) and an excerpt of the transcript around the time of the drawing (48,000 characters at most). The sketch's image is never attached. "Regenerate" sends the same request, with your instruction if you give one. "Edit the sketch" also sends it on "Finish drawing". "Style" and "Type" send nothing.
+The tidy-up sends, for each sketch, one more request to the same server, at the same time as the summary. It holds the diagram built from your drawing (as JSON), the summary language, the text of your notes (14,400 characters at most) and an excerpt of the transcript around the time of the drawing (48,000 characters at most). The sketch's image is never attached. "Regenerate" sends the same request, with your instruction if you give one. "Edit the sketch" also sends it on "Finish drawing". "Style", "Type" and "Edit the diagram" send nothing.
 
 "Illustrate" sends one request to the same server: the text of the summary, its language and, with "Regenerate with an instruction…", your instruction. Neither the note, nor the transcript, nor any image is attached.
 

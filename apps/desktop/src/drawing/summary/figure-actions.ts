@@ -5,14 +5,20 @@
 // posés par le pied de figure en une transaction annulable.
 import type { LanguageModel } from "ai";
 
-import type { DiagramType } from "../describe/diagram-schema";
+import type { Diagram, DiagramType } from "../describe/diagram-schema";
 import { cleanUpSketch } from "../describe/pass";
+import { hasEdits, restyleScene, type SceneEdits } from "../diagram/edit-scene";
 import type { DiagramLabels } from "../diagram/paint";
-import type { DiagramStyle } from "../diagram/scene";
+import type { DiagramScene, DiagramStyle } from "../diagram/scene";
 import { listAttachmentDates } from "../frame/attachment-io";
 import { type DrawingStoreDeps, loadDrawingScene } from "../frame/store";
 import { illustrateSummary } from "../illustrate/pass";
-import { loadDiagramFile } from "./diagram-file";
+import {
+  type DiagramFile,
+  layoutOptionsFor,
+  loadDiagramFile,
+  loadDiagramFonts,
+} from "./diagram-file";
 import type { DiagramImageAttrs } from "./place-diagram";
 import {
   type DiagramPreferences,
@@ -52,6 +58,8 @@ export async function regenerateDiagram(
     /** Consigne de l'utilisateur pour cette régénération (spec § 12.8). */
     instruction?: string;
     signal?: AbortSignal;
+    /** Retouches à la main du schéma remplacé (issue 983). */
+    edits?: SceneEdits;
   },
 ): Promise<DiagramImageAttrs | null> {
   const scene = await loadDrawingScene(
@@ -87,7 +95,13 @@ export async function regenerateDiagram(
     look: diagramLook(input.forced ?? null, await context.preferences()),
     labels: context.labels,
     sketch: input.sketch,
+    ...(input.edits ? { edits: withoutMoves(input.edits) } : {}),
   });
+}
+
+/** Un nouveau tracé perd les déplacements (spec de l'issue 983). */
+function withoutMoves(edits: SceneEdits): SceneEdits {
+  return { ...edits, moved: false };
 }
 
 /**
@@ -110,14 +124,65 @@ export async function relayoutDiagram(
   );
   if (!file) return null;
   const forced = input.style ?? file.scene.style;
+  const look = diagramLook(forced, await context.preferences());
+  const edits = file.edits && hasEdits(file.edits) ? file.edits : undefined;
+  // Issue 983 : un schéma retouché change de style sans perdre ses
+  // positions ; un autre type le remet en page et perd les déplacements.
+  if (edits && input.type === undefined) {
+    await loadDiagramFonts();
+    const scene = restyleScene(file.scene, layoutOptionsFor(look));
+    return produceDiagram({
+      deps: context.deps,
+      sessionId: context.sessionId,
+      model: file.model,
+      look,
+      scene: { ...scene, style: forced },
+      edits,
+      labels: context.labels,
+      sketch: input.sketch,
+    });
+  }
   return produceDiagram({
     deps: context.deps,
     sessionId: context.sessionId,
     model: file.model,
-    look: diagramLook(forced, await context.preferences()),
+    look,
     type: input.type ?? file.scene.type,
     labels: context.labels,
     sketch: input.sketch,
+    ...(edits ? { edits: withoutMoves(edits) } : {}),
+  });
+}
+
+/**
+ * « Terminer » l'édition à la main (issue 983) : la scène retouchée devient
+ * un nouveau schéma (fichier et PNG), sans nouvelle mise en page ni appel au
+ * modèle.
+ */
+export async function saveEditedDiagram(
+  context: FigureContext,
+  input: {
+    file: DiagramFile;
+    scene: DiagramScene;
+    model: Diagram;
+    edits: SceneEdits;
+    sketch?: { attachmentId: string | null; sceneId: string | null };
+  },
+): Promise<DiagramImageAttrs> {
+  const { file } = input;
+  return produceDiagram({
+    deps: context.deps,
+    sessionId: context.sessionId,
+    model: input.model,
+    look: {
+      forced: file.scene.style,
+      style: file.look.style,
+      labelFont: file.look.labelFont,
+    },
+    scene: input.scene,
+    edits: input.edits,
+    labels: context.labels,
+    ...(input.sketch ? { sketch: input.sketch } : {}),
   });
 }
 

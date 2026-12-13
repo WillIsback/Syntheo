@@ -1036,6 +1036,7 @@ msgstr "Can't import this audio"
 msgid "Can't reach the update server. Check your connection, then try again."
 msgstr "Can't reach the update server. Check your connection, then try again."
 
+#: src/drawing/summary/diagram-editor.tsx
 #: src/drawing/surface/toolbar.tsx
 #: src/folders/folder-actions.tsx
 #: src/folders/project/next-meeting-slot.tsx
@@ -1849,6 +1850,10 @@ msgstr "Description"
 msgid "Destination"
 msgstr "Destination"
 
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Detail"
+msgstr "Detail"
+
 #: src/settings/general/notification.tsx
 msgid "Detect meetings from microphone activity."
 msgstr "Detect meetings from microphone activity."
@@ -1896,6 +1901,14 @@ msgstr "Diagram"
 #: src/drawing/summary/labels.ts
 msgid "Diagram · {0}"
 msgstr "Diagram · {0}"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Diagram editing"
+msgstr "Diagram editing"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Diagram editor"
+msgstr "Diagram editor"
 
 #: src/drawing/summary/summary-figure.tsx
 msgid "Diagram not tidied up"
@@ -2021,6 +2034,11 @@ msgstr "Documentation"
 msgid "Done"
 msgstr "Done"
 
+#: src/drawing/summary/diagram-editor.tsx
+msgctxt "diagram editing"
+msgid "Done"
+msgstr "Done"
+
 #: src/mesure/measure-dialog.tsx
 msgid "Doubtful measurement: read these numbers with care."
 msgstr "Doubtful measurement: read these numbers with care."
@@ -2082,6 +2100,10 @@ msgstr "Draft a follow-up email to the participants"
 #: src/chat/components/body/empty.tsx
 msgid "Draft follow-up email."
 msgstr "Draft follow-up email."
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Drag to move · double-click or F2 to rename · Delete to remove"
+msgstr "Drag to move · double-click or F2 to rename · Delete to remove"
 
 #: src/session/components/capsule/draw-button.tsx
 msgid "Draw"
@@ -2189,6 +2211,10 @@ msgstr "Edit summary"
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Edit summary — waiting for your review"
 msgstr "Edit summary — waiting for your review"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Edit the diagram"
+msgstr "Edit the diagram"
 
 #: src/drawing/summary/summary-figure.tsx
 msgid "Edit the sketch"
@@ -3080,6 +3106,10 @@ msgstr "Key refused"
 #: src/shared/open-note-dialog.tsx
 msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Label"
+msgstr "Label"
 
 #: src/settings/appearance/palette.tsx
 msgid "Lacquer and ink"
@@ -4945,6 +4975,7 @@ msgstr "Red ink"
 msgid "Redo"
 msgstr "Redo"
 
+#: src/drawing/summary/diagram-editor.tsx
 #: src/drawing/surface/toolbar.tsx
 msgctxt "drawing toolbar"
 msgid "Redo"
@@ -7863,6 +7894,7 @@ msgstr "Type a name"
 msgid "Undo"
 msgstr "Undo"
 
+#: src/drawing/summary/diagram-editor.tsx
 #: src/drawing/surface/toolbar.tsx
 msgctxt "drawing toolbar"
 msgid "Undo"
