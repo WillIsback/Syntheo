@@ -324,6 +324,27 @@ describe("LongLoadGate", () => {
     expect(document.body.textContent).toMatch(/Log file:/);
   });
 
+  // Issue 958 : `* { user-select: none }` (globals.css, @layer base) vaut
+  // pour chaque élément ; un `select-text` sur le parent ne descend pas au
+  // chemin. Il faut `select-text` sur l'élément ou `select-text-deep` au-dessus.
+  // Le glisser de la fenêtre est aussi coupé sur ce texte.
+  it("lets the log file path itself be selected, without dragging the window", async () => {
+    waitUntilReady.mockRejectedValue(new Error("disk I/O error"));
+
+    renderLongLoadGate();
+
+    const path = await screen.findByText("/home/ada/.local/logs/app.log");
+    const selectable =
+      path.classList.contains("select-text") ||
+      path.closest(".select-text-deep") !== null;
+    expect(selectable).toBe(true);
+    expect(
+      path
+        .closest("[data-tauri-drag-region]")
+        ?.getAttribute("data-tauri-drag-region"),
+    ).toBe("false");
+  });
+
   it("shows the log file path in the system language", async () => {
     systemLanguages.value = ["fr-FR"];
     waitUntilReady.mockRejectedValue(

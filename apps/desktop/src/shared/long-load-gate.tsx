@@ -238,7 +238,13 @@ function StartupErrorContent({ error }: { error: Error }) {
               : t`Your existing data was left unchanged. Please restart the app. If the problem continues, contact support.`}
         </p>
         {logFile ? (
-          <p className="text-muted-foreground text-xs leading-relaxed select-text">
+          // Issue 958 : `select-text-deep` atteint le chemin (le `*` de base
+          // le rendait insélectionnable) ; « false » coupe le glisser de la
+          // fenêtre sur ce texte, pas ailleurs.
+          <p
+            data-tauri-drag-region="false"
+            className="text-muted-foreground select-text-deep text-xs leading-relaxed"
+          >
             <Trans>Log file:</Trans>{" "}
             <span className="font-mono break-all">{logFile}</span>
           </p>
