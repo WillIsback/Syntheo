@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@handlewithcare/react-prosemirror", () => ({
   useEditorEventCallback: (callback: unknown) => callback,
   useIsNodeSelected: () => false,
+  useStopEvent: () => {},
 }));
 
 import { DrawingEditorContext, type DrawingEditing } from "./drawing-editor";

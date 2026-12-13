@@ -6,7 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // pied de figure lit les attributs du nœud et les modifie par transaction ;
 // sans réédition fournie, le double clic ne rouvre aucun dessin.
 const dispatch = vi.fn();
+let stopEvent: ((view: unknown, event: Event) => boolean) | undefined;
 vi.mock("@handlewithcare/react-prosemirror", () => ({
+  useStopEvent: (callback: (view: unknown, event: Event) => boolean) => {
+    stopEvent = callback;
+  },
   useEditorEventCallback:
     (callback: (view: unknown, ...args: unknown[]) => unknown) =>
     (...args: unknown[]) =>
@@ -154,5 +158,30 @@ describe("ResizableImageView, schéma de la synthèse", () => {
     } as never) as [string, Record<string, string>];
     expect(dom[1]["data-diagram-scene-id"]).toBe("schema-1.scene.json");
     expect(dom[1]["data-sketch-attachment-id"]).toBe("dessin-1.png");
+  });
+});
+
+// Alpha 0.10.0-3, retour de William : en écrivant dans un texte du croquis
+// rouvert sous le schéma (« Modifier le croquis »), la touche « E » a
+// remplacé le schéma sélectionné et s'est écrite dans la note. Les
+// événements nés dans le pied de figure ne sont pas ceux de l'éditeur.
+describe("pied de figure isolé de l'éditeur", () => {
+  it("garde pour lui les touches et la saisie nées dans le pied", () => {
+    function Typing() {
+      return <input aria-label="texte du croquis" />;
+    }
+    render(
+      view(
+        { diagramSceneId: "schema-1", sketchAttachmentId: "croquis-1.png" },
+        { Footer: Typing } as never,
+      ),
+    );
+    const input = screen.getByLabelText("texte du croquis");
+    const key = new KeyboardEvent("keypress", { key: "e", bubbles: true });
+    input.dispatchEvent(key);
+    expect(stopEvent?.(null, key)).toBe(true);
+    const outside = new KeyboardEvent("keypress", { key: "e" });
+    document.body.dispatchEvent(outside);
+    expect(stopEvent?.(null, outside)).toBe(false);
   });
 });
