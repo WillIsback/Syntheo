@@ -16,6 +16,12 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@syntheo/ui/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@syntheo/ui/components/ui/popover";
+import { Textarea } from "@syntheo/ui/components/ui/textarea";
 import { cn } from "@syntheo/utils";
 
 import { DIAGRAM_TYPES, type DiagramType } from "../describe/diagram-schema";
@@ -99,7 +105,7 @@ export function createSummaryFigure(
 
     const sketch = { attachmentId: sketchAttachmentId, sceneId: sketchSceneId };
 
-    async function regenerate() {
+    async function regenerate(instruction?: string) {
       if (!model || !sketch.sceneId || !sketchAttachmentId) return;
       setCleanupState(context.sessionId, sketchAttachmentId, "pending");
       try {
@@ -107,6 +113,7 @@ export function createSummaryFigure(
           model,
           sketch: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
           forced: file?.scene.style ?? null,
+          ...(instruction?.trim() ? { instruction: instruction.trim() } : {}),
         });
         if (!next) {
           setCleanupState(context.sessionId, sketchAttachmentId, "failed");
@@ -282,7 +289,7 @@ export function createSummaryFigure(
             sketchAttachmentId: null,
           })
         }
-        onRegenerate={() => void regenerate()}
+        onRegenerate={(instruction) => void regenerate(instruction)}
         onStyle={(style) => void relayout({ style })}
         onType={(type) => void relayout({ type })}
       />
@@ -313,7 +320,7 @@ export function createSummaryFigure(
     onEditSketch: () => void;
     sketchAttachmentId: string;
     onKeepSketch: () => void;
-    onRegenerate: () => void;
+    onRegenerate: (instruction?: string) => void;
     onStyle: (style: DiagramStyle) => void;
     onType: (type: DiagramType) => void;
     showAlternate?: FooterProps["showAlternate"];
@@ -418,10 +425,14 @@ export function createSummaryFigure(
             variant="ghost"
             size="sm"
             disabled={!canRegenerate || busy}
-            onClick={onRegenerate}
+            onClick={() => onRegenerate()}
           >
             <Trans>Regenerate</Trans>
           </Button>
+          <InstructionPopover
+            disabled={!canRegenerate || busy}
+            onSubmit={(instruction) => onRegenerate(instruction)}
+          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" disabled={!file || busy}>
@@ -471,4 +482,64 @@ export function createSummaryFigure(
       </div>
     );
   }
+}
+
+/** Longueur d'une consigne : une ou deux phrases (spec § 12.8). */
+const INSTRUCTION_MAX = 300;
+
+/**
+ * « Régénérer avec une consigne… » (décision de William, spec § 12.8) :
+ * une ou deux phrases qui orientent la nouvelle passe.
+ */
+function InstructionPopover({
+  disabled,
+  onSubmit,
+}: {
+  disabled: boolean;
+  onSubmit: (instruction: string) => void;
+}) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const submit = () => {
+    const instruction = text.trim();
+    if (!instruction) return;
+    setOpen(false);
+    setText("");
+    onSubmit(instruction);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" disabled={disabled}>
+          <Trans>Regenerate with an instruction…</Trans>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="flex w-80 flex-col gap-2">
+        <Textarea
+          aria-label={t`What should change?`}
+          placeholder={t`For example: add the delivery step after the bakehouse.`}
+          maxLength={INSTRUCTION_MAX}
+          rows={3}
+          value={text}
+          autoFocus
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-muted-foreground text-xs">
+            {text.length}/{INSTRUCTION_MAX}
+          </span>
+          <Button size="sm" disabled={!text.trim()} onClick={submit}>
+            <Trans>Regenerate this diagram</Trans>
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
 }

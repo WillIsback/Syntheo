@@ -151,4 +151,21 @@ describe("compléments du modèle au squelette", () => {
       },
     ]);
   });
+
+  // Spec § 12.8 : la consigne de l'utilisateur prime sur la règle d'ajout
+  // (ajouts possibles depuis toute boîte), jamais sur ce qui est dessiné.
+  it("sur consigne, ajoute depuis n'importe quelle boîte, 5 au plus", () => {
+    const diagram = completeSkeleton(
+      skeleton("c4-recrutement"),
+      answer({
+        completions: [
+          { from: "entretien", label: "Visite du local", what: "step" },
+        ],
+        labels: [{ id: "entretien", label: "Sélection" }],
+      }),
+      { instructed: true },
+    )!;
+    expect(diagram.nodes.map((n) => n.label)).toContain("Visite du local");
+    expect(diagram.nodes.map((n) => n.label)).toContain("Entretien");
+  });
 });

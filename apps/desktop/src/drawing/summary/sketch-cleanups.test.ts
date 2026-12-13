@@ -56,6 +56,7 @@ function args(sketches: NoteSketch[]) {
     ],
     postMeetingMemo: "Pilote en mars.",
     transcripts: [],
+    language: "fr",
   };
 }
 
@@ -107,11 +108,16 @@ describe("startSketchCleanups", () => {
 
     expect(mocks.cleanUpSketch).toHaveBeenCalledTimes(2);
     expect(states()).toEqual({ "s:a.png": "pending", "s:b.png": "pending" });
-    // Le PNG ne part que pour le croquis à traits libres.
-    expect(mocks.cleanUpSketch.mock.calls[0][0].image).toBeUndefined();
+    // Spec § 12.3 : le PNG part pour tout croquis quand le modèle lit les
+    // images (il est alors dans le contexte d'images de la synthèse).
+    expect(mocks.cleanUpSketch.mock.calls[0][0].image?.attachmentId).toBe(
+      "a.png",
+    );
     expect(mocks.cleanUpSketch.mock.calls[1][0].image?.attachmentId).toBe(
       "b.png",
     );
+    // La langue de la synthèse part avec chaque passe.
+    expect(mocks.cleanUpSketch.mock.calls[0][0].language).toBe("fr");
     expect(mocks.cleanUpSketch.mock.calls[0][0].providerId).toBe("custom");
     expect(takeSketchCleanups(a)).toHaveLength(2);
     expect(takeSketchCleanups(a)).toHaveLength(0);

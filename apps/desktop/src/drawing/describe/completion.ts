@@ -126,6 +126,8 @@ function joinDetail(current: string | undefined, extra: string): string {
 export function completeSkeleton(
   skeleton: Skeleton,
   answer: Completion,
+  /** Consigne de l'utilisateur : les ajouts peuvent partir de toute boîte. */
+  options: { instructed?: boolean } = {},
 ): Diagram | null {
   const groups = skeleton.groups.map((g) => ({ ...g }));
   const nodes: DiagramDraft["nodes"] = skeleton.nodes.map(
@@ -214,7 +216,11 @@ export function completeSkeleton(
 
   // Nœuds ajoutés pour terminer le schéma (§ 12.2).
   const open = skeleton.open.map((o) => ({ ...o, used: false }));
-  const ends = new Set(skeleton.ends);
+  const ends = new Set(
+    options.instructed
+      ? skeleton.nodes.filter((n) => n.kind !== "note").map((n) => n.id)
+      : skeleton.ends,
+  );
   let added = 0;
   for (const completion of answer.completions) {
     const label = completion.label.trim();

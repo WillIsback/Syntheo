@@ -41,6 +41,8 @@ type SummaryArgs = {
   imageContext: EnhanceImageContext[];
   postMeetingMemo: string;
   transcripts: Transcript[];
+  /** Langue de la synthèse (spec § 12.3). */
+  language?: string | null;
 };
 
 /** Identifiant du fournisseur, pour l'effort de raisonnement de la passe. */
@@ -88,6 +90,7 @@ async function runCleanup(input: {
   sketch: NoteSketch;
   note: string;
   transcripts: readonly Transcript[];
+  language?: string;
   image?: EnhanceImageContext;
   signal?: AbortSignal;
 }): Promise<Diagram | null> {
@@ -101,6 +104,7 @@ async function runCleanup(input: {
       note: input.note,
       transcript: transcript.text,
       transcriptAnchor: transcript.anchor,
+      language: input.language,
       image: input.image,
       signal: input.signal,
     });
@@ -123,14 +127,11 @@ export function startSketchCleanups(input: {
     input.args,
     sketches.map((sketch) => {
       setCleanupState(input.sessionId, sketch.attachmentId!, "pending");
-      // Le PNG ne part que si le croquis a des traits libres et que le
-      // modèle lit les images (il est alors joint à la synthèse).
-      const image =
-        sketch.strokes > 0
-          ? input.args.imageContext.find(
-              (candidate) => candidate.attachmentId === sketch.attachmentId,
-            )
-          : undefined;
+      // Spec § 12.3 : le PNG part pour tout croquis quand le modèle lit les
+      // images (il est alors dans le contexte d'images de la synthèse).
+      const image = input.args.imageContext.find(
+        (candidate) => candidate.attachmentId === sketch.attachmentId,
+      );
       return {
         sketch,
         result: runCleanup({
@@ -139,6 +140,7 @@ export function startSketchCleanups(input: {
           sketch,
           note: input.args.postMeetingMemo,
           transcripts: input.args.transcripts,
+          language: input.args.language ?? undefined,
           image,
           signal: input.signal,
         }),

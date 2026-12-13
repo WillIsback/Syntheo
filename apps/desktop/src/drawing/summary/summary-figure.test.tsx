@@ -220,6 +220,31 @@ describe("pied de figure de la synthèse", () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith(NEXT));
   });
 
+  // Décision de William (spec § 12.8, issue 971) : une consigne en langage
+  // naturel oriente la régénération.
+  it("régénère avec la consigne de l'utilisateur", async () => {
+    mocks.regenerateDiagram.mockResolvedValue(NEXT);
+    const update = vi.fn();
+    render(<Footer attrs={DIAGRAM} update={update} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Regenerate with an instruction…" }),
+    );
+    const field = await screen.findByRole("textbox", {
+      name: "What should change?",
+    });
+    expect(field.getAttribute("maxlength")).toBe("300");
+    fireEvent.change(field, {
+      target: { value: "Ajoute l'étape de livraison après le fournil." },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Regenerate this diagram" }),
+    );
+    await waitFor(() => expect(update).toHaveBeenCalledWith(NEXT));
+    expect(mocks.regenerateDiagram.mock.calls[0]![1]).toMatchObject({
+      instruction: "Ajoute l'étape de livraison après le fournil.",
+    });
+  });
+
   // Issue 973 (retour de William sur la fenêtre de l'issue 964) : plus de
   // fenêtre ; « Schéma / Croquis » bascule l'image sur place.
   it("bascule sur place vers le croquis d'origine, puis revient au schéma", () => {
