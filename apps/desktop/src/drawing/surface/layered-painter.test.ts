@@ -1,0 +1,126 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { SketchElement } from "../sketch/scene";
+import { createLayeredPainter } from "./layered-painter";
+
+// Issue 965 : le cadre redessinait tout le croquis à chaque mouvement du
+// pointeur (contours recalculés, canevas repeint), plusieurs fois par image.
+// Mesuré en rendu logiciel, processeur ralenti ×4 : 13 à 53 ms par image
+// selon la taille du croquis. Les traits terminés vont sur une couche fixe ;
+// à chaque image, une seule fois, la couche est recopiée et seul le geste en
+// cours est dessiné (2 à 3 ms, quelle que soit la taille du croquis).
+
+const stroke = (id: string): SketchElement => ({
+  id,
+  type: "stroke",
+  ink: "green",
+  size: 2.2,
+  points: [[0, 0, 0.5]],
+});
+
+function fakeCtx(name: string) {
+  return {
+    name,
+    setTransform: vi.fn(),
+    clearRect: vi.fn(),
+    drawImage: vi.fn(),
+  } as unknown as CanvasRenderingContext2D & { name: string };
+}
+
+function setup() {
+  const frames: FrameRequestCallback[] = [];
+  const layer = {
+    canvas: { name: "layer" } as unknown as HTMLCanvasElement,
+    ctx: fakeCtx("layer"),
+  };
+  const draw = vi.fn();
+  const painter = createLayeredPainter({
+    createLayer: () => layer,
+    draw,
+    requestFrame: (cb) => frames.push(cb),
+  });
+  const main = fakeCtx("main");
+  const runFrame = () => frames.splice(0).forEach((cb) => cb(0));
+  return { painter, main, layer, draw, frames, runFrame };
+}
+
+const drawnOn = (draw: ReturnType<typeof vi.fn>, name: string) =>
+  draw.mock.calls.filter(([ctx]) => (ctx as { name: string }).name === name);
+
+describe("rendu en deux couches du cadre de dessin", () => {
+  it("ne dessine qu'une fois par image, et seulement le geste par-dessus la couche fixe", () => {
+    const { painter, main, layer, draw, frames, runFrame } = setup();
+    const elements = [stroke("a"), stroke("b"), stroke("c")];
+    painter.setScene({
+      ctx: main,
+      width: 680,
+      height: 300,
+      ratio: 2,
+      elements,
+      mode: "light",
+    });
+    const draft = stroke("draft");
+
+    for (let i = 0; i < 4; i++) painter.schedule(() => ({ draft }));
+    expect(frames).toHaveLength(1);
+    runFrame();
+
+    expect(drawnOn(draw, "layer")).toHaveLength(1);
+    expect(drawnOn(draw, "layer")[0]![1]).toEqual(elements);
+    expect(drawnOn(draw, "main")).toHaveLength(1);
+    expect(drawnOn(draw, "main")[0]![1]).toEqual([draft]);
+    expect(main.drawImage).toHaveBeenCalledWith(layer.canvas, 0, 0);
+
+    // Image suivante : la couche fixe n'est pas redessinée.
+    painter.schedule(() => ({ draft }));
+    runFrame();
+    expect(drawnOn(draw, "layer")).toHaveLength(1);
+    expect(drawnOn(draw, "main")).toHaveLength(2);
+  });
+
+  it("redessine la couche fixe quand le croquis change", () => {
+    const { painter, main, draw, runFrame } = setup();
+    const scene = {
+      ctx: main,
+      width: 680,
+      height: 300,
+      ratio: 2,
+      mode: "light" as const,
+    };
+    painter.setScene({ ...scene, elements: [stroke("a")] });
+    painter.schedule(() => ({}));
+    runFrame();
+    painter.setScene({ ...scene, elements: [stroke("a"), stroke("b")] });
+    painter.schedule(() => ({}));
+    runFrame();
+
+    expect(
+      drawnOn(draw, "layer").map(([, els]) => (els as SketchElement[]).length),
+    ).toEqual([1, 2]);
+  });
+
+  it("met en surbrillance par-dessus la couche les éléments visés (gomme, accroche)", () => {
+    const { painter, main, draw, runFrame } = setup();
+    const elements = [stroke("a"), stroke("b")];
+    painter.setScene({
+      ctx: main,
+      width: 680,
+      height: 300,
+      ratio: 2,
+      elements,
+      mode: "light",
+    });
+    painter.schedule(() => ({
+      highlight: new Set(["b"]),
+      highlightColor: "#0a0",
+    }));
+    runFrame();
+
+    const [, drawn, options] = drawnOn(draw, "main")[0]!;
+    expect(drawn).toEqual([elements[1]]);
+    expect(options).toMatchObject({
+      highlight: new Set(["b"]),
+      highlightColor: "#0a0",
+    });
+  });
+});
