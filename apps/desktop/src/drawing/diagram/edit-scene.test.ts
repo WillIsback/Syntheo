@@ -303,9 +303,7 @@ describe("sur tous les schémas de référence", () => {
         removeFromScene(s, [{ kind: "node", id: s.nodes[0]!.id }]) ?? s;
       for (const scene of [s, removed]) {
         const parsed = diagramSceneSchema.safeParse(scene);
-        expect(parsed.success, `${name} : ${parsed.error?.message}`).toBe(
-          true,
-        );
+        expect(parsed.success, `${name} : ${parsed.error?.message}`).toBe(true);
       }
     }
   });
