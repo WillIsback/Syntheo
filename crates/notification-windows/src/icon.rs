@@ -436,9 +436,12 @@ mod tests {
             std::env::set_var("HOME", "/home/syntheo");
             std::env::remove_var("USERPROFILE");
         }
+        // Comparaison de chemins, pas de chaînes : sous Windows, la jonction
+        // ajoute « \ » (« /home/syntheo\icons/zoom.png »), qui y est un
+        // séparateur au même titre que « / » (issue 863).
         assert_eq!(
-            expand_home("~/icons/zoom.png"),
-            "/home/syntheo/icons/zoom.png"
+            std::path::Path::new(&expand_home("~/icons/zoom.png")),
+            std::path::Path::new("/home/syntheo/icons/zoom.png")
         );
         assert_eq!(expand_home("/usr/share/zoom.png"), "/usr/share/zoom.png");
         match previous_home {
