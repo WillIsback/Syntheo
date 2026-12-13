@@ -16,6 +16,13 @@ import { createListenerStore } from "~/store/zustand/listener";
 import type { Tab } from "~/store/zustand/tabs";
 import { ListenerProvider } from "~/stt/contexts";
 
+// Clé de synthèse (issue 949) : hors sujet ici, jamais manquante.
+vi.mock("~/session/summary-key", () => ({
+  useSummaryKeyMissing: () => false,
+  getSummaryKeyMissingMessage: () => "",
+  enterSummaryKey: () => {},
+}));
+
 vi.mock("~/stt/detect-events", () => ({ useHandleDetectEvents: vi.fn() }));
 vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "linux" }));
 vi.mock("motion/react", () => ({ useReducedMotion: () => false }));

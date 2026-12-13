@@ -2204,6 +2204,7 @@ msgstr "Saisir un autre nom"
 
 #: src/home/setup-banner-view.tsx
 #: src/onboarding/setup-status.tsx
+#: src/session/components/capsule/session-capsule.tsx
 #: src/session/components/note-input/enhanced/config-error.tsx
 #: src/settings/ai/shared/server-summary.tsx
 #: src/sidebar/toast/registry.tsx
@@ -6919,6 +6920,10 @@ msgstr "Le serveur de synthèse demande une clé"
 #: src/home/setup-banner-view.tsx
 msgid "The summary server needs a key: your notes won't get a summary."
 msgstr "Le serveur de synthèse demande une clé : vos notes n'auront pas de synthèse."
+
+#: src/session/summary-key.ts
+msgid "The summary server needs a key. Enter it to get a summary."
+msgstr "Le serveur de synthèse demande une clé. Saisissez-la pour obtenir un compte rendu."
 
 #: src/session/components/speaker-naming/bar.tsx
 msgid "The summary still mentions unnamed speakers."
