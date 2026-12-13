@@ -162,4 +162,44 @@ describe("report des ajouts du modèle dans le croquis", () => {
     const again = withDeclined(drawn, { ...drawn, declined: ["Accueil"] }, {});
     expect(again.declined).toEqual(["Accueil"]);
   });
+
+  // QA 0.10.0-6 : à la 2e ouverture de « Modifier le croquis », un ajout
+  // (« Controle final ») apparaissait deux fois. Un ajout déjà dans le
+  // croquis, même réécrit, n'est pas reporté de nouveau.
+  it("ne reporte pas une seconde fois un ajout déjà dans le croquis, même réécrit", () => {
+    const first = projectAdditions(drawn, diagram).scene;
+    const reread = (scene: typeof first) => {
+      const result = completeSkeleton(buildSkeleton(scene)!, EMPTY_COMPLETION)!;
+      return {
+        nodes: result.nodes.map((n) => ({
+          id: n.id,
+          label: n.label,
+          origin: n.source,
+        })),
+        links: result.links.map((l) => ({
+          from: l.from,
+          to: l.to,
+          origin: l.source,
+          ...(l.label ? { label: l.label } : {}),
+        })),
+      };
+    };
+    const second = projectAdditions(first, reread(first));
+    expect(second.projected).toEqual({});
+    expect(second.scene).toEqual(first);
+
+    const id = Object.keys(projectAdditions(drawn, diagram).projected)[0]!;
+    const rewritten = {
+      ...first,
+      elements: first.elements.map((e) =>
+        e.type === "text" && e.in === id ? { ...e, text: "Contrôle final" } : e,
+      ),
+    };
+    const third = projectAdditions(rewritten, reread(rewritten));
+    expect(
+      third.scene.elements.filter(
+        (e) => e.type === "rect" && e.origin === "ajout",
+      ),
+    ).toHaveLength(1);
+  });
 });

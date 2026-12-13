@@ -45,6 +45,11 @@ describe("image du croquis", () => {
         { id: "a", type: "rect", ink: "green", x: 20, y: 40, w: 100, h: 60 },
       ],
     });
-    expect(fills[0]).toEqual({ style: "#ffffff", x: 0, y: 0, w: 680, h: 300 });
+    expect(fills[0]).toMatchObject({ style: "#ffffff", x: 0, y: 0 });
+    // QA 0.10.0-6 : 300 × (1280 / 680) = 564,7 lignes, le canvas en a 565 ;
+    // le papier couvre toute la dernière ligne (elle restait à alpha 180).
+    const scale = 1280 / 680;
+    expect(fills[0]!.w * scale).toBeGreaterThanOrEqual(1280);
+    expect(fills[0]!.h * scale).toBeGreaterThanOrEqual(565);
   });
 });
