@@ -66,7 +66,7 @@ msiexec /i Syntheo-windows-x64.msi /qn POLICY_FILE="\\serveur\partage\managed_se
 
 - `POLICY_FILE` est le chemin complet du fichier : local, ou sur un partage réseau.
 - L'installeur lit le fichier avec le compte de l'ordinateur (il tourne en SYSTEM) : un partage réseau doit être lisible par **Ordinateurs du domaine**, pas seulement par les utilisateurs.
-- L'installeur crée toujours `%ProgramData%\Syntheo`, même sans `POLICY_FILE` : écriture pour Administrateurs et SYSTEM, lecture seule pour les utilisateurs, sans héritage des droits de `C:\ProgramData`. Un dossier `Syntheo` qui existait déjà sans appartenir à Administrateurs ou à SYSTEM, ou qui est un lien, est renommé `Syntheo.untrusted-<date>` et remplacé.
+- L'installeur crée toujours `%ProgramData%\Syntheo`, même sans `POLICY_FILE` : contrôle total pour Administrateurs et SYSTEM, lecture et exécution pour les utilisateurs, sans héritage des droits de `C:\ProgramData`. Un dossier `Syntheo` qui existait déjà sans appartenir à Administrateurs ou à SYSTEM, ou qui est un lien, est renommé `Syntheo.untrusted-<date>` et remplacé.
 - Une mise à jour (nouvelle version du `.msi`) sans `POLICY_FILE` garde la politique en place ; avec `POLICY_FILE`, elle la remplace. Un administrateur peut aussi remplacer le fichier `%ProgramData%\Syntheo\managed_settings.json` directement.
 
 ### Intune
