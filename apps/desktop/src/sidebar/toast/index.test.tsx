@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -42,6 +43,14 @@ const mocks = vi.hoisted(() => ({
     [key: string]: unknown;
   },
   openServerWizard: vi.fn(),
+  locale: "en",
+}));
+
+// Issue 960 : la langue active, lue par ToastNotifications. Les textes
+// passent par le vrai i18n global (@lingui/core/macro compilé).
+vi.mock("@lingui/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lingui/react")>()),
+  useLingui: () => ({ i18n: { locale: mocks.locale } }),
 }));
 
 vi.mock("~/settings/managed", () => ({
@@ -152,6 +161,7 @@ vi.mock("./useDismissedToasts", () => ({
 
 import { ToastNotifications } from "./index";
 
+import { messages as frMessages } from "~/i18n/locales/fr/messages";
 import { useUpdater } from "~/services/updater/store";
 
 const storedValues = new Map<string, string>();
@@ -195,6 +205,39 @@ describe("ToastNotifications", () => {
     mocks.sttKeyMissing = false;
     mocks.llmStatus = { status: "success", providerId: "custom" };
     mocks.openServerWizard.mockClear();
+  });
+
+  // Issue 960 : passer en français depuis les Paramètres laissait le toast
+  // affiché en anglais jusqu'à la page suivante.
+  it("translates the shown toast as soon as the language changes", () => {
+    mocks.config.current_stt_provider = null;
+    const { rerender } = render(<ToastNotifications />);
+    act(() => vi.advanceTimersByTime(500));
+    expect(mocks.message).toHaveBeenLastCalledWith(
+      "Transcription provider needed",
+      expect.objectContaining({
+        action: expect.objectContaining({ label: "Add" }),
+      }),
+    );
+
+    try {
+      i18n.load("fr", frMessages);
+      act(() => {
+        i18n.activate("fr");
+        mocks.locale = "fr";
+      });
+      rerender(<ToastNotifications />);
+
+      expect(mocks.message).toHaveBeenLastCalledWith(
+        "Fournisseur de transcription requis",
+        expect.objectContaining({
+          action: expect.objectContaining({ label: "Ajouter" }),
+        }),
+      );
+    } finally {
+      i18n.activate("en");
+      mocks.locale = "en";
+    }
   });
 
   // Issues 943 et 949 : serveur sans clé que la sonde voit refuser. Le toast
