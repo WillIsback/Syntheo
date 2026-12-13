@@ -9,6 +9,7 @@ import { PROVIDER_ID, useLlmServer } from "./use-llm-server";
 import {
   normalizeReasoningEffort,
   type ReasoningEffort,
+  useReasoningEffortRejected,
 } from "~/ai/reasoning-effort";
 import { PersistAiSelection } from "~/settings/ai/shared/persist-selection";
 import { ServerSummaryCard } from "~/settings/ai/shared/server-summary";
@@ -86,7 +87,12 @@ export function LlmServerCard() {
 
 const EFFORTS: ReasoningEffort[] = ["default", "low", "medium", "high"];
 
-export function ReasoningEffortRow() {
+export function ReasoningEffortRow({
+  connection = null,
+}: {
+  /** Adresse et modèle en cours (reasoningEffortConnection), s'il y en a. */
+  connection?: string | null;
+}) {
   const { t } = useLingui();
   const { current_llm_reasoning_effort } = useConfigValues([
     "current_llm_reasoning_effort",
@@ -100,29 +106,43 @@ export function ReasoningEffortRow() {
     high: t`High`,
   };
 
+  const levelLabel = labels[effort];
+  // Issue 866 : niveau refusé par le serveur pour ce modèle, non appliqué.
+  const rejected = useReasoningEffortRejected(connection, effort);
+
   return (
-    <div
-      role="group"
-      aria-label={t`Reasoning effort`}
-      className="border-input inline-flex shrink-0 overflow-hidden rounded-lg border"
-    >
-      {EFFORTS.map((value, index) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={effort === value}
-          onClick={() => setReasoningEffort(value)}
-          className={cn([
-            "focus-visible:ring-ring px-3 py-1.5 text-[13px] focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset",
-            index > 0 && "border-input border-l",
-            effort === value
-              ? "bg-primary text-primary-foreground font-semibold"
-              : "bg-card hover:bg-muted",
-          ])}
+    <div className="flex flex-col items-end gap-1.5">
+      <div
+        role="group"
+        aria-label={t`Reasoning effort`}
+        className="border-input inline-flex shrink-0 overflow-hidden rounded-lg border"
+      >
+        {EFFORTS.map((value, index) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={effort === value}
+            onClick={() => setReasoningEffort(value)}
+            className={cn([
+              "focus-visible:ring-ring px-3 py-1.5 text-[13px] focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset",
+              index > 0 && "border-input border-l",
+              effort === value
+                ? "bg-primary text-primary-foreground font-semibold"
+                : "bg-card hover:bg-muted",
+            ])}
+          >
+            {labels[value]}
+          </button>
+        ))}
+      </div>
+      {rejected ? (
+        <p
+          role="status"
+          className="text-alert-foreground max-w-xs text-right text-[12px]"
         >
-          {labels[value]}
-        </button>
-      ))}
+          {t`The server refused the ${levelLabel} level for this model: requests are sent without it. Choose Auto or another level.`}
+        </p>
+      ) : null}
     </div>
   );
 }

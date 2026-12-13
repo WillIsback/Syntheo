@@ -1,9 +1,5 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import {
-  defaultSettingsMiddleware,
-  extractReasoningMiddleware,
-  wrapLanguageModel,
-} from "ai";
+import { extractReasoningMiddleware, wrapLanguageModel } from "ai";
 import { useMemo } from "react";
 
 import type { AIProviderStorage } from "@syntheo/store";
@@ -12,7 +8,8 @@ import { providerFetch } from "../provider-fetch";
 import {
   normalizeReasoningEffort,
   type ReasoningEffort,
-  reasoningProviderOptions,
+  reasoningEffortConnection,
+  reasoningEffortMiddleware,
 } from "../reasoning-effort";
 
 import { type ProviderId, PROVIDERS } from "~/settings/ai/llm/shared";
@@ -215,18 +212,18 @@ const createLanguageModel = (
   conn: LLMConnectionInfo,
 ): WrappableLanguageModel => {
   const model = createProviderModel(conn);
-  const providerOptions = reasoningProviderOptions(
-    conn.providerId,
-    conn.modelId,
-    conn.reasoningEffort,
-  );
-  if (!providerOptions) {
+  if (conn.reasoningEffort === "default") {
     return model;
   }
 
+  // Issue 866 : un niveau refusé en 400 est retiré et la requête relancée.
   return wrapLanguageModel({
     model,
-    middleware: defaultSettingsMiddleware({ settings: { providerOptions } }),
+    middleware: reasoningEffortMiddleware(
+      conn.providerId,
+      reasoningEffortConnection(conn.baseUrl, conn.modelId),
+      conn.reasoningEffort,
+    ),
   });
 };
 

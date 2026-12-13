@@ -6,6 +6,7 @@ import { ReasoningEffortRow } from "./server-card";
 import { LLM_BASE_URL_PLACEHOLDER } from "./shared";
 import { PROVIDER_ID, useLlmServer } from "./use-llm-server";
 
+import { reasoningEffortConnection } from "~/ai/reasoning-effort";
 import { imageInputKey } from "~/settings/ai/shared/image-input";
 import { ServerAddressForm } from "~/settings/ai/shared/server-address";
 import { ModelRadioList, ServerHelp } from "~/settings/ai/shared/server-card";
@@ -113,7 +114,15 @@ export function LlmAdvanced() {
             </Trans>
           }
         >
-          {() => <ReasoningEffortRow />}
+          {() => (
+            <ReasoningEffortRow
+              connection={
+                baseUrl && model
+                  ? reasoningEffortConnection(baseUrl, model)
+                  : null
+              }
+            />
+          )}
         </SettingRow>
       </SettingRows>
     </>
