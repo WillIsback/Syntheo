@@ -16,6 +16,7 @@ import {
 import { setDragThumbnail } from "./drag-thumbnail";
 import { useDrawingEditor } from "./drawing-editor";
 import { getSafeNodePos } from "./error-boundary";
+import { ZoomableImage } from "./zoomable-image";
 
 const MIN_IMAGE_WIDTH = 15;
 const MAX_IMAGE_WIDTH = 100;
@@ -209,9 +210,20 @@ export const ResizableImageView = forwardRef<
   // touche tapée dans un texte du croquis ne doit pas remplacer le schéma
   // sélectionné dans la note (alpha 0.10.0-3).
   const footerRef = useRef<HTMLDivElement>(null);
+  // Autre image montrée sur place par le pied de figure (issue 973 : le
+  // croquis d'origine à la place du schéma) ; ses gestes de zoom sont à elle.
+  const [alternate, setAlternate] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
+  const alternateRef = useRef<HTMLDivElement>(null);
   useStopEvent((_view, event) => {
     const target = event.target;
-    return target instanceof Node && !!footerRef.current?.contains(target);
+    if (!(target instanceof Node)) return false;
+    return (
+      !!footerRef.current?.contains(target) ||
+      !!alternateRef.current?.contains(target)
+    );
   });
 
   const updateAttributes = useEditorEventCallback(
@@ -359,10 +371,19 @@ export const ResizableImageView = forwardRef<
             "prosemirror-image bg-card max-w-full rounded-md transition-[box-shadow,border-color] select-none",
             liveReady ? "invisible" : ring,
             "w-full",
+            alternate && "hidden",
           ])}
           draggable={false}
         />
-        {diagramSceneId && drawingEditing?.Diagram ? (
+        {alternate ? (
+          <div ref={alternateRef} contentEditable={false}>
+            <ZoomableImage
+              key={alternate.src}
+              src={alternate.src}
+              alt={alternate.alt}
+            />
+          </div>
+        ) : diagramSceneId && drawingEditing?.Diagram ? (
           <drawingEditing.Diagram
             key={diagramSceneId}
             sceneId={diagramSceneId}
@@ -375,7 +396,9 @@ export const ResizableImageView = forwardRef<
             onReady={setLiveReady}
           />
         ) : null}
-        {(drawingSceneId || diagramSceneId) && drawingEditing?.Actions ? (
+        {!alternate &&
+        (drawingSceneId || diagramSceneId) &&
+        drawingEditing?.Actions ? (
           <drawingEditing.Actions
             attrs={node.attrs}
             visible={isHovered || isSelected}
@@ -415,6 +438,7 @@ export const ResizableImageView = forwardRef<
           <drawingEditing.Footer
             attrs={node.attrs}
             update={(attrs) => updateAttributes(attrs)}
+            showAlternate={setAlternate}
           />
         </div>
       ) : drawingSceneId && drawingEditing?.caption ? (

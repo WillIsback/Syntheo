@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Schéma mis au propre dans la synthèse (issue 758) : l'image qui porte
@@ -183,5 +189,41 @@ describe("pied de figure isolé de l'éditeur", () => {
     const outside = new KeyboardEvent("keypress", { key: "e" });
     document.body.dispatchEvent(outside);
     expect(stopEvent?.(null, outside)).toBe(false);
+  });
+});
+
+// Issue 973 : le pied de figure bascule l'image sur place vers une autre
+// (le croquis d'origine), à la même largeur, puis revient au schéma.
+describe("bascule sur place demandée par le pied de figure", () => {
+  it("montre l'autre image à la place du schéma, puis revient", () => {
+    let show: ((view: { src: string; alt: string } | null) => void) | undefined;
+    function Toggle({
+      showAlternate,
+    }: {
+      showAlternate?: (view: { src: string; alt: string } | null) => void;
+    }) {
+      show = showAlternate;
+      return null;
+    }
+    render(
+      view(
+        { diagramSceneId: "schema-1", sketchAttachmentId: "croquis-1.png" },
+        { Footer: Toggle, Diagram: Layer("schema") } as never,
+      ),
+    );
+    expect(screen.getByTestId("schema")).toBeTruthy();
+    act(() =>
+      show!({ src: "asset://localhost/croquis-1.png", alt: "Original sketch" }),
+    );
+    expect(
+      screen.getByRole("img", { name: "Original sketch" }).getAttribute("src"),
+    ).toBe("asset://localhost/croquis-1.png");
+    expect(screen.queryByTestId("schema")).toBeNull();
+    const inside = new MouseEvent("mousedown", { bubbles: true });
+    screen.getByTestId("zoomable-image").dispatchEvent(inside);
+    expect(stopEvent?.(null, inside)).toBe(true);
+    act(() => show!(null));
+    expect(screen.getByTestId("schema")).toBeTruthy();
+    expect(screen.queryByTestId("zoomable-image")).toBeNull();
   });
 });
