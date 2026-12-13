@@ -215,6 +215,23 @@ describe("pied de figure de la synthèse", () => {
     expect(image.getAttribute("data-zoom")).toBe("fit");
   });
 
+  // Alpha 0.10.0-2 (QA, D1) : taille réelle, défilement à droite jusqu'au
+  // bout, puis « Ajuster à la fenêtre » : la fenêtre restait défilée
+  // (scrollLeft 104 sans rien à défiler), image et titre coupés.
+  it("revient en haut à gauche en repassant à l'ajusté", () => {
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "See the original sketch" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Actual size" }));
+    const dialog = screen.getByRole("dialog");
+    dialog.scrollLeft = 104;
+    dialog.scrollTop = 40;
+    fireEvent.click(screen.getByRole("button", { name: "Fit to window" }));
+    expect(dialog.scrollLeft).toBe(0);
+    expect(dialog.scrollTop).toBe(0);
+  });
+
   it("remet en page dans le type choisi, sans rappeler le modèle", async () => {
     mocks.relayoutDiagram.mockResolvedValue(NEXT);
     const update = vi.fn();
