@@ -174,7 +174,9 @@ if ($p.ExitCode -ne 0) { Write-Error $erreur; exit $p.ExitCode }
 
 ## Installeur .exe
 
-L'installeur `.exe` installe Syntheo pour l'utilisateur et ne dépose pas de politique. Si vous l'utilisez quand même sur un poste géré, déposez `%ProgramData%\Syntheo\managed_settings.json` vous-même et vérifiez que les utilisateurs standard ne peuvent ni modifier ni supprimer le dossier et son fichier : par défaut, ils peuvent créer des dossiers dans `C:\ProgramData`. Préférez le `.msi`.
+L'installeur `.exe` installe Syntheo pour l'utilisateur et ne dépose pas de politique. Si vous l'utilisez quand même sur un poste géré, déposez `%ProgramData%\Syntheo\managed_settings.json` vous-même, depuis une session d'administrateur élevée. Préférez le `.msi`.
+
+Syntheo n'applique la politique que si le dossier `Syntheo` et son fichier appartiennent à SYSTEM, à Administrateurs ou à TrustedInstaller, et si aucun autre compte ne peut modifier le fichier, ni remplacer ou supprimer le contenu du dossier, ni en changer les droits. Le fichier ne doit pas avoir d'autre lien physique. Par défaut, un utilisateur standard peut créer des dossiers dans `C:\ProgramData` : une politique qu'il y déposerait est ignorée, comme si elle n'existait pas, même si son JSON est invalide. Syntheo démarre alors normalement et écrit dans son journal `machine managed settings ignored`, avec la raison. Le dossier que crée le `.msi` remplit ces conditions, tout comme un dossier créé par un administrateur en session élevée.
 
 ## Désinstaller
 
@@ -190,4 +192,4 @@ La transcription sur le poste copie son programme dans le dossier de données de
 
 ## Linux et macOS
 
-Aucun paquet ne dépose de politique : copiez le fichier à `/etc/syntheo/managed_settings.json` (Linux) ou `/Library/Application Support/Syntheo/managed_settings.json` (macOS), dans un dossier qui appartient à `root` et que les utilisateurs ne peuvent pas modifier. Les mêmes règles s'appliquent (voir [Sécurité](/fr/security#déploiement-en-entreprise)), et `--provision-api-key` fonctionne de la même façon avec le programme `syntheo`.
+Aucun paquet ne dépose de politique : copiez le fichier à `/etc/syntheo/managed_settings.json` (Linux) ou `/Library/Application Support/Syntheo/managed_settings.json` (macOS), dans un dossier qui appartient à `root` et que les utilisateurs ne peuvent pas modifier. Un dossier ou un fichier qui n'appartient pas à `root`, qu'un autre compte que `root` peut modifier (droit d'écriture pour les autres, ou pour un groupe autre que celui de `root`), ou un fichier à plusieurs liens physiques, est ignoré comme absent, avec la même ligne de journal. Les mêmes règles s'appliquent (voir [Sécurité](/fr/security#déploiement-en-entreprise)), et `--provision-api-key` fonctionne de la même façon avec le programme `syntheo`.
