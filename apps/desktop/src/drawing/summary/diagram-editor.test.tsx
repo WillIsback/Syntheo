@@ -98,7 +98,7 @@ describe("DiagramEditor", () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
-  it("F2 ouvre le nom de la boîte ; Entrée renomme", async () => {
+  it("F2 ouvre le nom de la boîte ; Ctrl+Entrée renomme", async () => {
     const { onFinish, surface } = renderEditor();
     const order = visualOrder(file.scene);
     const at = order.findIndex((t) => t.kind === "node");
@@ -108,7 +108,7 @@ describe("DiagramEditor", () => {
     const input = screen.getByRole("textbox", { name: "Label" });
     fireEvent.change(input, { target: { value: "Postes du pilote" } });
     await act(async () => {
-      fireEvent.keyDown(input, { key: "Enter" });
+      fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
     });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     const result = onFinish.mock.calls[0]![0];
@@ -116,6 +116,33 @@ describe("DiagramEditor", () => {
       (n: { id: string }) => node.kind === "node" && n.id === node.id,
     );
     expect(renamed.label).toBe("Postes du pilote");
+  });
+
+  // Issue 991 : un libellé peut tenir sur plusieurs lignes.
+  it("Entrée passe à la ligne dans le nom ; le libellé garde ses lignes", async () => {
+    const { onFinish, surface } = renderEditor();
+    const order = visualOrder(file.scene);
+    const at = order.findIndex((t) => t.kind === "node");
+    const node = order[at]!;
+    for (let i = 0; i <= at; i++) fireEvent.keyDown(surface, { key: "Tab" });
+    fireEvent.keyDown(surface, { key: "F2" });
+    const input = screen.getByRole("textbox", { name: "Label" });
+    expect(input.tagName).toBe("TEXTAREA");
+    expect(
+      screen.getByText(/Ctrl\+Enter/, { selector: "form *" }),
+    ).toBeTruthy();
+    fireEvent.change(input, { target: { value: "Postes\ndu pilote" } });
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(true);
+    expect(screen.getByRole("textbox", { name: "Label" })).toBe(input);
+    await act(async () => {
+      fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    const result = onFinish.mock.calls[0]![0];
+    const renamed = result.scene.nodes.find(
+      (n: { id: string }) => node.kind === "node" && n.id === node.id,
+    );
+    expect(renamed.label).toBe("Postes\ndu pilote");
   });
 
   it("Annuler abandonne la séance", () => {

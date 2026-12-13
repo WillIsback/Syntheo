@@ -86,6 +86,29 @@ describe("drawSketch", () => {
     ).toBe(true);
   });
 
+  // Issue 991 : un texte sur plusieurs lignes est peint ligne par ligne.
+  it("peint chaque ligne d'un texte écrit sur plusieurs lignes", () => {
+    const { ctx, calls } = recorder();
+    drawSketch(
+      ctx,
+      [
+        {
+          id: "t",
+          type: "text",
+          ink: "black",
+          x: 0,
+          y: 0,
+          text: "Livraison\nmardi",
+        },
+      ],
+      { mode: "light" },
+    );
+    expect(calls.filter((c) => c.op === "text").map((c) => c.text)).toEqual([
+      "Livraison",
+      "mardi",
+    ]);
+  });
+
   it("peint le fond quand il est demandé (PNG)", () => {
     const { ctx, calls } = recorder();
     drawSketch(ctx, [], {

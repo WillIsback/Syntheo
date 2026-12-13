@@ -146,11 +146,16 @@ describe("description du croquis pour le modèle (§ 4.1)", () => {
     expect(lines).toContain("flèche r2 → r3");
   });
 
-  it("ramène les textes sur une ligne et ignore les textes vides", () => {
+  // Issue 991 : les lignes écrites passent telles quelles ; les espaces en
+  // trop et les lignes vides sont retirés.
+  it("garde les lignes écrites et ignore les textes vides", () => {
     const { lines } = describeSketchForModel(
-      scene([text("a", "  deux\n lignes  ", 0, 0), text("b", "   ", 0, 50)]),
+      scene([
+        text("a", "  deux \n\n  lignes  ", 0, 0),
+        text("b", "  \n ", 0, 50),
+      ]),
     );
-    expect(lines).toEqual(["texte « deux lignes »"]);
+    expect(lines).toEqual(["texte « deux\nlignes »"]);
   });
 
   it("borne la description d'un très grand croquis", () => {

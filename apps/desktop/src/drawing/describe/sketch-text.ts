@@ -43,8 +43,16 @@ export function isShape(element: SketchElement): element is SketchShape {
   return element.type === "rect" || element.type === "ellipse";
 }
 
+/**
+ * Texte du croquis sans espaces en trop ; les lignes écrites sont gardées
+ * telles quelles (issue 991), les lignes vides retirées.
+ */
 export function clean(value: string): string {
-  return value.replace(/\s+/g, " ").trim();
+  return value
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
 }
 
 function quote(value: string): string {
