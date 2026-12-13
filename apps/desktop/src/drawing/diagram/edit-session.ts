@@ -295,25 +295,26 @@ export function targetBox(
   };
 }
 
-/** Rangées de l'ordre visuel : deux éléments à moins de 24 px de haut font une rangée. */
-const ROW = 24;
-
-/** Point d'ancrage d'un élément pour l'ordre visuel : le haut gauche de son cadre. */
-function anchorOf(scene: DiagramScene, target: EditTarget): [number, number] {
-  const box = targetBox(scene, target);
-  return box ? [box.x, box.y] : [0, 0];
-}
-
 /** Tous les éléments dans l'ordre de lecture : de haut en bas, puis de gauche à droite. */
 export function visualOrder(scene: DiagramScene): EditTarget[] {
-  return allTargets(scene)
-    .map((target) => ({ target, at: anchorOf(scene, target) }))
-    .sort(
-      (a, b) =>
-        Math.round(a.at[1] / ROW) - Math.round(b.at[1] / ROW) ||
-        a.at[0] - b.at[0],
-    )
-    .map(({ target }) => target);
+  // Rangées par proximité (QA 0.10.0-10) : un élément rejoint la rangée en
+  // cours si son haut est à moins d'une demi-hauteur de celui qui l'ouvre.
+  const items = allTargets(scene)
+    .map((target) => {
+      const box = targetBox(scene, target) ?? { x: 0, y: 0, w: 0, h: 0 };
+      return { target, box };
+    })
+    .sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  const rows: (typeof items)[] = [];
+  for (const item of items) {
+    const row = rows[rows.length - 1];
+    const head = row?.[0];
+    if (row && head && item.box.y - head.box.y < head.box.h / 2) row.push(item);
+    else rows.push([item]);
+  }
+  return rows.flatMap((row) =>
+    row.sort((a, b) => a.box.x - b.box.x).map(({ target }) => target),
+  );
 }
 
 /**

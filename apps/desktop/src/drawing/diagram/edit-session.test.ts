@@ -216,12 +216,12 @@ describe("ordre de Tab", () => {
     expect(order).toHaveLength(
       scene.nodes.length + scene.groups.length + scene.links.length,
     );
-    const rows = order.map((t) => {
-      const b = targetBox(scene, t)!;
-      return Math.round(b.y / 24);
-    });
-    for (let i = 1; i < rows.length; i++) {
-      expect(rows[i]!).toBeGreaterThanOrEqual(rows[i - 1]!);
+    // Dans une rangée, un élément ne remonte jamais de plus d'une
+    // demi-hauteur par rapport au précédent.
+    const boxes = order.map((t) => targetBox(scene, t)!);
+    for (let i = 1; i < boxes.length; i++) {
+      const prev = boxes[i - 1]!;
+      expect(boxes[i]!.y).toBeGreaterThan(prev.y - prev.h / 2 - 1);
     }
   });
 
@@ -231,5 +231,48 @@ describe("ordre de Tab", () => {
     expect(nextInOrder(scene, null, true)).toEqual(order[order.length - 1]);
     expect(nextInOrder(scene, order[order.length - 1]!, false)).toBeNull();
     expect(nextInOrder(scene, order[0]!, true)).toBeNull();
+  });
+});
+
+// QA 0.10.0-10 (D5, 2) : rangées par proximité, pas par tranches fixes.
+describe("rangées de l'ordre de Tab", () => {
+  it("deux boîtes à 4 px d'écart de hauteur forment une rangée, lue de gauche à droite", () => {
+    const box = (x: number, y: number) => ({ x, y, w: 120, h: 56, seed: 1 });
+    const row = {
+      ...scene,
+      groups: [],
+      links: [],
+      nodes: [
+        {
+          id: "logistique",
+          label: "Logistique",
+          kind: "box",
+          weight: "normal",
+          origin: "croquis",
+        },
+        {
+          id: "siege",
+          label: "Siège",
+          kind: "box",
+          weight: "normal",
+          origin: "croquis",
+        },
+        {
+          id: "bas",
+          label: "Bas",
+          kind: "box",
+          weight: "normal",
+          origin: "croquis",
+        },
+      ],
+      el: {
+        logistique: box(400, 538),
+        siege: box(100, 542),
+        bas: box(50, 640),
+      },
+    } as DiagramScene;
+    expect(
+      visualOrder(row).map((t) => (t.kind === "link" ? "" : t.id)),
+    ).toEqual(["siege", "logistique", "bas"]);
   });
 });

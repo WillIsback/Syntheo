@@ -326,7 +326,7 @@ export function DiagramEditor({
         onPointerCancel={onPointerUp}
         onLostPointerCapture={onPointerUp}
         onDoubleClick={onDoubleClick}
-        className="focus-visible:ring-ring relative w-full touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-offset-1"
+        className="focus-visible:ring-ring relative w-full touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-inset"
         style={{ aspectRatio: `${scene.width} / ${scene.height}` }}
       >
         <canvas ref={canvasRef} className="block size-full" />

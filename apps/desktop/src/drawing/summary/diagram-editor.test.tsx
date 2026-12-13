@@ -202,6 +202,10 @@ describe("DiagramEditor, retours de la QA 0.10.0-9", () => {
   it("montre le focus au clavier", () => {
     const { surface } = renderEditor();
     expect(surface.className).toContain("focus-visible:");
+    // QA 0.10.0-10 (D5, 1) : le conteneur rogne ce qui dépasse ; l'anneau
+    // est donc dessiné à l'intérieur de la surface.
+    expect(surface.className).toContain("focus-visible:ring-inset");
+    expect(surface.className).not.toContain("ring-offset");
   });
 
   it("après le dernier élément, Tab passe à la barre", () => {
