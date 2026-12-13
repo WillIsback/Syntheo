@@ -5,6 +5,7 @@ mod asset_protocol;
 mod cli_status;
 mod commands;
 mod db;
+mod deep_link_registration;
 mod ext;
 mod machine_policy_cli;
 mod provision_api_key_cli;
@@ -317,8 +318,12 @@ pub fn main() {
                 // https://v2.tauri.app/ko/plugin/deep-linking/#desktop-1
                 // Registration shells out to update-desktop-database/xdg-mime on Linux,
                 // which are missing on NixOS; failing setup here panics the app.
+                // The .msi registers the scheme machine-wide instead (issue 947).
                 use tauri_plugin_deep_link::DeepLinkExt;
-                if let Err(error) = app.deep_link().register_all() {
+                if deep_link_registration::registers_at_runtime(
+                    tauri::utils::platform::bundle_type(),
+                ) && let Err(error) = app.deep_link().register_all()
+                {
                     tracing::warn!(%error, "failed to register deep link handlers");
                 }
             }
