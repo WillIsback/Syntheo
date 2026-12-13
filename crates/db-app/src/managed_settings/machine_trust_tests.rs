@@ -140,3 +140,29 @@ fn only_a_single_hard_link_is_accepted() {
     assert_eq!(single_link(1), Ok(()));
     assert!(single_link(2).is_err());
 }
+
+// Issue 959, suite : le propriétaire de l'entrée elle-même (lien, jonction,
+// fichier à la place du dossier, dossier à la place du fichier) décide avant
+// tout refus. Celle d'un utilisateur est ignorée ; celle de l'administration
+// est refusée, pour qu'elle voie l'erreur.
+#[test]
+fn unexpected_entry_of_a_standard_user_is_ignored() {
+    assert!(matches!(
+        entry_verdict(Ok(false), true),
+        EntryVerdict::Ignore(_)
+    ));
+    assert!(matches!(
+        entry_verdict(Ok(false), false),
+        EntryVerdict::Ignore(_)
+    ));
+    assert!(matches!(
+        entry_verdict(Err("owner unreadable"), true),
+        EntryVerdict::Ignore("owner unreadable")
+    ));
+}
+
+#[test]
+fn unexpected_entry_of_the_administration_is_refused() {
+    assert_eq!(entry_verdict(Ok(true), true), EntryVerdict::Refuse);
+    assert_eq!(entry_verdict(Ok(true), false), EntryVerdict::Continue);
+}
