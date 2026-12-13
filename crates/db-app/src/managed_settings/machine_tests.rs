@@ -242,6 +242,71 @@ fn untrusted_machine_policy_is_not_reported_present() {
     assert!(!machine::present(&file));
 }
 
+// Issue 959, suite : une entrée inattendue posée par un autre compte (lien,
+// fichier à la place du dossier, dossier à la place du fichier) est ignorée
+// comme absente ; la même entrée de l'administration reste refusée (tests
+// ci-dessus). `machine::untrusted_in_test` simule cet autre propriétaire.
+#[cfg(unix)]
+async fn assert_ignored_when_untrusted(s: &Setup, entry: &Path) {
+    write(&s.profile, r#"{"automatic_updates":false}"#);
+    assert!(
+        apply_managed_settings_with(s.db.pool(), Some(&s.machine))
+            .await
+            .is_err(),
+        "entrée de l'administration : refusée"
+    );
+    machine::untrusted_in_test(entry);
+    apply_managed_settings_with(s.db.pool(), Some(&s.machine))
+        .await
+        .unwrap();
+    assert_eq!(managed_ids(s.db.pool()).await, ["automatic_updates"]);
+    assert!(!machine::present(&s.machine));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn foreign_link_in_place_of_the_policy_is_ignored() {
+    let s = setup().await;
+    let target = s.machine.parent().unwrap().join("cible.json");
+    write(&target, r#"{"intelligence_disabled":true}"#);
+    std::os::unix::fs::symlink(&target, &s.machine).unwrap();
+    assert_ignored_when_untrusted(&s, &s.machine).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn foreign_folder_in_place_of_the_policy_is_ignored() {
+    let s = setup().await;
+    std::fs::create_dir(&s.machine).unwrap();
+    assert_ignored_when_untrusted(&s, &s.machine).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn foreign_file_in_place_of_the_folder_is_ignored() {
+    let s = setup().await;
+    let dir = s.machine.parent().unwrap().to_path_buf();
+    std::fs::remove_dir(&dir).unwrap();
+    std::fs::write(&dir, b"x").unwrap();
+    assert_ignored_when_untrusted(&s, &dir).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn foreign_link_in_place_of_the_folder_is_ignored() {
+    let s = setup().await;
+    let dir = s.machine.parent().unwrap().to_path_buf();
+    let real = dir.parent().unwrap().join("reel");
+    std::fs::create_dir(&real).unwrap();
+    write(
+        &real.join("managed_settings.json"),
+        r#"{"intelligence_disabled":true}"#,
+    );
+    std::fs::remove_dir(&dir).unwrap();
+    std::os::unix::fs::symlink(&real, &dir).unwrap();
+    assert_ignored_when_untrusted(&s, &dir).await;
+}
+
 #[test]
 fn machine_policy_location_per_platform() {
     let path = machine::platform_path();

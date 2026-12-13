@@ -81,13 +81,17 @@ fn is_link(meta: &std::fs::Metadata) -> bool {
 }
 
 /// Contenu de la politique machine, `None` si elle n'existe pas ou si
-/// l'administration ne la tient pas (issue 959). Toute autre situation (lien,
-/// dossier, lecture impossible) est une erreur.
+/// l'administration ne la tient pas (issue 959). Un lien ou une entrée
+/// inattendue (dossier à la place du fichier…) est une erreur s'il
+/// appartient à l'administration, ignoré sinon ; une lecture impossible est
+/// une erreur.
 pub(super) fn read(path: &Path) -> Result<Option<Vec<u8>>, sqlx::Error> {
     if let Some(dir) = path.parent() {
         match std::fs::symlink_metadata(dir) {
-            Ok(meta) if is_link(&meta) || !meta.is_dir() => return Err(refused()),
             Ok(meta) => {
+                if let Some(outcome) = judge_entry(dir, &meta, is_link(&meta) || !meta.is_dir())? {
+                    return Ok(outcome);
+                }
                 if let Err(reason) = dir_protected(dir, &meta) {
                     return Ok(ignored(dir, reason));
                 }
@@ -101,12 +105,14 @@ pub(super) fn read(path: &Path) -> Result<Option<Vec<u8>>, sqlx::Error> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(sqlx::Error::Io(e)),
     };
-    if is_link(&meta) || !meta.is_file() {
-        return Err(refused());
+    if let Some(outcome) = judge_entry(path, &meta, is_link(&meta) || !meta.is_file())? {
+        return Ok(outcome);
     }
     let file = open_without_following(path).map_err(sqlx::Error::Io)?;
     let opened = file.metadata().map_err(sqlx::Error::Io)?;
-    // Remplacé entre la vérification et l'ouverture : refusé.
+    // Remplacé entre la vérification et l'ouverture : refusé. L'entrée
+    // vérifiée appartient à l'administration ; un autre compte ne peut la
+    // remplacer que si le dossier le permet, et `dir_protected` l'a refusé.
     if is_link(&opened) || !opened.is_file() || !same_file(&meta, &opened) {
         return Err(refused());
     }
@@ -147,7 +153,8 @@ fn same_file(_: &std::fs::Metadata, _: &std::fs::Metadata) -> bool {
 }
 
 /// Une politique machine s'appliquera : présente et tenue par
-/// l'administration. Un lien compte (il fera refuser le démarrage).
+/// l'administration. Un lien de l'administration compte (il fera refuser le
+/// démarrage) ; celui d'un autre compte, non.
 pub(super) fn present(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok() && !matches!(read(path), Ok(None))
 }
@@ -211,4 +218,52 @@ fn dir_protected(_: &Path, _: &std::fs::Metadata) -> Result<(), &'static str> {
 #[cfg(not(any(unix, windows)))]
 fn file_protected(_: &std::fs::File, _: &std::fs::Metadata) -> Result<(), &'static str> {
     Ok(())
+}
+
+// Tests Unix : fait passer une entrée pour celle d'un autre compte, sans
+// changer son propriétaire réel (il faudrait être root).
+#[cfg(all(unix, test))]
+thread_local! {
+    static UNTRUSTED_IN_TEST: std::cell::RefCell<Vec<PathBuf>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[cfg(all(unix, test))]
+pub(super) fn untrusted_in_test(path: &Path) {
+    UNTRUSTED_IN_TEST.with(|paths| paths.borrow_mut().push(path.to_path_buf()));
+}
+
+/// Propriétaire de l'entrée elle-même, lu sans suivre de lien (issue 959).
+#[cfg(unix)]
+fn entry_owner_trusted(_path: &Path, meta: &std::fs::Metadata) -> Result<bool, &'static str> {
+    use std::os::unix::fs::MetadataExt;
+    #[cfg(test)]
+    if UNTRUSTED_IN_TEST.with(|paths| paths.borrow().iter().any(|p| p == _path)) {
+        return Ok(false);
+    }
+    Ok(meta.uid() == trusted_uid())
+}
+
+#[cfg(windows)]
+fn entry_owner_trusted(path: &Path, _: &std::fs::Metadata) -> Result<bool, &'static str> {
+    super::machine_windows::entry_owner_trusted(path)
+}
+
+#[cfg(not(any(unix, windows)))]
+fn entry_owner_trusted(_: &Path, _: &std::fs::Metadata) -> Result<bool, &'static str> {
+    Ok(true)
+}
+
+/// Lien ou type inattendu : refusé s'il vient de l'administration, ignoré
+/// sinon ; une entrée attendue d'un autre compte est ignorée aussi.
+fn judge_entry(
+    path: &Path,
+    meta: &std::fs::Metadata,
+    unexpected: bool,
+) -> Result<Option<Option<Vec<u8>>>, sqlx::Error> {
+    match super::machine_trust::entry_verdict(entry_owner_trusted(path, meta), unexpected) {
+        super::machine_trust::EntryVerdict::Continue => Ok(None),
+        super::machine_trust::EntryVerdict::Ignore(reason) => Ok(Some(ignored(path, reason))),
+        super::machine_trust::EntryVerdict::Refuse => Err(refused()),
+    }
 }
