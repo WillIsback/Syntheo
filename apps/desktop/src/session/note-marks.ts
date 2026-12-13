@@ -18,11 +18,33 @@ export const NOTE_MARK_OPEN = "⟦";
 export const NOTE_MARK_CLOSE = "⟧";
 
 // Une balise et les blancs que le modèle a mis à l'intérieur : « ⟦ nom ⟧ ».
-const MARKS = /⟦[ \t]*|[ \t]*⟧/g;
+const MARKS = /⟦([ \t]*)|([ \t]*)⟧/g;
+const WORD_CHAR = /[\p{L}\p{N}]/u;
 
-/** Retire toutes les balises, fermées ou non, sans laisser de trace. */
+/**
+ * Retire toutes les balises, fermées ou non, sans laisser de trace. Les
+ * blancs écrits à l'intérieur d'une balise collée à un mot (« activités⟦
+ * **USA** ⟧et ») deviennent une espace à l'extérieur : sinon les mots se
+ * colleraient (issue 974).
+ */
 export function stripNoteMarks(text: string): string {
-  return text.replace(MARKS, "");
+  return text.replace(
+    MARKS,
+    (
+      match,
+      afterOpen: string | undefined,
+      beforeClose: string | undefined,
+      offset: number,
+    ) => {
+      const inner = afterOpen ?? beforeClose ?? "";
+      if (!inner) return "";
+      const outside =
+        afterOpen !== undefined
+          ? text[offset - 1]
+          : text[offset + match.length];
+      return outside !== undefined && WORD_CHAR.test(outside) ? " " : "";
+    },
+  );
 }
 
 type ExtractedNoteMarks = {
