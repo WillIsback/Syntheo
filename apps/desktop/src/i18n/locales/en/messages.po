@@ -6813,6 +6813,10 @@ msgstr "The server ran into a problem (error {status}). It may still be starting
 msgid "The server recognizes this key, but the account has no access to this service. Ask whoever manages your account."
 msgstr "The server recognizes this key, but the account has no access to this service. Ask whoever manages your account."
 
+#: src/settings/ai/llm/server-card.tsx
+msgid "The server refused the {levelLabel} level for this model: requests are sent without it. Choose Auto or another level."
+msgstr "The server refused the {levelLabel} level for this model: requests are sent without it. Choose Auto or another level."
+
 #: src/settings/ai/shared/server-card.tsx
 msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
 msgstr "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
