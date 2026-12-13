@@ -10,7 +10,6 @@ import { type DiagramColors, mixColor } from "./colors";
 import {
   drawLinkLabel,
   drawNodeText,
-  drawPencil,
   endAngle,
   iconInk,
   type TextStyle,
@@ -159,9 +158,6 @@ export function drawNodeTableau(
     }),
   );
   drawNodeText(ctx, node, box, text, colors, 16, iconInk(node, box, colors));
-  if (node.origin === "croquis") {
-    drawPencil(ctx, box.x + box.w - 20, box.y + 9, colors.userInk);
-  }
 }
 
 export function drawLinkTableau(

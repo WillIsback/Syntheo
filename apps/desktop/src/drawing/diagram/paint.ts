@@ -1,5 +1,5 @@
 // Outils de dessin communs aux deux styles d'un schéma mis au propre :
-// polices, crayon de provenance, blocs de texte, flèches, en-tête et
+// polices, blocs de texte, flèches, en-tête et
 // légende. Canvas 2D seulement, sans DOM : le même code sert à l'écran et
 // au PNG.
 
@@ -76,25 +76,6 @@ export function iconInk(
   return tone ? tone.stroke : colors.set.mutedForeground;
 }
 
-// Petit crayon (grille de 12 px), indice non coloré de ce qui vient du
-// croquis de l'utilisateur. Le chemin commence par « M0 9 ».
-const PENCIL = "M0 9L7 2L10 5L3 12L0 12Z M8 1L9 0L12 3L11 4Z";
-
-export function drawPencil(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  color: string,
-  size = 10,
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size / 12, size / 12);
-  ctx.fillStyle = color;
-  ctx.fill(new Path2D(PENCIL));
-  ctx.restore();
-}
-
 /** Taille d'une icône de nœud, et place qu'elle prend devant le libellé. */
 export const ICON_SIZE = 16;
 export const ICON_SPACE = 22;
@@ -143,8 +124,8 @@ export function drawNodeText(
   pad = 14,
   iconColor = colors.set.mutedForeground,
 ) {
-  // Le crayon de provenance occupe le coin haut droit : seule la place des
-  // libellés est réduite d'autant, la sous-ligne est plus bas. L'icône,
+  // Une marge de 8 px reste à droite des libellés (place de l'ancien crayon
+  // de provenance, gardée pour ne pas changer la mise en page). L'icône,
   // devant le libellé, décale tout le bloc de texte.
   const indent = node.icon ? ICON_SPACE : 0;
   const left = box.x + pad + indent;
@@ -256,10 +237,9 @@ export function drawLegend(
   ctx.beginPath();
   ctx.roundRect(x, y - 5, 10, 10, 2);
   ctx.fill();
-  drawPencil(ctx, x + 14, y - 5, colors.userInk);
   ctx.fillStyle = colors.set.mutedForeground;
-  ctx.fillText(labels.legendSketch, x + 30, y);
-  x += 30 + ctx.measureText(labels.legendSketch).width + 24;
+  ctx.fillText(labels.legendSketch, x + 16, y);
+  x += 16 + ctx.measureText(labels.legendSketch).width + 24;
 
   ctx.fillStyle = colors.set.foreground;
   ctx.beginPath();
