@@ -106,4 +106,27 @@ describe("TranscriptEmptyState", () => {
 
     expect(screen.queryByRole("button", { name: "Re-transcribe" })).toBeNull();
   });
+  // Issue 975 : sans bouton d'import, l'écran n'invite pas à téléverser.
+  it("does not ask to upload when no import button is offered", () => {
+    render(<TranscriptEmptyState />);
+
+    expect(screen.getByText("No transcript available")).toBeTruthy();
+    expect(
+      screen.queryByText(
+        "Upload media or a transcript file to populate this note.",
+      ),
+    ).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("keeps the upload hint next to the import buttons", () => {
+    render(<TranscriptEmptyState onUploadAudio={vi.fn()} />);
+
+    expect(
+      screen.getByText(
+        "Upload media or a transcript file to populate this note.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Upload media" })).toBeTruthy();
+  });
 });
