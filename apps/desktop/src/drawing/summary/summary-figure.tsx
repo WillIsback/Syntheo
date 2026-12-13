@@ -5,7 +5,7 @@
 // provenances sont là, « Voir le croquis d'origine », « Garder le croquis
 // seul » (Ctrl Z), « Régénérer », menus Style et Type. Image ordinaire : rien.
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { CircleNotch, Sparkle } from "@syntheo/ui/components/icons";
 import { Button } from "@syntheo/ui/components/ui/button";
@@ -200,6 +200,15 @@ export function createSummaryFigure(
     const [showSketch, setShowSketch] = useState(false);
     // Issue 964 : ajusté à la fenêtre d'abord, taille réelle à la demande.
     const [sketchZoom, setSketchZoom] = useState<"fit" | "actual">("fit");
+    // Alpha 0.10.0-2 (D1) : revenu à l'ajusté, la fenêtre restait défilée
+    // là où la taille réelle l'avait laissée, sans plus rien à défiler.
+    const sketchDialogRef = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+      const dialog = sketchDialogRef.current;
+      if (sketchZoom !== "fit" || !dialog) return;
+      dialog.scrollLeft = 0;
+      dialog.scrollTop = 0;
+    }, [sketchZoom]);
     const resolve = useAttachmentResolver(context.sessionId);
     const provenance = file ? provenanceOf(file.scene) : null;
     const style = file?.look.style;
@@ -296,7 +305,10 @@ export function createSummaryFigure(
             if (!open) setSketchZoom("fit");
           }}
         >
-          <DialogContent className="max-h-[90vh] max-w-[90vw] overflow-auto">
+          <DialogContent
+            ref={sketchDialogRef}
+            className="max-h-[90vh] max-w-[90vw] overflow-auto"
+          >
             <div className="flex items-center justify-between gap-3 pr-8">
               <DialogTitle>
                 <Trans>Original sketch</Trans>
