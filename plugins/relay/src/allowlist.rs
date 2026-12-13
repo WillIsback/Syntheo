@@ -34,6 +34,7 @@ pub(crate) const ALLOWED_COMMANDS: &[&str] = &[
     "plugin:db|get_meeting",
     "plugin:db|get_meeting_transcript",
     "plugin:db|get_recurring_meeting_history",
+    "plugin:db|get_startup_status",
     "plugin:db|list_meetings",
     "plugin:db|subscribe",
     "plugin:db|unsubscribe",
@@ -137,6 +138,10 @@ pub(crate) const ALLOWED_COMMANDS: &[&str] = &[
     "plugin:settings|save",
     "plugin:settings|settings_path",
     "plugin:settings|vault_base",
+    "plugin:sfx|play",
+    "plugin:sfx|play_completion_sound",
+    "plugin:sfx|set_volume",
+    "plugin:sfx|stop",
     "plugin:shortcut|configure",
     "plugin:shortcut|set_active",
     "plugin:shortcut|validate",
@@ -235,8 +240,10 @@ pub(crate) const ALLOWED_COMMANDS: &[&str] = &[
     "set_onboarding_needed",
     "set_pinned_tabs",
     "set_recently_opened_sessions",
+    "show_devtool",
     "updater_check",
     "updater_download",
+    "updater_supported",
     // Greffons de Tauri appelés par l'interface (@tauri-apps/plugin-*).
     "plugin:process|restart",
     "plugin:clipboard-manager|write_text",
@@ -349,6 +356,12 @@ pub(crate) const EXCLUDED_COMMANDS: &[(&str, &str)] = &[
         "plugin:transcription|on_device_cancel_commission",
         "décision locale (0.9.0)",
     ),
+    // Issue 903 : liaisons à type explicite, jusque-là non relevées.
+    (
+        "get_env",
+        "lit une variable d'environnement au choix (clés d'API)",
+    ),
+    ("complete_app_exit", "quitte l'application"),
 ];
 
 /// Raison de l'exclusion d'une commande de l'application, pour le journal.
