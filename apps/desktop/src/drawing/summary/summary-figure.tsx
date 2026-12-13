@@ -21,6 +21,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@syntheo/ui/components/ui/dropdown-menu";
+import { cn } from "@syntheo/utils";
 
 import { DIAGRAM_TYPES, type DiagramType } from "../describe/diagram-schema";
 import { type DiagramStyle, provenanceOf } from "../diagram/scene";
@@ -197,6 +198,8 @@ export function createSummaryFigure(
   }) {
     const { t } = useLingui();
     const [showSketch, setShowSketch] = useState(false);
+    // Issue 964 : ajusté à la fenêtre d'abord, taille réelle à la demande.
+    const [sketchZoom, setSketchZoom] = useState<"fit" | "actual">("fit");
     const resolve = useAttachmentResolver(context.sessionId);
     const provenance = file ? provenanceOf(file.scene) : null;
     const style = file?.look.style;
@@ -286,16 +289,41 @@ export function createSummaryFigure(
             />
           ) : null}
         </div>
-        <Dialog open={showSketch} onOpenChange={setShowSketch}>
+        <Dialog
+          open={showSketch}
+          onOpenChange={(open) => {
+            setShowSketch(open);
+            if (!open) setSketchZoom("fit");
+          }}
+        >
           <DialogContent className="max-h-[90vh] max-w-[90vw] overflow-auto">
-            <DialogTitle>
-              <Trans>Original sketch</Trans>
-            </DialogTitle>
+            <div className="flex items-center justify-between gap-3 pr-8">
+              <DialogTitle>
+                <Trans>Original sketch</Trans>
+              </DialogTitle>
+              {resolve(sketchAttachmentId)?.src ? (
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline"
+                  onClick={() =>
+                    setSketchZoom((zoom) => (zoom === "fit" ? "actual" : "fit"))
+                  }
+                >
+                  {sketchZoom === "fit" ? t`Actual size` : t`Fit to window`}
+                </button>
+              ) : null}
+            </div>
             {resolve(sketchAttachmentId)?.src ? (
               <img
                 src={resolve(sketchAttachmentId)!.src}
                 alt={t`Original sketch`}
-                className="bg-card max-w-none rounded-md"
+                data-zoom={sketchZoom}
+                className={cn(
+                  "bg-card rounded-md",
+                  sketchZoom === "fit"
+                    ? "mx-auto max-h-[75vh] max-w-full object-contain"
+                    : "max-w-none",
+                )}
               />
             ) : (
               <p className="text-muted-foreground text-sm">
