@@ -35,9 +35,13 @@ export function diagramAlt(
   const prefix = options.provisional
     ? t`Provisional diagram`
     : t`Tidied-up diagram`;
-  const words = model.title.trim()
-    ? [model.title.trim()]
-    : model.nodes.map((node) => node.label);
+  // QA 0.10.0-12 : un retour à la ligne dans ![alt](…) casserait l'image
+  // dans le Markdown de la note.
+  const words = (
+    model.title.trim()
+      ? [model.title.trim()]
+      : model.nodes.map((node) => node.label)
+  ).map((word) => word.replace(/\s+/g, " ").trim());
   if (!words.length) return prefix;
   // Issue 987 : la ponctuation suit la langue (espace insécable en français).
   const list = words.join(", ");

@@ -29,7 +29,10 @@ export type DrawingStoreDeps = {
 const MAX_ALT = 160;
 
 export function drawingAlt(prefix: string, scene: SketchScene): string {
-  const texts = describeSketch(scene.elements);
+  // Sur une ligne : un retour dans ![alt](…) casserait l'image (QA 0.10.0-12).
+  const texts = describeSketch(scene.elements).map((text) =>
+    text.replace(/\s+/g, " ").trim(),
+  );
   if (texts.length === 0) return prefix;
   const alt = `${prefix} : ${texts.join(", ")}`;
   return alt.length > MAX_ALT ? `${alt.slice(0, MAX_ALT - 1)}…` : alt;

@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import {
   afterAll,
@@ -128,9 +129,13 @@ describe("DiagramEditor", () => {
     fireEvent.keyDown(surface, { key: "F2" });
     const input = screen.getByRole("textbox", { name: "Label" });
     expect(input.tagName).toBe("TEXTAREA");
+    // QA 0.10.0-12 (point 3) : l'aide est dans la barre, jamais rognée.
     expect(
-      screen.getByText(/Ctrl\+Enter/, { selector: "form *" }),
+      within(
+        screen.getByRole("toolbar", { name: "Diagram editing" }),
+      ).getByText(/Ctrl\+Enter or click outside/),
     ).toBeTruthy();
+    expect(input.closest("form")!.textContent).not.toMatch(/Ctrl\+Enter/);
     fireEvent.change(input, { target: { value: "Postes\ndu pilote" } });
     expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(true);
     expect(screen.getByRole("textbox", { name: "Label" })).toBe(input);
@@ -143,6 +148,55 @@ describe("DiagramEditor", () => {
       (n: { id: string }) => node.kind === "node" && n.id === node.id,
     );
     expect(renamed.label).toBe("Postes\ndu pilote");
+  });
+
+  // QA 0.10.0-12 (KO-2) : « clic ailleurs : valider ».
+  describe("renommage validé hors du champ", () => {
+    const startRename = (surface: HTMLElement) => {
+      const order = visualOrder(file.scene);
+      const at = order.findIndex((t) => t.kind === "node");
+      const node = order[at]!;
+      for (let i = 0; i <= at; i++) fireEvent.keyDown(surface, { key: "Tab" });
+      fireEvent.keyDown(surface, { key: "F2" });
+      const input = screen.getByRole("textbox", { name: "Label" });
+      fireEvent.change(input, { target: { value: "Postes du pilote" } });
+      return { input, id: node.kind === "node" ? node.id : "" };
+    };
+    const label = (onFinish: ReturnType<typeof vi.fn>, id: string) =>
+      onFinish.mock.calls[0]![0].scene.nodes.find(
+        (n: { id: string }) => n.id === id,
+      ).label;
+
+    it("un clic dans la note (perte du focus) valide le renommage", async () => {
+      const { onFinish, surface } = renderEditor();
+      const { input, id } = startRename(surface);
+      await act(async () => {
+        fireEvent.blur(input, { relatedTarget: document.body });
+      });
+      expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      expect(label(onFinish, id)).toBe("Postes du pilote");
+    });
+
+    it("« Terminer » valide d'abord un renommage en cours", () => {
+      const { onFinish, onCancel, surface } = renderEditor();
+      const { id } = startRename(surface);
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(label(onFinish, id)).toBe("Postes du pilote");
+    });
+
+    it("Échap abandonne le renommage, même quand le champ perd le focus", async () => {
+      const { onFinish, onCancel, surface } = renderEditor();
+      const { input } = startRename(surface);
+      await act(async () => {
+        fireEvent.keyDown(input, { key: "Escape" });
+        fireEvent.blur(input, { relatedTarget: surface });
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      expect(onFinish).not.toHaveBeenCalled();
+      expect(onCancel).toHaveBeenCalled();
+    });
   });
 
   it("Annuler abandonne la séance", () => {

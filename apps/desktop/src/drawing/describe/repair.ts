@@ -30,9 +30,23 @@ function sameLabel(value: string): string {
   return fold(value).replace(/\s+/g, " ").trim();
 }
 
-/** Texte sur une ligne, coupé à `max` caractères avec « … ». */
-export function truncateLabel(value: string, max: number): string {
-  const text = value.replace(/\s+/g, " ").trim();
+/**
+ * Texte coupé à `max` caractères avec « … ». Sur une ligne, sauf avec
+ * `keepLines` : les lignes écrites d'un libellé de boîte sont gardées
+ * (issue 991), seuls les espaces horizontaux et les lignes vides partent.
+ */
+export function truncateLabel(
+  value: string,
+  max: number,
+  keepLines = false,
+): string {
+  const text = keepLines
+    ? value
+        .split("\n")
+        .map((line) => line.replace(/\s+/g, " ").trim())
+        .filter(Boolean)
+        .join("\n")
+    : value.replace(/\s+/g, " ").trim();
   if (text.length <= max) return text;
   return `${text.slice(0, max - 1).trimEnd()}…`;
 }
@@ -67,7 +81,7 @@ export function repairDiagram(draft: DiagramDraft): Diagram | null {
   const nodes: Node[] = [];
   let hasStrong = false;
   for (const raw of draft.nodes) {
-    const label = truncateLabel(raw.label, L.nodeLabel);
+    const label = truncateLabel(raw.label, L.nodeLabel, true);
     const base = slug(raw.id) || slug(raw.label);
     if (!label || !base) continue;
     const asGroup = groupByLabel.get(sameLabel(raw.label));
