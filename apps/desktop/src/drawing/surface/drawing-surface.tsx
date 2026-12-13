@@ -25,6 +25,7 @@ import {
 import { linkStructure } from "../sketch/structure";
 import { beginGesture, type Gesture, type SketchTool } from "../sketch/tools";
 import { exportSketchPng } from "./export-png";
+import { createCanvasLayer, createLayeredPainter } from "./layered-painter";
 import { DrawingToolbar } from "./toolbar";
 import { useColorMode } from "./use-color-mode";
 
@@ -86,30 +87,38 @@ export function DrawingSurface({
     [syncFlags],
   );
 
-  const paint = useCallback(() => {
+  // Rendu en deux couches, une image au plus par trame (issue 965).
+  const painterRef = useRef<ReturnType<typeof createLayeredPainter>>(null);
+  painterRef.current ??= createLayeredPainter({
+    createLayer: createCanvasLayer,
+    draw: drawSketch,
+  });
+  const highlightColor = DesignPalettes.cha[mode].accent;
+  const readOverlay = useCallback(() => {
+    const gesture = gestureRef.current;
+    return {
+      draft: gesture?.draft() ?? null,
+      highlight: gesture?.highlight(),
+      highlightColor,
+    };
+  }, [highlightColor]);
+  const paint = useCallback(
+    () => painterRef.current!.schedule(readOverlay),
+    [readOverlay],
+  );
+
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const ratio = window.devicePixelRatio || 1;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    const gesture = gestureRef.current;
-    const draft = gesture?.draft();
-    drawSketch(ctx, draft ? [...elements, draft] : elements, {
-      mode,
-      highlight: gesture?.highlight(),
-      highlightColor: DesignPalettes.cha[mode].accent,
-    });
-  }, [elements, height, mode, width]);
-
-  useLayoutEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ratio = window.devicePixelRatio || 1;
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    paint();
-  }, [height, paint, width]);
+    const w = Math.round(width * ratio);
+    const h = Math.round(height * ratio);
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    painterRef.current!.setScene({ ctx, width, height, ratio, elements, mode });
+    painterRef.current!.paintNow(readOverlay);
+  }, [elements, height, mode, readOverlay, width]);
 
   const finish = useCallback(async () => {
     if (finishingRef.current) return;
