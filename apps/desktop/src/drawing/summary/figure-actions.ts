@@ -92,7 +92,11 @@ export async function regenerateDiagram(
     deps: context.deps,
     sessionId: context.sessionId,
     model,
-    look: diagramLook(input.forced ?? null, await context.preferences()),
+    look: diagramLook(
+      input.forced ?? null,
+      await context.preferences(),
+      scene.width,
+    ),
     labels: context.labels,
     sketch: input.sketch,
     ...(input.edits ? { edits: withoutMoves(input.edits) } : {}),
@@ -124,7 +128,11 @@ export async function relayoutDiagram(
   );
   if (!file) return null;
   const forced = input.style ?? file.scene.style;
-  const look = diagramLook(forced, await context.preferences());
+  const look = diagramLook(
+    forced,
+    await context.preferences(),
+    file.look?.width,
+  );
   const edits = file.edits && hasEdits(file.edits) ? file.edits : undefined;
   // Issue 983 : un schéma retouché change de style sans perdre ses
   // positions ; un autre type le remet en page et perd les déplacements.
@@ -178,6 +186,7 @@ export async function saveEditedDiagram(
       forced: file.scene.style,
       style: file.look.style,
       labelFont: file.look.labelFont,
+      ...(file.look.width ? { width: file.look.width } : {}),
     },
     scene: input.scene,
     edits: input.edits,

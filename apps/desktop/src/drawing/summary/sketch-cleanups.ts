@@ -1,8 +1,3 @@
-// Passes « mise au propre » des croquis d'une synthèse (spec § 2.3 et § 4.2)
-// : une par croquis, lancées en même temps que la synthèse ; quand la
-// synthèse est enregistrée, chaque schéma valide est mis en page, rendu en
-// PNG, enregistré, puis remplace son croquis. Un échec laisse le croquis,
-// avec une info discrète dans le pied de la figure.
 import type { LanguageModel } from "ai";
 
 import type { Transcript } from "@syntheo/plugin-template";
@@ -22,6 +17,12 @@ import {
 } from "../diagram/preferences";
 import type { DiagramScene, DiagramStyle } from "../diagram/scene";
 import type { DrawingStoreDeps } from "../frame/store";
+// Passes « mise au propre » des croquis d'une synthèse (spec § 2.3 et § 4.2)
+// : une par croquis, lancées en même temps que la synthèse ; quand la
+// synthèse est enregistrée, chaque schéma valide est mis en page, rendu en
+// PNG, enregistré, puis remplace son croquis. Un échec laisse le croquis,
+// avec une info discrète dans le pied de la figure.
+import { DESIGN_WIDTH } from "../layout/common";
 import { setCleanupState } from "./cleanup-status";
 import {
   buildDiagramScene,
@@ -189,11 +190,14 @@ export type DiagramPreferences = { style: unknown; tableauFont: unknown };
 export function diagramLook(
   forced: DiagramStyle | null,
   preferences: DiagramPreferences,
+  width?: number,
 ): DiagramLook {
   return {
     forced,
     style: effectiveStyle(forced, normalizeDiagramStyle(preferences.style)),
     labelFont: normalizeTableauFont(preferences.tableauFont),
+    // Issue 989 : un croquis agrandi donne un schéma aussi large.
+    ...(width && width > DESIGN_WIDTH ? { width } : {}),
   };
 }
 
@@ -232,7 +236,11 @@ export async function produceDiagram(input: {
       version: 1,
       model,
       scene,
-      look: { style: input.look.style, labelFont: input.look.labelFont },
+      look: {
+        style: input.look.style,
+        labelFont: input.look.labelFont,
+        ...(input.look.width ? { width: input.look.width } : {}),
+      },
       ...(edits ? { edits } : {}),
     },
     png,
@@ -273,7 +281,11 @@ export async function finishSketchCleanups(input: {
           deps: input.deps,
           sessionId: input.sessionId,
           model,
-          look: diagramLook(null, await input.preferences()),
+          look: diagramLook(
+            null,
+            await input.preferences(),
+            sketch.scene.width,
+          ),
           labels: input.labels,
           sketch: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
         });
