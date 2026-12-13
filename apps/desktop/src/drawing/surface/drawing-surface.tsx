@@ -263,6 +263,23 @@ export function DrawingSurface({
       document.removeEventListener("pointerdown", onPointerDown, true);
   }, [finish]);
 
+  // QA 0.10.0-5 (D-a) : le champ de texte retiré (Échap, Entrée), le focus
+  // tombait sur la page ; un second Échap quittait alors la note. Il revient
+  // au cadre, sauf s'il est déjà parti ailleurs (clic hors du cadre).
+  const hadText = useRef(false);
+  useEffect(() => {
+    if (text) {
+      hadText.current = true;
+      return;
+    }
+    if (!hadText.current) return;
+    hadText.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body) {
+      rootRef.current?.focus({ preventScroll: true });
+    }
+  }, [text]);
+
   // Ouvert par la capsule ou Ctrl Maj D : le cadre vient sous les yeux.
   useEffect(() => {
     rootRef.current?.focus({ preventScroll: true });

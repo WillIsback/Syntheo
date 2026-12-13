@@ -1,6 +1,6 @@
-// PNG enregistré d'un croquis (spec § 3.1) : fond clair, largeur
+// PNG enregistré d'un croquis (spec § 3.1) : fond blanc, largeur
 // `min(1280, 2 × largeur affichée)`, quel que soit le thème de l'écran.
-import { sketchPaper } from "../sketch/ink";
+import { SKETCH_PAPER } from "../sketch/ink";
 import { drawSketch } from "../sketch/render";
 import type { SketchScene } from "../sketch/scene";
 
@@ -20,7 +20,7 @@ export async function exportSketchPng(scene: SketchScene): Promise<Uint8Array> {
   ctx.scale(scale, scale);
   drawSketch(ctx, scene.elements, {
     mode: "light",
-    paper: { color: sketchPaper(), width: scene.width, height: scene.height },
+    paper: { color: SKETCH_PAPER, width: scene.width, height: scene.height },
   });
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),

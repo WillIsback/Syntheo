@@ -40,7 +40,7 @@ function ToolButton({
       disabled={disabled}
       onClick={onClick}
       className={cn([
-        "text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center rounded-md disabled:opacity-40",
+        "text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 shrink-0 items-center justify-center rounded-md disabled:opacity-40",
         active && "bg-accent text-foreground",
       ])}
     >
@@ -91,7 +91,9 @@ export function DrawingToolbar(props: {
     <div
       role="toolbar"
       aria-label={t`Drawing tools`}
-      className="border-border bg-card absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-lg border p-1 shadow-sm"
+      // QA 0.10.0-5 (D-b) : jamais plus large que le cadre ; à l'étroit, la
+      // barre passe à la ligne au lieu de rogner ses boutons.
+      className="border-border bg-card absolute top-2 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-lg border p-1 shadow-sm"
     >
       {tools.map((item) => (
         <ToolButton
@@ -119,14 +121,15 @@ export function DrawingToolbar(props: {
       ))}
       <span className="bg-border mx-1 h-5 w-px" />
       <ToolButton
-        label={t`Undo`}
+        // QA 0.10.0-5 (D-c) : « Annuler » est déjà le bouton qui quitte.
+        label={t({ message: "Undo", context: "drawing toolbar" })}
         disabled={!props.canUndo}
         onClick={props.onUndo}
       >
         <ArrowCounterClockwise className="size-4" />
       </ToolButton>
       <ToolButton
-        label={t`Redo`}
+        label={t({ message: "Redo", context: "drawing toolbar" })}
         disabled={!props.canRedo}
         onClick={props.onRedo}
       >
@@ -136,7 +139,7 @@ export function DrawingToolbar(props: {
         <button
           type="button"
           onClick={props.onCancel}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground ml-1 shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground ml-1 shrink-0 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap"
         >
           {t`Cancel`}
         </button>
@@ -144,7 +147,7 @@ export function DrawingToolbar(props: {
       <button
         type="button"
         onClick={props.onFinish}
-        className="bg-primary text-primary-foreground ml-1 shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap"
+        className="bg-primary text-primary-foreground ml-1 shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap"
       >
         {t`Finish drawing`}
       </button>

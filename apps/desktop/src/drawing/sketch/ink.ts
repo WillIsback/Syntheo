@@ -21,7 +21,8 @@ export function inkColor(ink: SketchInk, mode: SketchMode): string {
   }
 }
 
-/** Fond du PNG enregistré : clair, quel que soit le thème. */
-export function sketchPaper(): string {
-  return DesignPalettes.cha.light.card;
-}
+/**
+ * Fond du PNG enregistré : blanc pur quel que soit le thème, comme
+ * l'image du schéma (décision de William, QA 0.10.0-3 ; relevé QA 0.10.0-5).
+ */
+export const SKETCH_PAPER = "#ffffff";

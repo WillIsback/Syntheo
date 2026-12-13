@@ -149,6 +149,11 @@ describe("sélection dans le cadre de dessin", () => {
 
     expect(notPrevented).toBe(false);
     expect(screen.queryByRole("textbox", { name: "Text" })).toBeNull();
+    // QA 0.10.0-5 (D-a) : le focus revient au cadre, pas à la page ; un
+    // second Échap reste dans le cadre au lieu de quitter la note.
+    expect(document.activeElement).toBe(
+      container.querySelector("[data-drawing-surface]"),
+    );
     expect(onFinish).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
     expect(container.querySelector("[data-drawing-surface]")).not.toBeNull();
@@ -233,5 +238,24 @@ describe("sélection dans le cadre de dessin", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+
+  it("rend le focus au cadre après Entrée dans un texte", () => {
+    const { container } = render(
+      <DrawingSurface
+        initialScene={ONE_BOX}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const canvas = container.querySelector("canvas")!;
+    fireEvent.doubleClick(canvas, { clientX: 70, clientY: 70 });
+    const input = screen.getByRole("textbox", { name: "Text" });
+    fireEvent.change(input, { target: { value: "Accueil" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.queryByRole("textbox", { name: "Text" })).toBeNull();
+    expect(document.activeElement).toBe(
+      container.querySelector("[data-drawing-surface]"),
+    );
   });
 });

@@ -2469,7 +2469,7 @@ msgstr "Terminer la dictée"
 
 #: src/drawing/surface/toolbar.tsx
 msgid "Finish drawing"
-msgstr "Terminer le dessin"
+msgstr "Terminer"
 
 #: src/shared/export-shortcut.ts
 msgid "Finish listening to export the note."
@@ -4920,10 +4920,14 @@ msgstr "Rectangle"
 msgid "Red ink"
 msgstr "Encre rouge"
 
-#: src/drawing/surface/toolbar.tsx
 #: src/main/windows-title-bar.tsx
 msgid "Redo"
 msgstr "Rétablir"
+
+#: src/drawing/surface/toolbar.tsx
+msgctxt "drawing toolbar"
+msgid "Redo"
+msgstr "Refaire"
 
 #: src/settings/general/third-party-licenses.tsx
 msgid "Reference text of the {license} license"
@@ -7810,12 +7814,16 @@ msgid "Type a name"
 msgstr "Saisissez un nom"
 
 #: src/chat/components/message/tool/session-correction.tsx
-#: src/drawing/surface/toolbar.tsx
 #: src/main/windows-title-bar.tsx
 #: src/session/move-note.tsx
 #: src/sidebar/toast/undo-delete-toast.tsx
 msgid "Undo"
 msgstr "Annuler"
+
+#: src/drawing/surface/toolbar.tsx
+msgctxt "drawing toolbar"
+msgid "Undo"
+msgstr "Défaire"
 
 #: src/settings/ai/wizard/address-step.tsx
 msgid "Unencrypted address (http). The audio of your meetings would travel in clear text: ask for the https:// address if there is one."

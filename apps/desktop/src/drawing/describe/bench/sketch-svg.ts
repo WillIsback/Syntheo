@@ -2,7 +2,7 @@
 // l'export PNG de l'application (exportSketchPng), sans canvas, pour que le
 // banc joigne l'image au modèle depuis Node. Le PNG est tiré du SVG hors du
 // dépôt (rsvg-convert), puis lu par le banc.
-import { inkColor, sketchPaper } from "../../sketch/ink";
+import { inkColor, SKETCH_PAPER } from "../../sketch/ink";
 import type { SketchScene } from "../../sketch/scene";
 
 const SHAPE_WIDTH = 2;
@@ -46,7 +46,7 @@ export function sketchToSvg(scene: SketchScene): string {
   });
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.width}" height="${scene.height}" viewBox="0 0 ${scene.width} ${scene.height}">`,
-    `<rect width="100%" height="100%" fill="${sketchPaper()}"/>`,
+    `<rect width="100%" height="100%" fill="${SKETCH_PAPER}"/>`,
     ...body,
     "</svg>",
   ].join("\n");

@@ -376,8 +376,11 @@ export const ResizableImageView = forwardRef<
             "prosemirror-image bg-card max-w-full rounded-md transition-[box-shadow,border-color] select-none",
             liveReady ? "invisible" : ring,
             "w-full",
-            alternate && "hidden",
           ])}
+          // QA 0.10.0-5 : une classe `hidden` perd contre la règle
+          // `.prosemirror-image { display: block }` de l'éditeur ; le style
+          // en ligne l'emporte.
+          style={alternate ? { display: "none" } : undefined}
           draggable={false}
         />
         {alternate ? (

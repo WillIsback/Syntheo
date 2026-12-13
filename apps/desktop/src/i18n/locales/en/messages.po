@@ -4920,8 +4920,12 @@ msgstr "Rectangle"
 msgid "Red ink"
 msgstr "Red ink"
 
-#: src/drawing/surface/toolbar.tsx
 #: src/main/windows-title-bar.tsx
+msgid "Redo"
+msgstr "Redo"
+
+#: src/drawing/surface/toolbar.tsx
+msgctxt "drawing toolbar"
 msgid "Redo"
 msgstr "Redo"
 
@@ -7810,10 +7814,14 @@ msgid "Type a name"
 msgstr "Type a name"
 
 #: src/chat/components/message/tool/session-correction.tsx
-#: src/drawing/surface/toolbar.tsx
 #: src/main/windows-title-bar.tsx
 #: src/session/move-note.tsx
 #: src/sidebar/toast/undo-delete-toast.tsx
+msgid "Undo"
+msgstr "Undo"
+
+#: src/drawing/surface/toolbar.tsx
+msgctxt "drawing toolbar"
 msgid "Undo"
 msgstr "Undo"
 
