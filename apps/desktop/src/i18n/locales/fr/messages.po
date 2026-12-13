@@ -6792,7 +6792,7 @@ msgstr "Le serveur a refusé la clé. Vérifiez que vous l'avez copiée en entie
 
 #: src/settings/ai/shared/server-card.tsx
 msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Enter the key”."
-msgstr "Le serveur a refusé la clé. Vérifiez que vous l'avez copiée en entier, ou demandez-en une nouvelle, puis cliquez sur « Modifier »."
+msgstr "Le serveur a refusé la clé. Vérifiez que vous l'avez copiée en entier, ou demandez-en une nouvelle, puis cliquez sur « Saisir la clé »."
 
 #: src/shared/service-error.ts
 msgid "The server refused the request. Check that the API key is allowed to use this model."
