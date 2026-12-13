@@ -2202,6 +2202,11 @@ msgstr "Saisissez une clé valide."
 msgid "Enter another name"
 msgstr "Saisir un autre nom"
 
+#: src/onboarding/setup-status.tsx
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Enter the key"
+msgstr "Saisir la clé"
+
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Entered as {arg}"
 msgstr "Saisi comme {arg}"
@@ -2920,6 +2925,10 @@ msgstr "Conserver cette version"
 #: src/settings/ai/wizard/key-step.tsx
 msgid "Key"
 msgstr "Clé"
+
+#: src/settings/ai/shared/server-failure-label.ts
+msgid "Key missing"
+msgstr "Clé manquante"
 
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Key refused"
@@ -6829,6 +6838,10 @@ msgstr "Le serveur refuse le niveau {levelLabel} pour ce modèle : les requête
 msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
 msgstr "Le serveur a refusé la clé. Vérifiez que vous l'avez copiée en entier, ou demandez-en une nouvelle, puis cliquez sur « Modifier »."
 
+#: src/settings/ai/shared/server-card.tsx
+msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Enter the key”."
+msgstr "Le serveur a refusé la clé. Vérifiez que vous l'avez copiée en entier, ou demandez-en une nouvelle, puis cliquez sur « Saisir la clé »."
+
 #: src/shared/service-error.ts
 msgid "The server refused the request. Check that the API key is allowed to use this model."
 msgstr "Le serveur a refusé la demande. Vérifiez que la clé d'API autorise ce modèle."
@@ -7254,6 +7267,10 @@ msgstr "Ce résultat s'applique désormais."
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server answers as {detectedLabel}."
 msgstr "Ce serveur répond comme {detectedLabel}."
+
+#: src/settings/ai/shared/server-card.tsx
+msgid "This server asks for a key. Enter the one you were given."
+msgstr "Ce serveur demande une clé. Saisissez celle qui vous a été remise."
 
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server has no diarization model loaded: transcripts will not tell speakers apart."

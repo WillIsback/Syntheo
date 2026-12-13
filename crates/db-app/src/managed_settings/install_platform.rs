@@ -68,7 +68,8 @@ mod windows_impl {
 
     /// Pas d'héritage ; contrôle total pour SYSTEM et Administrateurs, lecture
     /// et exécution pour les utilisateurs, propagés aux fichiers et dossiers.
-    /// Le propriétaire est celui du jeton : Administrateurs pour SYSTEM.
+    /// Le propriétaire est celui du jeton de l'installeur : SYSTEM (constaté
+    /// sous Windows, issue 944). `trusted` accepte SYSTEM comme Administrateurs.
     const SDDL: &str = "D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)";
 
     fn os(e: windows::core::Error) -> std::io::Error {

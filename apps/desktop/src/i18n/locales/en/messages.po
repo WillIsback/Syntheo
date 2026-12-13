@@ -2202,6 +2202,11 @@ msgstr "Enter a valid key."
 msgid "Enter another name"
 msgstr "Enter another name"
 
+#: src/onboarding/setup-status.tsx
+#: src/settings/ai/shared/server-summary.tsx
+msgid "Enter the key"
+msgstr "Enter the key"
+
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Entered as {arg}"
 msgstr "Entered as {arg}"
@@ -2920,6 +2925,10 @@ msgstr "Keep this version"
 #: src/settings/ai/wizard/key-step.tsx
 msgid "Key"
 msgstr "Key"
+
+#: src/settings/ai/shared/server-failure-label.ts
+msgid "Key missing"
+msgstr "Key missing"
 
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Key refused"
@@ -6829,6 +6838,10 @@ msgstr "The server refused the {levelLabel} level for this model: requests are s
 msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
 msgstr "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
 
+#: src/settings/ai/shared/server-card.tsx
+msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Enter the key”."
+msgstr "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Enter the key”."
+
 #: src/shared/service-error.ts
 msgid "The server refused the request. Check that the API key is allowed to use this model."
 msgstr "The server refused the request. Check that the API key is allowed to use this model."
@@ -7254,6 +7267,10 @@ msgstr "This result now applies."
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server answers as {detectedLabel}."
 msgstr "This server answers as {detectedLabel}."
+
+#: src/settings/ai/shared/server-card.tsx
+msgid "This server asks for a key. Enter the one you were given."
+msgstr "This server asks for a key. Enter the one you were given."
 
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server has no diarization model loaded: transcripts will not tell speakers apart."

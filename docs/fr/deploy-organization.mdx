@@ -66,7 +66,7 @@ msiexec /i Syntheo-windows-x64.msi /qn POLICY_FILE="\\serveur\partage\managed_se
 
 - `POLICY_FILE` est le chemin complet du fichier : local, ou sur un partage réseau.
 - L'installeur lit le fichier avec le compte de l'ordinateur (il tourne en SYSTEM) : un partage réseau doit être lisible par **Ordinateurs du domaine**, pas seulement par les utilisateurs.
-- L'installeur crée toujours `%ProgramData%\Syntheo`, même sans `POLICY_FILE` : écriture pour Administrateurs et SYSTEM, lecture seule pour les utilisateurs, sans héritage des droits de `C:\ProgramData`. Un dossier `Syntheo` qui existait déjà sans appartenir à Administrateurs ou à SYSTEM, ou qui est un lien, est renommé `Syntheo.untrusted-<date>` et remplacé.
+- L'installeur crée toujours `%ProgramData%\Syntheo`, même sans `POLICY_FILE` : contrôle total pour Administrateurs et SYSTEM, lecture et exécution pour les utilisateurs, sans héritage des droits de `C:\ProgramData`. Un dossier `Syntheo` qui existait déjà sans appartenir à Administrateurs ou à SYSTEM, ou qui est un lien, est renommé `Syntheo.untrusted-<date>` et remplacé.
 - Une mise à jour (nouvelle version du `.msi`) sans `POLICY_FILE` garde la politique en place ; avec `POLICY_FILE`, elle la remplace. Un administrateur peut aussi remplacer le fichier `%ProgramData%\Syntheo\managed_settings.json` directement.
 
 ### Intune
@@ -101,8 +101,9 @@ Ce script n'installe Syntheo que s'il est absent : pour déployer une nouvelle v
 
 ## Vérifier sur un poste
 
-- `icacls "%ProgramData%\Syntheo"` : propriétaire Administrateurs, contrôle total pour SYSTEM et Administrateurs, lecture et exécution pour Utilisateurs, sans droit hérité.
+- `icacls "%ProgramData%\Syntheo"` : contrôle total pour SYSTEM et Administrateurs, lecture et exécution pour Utilisateurs, sans droit hérité. Le propriétaire, donné par `(Get-Acl "$env:ProgramData\Syntheo").Owner`, est SYSTEM.
 - Dans Syntheo, **Paramètres › Mes serveurs › Transcription** et **Paramètres › Mes serveurs › Synthèse** affichent « Réglé par votre administrateur », et l'adresse imposée ne se modifie pas.
+- Avant le dépôt de la clé, si le serveur de synthèse refuse les requêtes sans clé (401 ou 403), l'accueil affiche la synthèse « À régler » avec « Saisir la clé », et la carte « Mon serveur » propose le même bouton. Aucune synthèse ni question au chat ne part vers ce serveur ; seul le test de connexion l'interroge sans clé. Un serveur qui répond sans clé reste « Prête ».
 - Si Syntheo refuse de démarrer, la politique est invalide, ou le fichier ou le dossier `Syntheo` est un lien ou un point de jonction : Syntheo refuse plutôt que de l'ignorer. L'écran d'échec, dans la langue du système, l'indique (« La politique d'administration de ce poste empêche Syntheo de démarrer ») et affiche le chemin du journal `app.log`, qui donne la cause exacte.
 
 ## Déposer les clés d'API

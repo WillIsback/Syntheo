@@ -66,7 +66,7 @@ msiexec /i Syntheo-windows-x64.msi /qn POLICY_FILE="\\server\share\managed_setti
 
 - `POLICY_FILE` is the full path of the file: local, or on a network share.
 - The installer reads the file as the computer account (it runs as SYSTEM): a network share must be readable by **Domain Computers**, not only by users.
-- The installer always creates `%ProgramData%\Syntheo`, even without `POLICY_FILE`: write for Administrators and SYSTEM, read-only for users, without inheriting the rights of `C:\ProgramData`. A `Syntheo` folder that already existed without belonging to Administrators or SYSTEM, or that is a link, is renamed `Syntheo.untrusted-<date>` and replaced.
+- The installer always creates `%ProgramData%\Syntheo`, even without `POLICY_FILE`: full control for Administrators and SYSTEM, read and execute for users, without inheriting the rights of `C:\ProgramData`. A `Syntheo` folder that already existed without belonging to Administrators or SYSTEM, or that is a link, is renamed `Syntheo.untrusted-<date>` and replaced.
 - An update (new version of the `.msi`) without `POLICY_FILE` keeps the policy in place; with `POLICY_FILE`, it replaces it. An administrator can also replace `%ProgramData%\Syntheo\managed_settings.json` directly.
 
 ### Intune
@@ -101,8 +101,9 @@ This script only installs Syntheo when it is missing: to deploy a new version, a
 
 ## Check on a computer
 
-- `icacls "%ProgramData%\Syntheo"`: owner Administrators, full control for SYSTEM and Administrators, read and execute for Users, no inherited right.
+- `icacls "%ProgramData%\Syntheo"`: full control for SYSTEM and Administrators, read and execute for Users, no inherited right. The owner, given by `(Get-Acl "$env:ProgramData\Syntheo").Owner`, is SYSTEM.
 - In Syntheo, **Settings › My servers › Transcription** and **Settings › My servers › Synthesis** show "Set by your administrator", and the enforced address cannot be changed.
+- Before the key is provisioned, if the summary server refuses requests without a key (401 or 403), the welcome screen shows synthesis as "To set up" with "Enter the key", and the "My server" card offers the same button. No summary or chat question goes to that server; only the connection test reaches it without a key. A server that answers without a key stays "Ready".
 - If Syntheo refuses to start, the policy is invalid, or the file or the `Syntheo` folder is a link or a junction: Syntheo refuses rather than ignoring it. The failure screen, in the system language, says so ("The administration policy on this computer prevents Syntheo from starting") and shows the path of the `app.log` log, which gives the exact cause.
 
 ## Provision the API keys

@@ -127,3 +127,24 @@ it("runs nothing heavy when it appears", () => {
   expect(mocks.start).not.toHaveBeenCalled();
   expect(mocks.probe).not.toHaveBeenCalled();
 });
+
+// Issue 939 : serveur imposé sans clé, que la sonde voit refuser. La ligne
+// mène tout droit à la saisie de la clé, pas à l'adresse.
+it("leads straight to the key when the server asks for one", () => {
+  readiness({
+    transcription: "ready",
+    synthesis: "to_set_up",
+    synthesisNeedsKey: true,
+    canInstallOnDevice: false,
+  });
+  render(<SetupStatus />);
+  const synthesis = screen.getAllByRole("listitem")[1]!;
+  expect(within(synthesis).getByText("To set up")).toBeTruthy();
+  expect(
+    within(synthesis).queryByRole("button", { name: "Set up" }),
+  ).toBeNull();
+  fireEvent.click(
+    within(synthesis).getByRole("button", { name: "Enter the key" }),
+  );
+  expect(mocks.openServerWizard.mock.calls).toEqual([["llm", { step: "key" }]]);
+});

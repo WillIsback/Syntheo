@@ -160,3 +160,83 @@ it("pas de rappel pour une adresse chiffrée", () => {
   render(<ServerSummaryCard kind="llm" model="m" />);
   expect(document.querySelector("[data-cleartext-notice]")).toBeNull();
 });
+
+// Issue 939 : serveur imposé sans clé, que la sonde voit refuser. La carte
+// le dit et mène à la saisie de la clé, même quand tout est imposé.
+it.each(["llm", "stt"] as const)(
+  "%s imposé sans clé et refusé : Saisir la clé",
+  (kind) => {
+    const providerId = kind === "llm" ? "custom" : "openai";
+    mocks.managed = new Set([
+      `ai_provider:${kind}:${providerId}`,
+      `current_${kind}_provider`,
+      `current_${kind}_model`,
+    ]);
+    mocks.connection = {
+      baseUrl: "https://serveur.exemple.fr/v1",
+      apiKey: "",
+      providerId,
+      state: {
+        status: "failed",
+        failure: { ok: false, reason: "unauthorized", status: 401 },
+      },
+    };
+    render(<ServerSummaryCard kind={kind} model="m" />);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "This server asks for a key. Enter the one you were given.",
+    );
+    expect(screen.getByRole("status").textContent).toBe("Key missing");
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enter the key" }));
+    expect(useServerWizard.getState()).toMatchObject({ kind, start: "key" });
+  },
+);
+
+it("clé enregistrée refusée : message inchangé, pas de Saisir la clé", () => {
+  mocks.connection = {
+    baseUrl: "https://ia.example.org/v1",
+    apiKey: "sk-cle-fictive",
+    providerId: "custom",
+    state: {
+      status: "failed",
+      failure: { ok: false, reason: "unauthorized", status: 401 },
+    },
+  };
+  render(<ServerSummaryCard kind="llm" model="m" />);
+  expect(screen.getByRole("alert").textContent).toMatch(
+    /The server refused the key/,
+  );
+  expect(screen.queryByRole("button", { name: "Enter the key" })).toBeNull();
+});
+
+// Issue 945 : sous politique, « Modifier » n'existe pas. Une clé enregistrée
+// que le serveur refuse se change par « Saisir la clé », et le message y
+// renvoie.
+it.each(["llm", "stt"] as const)(
+  "%s imposé, clé enregistrée refusée : renvoie vers Saisir la clé",
+  (kind) => {
+    const providerId = kind === "llm" ? "custom" : "openai";
+    mocks.managed = new Set([
+      `ai_provider:${kind}:${providerId}`,
+      `current_${kind}_provider`,
+      `current_${kind}_model`,
+    ]);
+    mocks.connection = {
+      baseUrl: "https://serveur.exemple.fr/v1",
+      apiKey: "sk-cle-fictive",
+      providerId,
+      state: {
+        status: "failed",
+        failure: { ok: false, reason: "unauthorized", status: 401 },
+      },
+    };
+    render(<ServerSummaryCard kind={kind} model="m" />);
+    const alert = screen.getByRole("alert").textContent ?? "";
+    expect(alert).toMatch(/The server refused the key/);
+    expect(alert).toMatch(/“Enter the key”/);
+    expect(alert).not.toMatch(/“Edit”/);
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enter the key" }));
+    expect(useServerWizard.getState()).toMatchObject({ kind, start: "key" });
+  },
+);
