@@ -26,6 +26,7 @@ import {
   editReducer,
   hitTest,
   isDirty,
+  nextInOrder,
   sameTarget,
   startEditing,
   targetBox,
@@ -64,6 +65,7 @@ export function DiagramEditor({
   );
   const [renaming, setRenaming] = useState<Renaming | null>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
   const mode = useColorMode();
@@ -155,7 +157,15 @@ export function DiagramEditor({
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (renaming || event.button !== 0) return;
+    if (event.button !== 0) return;
+    // QA 0.10.0-9 (D1) : sans cela, l'appui lance le glisser natif du nœud
+    // image de la note, et le pointerup n'arrive jamais.
+    event.preventDefault();
+    surfaceRef.current?.focus();
+    if (renaming) {
+      commitRename();
+      return;
+    }
     const point = toScene(event);
     if (!point) return;
     const target = hitTest(scene, point);
@@ -181,9 +191,19 @@ export function DiagramEditor({
     dispatch({ type: "drag", dx: Math.round(dx), dy: Math.round(dy) });
   };
 
+  // Fin du geste, par pointerup, pointercancel ou perte de capture : le
+  // déplacement déjà fait est validé.
   const onPointerUp = () => {
     if (press.current?.dragging) dispatch({ type: "drop" });
     press.current = null;
+  };
+
+  const leaveSurface = () => {
+    dispatch({ type: "select", target: null, add: false });
+    const buttons = toolbarRef.current?.querySelectorAll<HTMLButtonElement>(
+      "button:not(:disabled)",
+    );
+    buttons?.[0]?.focus();
   };
 
   const onDoubleClick = (event: { clientX: number; clientY: number }) => {
@@ -200,8 +220,22 @@ export function DiagramEditor({
       dispatch({ type: event.shiftKey ? "redo" : "undo" });
     } else if (mod && key.toLowerCase() === "y") {
       dispatch({ type: "redo" });
+    } else if (mod && key === "Enter") {
+      finish();
     } else if (key === "Tab") {
-      dispatch({ type: "cycle", back: event.shiftKey });
+      // Ordre visuel ; après le dernier élément, on sort vers la barre ;
+      // avant le premier, Maj+Tab laisse le navigateur remonter.
+      const current = state.selection[state.selection.length - 1] ?? null;
+      const next = nextInOrder(scene, current, event.shiftKey);
+      if (!next) {
+        if (event.shiftKey) {
+          dispatch({ type: "select", target: null, add: false });
+          return;
+        }
+        leaveSurface();
+      } else {
+        dispatch({ type: "select", target: next, add: false });
+      }
     } else if (key === "Delete" || key === "Backspace") {
       dispatch({ type: "remove" });
     } else if (key === "F2" || key === "Enter") {
@@ -228,8 +262,16 @@ export function DiagramEditor({
     <div
       className="border-border bg-card my-2 flex w-full flex-col overflow-hidden rounded-lg border"
       data-diagram-editor
+      // QA 0.10.0-9 (D2) : Échap reste ici, il ne ramène pas à l'accueil.
+      data-escape-consumer
+      draggable={false}
+      onDragStart={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
     >
       <div
+        ref={toolbarRef}
         role="toolbar"
         aria-label={t`Diagram editing`}
         className="border-border flex flex-wrap items-center gap-0.5 border-b p-1"
@@ -255,7 +297,7 @@ export function DiagramEditor({
           <ArrowClockwise className="size-4" />
         </button>
         <span className="text-muted-foreground mx-2 min-w-0 flex-1 text-xs">
-          {t`Drag to move · double-click or F2 to rename · Delete to remove`}
+          {t`Drag to move · double-click or F2 to rename · Delete to remove · Ctrl+Enter to finish`}
         </span>
         <button
           type="button"
@@ -282,8 +324,9 @@ export function DiagramEditor({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onLostPointerCapture={onPointerUp}
         onDoubleClick={onDoubleClick}
-        className="relative w-full touch-none outline-none select-none"
+        className="focus-visible:ring-ring relative w-full touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-offset-1"
         style={{ aspectRatio: `${scene.width} / ${scene.height}` }}
       >
         <canvas ref={canvasRef} className="block size-full" />

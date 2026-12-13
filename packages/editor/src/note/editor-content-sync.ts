@@ -10,6 +10,7 @@ import {
   shouldReplaceEditorContent,
 } from "./editor-plugins";
 import type { JSONContent } from "./editor-types";
+import { normalizePortableAttachmentUrls } from "./portable-attachments";
 import { schema } from "./schema";
 import { normalizeTitleHeadingDoc } from "./title-layout";
 
@@ -75,7 +76,15 @@ export function startExternalContentSync({
     }
 
     const currentContent = view.state.doc.toJSON() as JSONContent;
-    if (isSameContent(currentContent, reconciledInitialContent)) {
+    // La note s'enregistre sans l'adresse locale des pièces jointes : ce
+    // retour seul ne remplace pas le document (QA 0.10.0-9, issue 983).
+    if (
+      isSameContent(currentContent, reconciledInitialContent) ||
+      isSameContent(
+        normalizePortableAttachmentUrls(currentContent),
+        reconciledInitialContent,
+      )
+    ) {
       previousContentRef.current = reconciledInitialContent;
       return;
     }

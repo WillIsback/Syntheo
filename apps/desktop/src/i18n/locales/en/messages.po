@@ -2102,8 +2102,8 @@ msgid "Draft follow-up email."
 msgstr "Draft follow-up email."
 
 #: src/drawing/summary/diagram-editor.tsx
-msgid "Drag to move · double-click or F2 to rename · Delete to remove"
-msgstr "Drag to move · double-click or F2 to rename · Delete to remove"
+msgid "Drag to move · double-click or F2 to rename · Delete to remove · Ctrl+Enter to finish"
+msgstr "Drag to move · double-click or F2 to rename · Delete to remove · Ctrl+Enter to finish"
 
 #: src/session/components/capsule/draw-button.tsx
 msgid "Draw"

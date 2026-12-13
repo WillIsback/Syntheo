@@ -165,14 +165,9 @@ export function editReducer(state: EditState, action: EditAction): EditState {
       return { ...commit(state, { scene, edits }), selection: [] };
     }
     case "cycle": {
-      const all = allTargets(state.scene);
-      if (!all.length) return state;
-      const current = state.selection[state.selection.length - 1];
-      const at = current ? all.findIndex((t) => sameTarget(t, current)) : -1;
-      const step = action.back ? -1 : 1;
-      const index = at < 0 ? (action.back ? all.length - 1 : 0) : at + step;
-      const wrapped = (index + all.length) % all.length;
-      return { ...state, selection: [all[wrapped]!] };
+      const current = state.selection[state.selection.length - 1] ?? null;
+      const next = nextInOrder(state.scene, current, action.back);
+      return { ...state, selection: next ? [next] : [] };
     }
     case "undo": {
       const previous = state.past[state.past.length - 1];
@@ -243,6 +238,8 @@ export function hitTest(
     const box = scene.el[node.id];
     if (box && within(point, box)) return { kind: "node", id: node.id };
   }
+  // Tous les libellés avant les traits : un libellé posé sur le trait
+  // d'une autre flèche désigne la sienne (QA 0.10.0-9).
   for (const link of scene.links) {
     if (link.label && link.labelAt) {
       const [x, y] = link.labelAt;
@@ -251,6 +248,8 @@ export function hitTest(
         return { kind: "link", from: link.from, to: link.to };
       }
     }
+  }
+  for (const link of scene.links) {
     for (let i = 1; i < link.points.length; i++) {
       if (
         segmentDistance(point, link.points[i - 1]!, link.points[i]!) <=
@@ -294,4 +293,42 @@ export function targetBox(
     w: Math.max(...xs) - x + 6,
     h: Math.max(...ys) - y + 6,
   };
+}
+
+/** Rangées de l'ordre visuel : deux éléments à moins de 24 px de haut font une rangée. */
+const ROW = 24;
+
+/** Point d'ancrage d'un élément pour l'ordre visuel : le haut gauche de son cadre. */
+function anchorOf(scene: DiagramScene, target: EditTarget): [number, number] {
+  const box = targetBox(scene, target);
+  return box ? [box.x, box.y] : [0, 0];
+}
+
+/** Tous les éléments dans l'ordre de lecture : de haut en bas, puis de gauche à droite. */
+export function visualOrder(scene: DiagramScene): EditTarget[] {
+  return allTargets(scene)
+    .map((target) => ({ target, at: anchorOf(scene, target) }))
+    .sort(
+      (a, b) =>
+        Math.round(a.at[1] / ROW) - Math.round(b.at[1] / ROW) ||
+        a.at[0] - b.at[0],
+    )
+    .map(({ target }) => target);
+}
+
+/**
+ * Élément suivant (ou précédent) pour Tab ; `null` : on sort de la surface
+ * (après le dernier, ou avant le premier).
+ */
+export function nextInOrder(
+  scene: DiagramScene,
+  current: EditTarget | null,
+  back: boolean,
+): EditTarget | null {
+  const order = visualOrder(scene);
+  if (!order.length) return null;
+  if (!current) return back ? order[order.length - 1]! : order[0]!;
+  const at = order.findIndex((t) => sameTarget(t, current));
+  if (at < 0) return back ? order[order.length - 1]! : order[0]!;
+  return order[at + (back ? -1 : 1)] ?? null;
 }
