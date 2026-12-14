@@ -29,7 +29,7 @@ import { cn } from "@syntheo/utils";
 
 import { DIAGRAM_TYPES, type DiagramType } from "../describe/diagram-schema";
 import { type DiagramStyle, provenanceOf } from "../diagram/scene";
-import { loadDrawingScene } from "../frame/store";
+import { drawingAlt, loadDrawingScene } from "../frame/store";
 import type { LayoutOptions } from "../layout/common";
 import type { SketchScene } from "../sketch/scene";
 import { DrawingSurface } from "../surface/drawing-surface";
@@ -110,6 +110,9 @@ export function createSummaryFigure(
   }: FooterProps) {
     const diagramSceneId = text(attrs.diagramSceneId);
     const sketchSceneId = text(attrs.drawingSceneId);
+    // QA 0.10.0-13 : après l'envoi d'une consigne, le pied laisse place à
+    // « Mise au propre… » ; le bouton « … » reprend le focus à son retour.
+    const refocusMoreRef = useRef(false);
     const sketchAttachmentId = diagramSceneId
       ? text(attrs.sketchAttachmentId)
       : sketchSceneId
@@ -235,6 +238,7 @@ export function createSummaryFigure(
       };
       return (
         <DiagramFooter
+          refocusMoreRef={refocusMoreRef}
           file={file}
           busy={busy}
           failed={illustrationFailed}
@@ -295,6 +299,29 @@ export function createSummaryFigure(
       } finally {
         setBusy(false);
       }
+    }
+
+    // QA 0.10.0-13 : le croquis seul reprend son propre texte alternatif.
+    async function keepSketch() {
+      let scene: SketchScene | null = null;
+      try {
+        if (sketch.sceneId) {
+          scene = await loadDrawingScene(
+            context.deps,
+            context.sessionId,
+            sketch.sceneId,
+          );
+        }
+      } catch {
+        // Scène illisible : texte alternatif court.
+      }
+      update({
+        attachmentId: sketchAttachmentId,
+        src: null,
+        diagramSceneId: null,
+        sketchAttachmentId: null,
+        alt: scene ? drawingAlt(t`Drawing`, scene) : t`Drawing`,
+      });
     }
 
     async function startEdit() {
@@ -416,6 +443,7 @@ export function createSummaryFigure(
 
     return (
       <DiagramFooter
+        refocusMoreRef={refocusMoreRef}
         file={file}
         busy={busy}
         failed={state === "failed"}
@@ -449,14 +477,7 @@ export function createSummaryFigure(
             );
           }
         }}
-        onKeepSketch={() =>
-          update({
-            attachmentId: sketchAttachmentId,
-            src: null,
-            diagramSceneId: null,
-            sketchAttachmentId: null,
-          })
-        }
+        onKeepSketch={() => void keepSketch()}
         onRegenerate={(instruction) => void regenerate(instruction)}
         onStyle={(style) => void relayout({ style })}
         onType={(type) => void relayout({ type })}
@@ -475,6 +496,7 @@ export function createSummaryFigure(
     onEditSketch,
     sketchAttachmentId,
     onKeepSketch,
+    refocusMoreRef,
     onRegenerate,
     onStyle,
     onType,
@@ -494,6 +516,7 @@ export function createSummaryFigure(
     /** `null` : schéma tiré de la synthèse, sans gestes du croquis. */
     sketchAttachmentId: string | null;
     onKeepSketch?: () => void;
+    refocusMoreRef: { current: boolean };
     onRegenerate: (instruction?: string) => void;
     onStyle: (style: DiagramStyle) => void;
     onType: (type: DiagramType) => void;
@@ -623,7 +646,10 @@ export function createSummaryFigure(
           <InstructionPopover
             open={instructing}
             onOpenChange={setInstructing}
-            onSubmit={(instruction) => onRegenerate(instruction)}
+            onSubmit={(instruction) => {
+              refocusMoreRef.current = true;
+              onRegenerate(instruction);
+            }}
           >
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -633,6 +659,12 @@ export function createSummaryFigure(
                   className="h-7 w-7 p-0"
                   aria-label={t`More actions`}
                   title={t`More actions`}
+                  ref={(button) => {
+                    if (button && refocusMoreRef.current) {
+                      refocusMoreRef.current = false;
+                      button.focus();
+                    }
+                  }}
                 >
                   <DotsThree className="size-4" aria-hidden />
                 </Button>
@@ -753,6 +785,7 @@ function InstructionPopover({
 }) {
   const { t } = useLingui();
   const [text, setText] = useState("");
+  const anchorRef = useRef<HTMLSpanElement>(null);
   const submit = () => {
     const instruction = text.trim();
     if (!instruction) return;
@@ -763,12 +796,20 @@ function InstructionPopover({
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverAnchor asChild>
-        <span className="inline-flex">{children}</span>
+        <span ref={anchorRef} className="inline-flex">
+          {children}
+        </span>
       </PopoverAnchor>
       <PopoverContent
         align="end"
         className="flex w-80 flex-col gap-2"
         data-escape-consumer=""
+        // QA 0.10.0-13 : sans déclencheur, Radix rendait le focus à BODY ;
+        // il revient au bouton « … », comme après le menu.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          anchorRef.current?.querySelector("button")?.focus();
+        }}
       >
         <Textarea
           aria-label={t`What should change?`}
