@@ -6,6 +6,7 @@ import type { EditorView } from "prosemirror-view";
 // annulable par Ctrl Z, que l'éditeur enregistre lui-même. Fermé : une
 // écriture conditionnée au corps lu, pour ne jamais écraser une modification.
 import type { JSONContent } from "@syntheo/editor/markdown";
+import { setFigureAttrs } from "@syntheo/editor/node-views";
 
 import type { NoteSketch } from "./note-sketches";
 
@@ -126,7 +127,9 @@ function placeInView(
       node.type.name === "image" &&
       isSketchImage(node.attrs, sketchAttachmentId, replaces)
     ) {
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+      // Pas ciblés, annulables (QA 0.10.0-16, L91) : un Ctrl Z remet le
+      // croquis, et « Modifier le croquis » peut ensuite les rendre caducs.
+      setFigureAttrs(tr, pos, attrs);
     }
   });
   if (!tr.docChanged) return false;

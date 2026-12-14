@@ -1,5 +1,6 @@
+import { closeHistory, history, undo } from "prosemirror-history";
 import { Schema } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
+import { EditorState, type Transaction } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -143,6 +144,49 @@ describe("placeDiagram", () => {
     const next = state.apply(dispatch.mock.calls[0][0]);
     expect(next.doc.child(1).attrs).toEqual(ATTRS);
     expect(mocks.applySessionContentCorrections).not.toHaveBeenCalled();
+  });
+
+  // QA 0.10.0-16 (L91) : pas ciblés, avec l'historique réel. Le schéma
+  // final remplace le provisoire hors historique ; un seul Ctrl Z ramène
+  // toujours le croquis.
+  it("one undo brings the sketch back after the provisional and final diagrams", async () => {
+    const view = {
+      state: EditorState.create({
+        doc: schema.nodeFromJSON(SUMMARY),
+        plugins: [history()],
+      }),
+      isDestroyed: false,
+      dispatch(tr: Transaction) {
+        view.state = view.state.apply(closeHistory(tr));
+      },
+    };
+    registerSummaryView("note-1", view as unknown as EditorView);
+    await placeDiagram({
+      sessionId: "s",
+      enhancedNoteId: "note-1",
+      sketchAttachmentId: "dessin-1.png",
+      attrs: ATTRS,
+    });
+    const FINAL = {
+      ...ATTRS,
+      attachmentId: "schema-2.png",
+      diagramSceneId: "schema-2.scene.json",
+    };
+    await placeDiagram({
+      sessionId: "s",
+      enhancedNoteId: "note-1",
+      sketchAttachmentId: "dessin-1.png",
+      attrs: FINAL,
+      replaces: ATTRS.diagramSceneId,
+    });
+    unregisterSummaryView("note-1", view as unknown as EditorView);
+    expect(view.state.doc.child(1).attrs).toEqual(FINAL);
+
+    undo(view.state, (tr) => view.dispatch(tr));
+    expect(view.state.doc.child(1).attrs).toMatchObject({
+      attachmentId: "dessin-1.png",
+      diagramSceneId: null,
+    });
   });
 
   it("writes the stored summary on the body it read when no editor is open", async () => {

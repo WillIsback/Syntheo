@@ -52,6 +52,10 @@ export interface TaskArgsMapTransformed {
       // Croquis de la note à mettre au propre (issue 758), avec leur scène.
       // Jamais envoyés tels quels au fournisseur.
       sketches?: NoteSketch[];
+      // Note donnée à la mise au propre (QA 0.10.0-16) : chaque croquis y est
+      // décrit, sans le repère « même croquis » de la synthèse. Absente :
+      // postMeetingMemo.
+      sketchNote?: string;
       // Séance de la synthèse : les passes y enregistrent leurs schémas.
       sessionId?: string;
       lengthPolicy: SummaryLengthPolicy | null;

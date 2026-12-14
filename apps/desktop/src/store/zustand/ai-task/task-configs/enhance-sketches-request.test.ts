@@ -19,6 +19,13 @@ const mocks = vi.hoisted(() => ({
   loadSessionContentSnapshot: vi.fn(),
   render: vi.fn(),
   streamText: vi.fn(),
+  cleanUpSketch: vi.fn(),
+}));
+
+// La passe de mise au propre est interceptée : sa requête est lue ici.
+vi.mock("~/drawing/describe/pass", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/drawing/describe/pass")>()),
+  cleanUpSketch: mocks.cleanUpSketch,
 }));
 
 vi.mock("@syntheo/plugin-fs-sync", () => ({
@@ -147,6 +154,7 @@ beforeEach(() => {
     data: id.endsWith(".scene.json") ? sceneBytes : PNG_BYTES,
   }));
   mocks.render.mockResolvedValue({ status: "ok", data: "Prompt" });
+  mocks.cleanUpSketch.mockReturnValue(new Promise(() => {}));
   mocks.streamText.mockImplementation(() => ({
     stream: (async function* () {
       yield { type: "text-delta", id: "1", text: "Synthèse." };
@@ -281,4 +289,18 @@ it("still describes a sketch added to the note after the recording began", async
   expect(args.preMeetingMemo).not.toContain(DESCRIBED);
   expect(count(args.postMeetingMemo, DESCRIBED)).toBe(1);
   expect(args.postMeetingMemo).toContain("« Postes testeurs »");
+});
+
+// QA 0.10.0-16 (D2) : le repère « même croquis » ne vaut que dans la
+// requête de synthèse, qui a la section des notes d'avant la réunion. La
+// mise au propre est autonome : elle décrit le croquis, comme Régénérer.
+it("gives the clean-up pass a note that describes the sketch", async () => {
+  await snapshotWithMemo(NOTE);
+  await generate("gpt-3.5-turbo");
+
+  expect(mocks.cleanUpSketch).toHaveBeenCalledTimes(1);
+  const note: string = mocks.cleanUpSketch.mock.calls[0]![0].note;
+  expect(note).toContain(DESCRIBED);
+  expect(note).toContain("« Postes testeurs »");
+  expect(note).not.toContain("même croquis");
 });

@@ -189,3 +189,23 @@ describe("coordonnées de la scène", () => {
     expect(scene.elements[0]).toMatchObject({ x: 40, y: 60, w: 120, h: 90 });
   });
 });
+
+// QA 0.10.0-16 (C1) : enregistrer le croquis depuis « Mes notes » garde la
+// liste des ajouts refusés ; sinon un ajout supprimé reviendrait au
+// Régénérer suivant.
+describe("scène enregistrée", () => {
+  it("garde les ajouts refusés du croquis rouvert", async () => {
+    const onFinish = vi.fn();
+    render(
+      <div data-note="">
+        <DrawingSurface
+          initialScene={{ ...BOX, declined: ["Douane"] }}
+          onFinish={onFinish}
+          onCancel={vi.fn()}
+        />
+      </div>,
+    );
+    const scene = await finished(onFinish);
+    expect(scene.declined).toEqual(["Douane"]);
+  });
+});

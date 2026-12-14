@@ -13,6 +13,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // sans réédition fournie, le double clic ne rouvre aucun dessin.
 const dispatch = vi.fn();
 let stopEvent: ((view: unknown, event: Event) => boolean) | undefined;
+// La transaction elle-même est testée dans figure-attrs.test.ts (vrai
+// ProseMirror, avec l'historique) ; ici, la vue la lui délègue.
+vi.mock("./figure-attrs", () => ({
+  setFigureAttrs: (
+    _tr: unknown,
+    pos: number,
+    attrs: Record<string, unknown>,
+    options?: { history?: boolean },
+  ) =>
+    options?.history === false
+      ? { pos, attrs, meta: { addToHistory: false } }
+      : { pos, attrs },
+}));
 vi.mock("@handlewithcare/react-prosemirror", () => ({
   useStopEvent: (callback: (view: unknown, event: Event) => boolean) => {
     stopEvent = callback;

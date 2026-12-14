@@ -94,6 +94,7 @@ async function transformArgs(
     meetingChatContext,
     noteImages.noteMarkdown,
     noteImages.memoMarkdown,
+    noteImages.sketchNoteMarkdown,
   );
   const templateRecord = await loadTemplate(templateId);
   const preferTemplate = isTemplateNewerThanMemo(
@@ -159,6 +160,9 @@ async function transformArgs(
     template,
     preMeetingMemo: sessionContext.preMeetingMemo,
     postMeetingMemo: sessionContext.postMeetingMemo,
+    ...(sessionContext.sketchNote
+      ? { sketchNote: sessionContext.sketchNote }
+      : {}),
     transcripts,
     imageContext,
     noteImageIds: noteImages.noteImageIds,
@@ -279,6 +283,8 @@ async function collectNoteImages(
 ): Promise<{
   images: EnhanceImageContext[];
   noteMarkdown: string;
+  /** La note, chaque croquis décrit : pour la mise au propre. */
+  sketchNoteMarkdown: string;
   memoMarkdown: string;
   noteImageIds: string[];
   sketches: NoteSketch[];
@@ -338,6 +344,14 @@ async function collectNoteImages(
         label(memoReferences.length + position, describedInMemo),
       )
     : snapshot.rawMarkdown;
+  // La mise au propre n'a pas la section du mémo : le repère « même
+  // croquis » n'y renverrait à rien (QA 0.10.0-16).
+  const sketchNoteMarkdown =
+    noteDoc && describedInMemo.size
+      ? docToMarkdown(noteDoc, (position) =>
+          label(memoReferences.length + position),
+        )
+      : noteMarkdown;
   const images = attached.map(({ image }) => image);
   // Images que la synthèse doit contenir, replacées ou ajoutées à sa fin
   // (issue 804) ; aucune lecture de fichier de plus.
@@ -350,6 +364,7 @@ async function collectNoteImages(
   return {
     images,
     noteMarkdown,
+    sketchNoteMarkdown,
     memoMarkdown,
     noteImageIds,
     sketches: sketchesToCleanUp(sketches),
@@ -438,6 +453,7 @@ function getSessionContext(
   meetingChatContext: string,
   noteMarkdown: string,
   memoMarkdown: string,
+  sketchNoteMarkdown: string,
 ) {
   const transcriptsMeta = snapshot.transcripts.map((transcript) => ({
     id: transcript.id,
@@ -452,13 +468,17 @@ function getSessionContext(
     .filter((value) => value.trim())
     .join("\n\n");
 
+  const withSupplemental = (note: string) =>
+    supplementalContext
+      ? [note, supplementalContext].filter((value) => value.trim()).join("\n\n")
+      : note;
   return {
     preMeetingMemo: memoMarkdown,
-    postMeetingMemo: supplementalContext
-      ? [noteMarkdown, supplementalContext]
-          .filter((value) => value.trim())
-          .join("\n\n")
-      : noteMarkdown,
+    postMeetingMemo: withSupplemental(noteMarkdown),
+    sketchNote:
+      sketchNoteMarkdown === noteMarkdown
+        ? undefined
+        : withSupplemental(sketchNoteMarkdown),
     session: getSessionData(snapshot),
     participants: getParticipants(snapshot),
     transcriptsMeta,

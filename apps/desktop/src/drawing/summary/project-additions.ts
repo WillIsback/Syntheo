@@ -285,6 +285,31 @@ export function projectAdditions(
 }
 
 /**
+ * QA 0.10.0-16 (C2) : une flèche ajoutée relie toujours deux boîtes. Si
+ * l'une a été supprimée, elle part, avec son libellé ajouté ; sinon elle
+ * resterait pendante et compterait comme une flèche dessinée vers rien.
+ * Les flèches de l'utilisateur restent, même détachées.
+ */
+function withoutDanglingAdditions(scene: SketchScene): SketchScene {
+  const dropped = new Set<string>();
+  for (const e of scene.elements) {
+    if (e.type !== "arrow" || e.origin !== "ajout" || (e.from && e.to)) {
+      continue;
+    }
+    dropped.add(e.id);
+    if (e.label) {
+      const label = scene.elements.find((t) => t.id === e.label);
+      if (label?.origin === "ajout") dropped.add(label.id);
+    }
+  }
+  if (!dropped.size) return scene;
+  return {
+    ...scene,
+    elements: scene.elements.filter((e) => !dropped.has(e.id)),
+  };
+}
+
+/**
  * Croquis modifié, avec les boîtes reportées que l'utilisateur a supprimées
  * retenues dans `declined` (et celles déjà retenues).
  */
@@ -296,6 +321,7 @@ export function withDeclined(
   if (!Object.keys(projected).length && !original.declined?.length) {
     return edited;
   }
+  edited = withoutDanglingAdditions(edited);
   const kept = new Set(edited.elements.map((e) => e.id));
   const removed = Object.entries(projected)
     .filter(([id]) => !kept.has(id))
