@@ -8,6 +8,7 @@ import {
   type Box,
   contentTop,
   DESIGN_WIDTH,
+  GROUP_PAD,
   GROUP_TOP,
   type LayoutOptions,
   MARGIN,
@@ -26,6 +27,8 @@ const COLUMN_GAP = 40;
 const STEP_MIN_W = 96;
 /** Marge de part et d'autre d'un libellé posé dans l'écart. */
 const LABEL_ROOM = 8;
+/** Espace entre les marges de deux cadres voisins. */
+const FRAME_SPACE = 8;
 
 /** Étapes dans l'ordre des liens (tri topologique stable), sinon du modèle. */
 export function stepOrder(diagram: Diagram): string[] {
@@ -92,26 +95,32 @@ export function layoutProcessus(
         return [id, Math.max(STEP_MIN_W, w)] as const;
       }),
     );
-    const rows = arrangeRows(diagram, order, need, avail, o);
-    for (const row of rows) {
-      const rowW =
-        row.widths.reduce((sum, w) => sum + w, 0) +
-        row.gaps.reduce((sum, g) => sum + g, 0);
-      // Rangées alignées à gauche quand il y en a plusieurs, centrée sinon.
-      let x = rows.length > 1 ? MARGIN : MARGIN + (avail - rowW) / 2;
-      const heights = row.ids.map((id, i) =>
-        nodeHeight(byId.get(id)!, row.widths[i]!, o),
+    const grid = arrangeColumns(diagram, order, need, avail, o);
+    // Abscisse de chaque colonne : mêmes largeurs et mêmes écarts pour
+    // toutes les rangées (QA 0.10.0-19, D2).
+    const columnX: number[] = [];
+    const used = grid.rows[0]?.length ?? 0;
+    const rowW =
+      grid.widths.slice(0, used).reduce((sum, w) => sum + w, 0) +
+      grid.gaps.slice(0, Math.max(0, used - 1)).reduce((sum, g) => sum + g, 0);
+    // Rangées alignées à gauche quand il y en a plusieurs, centrée sinon.
+    let x = grid.rows.length > 1 ? MARGIN : MARGIN + (avail - rowW) / 2;
+    grid.widths.forEach((w, column) => {
+      columnX.push(x);
+      x += w + (grid.gaps[column] ?? 0);
+    });
+    for (const row of grid.rows) {
+      const heights = row.map((id, column) =>
+        nodeHeight(byId.get(id)!, grid.widths[column]!, o),
       );
       const rowH = Math.max(...heights);
-      row.ids.forEach((id, i) => {
-        const w = row.widths[i]!;
+      row.forEach((id, column) => {
         boxes.set(id, {
-          x,
-          y: y + (rowH - heights[i]!) / 2,
-          w,
-          h: heights[i]!,
+          x: columnX[column]!,
+          y: y + (rowH - heights[column]!) / 2,
+          w: grid.widths[column]!,
+          h: heights[column]!,
         });
-        x += w + (row.gaps[i] ?? 0);
       });
       bottom = y + rowH;
       y = bottom + ROW_GAP;
@@ -124,88 +133,98 @@ export function layoutProcessus(
   return assemble(diagram, boxes, bottom, o);
 }
 
-type Row = { ids: string[]; widths: number[]; gaps: number[] };
+type Grid = {
+  /** Étapes de chaque rangée, de gauche à droite. */
+  rows: string[][];
+  /** Largeur de chaque colonne. */
+  widths: number[];
+  /** Écart après chaque colonne, le même dans toutes les rangées. */
+  gaps: number[];
+};
 
 /**
  * Écart entre deux étapes voisines : assez large pour le libellé du premier
- * lien qui les relie, que la flèche y passe droite (QA 0.10.0-18, D-C1 bis).
+ * lien qui les relie, que la flèche y passe droite (QA 0.10.0-18, D-C1
+ * bis) ; et pour les marges de deux cadres différents, qui sinon se
+ * chevauchent (QA 0.10.0-19, D2).
  */
 function gapBetween(diagram: Diagram, a: string, b: string, o: LayoutOptions) {
   const link = diagram.links.find(
     (l) => (l.from === a && l.to === b) || (l.from === b && l.to === a),
   );
   const label = link?.label?.trim();
-  if (!label) return COL_GAP;
-  return Math.max(COL_GAP, Math.ceil(o.measureLink(label)) + 8 + LABEL_ROOM);
+  const labelGap = label
+    ? Math.ceil(o.measureLink(label)) + 8 + LABEL_ROOM
+    : COL_GAP;
+  const groupOf = (id: string) => diagram.nodes.find((n) => n.id === id)?.group;
+  const [ga, gb] = [groupOf(a), groupOf(b)];
+  const frameGap = (ga || gb) && ga !== gb ? GROUP_PAD * 2 + FRAME_SPACE : 0;
+  return Math.max(COL_GAP, labelGap, frameGap);
 }
 
 /**
- * Étapes en rangées de cinq au plus. Pour chaque nombre de colonnes, du plus
- * grand au plus petit : des boîtes de même largeur si elles tiennent. Si
- * seul un écart élargi pour un libellé les en empêche, chacune prend sa
- * largeur minimale, le reste partagé ; sinon une colonne de moins.
+ * Étapes en rangées de cinq au plus, en colonnes : une colonne a la même
+ * largeur et le même écart dans toutes les rangées. Pour chaque nombre de
+ * colonnes, du plus grand au plus petit : des boîtes de même largeur si
+ * elles tiennent. Si seuls des écarts élargis (libellé, cadres) les en
+ * empêchent, chaque colonne prend la largeur de sa plus large étape, le
+ * reste partagé ; sinon une colonne de moins.
  */
-function arrangeRows(
+function arrangeColumns(
   diagram: Diagram,
   order: string[],
   need: Map<string, number>,
   avail: number,
   o: LayoutOptions,
-): Row[] {
-  const chunk = (cols: number) => {
-    const rows: { ids: string[]; gaps: number[] }[] = [];
-    for (let start = 0; start < order.length; start += cols) {
-      const ids = order.slice(start, start + cols);
-      const gaps = ids
-        .slice(1)
-        .map((id, i) => gapBetween(diagram, ids[i]!, id, o));
-      rows.push({ ids, gaps });
-    }
-    return rows;
-  };
+): Grid {
   const sum = (values: number[]) => values.reduce((s, v) => s + v, 0);
+  const widest = Math.max(...order.map((id) => need.get(id)!));
   for (
     let cols = Math.min(PER_ROW, Math.max(order.length, 1));
     cols >= 1;
     cols--
   ) {
-    const rows = chunk(cols);
-    // Même largeur pour toutes, celle des rangées pleines.
-    const full = rows.filter((r) => r.ids.length === cols);
-    const uniform = Math.min(
-      NODE_MAX_W,
-      ...(full.length ? full : rows).map(
-        (r) => (avail - sum(r.gaps)) / r.ids.length,
+    const rows: string[][] = [];
+    for (let start = 0; start < order.length; start += cols) {
+      rows.push(order.slice(start, start + cols));
+    }
+    const gaps = Array.from({ length: cols - 1 }, (_, column) =>
+      Math.max(
+        COL_GAP,
+        ...rows
+          .filter((row) => row.length > column + 1)
+          .map((row) => gapBetween(diagram, row[column]!, row[column + 1]!, o)),
       ),
     );
-    const widest = Math.max(...order.map((id) => need.get(id)!));
-    // Sans libellé dans les écarts, des boîtes égales ne tiendraient pas
-    // non plus : une colonne de moins, comme toujours.
+    // Sans écart élargi, des boîtes égales ne tiendraient pas non plus :
+    // une colonne de moins, comme toujours.
     const plain = Math.min(NODE_MAX_W, (avail - (cols - 1) * COL_GAP) / cols);
     if (plain < widest && cols > 1) continue;
+    const uniform = Math.min(NODE_MAX_W, (avail - sum(gaps)) / cols);
     if (uniform >= widest || cols === 1) {
       const w = Math.max(STEP_MIN_W, uniform);
-      return rows.map((r) => ({ ...r, widths: r.ids.map(() => w) }));
+      return { rows, widths: Array.from({ length: cols }, () => w), gaps };
     }
-    // Chacune à sa largeur, le reste de la rangée partagé à parts égales.
-    const fits = rows.every(
-      (r) => sum(r.ids.map((id) => need.get(id)!)) + sum(r.gaps) <= avail,
+    // Chaque colonne à la largeur de sa plus large étape, le reste partagé.
+    const columnNeed = Array.from({ length: cols }, (_, column) =>
+      Math.max(
+        ...rows
+          .filter((row) => row.length > column)
+          .map((row) => need.get(row[column]!)!),
+      ),
     );
-    if (fits) {
-      return rows.map((r) => {
-        const spare =
-          (avail - sum(r.gaps) - sum(r.ids.map((id) => need.get(id)!))) /
-          r.ids.length;
-        return {
-          ...r,
-          widths: r.ids.map((id) =>
-            Math.min(NODE_MAX_W, Math.floor(need.get(id)! + spare)),
-          ),
-        };
-      });
+    const spare = avail - sum(gaps) - sum(columnNeed);
+    if (spare >= 0) {
+      return {
+        rows,
+        widths: columnNeed.map((w) =>
+          Math.min(NODE_MAX_W, Math.floor(w + spare / cols)),
+        ),
+        gaps,
+      };
     }
   }
-  return [];
+  return { rows: [], widths: [], gaps: [] };
 }
 
 /** Plus petite largeur où `line` tient sur deux lignes, coupée entre deux mots. */

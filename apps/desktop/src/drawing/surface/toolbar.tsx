@@ -71,7 +71,8 @@ function ToolButton({
 
 export function DrawingToolbar(props: {
   tool: SketchTool;
-  ink: SketchInk;
+  /** Encre montrée active ; null : aucune (sélection d'encres mêlées). */
+  ink: SketchInk | null;
   mode: SketchMode;
   canUndo: boolean;
   canRedo: boolean;

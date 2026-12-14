@@ -121,6 +121,9 @@ export function DrawingSurface({
   // sélectionnée (null : aucune flèche sélectionnée).
   const [arrowHeads, setArrowHeadsChoice] = useState<ArrowHeads>("end");
   const [selectedHeads, setSelectedHeads] = useState<ArrowHeads | null>(null);
+  // Encre de la sélection (QA 0.10.0-19) : null si mêlée, undefined sans
+  // sélection. La barre la montre à la place de l'encre de dessin.
+  const [selectedInk, setSelectedInk] = useState<SketchInk | null>();
   const [text, setText] = useState<TextDraft | null>(null);
   const [flags, setFlags] = useState({ canUndo: false, canRedo: false });
   const gestureRef = useRef<Gesture | null>(null);
@@ -179,7 +182,11 @@ export function DrawingSurface({
     createLayer: createCanvasLayer,
     draw: drawSketch,
   });
-  const { line: highlightColor, handleFill } = selectionColors("cha", mode);
+  const {
+    line: highlightColor,
+    gap: highlightGap,
+    handleFill,
+  } = selectionColors("cha", mode);
   const readOverlay = useCallback(() => {
     const gesture = gestureRef.current;
     const current = historyRef.current.current();
@@ -217,6 +224,7 @@ export function DrawingSurface({
         ? new Set([...(highlight ?? []), ...lines.map((e) => e.id)])
         : highlight,
       highlightColor,
+      highlightGap,
       extra,
       decorate:
         box || marquee
@@ -227,7 +235,8 @@ export function DrawingSurface({
               ctx.lineWidth = 1;
               ctx.setLineDash([4, 3]);
               if (box) {
-                const pad = single ? 0 : 4;
+                // Écarté du bord : une boîte verte ne le cache plus.
+                const pad = 4;
                 ctx.strokeRect(
                   box.x - pad,
                   box.y - pad,
@@ -246,10 +255,10 @@ export function DrawingSurface({
               ctx.setLineDash([]);
               if (single && box) {
                 for (const [x, y] of [
-                  [box.x, box.y],
-                  [box.x + box.w, box.y],
-                  [box.x, box.y + box.h],
-                  [box.x + box.w, box.y + box.h],
+                  [box.x - 4, box.y - 4],
+                  [box.x + box.w + 4, box.y - 4],
+                  [box.x - 4, box.y + box.h + 4],
+                  [box.x + box.w + 4, box.y + box.h + 4],
                 ] as const) {
                   handle(x, y, 7);
                 }
@@ -271,7 +280,7 @@ export function DrawingSurface({
             }
           : undefined,
     };
-  }, [handleFill, highlightColor]);
+  }, [handleFill, highlightColor, highlightGap]);
   const paint = useCallback(
     () => painterRef.current!.schedule(readOverlay),
     [readOverlay],
@@ -306,6 +315,15 @@ export function DrawingSurface({
         .current()
         .find((e) => e.type === "arrow" && ids.has(e.id));
       setSelectedHeads(arrow?.type === "arrow" ? (arrow.heads ?? "end") : null);
+      const inks = new Set(
+        historyRef.current
+          .current()
+          .filter((e) => ids.has(e.id))
+          .map((e) => e.ink),
+      );
+      setSelectedInk(
+        inks.size === 0 ? undefined : inks.size === 1 ? [...inks][0]! : null,
+      );
       paint();
     },
     [paint],
@@ -560,6 +578,7 @@ export function DrawingSurface({
     const selected = selectedRef.current;
     if (tool === "select" && selected.size) {
       commit(recolorElements(historyRef.current.current(), selected, next));
+      setSelectedInk(next);
     }
   };
 
@@ -727,7 +746,7 @@ export function DrawingSurface({
     >
       <DrawingToolbar
         tool={tool}
-        ink={ink}
+        ink={tool === "select" && selectedInk !== undefined ? selectedInk : ink}
         mode={mode}
         canUndo={flags.canUndo}
         canRedo={flags.canRedo}

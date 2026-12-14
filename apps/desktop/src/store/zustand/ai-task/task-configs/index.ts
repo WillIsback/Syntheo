@@ -49,6 +49,9 @@ export interface TaskArgsMapTransformed {
       // de la note (issue 804) : celles qu'elle ne replace pas sont ajoutées
       // à sa fin. Jamais envoyés au fournisseur. Absent : ceux d'imageContext.
       noteImageIds?: string[];
+      // La seule image que la requête désigne par « [Image] », sans numéro
+      // (QA 0.10.0-19) : un « [Image] » unique de la réponse la désigne.
+      soleUnnumberedId?: string;
       // Croquis de la note à mettre au propre (issue 758), avec leur scène.
       // Jamais envoyés tels quels au fournisseur.
       sketches?: NoteSketch[];

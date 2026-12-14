@@ -166,6 +166,9 @@ async function transformArgs(
     transcripts,
     imageContext,
     noteImageIds: noteImages.noteImageIds,
+    ...(noteImages.soleUnnumberedId
+      ? { soleUnnumberedId: noteImages.soleUnnumberedId }
+      : {}),
     sketches: noteImages.sketches,
     sessionId,
     lengthPolicy: policyResult.data,
@@ -287,6 +290,8 @@ async function collectNoteImages(
   sketchNoteMarkdown: string;
   memoMarkdown: string;
   noteImageIds: string[];
+  /** La seule image désignée par « [Image] » sans numéro, s'il n'y en a qu'une. */
+  soleUnnumberedId?: string;
   sketches: NoteSketch[];
 }> {
   const memo = snapshot.transcripts[0]?.memo ?? "";
@@ -319,8 +324,15 @@ async function collectNoteImages(
   );
   // Les références du mémo précèdent celles de la note : la position d'une
   // image de la note est décalée du nombre d'images du mémo.
+  // Images désignées par « [Image] », sans numéro (QA 0.10.0-19, D4).
+  const references = [...memoReferences, ...noteReferences];
+  const unnumbered = new Set<string>();
   const label = (index: number, describedInMemo?: Set<string>) => {
     const rank = rankByReference.get(index);
+    if (!rank) {
+      const ref = references[index];
+      unnumbered.add(ref?.attachmentId || ref?.filename || `#${index}`);
+    }
     const sketch = sketches.get(index);
     return sketchMarker(
       rank ? `[Image ${rank}]` : "[Image]",
@@ -361,9 +373,16 @@ async function collectNoteImages(
     noteReferences,
     images.map((image) => image.attachmentId),
   );
+  // Une seule image sans numéro dans la requête : sa pièce jointe, celle
+  // des images de la synthèse qui n'est pas partie au modèle.
+  const sentIds = new Set(images.map((image) => image.attachmentId));
+  const unsent = noteImageIds.filter((id) => !sentIds.has(id));
+  const soleUnnumberedId =
+    unnumbered.size === 1 && unsent.length === 1 ? unsent[0] : undefined;
   return {
     images,
     noteMarkdown,
+    ...(soleUnnumberedId ? { soleUnnumberedId } : {}),
     sketchNoteMarkdown,
     memoMarkdown,
     noteImageIds,
