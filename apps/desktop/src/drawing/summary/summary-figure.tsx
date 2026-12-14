@@ -75,9 +75,6 @@ export function createSummaryFigure(
   }: FooterProps) {
     const diagramSceneId = text(attrs.diagramSceneId);
     const sketchSceneId = text(attrs.drawingSceneId);
-    // QA 0.10.0-13 : après l'envoi d'une consigne, le pied laisse place à
-    // « Mise au propre… » ; le bouton « … » reprend le focus à son retour.
-    const refocusMoreRef = useRef(false);
     const sketchAttachmentId = diagramSceneId
       ? text(attrs.sketchAttachmentId)
       : sketchSceneId
@@ -171,7 +168,6 @@ export function createSummaryFigure(
           setBusy={setBusy}
           failed={illustrationFailed}
           setFailed={setIllustrationFailed}
-          refocusMoreRef={refocusMoreRef}
           onEditDiagram={() => void openDiagramEditor()}
         />
       );
@@ -242,7 +238,6 @@ export function createSummaryFigure(
     return (
       <DiagramFooter
         sessionId={context.sessionId}
-        refocusMoreRef={refocusMoreRef}
         file={file}
         busy={busy}
         failed={state === "failed"}

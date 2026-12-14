@@ -67,6 +67,21 @@ type TextDraft = { x: number; y: number; value: string; editId?: string };
 
 const NOTHING: ReadonlySet<string> = new Set();
 
+/**
+ * Largeur du contenu de la note autour du cadre : clientWidth compte son
+ * remplissage, que le CSS retire au cadre (QA 0.10.0-13). 0 : inconnue.
+ */
+function noteContentWidth(root: HTMLElement | null): number {
+  const parent = root?.parentElement;
+  if (!parent) return 0;
+  const style = getComputedStyle(parent);
+  return (
+    parent.clientWidth -
+    (parseFloat(style.paddingLeft) || 0) -
+    (parseFloat(style.paddingRight) || 0)
+  );
+}
+
 export function DrawingSurface({
   initialScene,
   onFinish,
@@ -121,6 +136,19 @@ export function DrawingSurface({
   const [hidden, setHidden] = useState<ReadonlySet<string>>(NOTHING);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // QA 0.10.0-14 (D2) : un cadre neuf ne dépasse pas le contenu de la note
+  // (674 px pendant l'écoute) ; sinon le canvas est réduit par le CSS et
+  // les coordonnées de la scène deviennent fractionnaires. Un croquis
+  // existant garde sa largeur : ses éléments ont leurs coordonnées.
+  const fresh = useRef(!initialScene);
+  useLayoutEffect(() => {
+    if (!fresh.current) return;
+    fresh.current = false;
+    const note = noteContentWidth(rootRef.current);
+    if (note > 0) {
+      setWidth((w) => Math.min(w, Math.max(MIN_WIDTH, Math.floor(note - 2))));
+    }
+  }, []);
   const finishingRef = useRef(false);
   const nextId = useRef(0);
 
@@ -598,15 +626,7 @@ export function DrawingSurface({
         }),
         { right: 0, bottom: 0 },
       );
-    // Zone de contenu de la note : clientWidth compte son remplissage, que
-    // le CSS retire au cadre (QA 0.10.0-13).
-    const parent = rootRef.current?.parentElement;
-    const style = parent ? getComputedStyle(parent) : null;
-    const note = parent
-      ? parent.clientWidth -
-        (parseFloat(style?.paddingLeft ?? "") || 0) -
-        (parseFloat(style?.paddingRight ?? "") || 0)
-      : 0;
+    const note = noteContentWidth(rootRef.current);
     const maxWidth = Math.max(
       width,
       note > 0 ? Math.min(MAX_WIDTH, note - 2) : MAX_WIDTH,
