@@ -139,6 +139,10 @@ export function createLayeredPainter(deps: {
       });
     }
     decorate?.(ctx);
+    // QA 0.10.0-21 (D-B bis) : le cadre ne raye pas un libellé rattaché.
+    if (decorate && labels.length) {
+      deps.draw(ctx, labels, { mode: current.mode });
+    }
   }
 
   return {
