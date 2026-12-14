@@ -538,8 +538,8 @@ msgstr "Add webhook"
 msgid "Added"
 msgstr "Added"
 
+#: src/drawing/summary/diagram-footer.tsx
 #: src/drawing/summary/labels.ts
-#: src/drawing/summary/summary-figure.tsx
 msgid "Added by Syntheo"
 msgstr "Added by Syntheo"
 
@@ -940,7 +940,7 @@ msgstr "Back to Settings"
 msgid "Back to the note"
 msgstr "Back to the note"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Back to the previous sketch"
 msgstr "Back to the previous sketch"
 
@@ -1885,13 +1885,13 @@ msgstr "Device authentication is not available on this computer."
 msgid "Device settings"
 msgstr "Device settings"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Diagram"
 msgstr "Diagram"
 
 #: src/drawing/image/image-actions.tsx
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgctxt "figure view"
 msgid "Diagram"
 msgstr "Diagram"
@@ -2186,7 +2186,7 @@ msgstr "Earlier version, read only. The latest summary stays the current one."
 msgid "Earlier versions of this note, newest first."
 msgstr "Earlier versions of this note, newest first."
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 #: src/main/windows-title-bar.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/note-input/transcript/renderer/selection-floating-menu.tsx
@@ -2217,11 +2217,11 @@ msgstr "Edit summary"
 msgid "Edit summary — waiting for your review"
 msgstr "Edit summary — waiting for your review"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Edit the diagram"
 msgstr "Edit the diagram"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Edit the sketch"
 msgstr "Edit the sketch"
 
@@ -2602,7 +2602,7 @@ msgstr "for a few seconds at {start}"
 msgid "For enabled notifications"
 msgstr "For enabled notifications"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/instruction-popover.tsx
 msgid "For example: add the delivery step after the bakehouse."
 msgstr "For example: add the delivery step after the bakehouse."
 
@@ -3093,7 +3093,7 @@ msgstr "Keep my server"
 msgid "Keep Syntheo running to use your shortcut in other apps."
 msgstr "Keep Syntheo running to use your shortcut in other apps."
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Keep the sketch only"
 msgstr "Keep the sketch only"
 
@@ -3739,7 +3739,7 @@ msgstr "Models partly installed: {0} of {1}."
 msgid "More"
 msgstr "More"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 #: src/folders/project/folder-meetings-card.tsx
 #: src/home/note-index.tsx
 #: src/templates/template-form.tsx
@@ -4582,7 +4582,7 @@ msgstr "Organization name"
 msgid "organization, employer, department, administration"
 msgstr "organization, employer, department, administration"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Original sketch"
 msgstr "Original sketch"
 
@@ -4840,7 +4840,7 @@ msgstr "Propose"
 msgid "Propose drafts the agenda from the open points, decisions to confirm and open tasks of this folder, with your local model."
 msgstr "Propose drafts the agenda from the open points, decisions to confirm and open tasks of this folder, with your local model."
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Proposed by Syntheo from the summary · check it"
 msgstr "Proposed by Syntheo from the summary · check it"
 
@@ -5008,7 +5008,7 @@ msgstr "Redo"
 msgid "Reference text of the {license} license"
 msgstr "Reference text of the {license} license"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 #: src/session/components/living-document/summary-switcher-view.tsx
 #: src/session/components/note-input/template-picker.tsx
 #: src/session/late-filing.ts
@@ -5027,11 +5027,11 @@ msgstr "Regenerate summary with names"
 msgid "Regenerate the summary with this template? The current version stays in the history."
 msgstr "Regenerate the summary with this template? The current version stays in the history."
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/instruction-popover.tsx
 msgid "Regenerate this diagram"
 msgstr "Regenerate this diagram"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Regenerate with an instruction…"
 msgstr "Regenerate with an instruction…"
 
@@ -5039,7 +5039,7 @@ msgstr "Regenerate with an instruction…"
 msgid "Regenerate with my notes"
 msgstr "Regenerate with my notes"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Regeneration failed, the diagram is unchanged."
 msgstr "Regeneration failed, the diagram is unchanged."
 
@@ -5187,7 +5187,7 @@ msgstr "replaces the content of the clipboard"
 msgid "Report a Bug"
 msgstr "Report a Bug"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Reproduced from your sketch · check it"
 msgstr "Reproduced from your sketch · check it"
 
@@ -5793,7 +5793,7 @@ msgstr "Shared screens"
 msgid "Shift"
 msgstr "Shift"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgctxt "figure view"
 msgid "Show"
 msgstr "Show"
@@ -5884,7 +5884,7 @@ msgid "since {first}"
 msgstr "since {first}"
 
 #: src/drawing/image/image-actions.tsx
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Sketch"
 msgstr "Sketch"
 
@@ -6121,7 +6121,7 @@ msgstr "Stop when meeting ends"
 msgid "Storage"
 msgstr "Storage"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Style"
 msgstr "Style"
 
@@ -6300,7 +6300,7 @@ msgstr "Syntheo CLI"
 msgid "Syntheo completes your notes into a meeting summary."
 msgstr "Syntheo completes your notes into a meeting summary."
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Syntheo could not complete this diagram: it shows your sketch only."
 msgstr "Syntheo could not complete this diagram: it shows your sketch only."
 
@@ -7908,7 +7908,7 @@ msgstr "Tuning did not complete: {0}"
 msgid "Two arrowheads"
 msgstr "Two arrowheads"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 #: src/mesure/measure-dialog.tsx
 #: src/session/components/living-document/fiche.tsx
 msgid "Type"
@@ -8105,7 +8105,7 @@ msgstr "Updates"
 msgid "Updates are not checked in this build."
 msgstr "Updates are not checked in this build."
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 msgid "Updating the diagram"
 msgstr "Updating the diagram"
 
@@ -8333,7 +8333,7 @@ msgstr "What is this template for?"
 msgid "What key decisions were made in my recent meetings?"
 msgstr "What key decisions were made in my recent meetings?"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/instruction-popover.tsx
 msgid "What should change?"
 msgstr "What should change?"
 
@@ -8402,7 +8402,7 @@ msgstr "When you launch it from a note"
 msgid "Where:"
 msgstr "Where:"
 
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/summary/diagram-footer.tsx
 #: src/settings/appearance/diagram-style.tsx
 msgid "Whiteboard"
 msgstr "Whiteboard"
@@ -8603,8 +8603,8 @@ msgstr "Your notes have changed since this summary."
 msgid "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
 msgstr "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
 
+#: src/drawing/summary/diagram-footer.tsx
 #: src/drawing/summary/labels.ts
-#: src/drawing/summary/summary-figure.tsx
 msgid "Your sketch"
 msgstr "Your sketch"
 
