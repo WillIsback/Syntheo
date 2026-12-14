@@ -232,7 +232,9 @@ export function DrawingSurface({
               ctx.save();
               ctx.strokeStyle = highlightColor;
               ctx.fillStyle = highlightColor;
-              ctx.lineWidth = 1;
+              // QA 0.10.0-20 (D-A) : 2 px sur coordonnées entières, deux
+              // rangées pleines ; 1 px se fondait à moins de 3:1.
+              ctx.lineWidth = 2;
               ctx.setLineDash([4, 3]);
               if (box) {
                 // Écarté du bord : une boîte verte ne le cache plus.
@@ -269,7 +271,7 @@ export function DrawingSurface({
                 handle(e.x2, e.y2, 9);
               }
               ctx.fillStyle = highlightColor;
-              ctx.lineWidth = 1;
+              ctx.lineWidth = 2;
               if (marquee) {
                 ctx.setLineDash([4, 3]);
                 ctx.strokeRect(marquee.x, marquee.y, marquee.w, marquee.h);

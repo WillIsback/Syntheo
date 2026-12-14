@@ -14,7 +14,8 @@
 // - un repère seul sans image à désigner (rang hors bornes, image sans pièce
 //   jointe, « [Image] » sans numéro) est retiré ; au milieu d'une phrase, il
 //   reste du texte. Exception (QA 0.10.0-19) : un « [Image] » unique désigne
-//   l'image que la requête désignait seule ainsi (`soleUnnumbered`) ;
+//   l'image que la requête désignait seule ainsi (`soleUnnumbered`) ; sans
+//   aucune image jointe, un repère unique, même numéroté (QA 0.10.0-20) ;
 // - une image citée plusieurs fois n'apparaît qu'à sa première occurrence ;
 //   `replaceImageMarkers` ne pose pas une image que le modèle ne cite pas :
 //   `appendTrailingImages` (summary-trailing-images) l'ajoute ensuite à la
@@ -58,11 +59,19 @@ export function replaceImageMarkers(
   if (!doc.content) return doc;
 
   const unnumbered =
-    soleUnnumbered && countUnnumbered(doc) === 1 ? soleUnnumbered : null;
+    soleUnnumbered && countMarkers(doc, true) === 1 ? soleUnnumbered : null;
+  // QA 0.10.0-20 (D-C) : aucune image jointe, la consigne annonce pourtant
+  // « [Image N] ». Un repère seul, numéroté ou non, désigne le croquis.
+  const noneSent = !attachmentIds.some((id) => typeof id === "string" && id);
+  const any =
+    soleUnnumbered && noneSent && countMarkers(doc, false) === 1
+      ? soleUnnumbered
+      : null;
   const placed = new Set<string>();
   const resolve = (rank: number | null): MarkerResolution => {
     const id =
-      rank === null ? unnumbered : rank >= 1 ? attachmentIds[rank - 1] : null;
+      any ??
+      (rank === null ? unnumbered : rank >= 1 ? attachmentIds[rank - 1] : null);
     if (typeof id !== "string" || id.length === 0 || placed.has(id)) {
       return { attachmentId: null };
     }
@@ -135,9 +144,13 @@ export function replaceImageMarkers(
   };
 }
 
-/** Repères « [Image] » sans numéro du document, hors code. */
-function countUnnumbered(node: JSONContent): number {
-  if (markerRank(node) === null) return 1;
+/** Repères du document, hors code : sans numéro seulement, ou tous. */
+function countMarkers(node: JSONContent, unnumberedOnly: boolean): number {
+  const rank = markerRank(node);
+  if (rank === null || (rank !== undefined && !unnumberedOnly)) return 1;
   if (!node.content || isCode(node)) return 0;
-  return node.content.reduce((sum, child) => sum + countUnnumbered(child), 0);
+  return node.content.reduce(
+    (sum, child) => sum + countMarkers(child, unnumberedOnly),
+    0,
+  );
 }

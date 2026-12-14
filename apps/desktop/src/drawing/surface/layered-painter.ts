@@ -93,10 +93,28 @@ export function createLayeredPainter(deps: {
       ctx.drawImage(layer.canvas, 0, 0);
     }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const lit = highlight?.size
+      ? current.elements.filter((e) => highlight.has(e.id))
+      : [];
+    // QA 0.10.0-20 (D-B) : le texte rattaché à un élément visé (libellé
+    // d'une flèche, texte d'une forme) est repeint après lui, au-dessus du
+    // halo qui le recouvrait.
+    const attached = new Set(
+      lit.flatMap((e) => (e.type === "arrow" && e.label ? [e.label] : [])),
+    );
+    const labels = lit.length
+      ? current.elements.filter(
+          (e) =>
+            e.type === "text" &&
+            !highlight!.has(e.id) &&
+            !current.exclude?.has(e.id) &&
+            (attached.has(e.id) ||
+              (e.in !== undefined && highlight!.has(e.in))),
+        )
+      : [];
     const above = [
-      ...(highlight?.size
-        ? current.elements.filter((e) => highlight.has(e.id))
-        : []),
+      ...lit,
+      ...labels,
       ...(extra ?? []),
       ...(draft ? [draft] : []),
     ];

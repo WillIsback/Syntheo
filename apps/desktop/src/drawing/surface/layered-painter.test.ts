@@ -124,6 +124,46 @@ describe("rendu en deux couches du cadre de dessin", () => {
     });
   });
 
+  // QA 0.10.0-20 (D-B) : le halo d'une flèche recouvrait son libellé
+  // rattaché, peint dans la couche. Le libellé est repeint après elle.
+  it("repeint par-dessus le halo le libellé rattaché à une flèche visée", () => {
+    const { painter, main, draw, runFrame } = setup();
+    const label: SketchElement = {
+      id: "t",
+      type: "text",
+      ink: "black",
+      x: 120,
+      y: 80,
+      text: "Audio et notes",
+    };
+    const arrow: SketchElement = {
+      id: "f",
+      type: "arrow",
+      ink: "black",
+      x1: 100,
+      y1: 90,
+      x2: 300,
+      y2: 90,
+      label: "t",
+    };
+    painter.setScene({
+      ctx: main,
+      width: 680,
+      height: 300,
+      ratio: 2,
+      elements: [stroke("a"), label, arrow],
+      mode: "light",
+    });
+    painter.schedule(() => ({
+      highlight: new Set(["f"]),
+      highlightColor: "#00f",
+    }));
+    runFrame();
+
+    const [, drawn] = drawnOn(draw, "main")[0]!;
+    expect(drawn).toEqual([arrow, label]);
+  });
+
   it("pendant un glisser, sort de la couche fixe ce qui bouge et le dessine par-dessus, avec le cadre de sélection", () => {
     const { painter, main, draw, runFrame } = setup();
     const elements = [stroke("a"), stroke("b"), stroke("c")];
