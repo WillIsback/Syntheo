@@ -13,7 +13,8 @@
 //   niveau qui le contenait ; un élément de liste resté vide est retiré ;
 // - un repère seul sans image à désigner (rang hors bornes, image sans pièce
 //   jointe, « [Image] » sans numéro) est retiré ; au milieu d'une phrase, il
-//   reste du texte ;
+//   reste du texte. Exception (QA 0.10.0-19) : un « [Image] » unique désigne
+//   l'image que la requête désignait seule ainsi (`soleUnnumbered`) ;
 // - une image citée plusieurs fois n'apparaît qu'à sa première occurrence ;
 //   `replaceImageMarkers` ne pose pas une image que le modèle ne cite pas :
 //   `appendTrailingImages` (summary-trailing-images) l'ajoute ensuite à la
@@ -47,12 +48,21 @@ const LEAF_BLOCKS = new Set(["paragraph", "heading", "codeBlock"]);
 export function replaceImageMarkers(
   doc: JSONContent,
   attachmentIds: ReadonlyArray<string | null | undefined>,
+  /**
+   * Image que la requête désignait seule par « [Image] », sans numéro (le
+   * modèle ne lisait pas les images) : un « [Image] » unique dans la
+   * réponse la désigne (QA 0.10.0-19, D4).
+   */
+  soleUnnumbered?: string | null,
 ): JSONContent {
   if (!doc.content) return doc;
 
+  const unnumbered =
+    soleUnnumbered && countUnnumbered(doc) === 1 ? soleUnnumbered : null;
   const placed = new Set<string>();
   const resolve = (rank: number | null): MarkerResolution => {
-    const id = rank !== null && rank >= 1 ? attachmentIds[rank - 1] : null;
+    const id =
+      rank === null ? unnumbered : rank >= 1 ? attachmentIds[rank - 1] : null;
     if (typeof id !== "string" || id.length === 0 || placed.has(id)) {
       return { attachmentId: null };
     }
@@ -123,4 +133,11 @@ export function replaceImageMarkers(
     ...doc,
     content: content.length > 0 ? content : [{ type: "paragraph" }],
   };
+}
+
+/** Repères « [Image] » sans numéro du document, hors code. */
+function countUnnumbered(node: JSONContent): number {
+  if (markerRank(node) === null) return 1;
+  if (!node.content || isCode(node)) return 0;
+  return node.content.reduce((sum, child) => sum + countUnnumbered(child), 0);
 }

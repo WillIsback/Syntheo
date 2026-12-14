@@ -229,6 +229,7 @@ async function persistSummary({
               stripRemoteImages: true,
             }),
             sentIds,
+            transformedArgs.soleUnnumberedId,
           ),
           transformedArgs.noteImageIds ?? sentIds,
           tagNames,

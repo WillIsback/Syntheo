@@ -129,3 +129,27 @@ describe("schéma vivant dans la synthèse", () => {
     expect(container.querySelector("canvas")).toBeNull();
   });
 });
+
+// QA 0.10.0-19 (D1) : le canvas s'affiche pixel pour pixel. Sa hauteur CSS
+// vaut sa hauteur interne divisée par la densité de l'écran, et non celle
+// de l'image dessous (332,61 px pour 333 : une rangée perdue).
+describe("schéma vivant pixel pour pixel", () => {
+  for (const ratio of [1, 2]) {
+    it(`hauteur CSS = hauteur interne / densité (${ratio})`, async () => {
+      vi.stubGlobal("devicePixelRatio", ratio);
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        608,
+      );
+      const tall = {
+        ...FILE,
+        scene: { ...FILE.scene, width: 680, height: 372 },
+      };
+
+      const { container } = await mount(async () => tall);
+
+      const canvas = container.querySelector("canvas")!;
+      expect(canvas.height).toBe(Math.round(372 * (608 / 680) * ratio));
+      expect(canvas.style.height).toBe(`${canvas.height / ratio}px`);
+    });
+  }
+});

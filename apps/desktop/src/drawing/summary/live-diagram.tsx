@@ -90,6 +90,10 @@ export function createLiveDiagram(load: LoadDiagram) {
       const scale = (shown / scene.width) * ratio;
       canvas.width = Math.round(scene.width * scale);
       canvas.height = Math.round(scene.height * scale);
+      // QA 0.10.0-19 (D1) : pixel pour pixel. La hauteur affichée suit la
+      // hauteur arrondie du canvas, pas celle de l'image dessous (une
+      // fraction de pixel rééchantillonnait le dessin et perdait une rangée).
+      canvas.style.height = `${canvas.height / ratio}px`;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);

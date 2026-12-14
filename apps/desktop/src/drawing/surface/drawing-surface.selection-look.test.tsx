@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PainterOverlay } from "./layered-painter";
@@ -91,6 +91,7 @@ describe("aspect d'une flèche sélectionnée", () => {
     const overlay = painted.read!();
     expect([...(overlay.highlight ?? [])]).toEqual(["f"]);
     expect(overlay.highlightColor).toBeTruthy();
+    expect(overlay.highlightGap).toBeTruthy();
 
     // Poignées : carrés bordés (strokeRect), remplis d'une autre couleur
     // que le halo (QA 0.10.0-18, D-C3 bis).
@@ -124,5 +125,49 @@ describe("aspect d'une flèche sélectionnée", () => {
     );
     expect(fills.length).toBeGreaterThan(0);
     expect(fills.every((f) => f !== overlay.highlightColor)).toBe(true);
+  });
+});
+
+// QA 0.10.0-19 (point 5) : la barre montre l'encre de l'élément choisi, pas
+// la dernière encre de dessin.
+describe("encre de la sélection dans la barre", () => {
+  it("montre l'encre noire d'une flèche noire sélectionnée", () => {
+    const { container } = render(
+      <DrawingSurface
+        initialScene={{
+          version: 1,
+          width: 680,
+          height: 300,
+          elements: [
+            {
+              id: "f",
+              type: "arrow",
+              ink: "black",
+              x1: 100,
+              y1: 90,
+              x2: 300,
+              y2: 95,
+            },
+          ],
+        }}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const root = container.querySelector("[data-drawing-surface]")!;
+    fireEvent.keyDown(root, { key: "v" });
+    const canvas = container.querySelector("canvas")!;
+    fireEvent.pointerDown(canvas, {
+      button: 0,
+      clientX: 200,
+      clientY: 92,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+
+    const pressed = (name: string) =>
+      screen.getByRole("button", { name }).getAttribute("aria-pressed");
+    expect(pressed("Black ink")).toBe("true");
+    expect(pressed("Green ink")).toBe("false");
   });
 });

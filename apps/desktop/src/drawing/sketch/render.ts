@@ -17,6 +17,8 @@ export type DrawSketchOptions = {
   paper?: { color: string; width: number; height: number };
   highlight?: ReadonlySet<string>;
   highlightColor?: string;
+  /** Liseré entre le halo et le trait (QA 0.10.0-19) : la couleur du fond. */
+  highlightGap?: string;
 };
 
 /** Contour d'un trait libre, pression du stylet ou simulée à la souris. */
@@ -150,7 +152,13 @@ export function drawSketch(
   ctx.lineJoin = "round";
   for (const element of elements) {
     if (options.highlight?.has(element.id) && options.highlightColor) {
-      drawElement(ctx, element, options.highlightColor, 6);
+      if (options.highlightGap) {
+        // Halo large, puis liseré du fond : l'encre ne s'y fond jamais.
+        drawElement(ctx, element, options.highlightColor, 10);
+        drawElement(ctx, element, options.highlightGap, 4);
+      } else {
+        drawElement(ctx, element, options.highlightColor, 6);
+      }
     }
     drawElement(ctx, element, inkColor(element.ink, options.mode), 0);
   }

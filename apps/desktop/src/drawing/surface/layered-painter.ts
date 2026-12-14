@@ -29,6 +29,7 @@ export type PainterOverlay = {
   draft?: SketchElement | null;
   highlight?: ReadonlySet<string>;
   highlightColor?: string;
+  highlightGap?: string;
   /** Éléments dessinés par-dessus la couche (aperçu d'un déplacement). */
   extra?: readonly SketchElement[];
   /** Décor dessiné en dernier, en coordonnées du croquis (sélection). */
@@ -79,7 +80,8 @@ export function createLayeredPainter(deps: {
     if (!current) return;
     if (layerDirty) paintLayer(current);
     const { ctx, ratio } = current;
-    const { draft, highlight, highlightColor, extra, decorate } = overlay();
+    const { draft, highlight, highlightColor, highlightGap, extra, decorate } =
+      overlay();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(
       0,
@@ -109,7 +111,13 @@ export function createLayeredPainter(deps: {
     if (drawn.length) {
       deps.draw(ctx, drawn, {
         mode: current.mode,
-        ...(highlight?.size ? { highlight, highlightColor } : {}),
+        ...(highlight?.size
+          ? {
+              highlight,
+              highlightColor,
+              ...(highlightGap ? { highlightGap } : {}),
+            }
+          : {}),
       });
     }
     decorate?.(ctx);

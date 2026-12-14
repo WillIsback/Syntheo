@@ -156,6 +156,26 @@ describe("drawSketch", () => {
     expect(calls.some((c) => c.style === "surbrillance")).toBe(true);
   });
 
+  // QA 0.10.0-19 (point 4) : un liseré du fond sépare le halo du trait,
+  // dans l'ordre halo, liseré, encre.
+  it("sépare le halo du trait par un liseré du fond", () => {
+    const { ctx, calls } = recorder();
+    drawSketch(ctx, [elements[0]!], {
+      mode: "light",
+      highlight: new Set(["r1"]),
+      highlightColor: "surbrillance",
+      highlightGap: "fond",
+    });
+    const styles = calls
+      .map((c) => c.style)
+      .filter((style) => style === "surbrillance" || style === "fond");
+    expect(styles[0]).toBe("surbrillance");
+    expect(styles).toContain("fond");
+    expect(styles.lastIndexOf("surbrillance")).toBeLessThan(
+      styles.indexOf("fond"),
+    );
+  });
+
   // Point 3 de la QA 0.10.0-5 (option A) : un ajout du modèle reporté dans
   // le croquis se trace en pointillé, comme dans le schéma.
   it("trace en pointillé ce que le modèle a ajouté, en plein le reste", () => {

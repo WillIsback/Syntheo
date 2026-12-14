@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { DesignPalettes, PALETTE_IDS } from "@syntheo/design-system";
 
+import { inkColor } from "../sketch/ink";
+import { SKETCH_INKS } from "../sketch/scene";
 import { selectionColors } from "./selection-colors";
 
 // QA 0.10.0-18 (D-C3 bis) : le halo de sélection était dessiné en « accent »,
@@ -31,5 +33,25 @@ describe("couleurs de la sélection dans le cadre", () => {
         expect(colors.handleFill).toBe(card);
       });
     }
+  }
+});
+
+// QA 0.10.0-19 (point 4) : l'encre verte est la couleur principale ; une
+// sélection de cette couleur disparaissait sur un élément vert. La
+// sélection n'est aucune des encres, et un liseré du fond la sépare du
+// trait : il se lit sur le fond comme chaque encre.
+describe("sélection distincte des encres", () => {
+  for (const mode of ["light", "dark"] as const) {
+    it(`${mode} : ni encre, ni confondue avec une encre`, () => {
+      const colors = selectionColors("cha", mode);
+      const card = DesignPalettes.cha[mode].card;
+      for (const ink of SKETCH_INKS) {
+        const color = inkColor(ink, mode);
+        expect(colors.line.toLowerCase(), ink).not.toBe(color.toLowerCase());
+        // Le liseré (fond) se détache de chaque encre.
+        expect(contrast(colors.gap, color), ink).toBeGreaterThanOrEqual(3);
+      }
+      expect(colors.gap).toBe(card);
+    });
   }
 });

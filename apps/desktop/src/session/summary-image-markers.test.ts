@@ -496,3 +496,49 @@ describe("isolateImageMarkers", () => {
     expect(isolateImageMarkers(text)).toBe(text);
   });
 });
+
+// QA 0.10.0-19 (D4) : un modèle qui ne lit pas les images voit chaque image
+// sous « [Image] », sans numéro. Quand la requête n'en désigne qu'une et que
+// la réponse n'a qu'un « [Image] », ce repère est cette image ; sinon, la
+// règle reste : le repère sans numéro est retiré.
+describe("repère sans numéro d'une seule image", () => {
+  const unnumbered = (text: string, sole?: string) =>
+    replaceImageMarkers(
+      md2json(isolateImageMarkers(text), { stripRemoteImages: true }),
+      [],
+      sole,
+    ).content;
+
+  it("pose l'image au repère quand elle est la seule désignée", () => {
+    expect(unnumbered("Avant.\n\n[Image]\n\nAprès.", "dessin-1.png")).toEqual([
+      paragraph("Avant."),
+      image("dessin-1.png"),
+      paragraph("Après."),
+    ]);
+  });
+
+  it("retire deux repères sans numéro, comme avant", () => {
+    expect(
+      unnumbered("Avant.\n\n[Image]\n\nMilieu.\n\n[Image]", "dessin-1.png"),
+    ).toEqual([paragraph("Avant."), paragraph("Milieu.")]);
+  });
+
+  it("retire le repère sans image unique à désigner, comme avant", () => {
+    expect(unnumbered("Avant.\n\n[Image]\n\nAprès.")).toEqual([
+      paragraph("Avant."),
+      paragraph("Après."),
+    ]);
+  });
+
+  it("ne touche pas aux repères numérotés", () => {
+    expect(
+      replaceImageMarkers(
+        md2json(isolateImageMarkers("[Image 1]\n\n[Image]"), {
+          stripRemoteImages: true,
+        }),
+        ["photo.png"],
+        "dessin-1.png",
+      ).content,
+    ).toEqual([image("photo.png"), image("dessin-1.png")]);
+  });
+});

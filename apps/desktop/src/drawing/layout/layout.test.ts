@@ -676,3 +676,96 @@ describe("croquis des captures au Tableau (QA 0.10.0-18)", () => {
     });
   }
 });
+
+// QA 0.10.0-19 (D2) : croquis à deux cadres, mis en Processus, avec un lien
+// ajouté libellé entre deux étapes voisines. L'écart élargi vaut pour toute
+// la colonne ; les cadres ne se chevauchent pas ; chaque étape reste dans
+// le sien.
+describe("processus à deux cadres (QA 0.10.0-19)", () => {
+  const twoFrames = {
+    type: "processus",
+    title: "",
+    direction: "droite",
+    groups: [
+      { id: "usa", label: "USA" },
+      { id: "europe", label: "EUROPE" },
+    ],
+    nodes: [
+      { id: "ventes", label: "Ventes", group: "usa", source: "croquis" },
+      {
+        id: "stock",
+        label: "Stock",
+        sub: "12 000 unités",
+        group: "usa",
+        source: "croquis",
+      },
+      {
+        id: "entrepot-dallas",
+        label: "Entrepot Dallas",
+        group: "usa",
+        source: "croquis",
+      },
+      {
+        id: "logistique",
+        label: "Logistique",
+        group: "europe",
+        source: "croquis",
+      },
+      { id: "siege", label: "Siege", group: "europe", source: "croquis" },
+      {
+        id: "equipe-lyon",
+        label: "Equipe Lyon",
+        group: "europe",
+        source: "croquis",
+      },
+      {
+        id: "controle-qualite",
+        label: "Controle qualite",
+        group: "usa",
+        source: "ajout",
+      },
+    ],
+    links: [
+      { from: "entrepot-dallas", to: "equipe-lyon", source: "croquis" },
+      { from: "ventes", to: "stock", label: "dépend de", source: "ajout" },
+      {
+        from: "equipe-lyon",
+        to: "entrepot-dallas",
+        label: "retour",
+        source: "ajout",
+      },
+      { from: "stock", to: "controle-qualite", source: "croquis" },
+    ],
+  } as Diagram;
+
+  it("ne fait pas se chevaucher les cadres, chaque étape dans le sien", async () => {
+    const scene = await layoutDiagram(twoFrames, options);
+    const usa = scene.el.usa!;
+    const europe = scene.el.europe!;
+    expect(overlap(usa, europe), JSON.stringify([usa, europe])).toBe(false);
+    for (const n of twoFrames.nodes) {
+      const box = scene.el[n.id]!;
+      const other = n.group === "usa" ? europe : usa;
+      expect(overlap(box, other), n.id).toBe(false);
+    }
+  });
+
+  it("aligne les colonnes d'une rangée à l'autre", async () => {
+    const scene = await layoutDiagram(twoFrames, options);
+    const order = stepOrder(twoFrames);
+    const rows = new Map<number, number[]>();
+    for (const id of order) {
+      const box = scene.el[id]!;
+      rows.set(box.y + box.h / 2, [
+        ...(rows.get(box.y + box.h / 2) ?? []),
+        box.x,
+      ]);
+    }
+    const [first, ...others] = [...rows.values()];
+    for (const row of others) {
+      expect(row, JSON.stringify([...rows.values()])).toEqual(
+        first!.slice(0, row.length),
+      );
+    }
+  });
+});

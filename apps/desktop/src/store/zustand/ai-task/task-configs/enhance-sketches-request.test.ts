@@ -1,5 +1,5 @@
 import type { LanguageModel } from "ai";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { json2md } from "@syntheo/editor/markdown";
 
@@ -372,4 +372,52 @@ it("still cleans up both when a vision model receives both", async () => {
     "dessin-1.png",
   ]);
   expect(mocks.cleanUpSketch).toHaveBeenCalledTimes(2);
+});
+
+// QA 0.10.0-19 (D4) : sans vision, le croquis seul est désigné par
+// « [Image] » ; la synthèse le pose à ce repère s'il est unique.
+describe("image désignée seule par « [Image] »", () => {
+  it("est le croquis de la note, pour un modèle sans vision", async () => {
+    const { args } = await generate("gpt-3.5-turbo");
+    expect(args.soleUnnumberedId).toBe("dessin-1.png");
+  });
+
+  it("n'existe pas quand le modèle reçoit l'image numérotée", async () => {
+    const { args } = await generate("gpt-4o");
+    expect(args.soleUnnumberedId).toBeUndefined();
+  });
+
+  it("reste le même croquis quand le mémo et la note le citent", async () => {
+    await snapshotWithMemo(NOTE);
+    const { args } = await generate("gpt-3.5-turbo");
+    expect(args.soleUnnumberedId).toBe("dessin-1.png");
+  });
+
+  it("n'existe pas avec deux croquis différents", async () => {
+    await snapshotWithMemo({
+      ...NOTE,
+      content: [
+        NOTE.content[0],
+        {
+          type: "image",
+          attrs: {
+            attachmentId: "dessin-0.png",
+            drawingSceneId: "dessin-0.scene.json",
+            editorWidth: 100,
+          },
+        },
+      ],
+    });
+    mocks.attachmentList.mockResolvedValue({
+      status: "ok",
+      data: [
+        "dessin-0.png",
+        "dessin-0.scene.json",
+        "dessin-1.png",
+        "dessin-1.scene.json",
+      ].map(file),
+    });
+    const { args } = await generate("gpt-3.5-turbo");
+    expect(args.soleUnnumberedId).toBeUndefined();
+  });
 });
