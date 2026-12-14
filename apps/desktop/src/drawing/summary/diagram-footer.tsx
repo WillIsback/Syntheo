@@ -23,6 +23,7 @@ import { type DiagramStyle, provenanceOf } from "../diagram/scene";
 import type { DiagramFile } from "./diagram-file";
 import { InstructionPopover } from "./instruction-popover";
 import { diagramTypeName } from "./labels";
+import { moreFocusKey, takeMoreFocus, wantMoreFocus } from "./more-focus";
 
 import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
 
@@ -37,7 +38,6 @@ export function DiagramFooter({
   onEditSketch,
   sketchAttachmentId,
   onKeepSketch,
-  refocusMoreRef,
   onRegenerate,
   onStyle,
   onType,
@@ -58,7 +58,6 @@ export function DiagramFooter({
   /** `null` : schéma tiré de la synthèse, sans gestes du croquis. */
   sketchAttachmentId: string | null;
   onKeepSketch?: () => void;
-  refocusMoreRef: { current: boolean };
   onRegenerate: (instruction?: string) => void;
   onStyle: (style: DiagramStyle) => void;
   onType: (type: DiagramType) => void;
@@ -188,7 +187,7 @@ export function DiagramFooter({
           open={instructing}
           onOpenChange={setInstructing}
           onSubmit={(instruction) => {
-            refocusMoreRef.current = true;
+            wantMoreFocus(moreFocusKey(sessionId, sketchAttachmentId));
             onRegenerate(instruction);
           }}
         >
@@ -200,12 +199,13 @@ export function DiagramFooter({
                 className="h-7 w-7 p-0"
                 aria-label={t`More actions`}
                 title={t`More actions`}
-                ref={(button) => {
-                  if (button && refocusMoreRef.current) {
-                    refocusMoreRef.current = false;
-                    button.focus();
-                  }
-                }}
+                ref={(button) =>
+                  takeMoreFocus(
+                    moreFocusKey(sessionId, sketchAttachmentId),
+                    button,
+                    !busy && !instructing,
+                  )
+                }
               >
                 <DotsThree className="size-4" aria-hidden />
               </Button>

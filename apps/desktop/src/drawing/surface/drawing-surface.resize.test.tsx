@@ -125,4 +125,27 @@ describe("poignée de coin du cadre de dessin", () => {
     expect(scene.width).toBeGreaterThanOrEqual(620 + 28);
     expect(scene.height).toBeGreaterThanOrEqual(300 + 28);
   });
+
+  // QA 0.10.0-14 (D2) : un cadre neuf dans une note étroite (674 px pendant
+  // l'écoute) prend la largeur du contenu, sans réduction CSS du canvas.
+  it("un cadre neuf ne dépasse pas la zone de contenu de la note", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.hasAttribute("data-note") ? 674 : 0;
+      },
+    );
+    const { container } = render(
+      <div data-note="">
+        <DrawingSurface
+          initialScene={null}
+          onFinish={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </div>,
+    );
+    const frame = container.querySelector("[data-note] > div") as HTMLElement;
+    expect(frame.style.maxWidth).toBe("674px");
+    // Le canvas garde le rapport largeur / hauteur de la scène, à l'échelle 1.
+    expect(container.innerHTML).toContain("aspect-ratio: 672 / 300");
+  });
 });

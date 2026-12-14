@@ -22,7 +22,6 @@ export function IllustrationFooter({
   setBusy,
   failed,
   setFailed,
-  refocusMoreRef,
   onEditDiagram,
 }: {
   context: FigureContext;
@@ -35,7 +34,6 @@ export function IllustrationFooter({
   setBusy: (busy: boolean) => void;
   failed: boolean;
   setFailed: (failed: boolean) => void;
-  refocusMoreRef: { current: boolean };
   onEditDiagram: () => void;
 }) {
   const regenerateFromSummary = async (instruction?: string) => {
@@ -79,7 +77,6 @@ export function IllustrationFooter({
   return (
     <DiagramFooter
       sessionId={context.sessionId}
-      refocusMoreRef={refocusMoreRef}
       file={file}
       busy={busy}
       failed={failed}

@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Pied de figure de la synthèse (spec § 2.3) : croquis en cours, échec avec
@@ -717,6 +718,90 @@ describe("pied de figure en une ligne", () => {
         screen.getByRole("button", { name: "More actions" }),
       ),
     );
+  });
+
+  // QA 0.10.0-14 (D1) : update() recrée la vue du nœud ; le pied est
+  // remonté et un drapeau tenu dans le composant se perdait.
+  function NodeView({ initial }: { initial: Record<string, unknown> }) {
+    const [attrs, setAttrs] = useState(initial);
+    return (
+      <div key={String(attrs.attachmentId)}>
+        <Footer
+          attrs={attrs}
+          update={(next) => setAttrs((a) => ({ ...a, ...next }))}
+        />
+      </div>
+    );
+  }
+
+  async function sendInstruction() {
+    let resolve: (value: unknown) => void = () => {};
+    mocks.regenerateDiagram.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    render(
+      <>
+        <input aria-label="ailleurs" />
+        <NodeView initial={DIAGRAM} />
+      </>,
+    );
+    fireEvent.click(await fromMore("Regenerate with an instruction…"));
+    const field = await screen.findByRole("textbox", {
+      name: "What should change?",
+    });
+    fireEvent.change(field, { target: { value: "Ajoute le fournil." } });
+    fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
+    await screen.findByText("Tidying up the diagram…");
+    return resolve;
+  }
+
+  it("la consigne rend le focus au « … » du pied recréé après la mise au propre", async () => {
+    const resolve = await sendInstruction();
+    (document.activeElement as HTMLElement | null)?.blur();
+    await act(async () => {
+      resolve(NEXT);
+    });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "More actions" }),
+      ),
+    );
+  });
+
+  // La vue du nœud peut être recréée après le retour du pied : le « … »
+  // retiré repasse le focus au suivant.
+  it("rend aussi le focus quand la vue est recréée après le retour du pied", async () => {
+    const resolve = await sendInstruction();
+    (document.activeElement as HTMLElement | null)?.blur();
+    await act(async () => {
+      setCleanupState("s", "dessin-1.png", null);
+    });
+    await act(async () => {
+      resolve(NEXT);
+    });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "More actions" }),
+      ),
+    );
+  });
+
+  it("ne vole pas le focus parti ailleurs pendant la mise au propre", async () => {
+    const resolve = await sendInstruction();
+    const elsewhere = screen.getByRole("textbox", { name: "ailleurs" });
+    elsewhere.focus();
+    await act(async () => {
+      setCleanupState("s", "dessin-1.png", null);
+    });
+    expect(document.activeElement).toBe(elsewhere);
+    await act(async () => {
+      resolve(NEXT);
+    });
+    await screen.findByRole("button", { name: "More actions" });
+    await act(async () => {});
+    expect(document.activeElement).toBe(elsewhere);
   });
 
   it("Échap ferme le menu sans quitter la note", async () => {
