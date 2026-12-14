@@ -1,11 +1,13 @@
 import { act, cleanup, render } from "@testing-library/react";
+import { undo } from "prosemirror-history";
 import { createRef } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { NoteEditor, type NoteEditorRef } from "./index";
 
 // Issue 995 : la suite du titre coupée par Entrée est envoyée en tête de la
-// note par `insertAtStartAndFocus` ; le texte doit y arriver vraiment.
+// note par `insertAtStartAndFocus`. Comme dans un traitement de texte, elle
+// devient un paragraphe à part, curseur à son début, en un pas d'historique.
 
 beforeAll(() => {
   const empty = () => ({
@@ -29,30 +31,68 @@ afterEach(() => {
   cleanup();
 });
 
+async function mount() {
+  const content = [
+    { type: "paragraph", content: [{ type: "text", text: "Première ligne" }] },
+  ];
+  const ref = createRef<NoteEditorRef>();
+  let ready = false;
+  render(
+    <NoteEditor
+      ref={ref}
+      initialContent={{ type: "doc", content } as never}
+      onViewReady={() => {
+        ready = true;
+      }}
+    />,
+  );
+  await vi.waitFor(() => expect(ready).toBe(true));
+  return { view: ref.current!.view!, commands: ref.current!.commands };
+}
+
+const paragraphs = (view: NonNullable<NoteEditorRef["view"]>) => {
+  const texts: string[] = [];
+  view.state.doc.forEach((node) => texts.push(node.textContent));
+  return texts;
+};
+
 describe("insertAtStartAndFocus", () => {
-  it("met le texte transféré en tête de la note", async () => {
-    const ref = createRef<NoteEditorRef>();
-    let ready = false;
-    render(
-      <NoteEditor
-        ref={ref}
-        initialContent={{
-          type: "doc",
-          content: [
-            { type: "paragraph", content: [{ type: "text", text: "Notes" }] },
-          ],
-        }}
-        onViewReady={() => {
-          ready = true;
-        }}
-      />,
-    );
-    await vi.waitFor(() => expect(ready).toBe(true));
+  it("met la suite coupée, sans ses blancs, dans un paragraphe à part en tête", async () => {
+    const { view, commands } = await mount();
 
     act(() => {
-      ref.current!.commands.insertAtStartAndFocus(" budget");
+      commands.insertAtStartAndFocus("  budget ");
     });
 
-    expect(ref.current!.view!.state.doc.textContent).toBe(" budgetNotes");
+    expect(paragraphs(view)).toEqual(["budget", "Première ligne"]);
+    const { selection } = view.state;
+    expect(selection.empty).toBe(true);
+    expect(selection.$from.parentOffset).toBe(0);
+    expect(selection.$from.parent.textContent).toBe("budget");
+  });
+
+  it("n'ajoute rien pour une suite vide ou faite de blancs", async () => {
+    const { view, commands } = await mount();
+    const before = view.state.doc;
+
+    act(() => {
+      commands.insertAtStartAndFocus("   ");
+    });
+
+    expect(view.state.doc.eq(before)).toBe(true);
+  });
+
+  it("s'annule en un seul pas d'historique", async () => {
+    const { view, commands } = await mount();
+    const before = view.state.doc;
+
+    act(() => {
+      commands.insertAtStartAndFocus("budget");
+    });
+    act(() => {
+      undo(view.state, view.dispatch);
+    });
+
+    expect(view.state.doc.eq(before)).toBe(true);
   });
 });
