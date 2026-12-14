@@ -16,6 +16,7 @@ import {
 import { setDragThumbnail } from "./drag-thumbnail";
 import { useDrawingEditor } from "./drawing-editor";
 import { getSafeNodePos } from "./error-boundary";
+import { setFigureAttrs } from "./figure-attrs";
 import { useSettledSrc } from "./settled-src";
 import { ZoomableImage } from "./zoomable-image";
 
@@ -239,13 +240,8 @@ export const ResizableImageView = forwardRef<
       const pos = getSafeNodePos(getPos);
       if (pos === null) return;
 
-      const tr = view.state.tr.setNodeMarkup(pos, undefined, {
-        ...node.attrs,
-        ...attrs,
-      });
-      view.dispatch(
-        options?.history === false ? tr.setMeta("addToHistory", false) : tr,
-      );
+      // QA 0.10.0-16 (L91) : voir figure-attrs.ts.
+      view.dispatch(setFigureAttrs(view.state.tr, pos, attrs, options));
     },
   );
 

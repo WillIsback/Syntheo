@@ -296,6 +296,11 @@ export function DrawingSurface({
     const scene: SketchScene = {
       ...emptySketchScene(width, height),
       elements: linkStructure(current),
+      // QA 0.10.0-16 (C1) : les ajouts refusés restent refusés, même quand
+      // le croquis est enregistré depuis « Mes notes ».
+      ...(initialScene?.declined?.length
+        ? { declined: initialScene.declined }
+        : {}),
     };
     try {
       onFinish({ scene, png: await exportSketchPng(scene) });
@@ -303,7 +308,7 @@ export function DrawingSurface({
       finishingRef.current = false;
       console.error("[drawing] export failed", error);
     }
-  }, [height, onCancel, onFinish, width]);
+  }, [height, initialScene, onCancel, onFinish, width]);
 
   // Un clic hors du cadre termine le dessin (spec § 2.1).
   useEffect(() => {

@@ -20,6 +20,7 @@ export {
   getSafeNodePos,
   withNodeViewErrorBoundary,
 } from "./error-boundary";
+export { setFigureAttrs } from "./figure-attrs";
 export {
   fileAttachmentNodeSpec,
   FileAttachmentView,

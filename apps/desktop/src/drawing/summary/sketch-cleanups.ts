@@ -51,6 +51,8 @@ type SummaryArgs = {
   sketches?: NoteSketch[];
   imageContext: EnhanceImageContext[];
   postMeetingMemo: string;
+  /** Note où chaque croquis est décrit (QA 0.10.0-16) ; sinon la note. */
+  sketchNote?: string;
   transcripts: Transcript[];
   /** Langue de la synthèse (spec § 12.3). */
   language?: string | null;
@@ -152,7 +154,7 @@ export function startSketchCleanups(input: {
           sessionId: input.sessionId,
           model: input.model,
           sketch,
-          note: input.args.postMeetingMemo,
+          note: input.args.sketchNote ?? input.args.postMeetingMemo,
           transcripts: input.args.transcripts,
           language: input.args.language ?? undefined,
           // Banc 12c : pas d'image pour cette passe (le modèle tournait à

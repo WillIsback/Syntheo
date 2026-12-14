@@ -301,3 +301,73 @@ describe("flèches des ajouts reportés", () => {
     }
   });
 });
+
+// QA 0.10.0-16 (C2) : supprimer une boîte ajoutée emporte la flèche ajoutée
+// qui y menait, et son libellé ; elle ne reste pas pendante (openArrows).
+describe("flèches d'un ajout supprimé", () => {
+  const user: SketchElement[] = [
+    { id: "r1", type: "rect", ink: "green", x: 20, y: 40, w: 120, h: 60 },
+    {
+      id: "t1",
+      type: "text",
+      ink: "green",
+      x: 30,
+      y: 60,
+      text: "Postes",
+      in: "r1",
+    },
+    {
+      id: "u1",
+      type: "arrow",
+      ink: "black",
+      x1: 140,
+      y1: 70,
+      x2: 400,
+      y2: 70,
+      from: "r1",
+    },
+  ];
+  // Après « Terminer », linkStructure a détaché la flèche ajoutée de la
+  // boîte supprimée.
+  const edited = {
+    version: 1 as const,
+    width: 680,
+    height: 300,
+    elements: [
+      ...user,
+      {
+        id: "a1",
+        type: "arrow" as const,
+        ink: "green" as const,
+        origin: "ajout" as const,
+        x1: 80,
+        y1: 100,
+        x2: 80,
+        y2: 180,
+        from: "r1",
+        label: "l1",
+      },
+      {
+        id: "l1",
+        type: "text" as const,
+        ink: "green" as const,
+        origin: "ajout" as const,
+        x: 90,
+        y: 130,
+        text: "contrôle",
+      },
+    ],
+  };
+  const original = { ...edited, elements: user };
+
+  it("retire la flèche ajoutée pendante et son libellé ajouté", () => {
+    const next = withDeclined(edited, original, { r9: "Douane" });
+    expect(next.elements.map((e) => e.id)).toEqual(["r1", "t1", "u1"]);
+    expect(next.declined).toEqual(["Douane"]);
+  });
+
+  it("laisse les flèches de l'utilisateur, même détachées", () => {
+    const next = withDeclined(edited, original, { r9: "Douane" });
+    expect(next.elements.find((e) => e.id === "u1")).toBeDefined();
+  });
+});
