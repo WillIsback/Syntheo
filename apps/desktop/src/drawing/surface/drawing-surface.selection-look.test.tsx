@@ -234,3 +234,59 @@ describe("cadre de sélection d'une boîte", () => {
     expect(Math.min(...frames)).toBeGreaterThanOrEqual(2);
   });
 });
+
+// QA 0.10.0-21 (D-B bis) : une flèche ou un trait seul n'a pas de cadre
+// pointillé, qui rayait le libellé ; le halo et les poignées suffisent.
+describe("cadre d'une flèche seule", () => {
+  it("n'est pas tracé", () => {
+    const { container } = render(
+      <DrawingSurface
+        initialScene={{
+          version: 1,
+          width: 680,
+          height: 300,
+          elements: [
+            {
+              id: "f",
+              type: "arrow",
+              ink: "black",
+              x1: 100,
+              y1: 90,
+              x2: 300,
+              y2: 95,
+            },
+          ],
+        }}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const root = container.querySelector("[data-drawing-surface]")!;
+    fireEvent.keyDown(root, { key: "v" });
+    const canvas = container.querySelector("canvas")!;
+    fireEvent.pointerDown(canvas, {
+      button: 0,
+      clientX: 200,
+      clientY: 92,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+
+    const dashed: number[] = [];
+    let dash: number[] = [];
+    const target = {
+      setLineDash(d: number[]) {
+        dash = d;
+      },
+      strokeRect(_x: number, _y: number, w: number) {
+        if (dash.length) dashed.push(w);
+      },
+    };
+    const ctx = new Proxy(target, {
+      get: (t, key) => (key in t ? t[key as keyof typeof t] : () => {}),
+      set: () => true,
+    }) as unknown as CanvasRenderingContext2D;
+    painted.read!().decorate?.(ctx);
+    expect(dashed).toEqual([]);
+  });
+});

@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { createHistory } from "../sketch/history";
+import { inkColor } from "../sketch/ink";
 import { drawSketch, SKETCH_FONT, SKETCH_LINE_HEIGHT } from "../sketch/render";
 import {
   type ArrowHeads,
@@ -62,7 +63,35 @@ const EDGE_MARGIN = 30;
 const RESIZE_STEP = 20;
 
 /** `editId` : texte existant modifié (double clic de l'outil Sélection). */
-type TextDraft = { x: number; y: number; value: string; editId?: string };
+type TextDraft = {
+  x: number;
+  y: number;
+  value: string;
+  editId?: string;
+  /** Encre de l'élément modifié ; absente : l'encre de dessin. */
+  ink?: SketchInk;
+};
+
+/**
+ * Le champ de saisie place ses lettres plus haut que le canvas (2 px sous
+ * le haut du cadre, ligne de base « top ») : 3 px mesurés par la QA sur la
+ * 0.10.0-21 (D-E). Décalage d'affichage seul : la position du texte ne
+ * change pas.
+ */
+export const TEXT_EDIT_NUDGE = 3;
+
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+/** Largeur de la plus longue ligne, dans la police du croquis. */
+function textWidth(value: string): number {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (measureCtx) measureCtx.font = SKETCH_FONT;
+  return Math.max(
+    0,
+    ...value
+      .split("\n")
+      .map((line) => measureCtx?.measureText(line).width ?? line.length * 9),
+  );
+}
 
 const NOTHING: ReadonlySet<string> = new Set();
 
@@ -199,7 +228,16 @@ export function DrawingSurface({
     const shown = extra.length
       ? current.map((e) => extra.find((x) => x.id === e.id) ?? e)
       : current;
-    const box = selected.size ? selectionBounds(shown, selected) : null;
+    // QA 0.10.0-21 (D-B bis) : une flèche ou un trait seul n'a pas de cadre
+    // pointillé, qui rayait son libellé ; halo et poignées suffisent.
+    const lone =
+      selected.size === 1 &&
+      shown.some(
+        (e) =>
+          selected.has(e.id) && (e.type === "arrow" || e.type === "stroke"),
+      );
+    const box =
+      selected.size && !lone ? selectionBounds(shown, selected) : null;
     const single =
       selected.size === 1
         ? shown.find(
@@ -227,7 +265,7 @@ export function DrawingSurface({
       highlightGap,
       extra,
       decorate:
-        box || marquee
+        box || marquee || lines.length
           ? (ctx: CanvasRenderingContext2D) => {
               ctx.save();
               ctx.strokeStyle = highlightColor;
@@ -601,6 +639,7 @@ export function DrawingSurface({
         y: target.y,
         value: target.text,
         editId: target.id,
+        ink: target.ink,
       });
       return;
     }
@@ -795,14 +834,21 @@ export function DrawingSurface({
           <>
             <textarea
               autoFocus
+              // QA 0.10.0-21 (D-E) : curseur en fin de texte (WebKitGTK le
+              // met au début).
+              ref={(input) => {
+                if (input && input.dataset.placed !== "1") {
+                  input.dataset.placed = "1";
+                  input.setSelectionRange(
+                    input.value.length,
+                    input.value.length,
+                  );
+                }
+              }}
               aria-label={t`Text`}
               value={text.value}
               maxLength={200}
               rows={Math.max(1, text.value.split("\n").length)}
-              cols={Math.max(
-                12,
-                ...text.value.split("\n").map((line) => line.length + 1),
-              )}
               onChange={(e) => setText({ ...text, value: e.target.value })}
               onKeyDown={(e) => {
                 e.stopPropagation();
@@ -819,10 +865,13 @@ export function DrawingSurface({
                 }
               }}
               onBlur={commitText}
-              className="text-foreground absolute resize-none overflow-hidden bg-transparent outline-none"
+              className="absolute resize-none overflow-hidden bg-transparent outline-none"
               style={{
+                color: inkColor(text.ink ?? ink, mode),
                 left: `${(text.x / width) * 100}%`,
-                top: `${(text.y / height) * 100}%`,
+                top: `${((text.y + TEXT_EDIT_NUDGE) / height) * 100}%`,
+                // Le champ suit la saisie, mesurée dans la police du croquis.
+                width: Math.ceil(textWidth(text.value)) + 12,
                 font: SKETCH_FONT,
                 lineHeight: `${SKETCH_LINE_HEIGHT}px`,
                 minWidth: 80,

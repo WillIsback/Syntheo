@@ -12,9 +12,10 @@ vi.mock("./export-png", () => ({
   exportSketchPng: async () => new Uint8Array([1]),
 }));
 
+import { inkColor } from "../sketch/ink";
 import { SKETCH_LINE_HEIGHT } from "../sketch/render";
 import type { SketchScene } from "../sketch/scene";
-import { DrawingSurface } from "./drawing-surface";
+import { DrawingSurface, TEXT_EDIT_NUDGE } from "./drawing-surface";
 
 // Issue 991 : texte sur plusieurs lignes. Entrée passe à la ligne ;
 // Ctrl+Entrée ou un clic ailleurs valide ; Échap annule.
@@ -92,5 +93,86 @@ describe("texte sur plusieurs lignes dans le croquis", () => {
   it("l'aide indique Ctrl+Entrée pendant la saisie", () => {
     open();
     expect(screen.getByText(/Ctrl\+Enter/)).toBeTruthy();
+  });
+});
+
+// QA 0.10.0-21 (D-E) : un texte du croquis en modification garde son
+// encre, sa place au rendu, prend le curseur en fin et s'élargit avec la
+// saisie.
+describe("texte en modification", () => {
+  const RED_TEXT: SketchScene = {
+    version: 1,
+    width: 680,
+    height: 300,
+    elements: [
+      {
+        id: "t",
+        type: "text",
+        ink: "red",
+        x: 100,
+        y: 60,
+        w: 150,
+        h: 20,
+        text: "Capacité du serveur ?",
+      },
+    ],
+  };
+
+  function edit() {
+    const { container } = render(
+      <DrawingSurface
+        initialScene={RED_TEXT}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const root = container.querySelector("[data-drawing-surface]")!;
+    fireEvent.keyDown(root, { key: "v" });
+    const canvas = container.querySelector("canvas")!;
+    fireEvent.doubleClick(canvas, { clientX: 120, clientY: 70 });
+    return screen.getByRole("textbox", {
+      name: "Text",
+    }) as HTMLTextAreaElement;
+  }
+
+  it("s'écrit dans l'encre de l'élément", () => {
+    const input = edit();
+    const probe = document.createElement("span");
+    probe.style.color = inkColor("red", "light");
+    expect(input.style.color).toBe(probe.style.color);
+  });
+
+  it("met le curseur en fin de texte", () => {
+    const input = edit();
+    expect(input.selectionStart).toBe("Capacité du serveur ?".length);
+    expect(input.selectionEnd).toBe("Capacité du serveur ?".length);
+  });
+
+  it("garde la place du texte au rendu", () => {
+    const input = edit();
+    expect(parseFloat(input.style.top)).toBeCloseTo(
+      ((60 + TEXT_EDIT_NUDGE) / 300) * 100,
+      3,
+    );
+    expect(parseFloat(input.style.left)).toBeCloseTo((100 / 680) * 100, 3);
+  });
+
+  it("s'élargit avec la saisie, à la mesure de la police", () => {
+    const measure = {
+      font: "",
+      measureText: (s: string) => ({ width: s.length * 10 }),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      new Proxy(measure, {
+        get: (t, key) => (key in t ? t[key as keyof typeof t] : () => {}),
+        set: () => true,
+      }) as unknown as CanvasRenderingContext2D,
+    );
+    const input = edit();
+    const longer = "Capacité du serveur ? 42 services";
+    fireEvent.change(input, { target: { value: longer } });
+    expect(parseFloat(input.style.width)).toBeGreaterThanOrEqual(
+      longer.length * 10,
+    );
   });
 });

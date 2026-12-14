@@ -164,6 +164,51 @@ describe("rendu en deux couches du cadre de dessin", () => {
     expect(drawn).toEqual([arrow, label]);
   });
 
+  // QA 0.10.0-21 (D-B bis) : le cadre pointillé d'une sélection multiple
+  // rayait le libellé ; le libellé est repeint après le cadre.
+  it("repeint le libellé rattaché après le cadre de sélection", () => {
+    const { painter, main, draw, runFrame } = setup();
+    const label: SketchElement = {
+      id: "t",
+      type: "text",
+      ink: "black",
+      x: 120,
+      y: 80,
+      text: "Audio et notes",
+    };
+    const arrow: SketchElement = {
+      id: "f",
+      type: "arrow",
+      ink: "black",
+      x1: 100,
+      y1: 90,
+      x2: 300,
+      y2: 90,
+      label: "t",
+    };
+    painter.setScene({
+      ctx: main,
+      width: 680,
+      height: 300,
+      ratio: 2,
+      elements: [stroke("a"), label, arrow],
+      mode: "light",
+    });
+    const order: string[] = [];
+    draw.mockImplementation((_ctx, drawn: SketchElement[]) => {
+      order.push(drawn.map((e) => e.id).join("+"));
+    });
+    painter.schedule(() => ({
+      highlight: new Set(["f", "a"]),
+      highlightColor: "#00f",
+      decorate: () => order.push("cadre"),
+    }));
+    runFrame();
+
+    expect(order.indexOf("cadre")).toBeGreaterThanOrEqual(0);
+    expect(order.slice(order.indexOf("cadre") + 1)).toEqual(["t"]);
+  });
+
   it("pendant un glisser, sort de la couche fixe ce qui bouge et le dessine par-dessus, avec le cadre de sélection", () => {
     const { painter, main, draw, runFrame } = setup();
     const elements = [stroke("a"), stroke("b"), stroke("c")];
