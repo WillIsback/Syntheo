@@ -12,6 +12,7 @@ import {
   drawNodeText,
   linkHeads,
   iconInk,
+  linkLabelFont,
   type TextStyle,
 } from "./paint";
 import type {
@@ -206,7 +207,7 @@ export function drawLinkTableau(
       ctx,
       link.label,
       link.labelAt,
-      `400 ${text.subSize}px ${text.subFont}`,
+      linkLabelFont("tableau", text),
       colors,
     );
   }

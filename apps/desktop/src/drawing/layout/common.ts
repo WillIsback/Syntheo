@@ -10,7 +10,7 @@ import type {
   DiagramNode,
   DiagramScene,
 } from "../diagram/scene";
-import { secondLines, wrapLabel } from "../diagram/text";
+import { SUB_MAX_LINES, secondLines, wrapLabel } from "../diagram/text";
 
 export { secondLines };
 
@@ -77,7 +77,9 @@ export function naturalWidth(node: LayerNode, o: LayoutOptions): number {
 export function nodeHeight(node: LayerNode, w: number, o: LayoutOptions) {
   const width = w - NODE_PAD * 2 - 8 - (node.icon ? ICON_SPACE : 0);
   const lines = wrapLabel(node.label, width, o.measureLabel).length;
-  const subLines = secondLines(node).length;
+  const subLines = secondLines(node).flatMap((line) =>
+    wrapLabel(line, width + 8, o.measureSub, SUB_MAX_LINES),
+  ).length;
   const h =
     lines * o.text.labelLine + subLines * o.text.subLine + NODE_V_PAD * 2;
   return Math.ceil(Math.max(node.kind === "note" ? NOTE_MIN_H : NODE_MIN_H, h));

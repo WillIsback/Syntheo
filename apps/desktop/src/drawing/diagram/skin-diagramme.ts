@@ -10,6 +10,8 @@ import {
   linkHeads,
   iconInk,
   FONT_GEIST,
+  linkLabelFont,
+  textStyle,
   type TextStyle,
 } from "./paint";
 import type {
@@ -167,7 +169,7 @@ export function drawLinkDiagramme(
       ctx,
       link.label,
       link.labelAt,
-      `400 12px ${FONT_GEIST}`,
+      linkLabelFont("diagramme", textStyle("geist")),
       colors,
     );
   }

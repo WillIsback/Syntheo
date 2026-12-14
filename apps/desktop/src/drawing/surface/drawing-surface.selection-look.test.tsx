@@ -92,16 +92,27 @@ describe("aspect d'une flèche sélectionnée", () => {
     expect([...(overlay.highlight ?? [])]).toEqual(["f"]);
     expect(overlay.highlightColor).toBeTruthy();
 
+    // Poignées : carrés bordés (strokeRect), remplis d'une autre couleur
+    // que le halo (QA 0.10.0-18, D-C3 bis).
     const squares: [number, number][] = [];
+    const fills: string[] = [];
     const ctx = new Proxy(
       {
-        fillRect: (x: number, y: number, w: number, h: number) =>
-          squares.push([x + w / 2, y + h / 2]),
+        fillStyle: "",
+        fillRect(this: { fillStyle: string }) {
+          fills.push(this.fillStyle);
+        },
+        strokeRect: (x: number, y: number, w: number, h: number) => {
+          if (w < 12) squares.push([x + w / 2, y + h / 2]);
+        },
       },
       {
         get: (target, key) =>
           key in target ? target[key as keyof typeof target] : () => {},
-        set: () => true,
+        set: (target, key, value) => {
+          if (key === "fillStyle") target.fillStyle = value;
+          return true;
+        },
       },
     ) as unknown as CanvasRenderingContext2D;
     overlay.decorate!(ctx);
@@ -111,5 +122,7 @@ describe("aspect d'une flèche sélectionnée", () => {
         [300, 95],
       ]),
     );
+    expect(fills.length).toBeGreaterThan(0);
+    expect(fills.every((f) => f !== overlay.highlightColor)).toBe(true);
   });
 });
