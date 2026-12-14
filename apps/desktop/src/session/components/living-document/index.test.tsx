@@ -70,8 +70,15 @@ vi.mock("~/shared/config", () => ({
 }));
 
 vi.mock("../title-input", () => ({
-  TitleInput: (props: { variant?: string }) => (
-    <input aria-label="Session title" data-variant={props.variant} />
+  TitleInput: (props: {
+    variant?: string;
+    onTransferContentToEditor?: (content: string) => void;
+  }) => (
+    <input
+      aria-label="Session title"
+      data-variant={props.variant}
+      onKeyDown={() => props.onTransferContentToEditor?.(" budget")}
+    />
   ),
 }));
 
@@ -584,5 +591,20 @@ describe("LivingDocument", () => {
     expect(screen.queryByTestId("enhanced-editor")).toBeNull();
     expect(screen.getAllByTestId("raw-editor")).toHaveLength(1);
     expect(document.querySelector("[data-note-seal]")).toBeNull();
+  });
+  // Issue 995 : la suite du titre coupée par Entrée arrive en tête de la
+  // note ; elle partait vers une fonction absente.
+  it("envoie la suite du titre coupée par Entrée en tête de la note", () => {
+    const insertAtStartAndFocus = vi.fn();
+    const editorRef = {
+      current: { commands: { insertAtStartAndFocus } },
+    } as unknown as LivingDocumentProps["editorRef"];
+    render(<LivingDocument {...makeProps({ editorRef })} />);
+
+    fireEvent.keyDown(screen.getByLabelText("Session title"), {
+      key: "Enter",
+    });
+
+    expect(insertAtStartAndFocus).toHaveBeenCalledWith(" budget");
   });
 });

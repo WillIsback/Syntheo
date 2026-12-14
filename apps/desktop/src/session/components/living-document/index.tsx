@@ -125,6 +125,10 @@ export function LivingDocument(props: LivingDocumentProps) {
         tab={tab}
         variant="document"
         onFocusEditorAtStart={() => editorRef.current?.commands.focusAtStart()}
+        // Issue 995 : la suite du titre coupée par Entrée va en tête de la note.
+        onTransferContentToEditor={(content) =>
+          editorRef.current?.commands.insertAtStartAndFocus(content)
+        }
         onFocusEditorAtPixelWidth={(px) =>
           editorRef.current?.commands.focusAtPixelWidth(px)
         }
