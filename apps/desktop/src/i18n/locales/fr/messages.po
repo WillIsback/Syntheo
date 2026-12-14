@@ -2113,9 +2113,9 @@ msgstr "Glisser pour déplacer · double-clic ou F2 pour renommer · Suppr pour 
 msgid "Draw"
 msgstr "Dessiner"
 
-#: src/drawing/frame/frame-widget.tsx
 #: src/drawing/frame/note-drawing.tsx
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/frame/store.ts
+#: src/drawing/summary/sketch-figure-actions.ts
 #: src/drawing/surface/drawing-surface.tsx
 msgid "Drawing"
 msgstr "Dessin"
@@ -2135,6 +2135,10 @@ msgstr "dessin, schéma, tableau, police, manuscrit, écriture, Kalam, Geist"
 #: src/settings/search-index.ts
 msgid "drawing, sketch, diagram, whiteboard, schema, style"
 msgstr "dessin, croquis, schéma, diagramme, tableau, style"
+
+#: src/drawing/frame/store.ts
+msgid "Drawing: {list}"
+msgstr "Dessin : {list}"
 
 #: src/session/components/living-document/transcription-failure.tsx
 msgid "Drop the recording into this note to import it again, or delete the note."

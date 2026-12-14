@@ -63,7 +63,6 @@ describe("modifier le croquis depuis la synthèse", () => {
     old: { attachmentId: "dessin-1.png", sceneId: "dessin-1.scene.json" },
     scene: { version: 1, width: 680, height: 300, elements: [] } as never,
     png: new Uint8Array([1]),
-    altPrefix: "Dessin",
     forced: null,
   };
 

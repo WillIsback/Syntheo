@@ -102,6 +102,54 @@ describe("withSketchScenes", () => {
   });
 });
 
+// QA 0.10.0-17 (D-B1) : l'image du croquis posée dans la synthèse a son
+// texte de remplacement ; un Ctrl+Z qui la ramène ne laisse plus alt vide.
+describe("withSketchScenes, texte de remplacement", () => {
+  const sketch = {
+    sceneId: "dessin-1.scene.json",
+    attachmentId: "dessin-1.png",
+    scene: {
+      version: 1 as const,
+      width: 10,
+      height: 10,
+      elements: [
+        {
+          id: "t",
+          type: "text" as const,
+          ink: "green" as const,
+          x: 1,
+          y: 1,
+          text: "Postes",
+        },
+      ],
+    },
+    lines: [],
+    strokes: 0,
+  };
+
+  it("pose celui du croquis quand l'image n'en a pas", () => {
+    const doc = withSketchScenes(SUMMARY, [sketch]);
+    expect(doc.content?.[1]?.attrs?.alt).toBe("Drawing: Postes");
+    expect(doc.content?.[2]?.attrs?.alt).toBeUndefined();
+  });
+
+  it("garde un texte déjà là", () => {
+    const doc = withSketchScenes(
+      {
+        type: "doc",
+        content: [
+          {
+            type: "image",
+            attrs: { attachmentId: "dessin-1.png", alt: "Mon croquis" },
+          },
+        ],
+      },
+      [sketch],
+    );
+    expect(doc.content?.[0]?.attrs?.alt).toBe("Mon croquis");
+  });
+});
+
 describe("placeDiagram", () => {
   const schema = new Schema({
     nodes: {

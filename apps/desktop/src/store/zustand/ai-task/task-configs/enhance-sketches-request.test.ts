@@ -304,3 +304,72 @@ it("gives the clean-up pass a note that describes the sketch", async () => {
   expect(note).toContain("« Postes testeurs »");
   expect(note).not.toContain("même croquis");
 });
+
+// QA 0.10.0-17 (point 5) : après « Modifier le croquis », la note porte le
+// nouveau croquis et le mémo garde l'ancien. Un modèle qui ne lit pas les
+// images ne reçoit pas l'ancien : la synthèse ne le contient pas, il n'a
+// pas de mise au propre (deux requêtes pour une figure avant).
+it("cleans up only the sketches the summary will show", async () => {
+  const memo = {
+    ...NOTE,
+    content: [
+      NOTE.content[0],
+      {
+        type: "image",
+        attrs: {
+          attachmentId: "dessin-0.png",
+          drawingSceneId: "dessin-0.scene.json",
+          editorWidth: 100,
+        },
+      },
+    ],
+  };
+  await snapshotWithMemo(memo);
+  mocks.attachmentList.mockResolvedValue({
+    status: "ok",
+    data: [
+      "dessin-0.png",
+      "dessin-0.scene.json",
+      "dessin-1.png",
+      "dessin-1.scene.json",
+    ].map(file),
+  });
+  const { args } = await generate("gpt-3.5-turbo");
+
+  expect(args.sketches?.map((s) => s.attachmentId)).toEqual(["dessin-1.png"]);
+  expect(mocks.cleanUpSketch).toHaveBeenCalledTimes(1);
+});
+
+it("still cleans up both when a vision model receives both", async () => {
+  const memo = {
+    ...NOTE,
+    content: [
+      NOTE.content[0],
+      {
+        type: "image",
+        attrs: {
+          attachmentId: "dessin-0.png",
+          drawingSceneId: "dessin-0.scene.json",
+          editorWidth: 100,
+        },
+      },
+    ],
+  };
+  await snapshotWithMemo(memo);
+  mocks.attachmentList.mockResolvedValue({
+    status: "ok",
+    data: [
+      "dessin-0.png",
+      "dessin-0.scene.json",
+      "dessin-1.png",
+      "dessin-1.scene.json",
+    ].map(file),
+  });
+  const { args } = await generate("gpt-4o");
+
+  expect(args.sketches?.map((s) => s.attachmentId)).toEqual([
+    "dessin-0.png",
+    "dessin-1.png",
+  ]);
+  expect(mocks.cleanUpSketch).toHaveBeenCalledTimes(2);
+});

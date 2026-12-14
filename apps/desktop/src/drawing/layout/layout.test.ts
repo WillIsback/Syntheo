@@ -489,3 +489,129 @@ describe("pointes des liens", () => {
     expect(heads("a", "c")).toBeUndefined();
   });
 });
+
+// QA 0.10.0-17 : schéma des captures (croquis « Revue d'architecture »).
+function architecture(en = false): Diagram {
+  return {
+    type: "processus",
+    title: "",
+    direction: "droite",
+    groups: [],
+    nodes: [
+      {
+        id: "postes",
+        label: en ? "Workstations" : "Postes",
+        source: "croquis",
+      },
+      {
+        id: "serveur",
+        label: en ? "Server" : "Serveur",
+        sub: en ? "Internal server" : "Serveur interne",
+        person: en ? "Lina, before March" : "Lina, avant mars",
+        source: "croquis",
+      },
+      {
+        id: "capacite",
+        label: en ? "Server capacity?" : "Capacité du serveur ?",
+        kind: "note",
+        source: "croquis",
+      },
+      { id: "transcription", label: "Transcription", source: "ajout" },
+      { id: "synthese", label: en ? "Summary" : "Synthèse", source: "ajout" },
+    ],
+    links: [
+      {
+        from: "postes",
+        to: "serveur",
+        label: en ? "Audio and notes" : "Audio et notes",
+        source: "croquis",
+      },
+      {
+        from: "capacite",
+        to: "serveur",
+        stroke: "pointillé",
+        source: "croquis",
+      },
+      {
+        from: "serveur",
+        to: "postes",
+        label: en ? "Review, approval" : "Retour, validation",
+        source: "ajout",
+      },
+      { from: "serveur", to: "transcription", label: "1", source: "ajout" },
+      { from: "transcription", to: "synthese", label: "2", source: "ajout" },
+    ],
+  } as Diagram;
+}
+
+describe("liens opposés entre deux boîtes (QA 0.10.0-17, D-C1)", () => {
+  for (const en of [false, true]) {
+    it(`prennent deux tracés distincts, libellés lisibles (${en ? "en" : "fr"})`, async () => {
+      const scene = await layoutDiagram(architecture(en), options);
+      const there = scene.links.find((l) => l.from === "postes")!;
+      const back = scene.links.find(
+        (l) => l.from === "serveur" && l.to === "postes",
+      )!;
+      // Aucun segment de l'un ne court sur un segment de l'autre.
+      const segments = (p: [number, number][]) =>
+        p.slice(1).map((q, i) => [p[i]!, q] as const);
+      for (const other of scene.links.filter((l) => l !== back)) {
+        for (const [a1, a2] of segments(other.points)) {
+          for (const [b1, b2] of segments(back.points)) {
+            const sameH =
+              a1[1] === a2[1] &&
+              b1[1] === b2[1] &&
+              a1[1] === b1[1] &&
+              Math.min(Math.max(a1[0], a2[0]), Math.max(b1[0], b2[0])) -
+                Math.max(Math.min(a1[0], a2[0]), Math.min(b1[0], b2[0])) >
+                0;
+            const sameV =
+              a1[0] === a2[0] &&
+              b1[0] === b2[0] &&
+              a1[0] === b1[0] &&
+              Math.min(Math.max(a1[1], a2[1]), Math.max(b1[1], b2[1])) -
+                Math.max(Math.min(a1[1], a2[1]), Math.min(b1[1], b2[1])) >
+                0;
+            expect(
+              sameH || sameV,
+              JSON.stringify([other.points, back.points]),
+            ).toBe(false);
+          }
+        }
+      }
+      // Libellés : ni l'un sur l'autre, ni sur une boîte.
+      const rect = (l: typeof there) => {
+        const w = options.measureLink(l.label!) + 8;
+        return { x: l.labelAt![0] - w / 2, y: l.labelAt![1] - 8, w, h: 16 };
+      };
+      expect(overlap(rect(there), rect(back))).toBe(false);
+      for (const n of scene.nodes) {
+        const box = scene.el[n.id]!;
+        expect(overlap(rect(there), box), `${n.id} / aller`).toBe(false);
+        expect(overlap(rect(back), box), `${n.id} / retour`).toBe(false);
+      }
+    });
+  }
+});
+
+describe("détail et personne entiers (QA 0.10.0-17, D-C2)", () => {
+  // Écriture du Tableau : libellés étroits, détails larges ; « Transcription »
+  // tient sur quatre colonnes, pas « Lina, before March ».
+  const narrow: LayoutOptions = {
+    ...options,
+    measureLabel: (t) => t.length * 6.5,
+    measureSub: (t) => t.length * 7,
+  };
+  for (const en of [false, true]) {
+    it(`la colonne d'étapes est assez large pour eux (${en ? "en" : "fr"})`, async () => {
+      const diagram = architecture(en);
+      const scene = await layoutDiagram(diagram, narrow);
+      const server = diagram.nodes.find((n) => n.id === "serveur")!;
+      for (const line of [server.sub!, server.person!]) {
+        expect(narrow.measureSub(line), line).toBeLessThanOrEqual(
+          scene.el.serveur!.w - 14 * 2,
+        );
+      }
+    });
+  }
+});

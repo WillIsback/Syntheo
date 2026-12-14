@@ -2113,9 +2113,9 @@ msgstr "Drag to move · double-click or F2 to rename · Delete to remove · Ctrl
 msgid "Draw"
 msgstr "Draw"
 
-#: src/drawing/frame/frame-widget.tsx
 #: src/drawing/frame/note-drawing.tsx
-#: src/drawing/summary/summary-figure.tsx
+#: src/drawing/frame/store.ts
+#: src/drawing/summary/sketch-figure-actions.ts
 #: src/drawing/surface/drawing-surface.tsx
 msgid "Drawing"
 msgstr "Drawing"
@@ -2135,6 +2135,10 @@ msgstr "drawing, diagram, whiteboard, font, handwriting, Kalam, Geist"
 #: src/settings/search-index.ts
 msgid "drawing, sketch, diagram, whiteboard, schema, style"
 msgstr "drawing, sketch, diagram, whiteboard, schema, style"
+
+#: src/drawing/frame/store.ts
+msgid "Drawing: {list}"
+msgstr "Drawing: {list}"
 
 #: src/session/components/living-document/transcription-failure.tsx
 msgid "Drop the recording into this note to import it again, or delete the note."

@@ -1,6 +1,8 @@
 // Actions du pied d'un croquis mis au propre (spec § 2.3) : Régénérer,
 // Style et Type, Garder le croquis seul, Modifier le croquis, Revenir au
 // croquis précédent. Fermetures sur le rendu courant du pied de figure.
+import { t } from "@lingui/core/macro";
+
 import type { DiagramType } from "../describe/diagram-schema";
 import type { DiagramStyle } from "../diagram/scene";
 import { drawingAlt, loadDrawingScene } from "../frame/store";
@@ -46,7 +48,6 @@ export function sketchFigureActions({
   setBusy,
   editing,
   setEditing,
-  drawingLabel,
 }: {
   context: FigureContext;
   attrs: Record<string, unknown>;
@@ -62,8 +63,6 @@ export function sketchFigureActions({
   setBusy: (busy: boolean) => void;
   editing: SketchEditing | null;
   setEditing: (editing: SketchEditing | null) => void;
-  /** « Dessin », traduit : début du texte alternatif du croquis. */
-  drawingLabel: string;
 }) {
   const sketchAttachmentId = sketch.attachmentId;
 
@@ -129,7 +128,7 @@ export function sketchFigureActions({
       src: null,
       diagramSceneId: null,
       sketchAttachmentId: null,
-      alt: scene ? drawingAlt(drawingLabel, scene) : drawingLabel,
+      alt: scene ? drawingAlt(scene) : t`Drawing`,
     });
   }
 
@@ -165,7 +164,6 @@ export function sketchFigureActions({
           old: { attachmentId: sketchAttachmentId, sceneId: sketch.sceneId },
           scene,
           png: edited.png,
-          altPrefix: drawingLabel,
           forced: file?.scene.style ?? null,
           ...(file?.edits ? { edits: file.edits } : {}),
         },

@@ -226,3 +226,47 @@ describe("ajouts refusés", () => {
     ).toBe(false);
   });
 });
+
+// QA 0.10.0-17 (point 7) : sur le vrai serveur, un ajout qui suit un autre
+// ajout le désigne par son libellé, pas par un identifiant. Un libellé qui
+// désigne un seul nœud est accepté ; un renvoi inconnu (« c1 ») est écarté.
+describe("ajouts enchaînés par leur libellé", () => {
+  it("accepte un libellé sans ambiguïté, accents et casse ignorés", () => {
+    const diagram = completeSkeleton(
+      skeleton("c4-recrutement"),
+      answer({
+        completions: [
+          { from: "accueil", label: "Contrôle qualité", what: "step" },
+          { from: "Controle qualite", label: "Hugo Martin", what: "person" },
+          { from: "Controle qualite", label: "Expédition", what: "step" },
+          { from: "c1", label: "Livraison", what: "step" },
+        ],
+      }),
+    )!;
+    const added = diagram.nodes.filter((n) => n.source === "ajout");
+    expect(added.map((n) => n.label)).toEqual([
+      "Contrôle qualité",
+      "Expédition",
+    ]);
+    expect(added[0]!.person).toBe("Hugo Martin");
+    expect(diagram.links).toContainEqual(
+      expect.objectContaining({ from: added[0]!.id, to: added[1]!.id }),
+    );
+  });
+
+  it("écarte un libellé que portent deux nœuds", () => {
+    const diagram = completeSkeleton(
+      skeleton("c4-recrutement"),
+      answer({
+        completions: [
+          { from: "accueil", label: "Suivi", what: "step" },
+          { from: "suivi", label: "Suivi", what: "step" },
+          { from: "Suivi", label: "Bilan", what: "step" },
+        ],
+      }),
+    )!;
+    expect(
+      diagram.nodes.filter((n) => n.source === "ajout").map((n) => n.label),
+    ).toEqual(["Suivi", "Suivi"]);
+  });
+});

@@ -14,6 +14,7 @@ import {
   NODE_MAX_W,
   NODE_PAD,
   nodeHeight,
+  secondLines,
 } from "./common";
 import { assemble, placeGroups, placeNotes } from "./place";
 
@@ -75,14 +76,16 @@ export function layoutProcessus(
     }
   } else {
     // Cinq étapes par rangée au plus, moins si le plus long mot d'une étape
-    // ne tiendrait pas dans sa boîte (un mot coupé en deux se lit mal).
+    // ne tiendrait pas dans sa boîte (un mot coupé en deux se lit mal), ni
+    // son détail ou sa personne, écrits sur une ligne (QA 0.10.0-17, D-C2).
     const needed = Math.max(
       0,
       ...order.map((id) => {
         const step = byId.get(id)!;
         const words = step.label.split(/\s+/).map((w) => o.measureLabel(w));
+        const details = secondLines(step).map((l) => o.measureSub(l) - 8);
         return (
-          Math.ceil(Math.max(0, ...words)) +
+          Math.ceil(Math.max(0, ...words, ...details)) +
           NODE_PAD * 2 +
           8 +
           (step.icon ? ICON_SPACE : 0)

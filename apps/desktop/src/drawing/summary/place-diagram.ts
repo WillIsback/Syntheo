@@ -8,6 +8,7 @@ import type { EditorView } from "prosemirror-view";
 import type { JSONContent } from "@syntheo/editor/markdown";
 import { setFigureAttrs } from "@syntheo/editor/node-views";
 
+import { drawingAlt } from "../frame/store";
 import type { NoteSketch } from "./note-sketches";
 
 import { applySessionContentCorrections } from "~/session/content-mutations";
@@ -104,11 +105,15 @@ export function withSketchScenes(
   const visit = (node: JSONContent): JSONContent => {
     const id = node.attrs?.attachmentId;
     if (node.type === "image" && typeof id === "string" && scenes.has(id)) {
-      if (node.attrs?.drawingSceneId) return node;
-      return {
-        ...node,
-        attrs: { ...node.attrs, drawingSceneId: scenes.get(id)!.sceneId },
-      };
+      const sketch = scenes.get(id)!;
+      // QA 0.10.0-17 (D-B1) : l'image du croquis a son texte de
+      // remplacement, que Ctrl+Z retrouve en revenant au croquis.
+      const alt = node.attrs?.alt ? {} : { alt: drawingAlt(sketch.scene) };
+      const scene = node.attrs?.drawingSceneId
+        ? {}
+        : { drawingSceneId: sketch.sceneId };
+      if (!("alt" in alt) && !("drawingSceneId" in scene)) return node;
+      return { ...node, attrs: { ...node.attrs, ...scene, ...alt } };
     }
     return node.content ? { ...node, content: node.content.map(visit) } : node;
   };
