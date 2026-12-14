@@ -61,7 +61,10 @@ vi.mock("./diagram-editor", () => ({
   ),
 }));
 
-vi.mock("../frame/store", () => ({ loadDrawingScene: mocks.loadDrawingScene }));
+vi.mock("../frame/store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../frame/store")>()),
+  loadDrawingScene: mocks.loadDrawingScene,
+}));
 vi.mock("./edit-sketch", () => ({
   editSketchInSummary: mocks.editSketchInSummary,
 }));
@@ -297,12 +300,39 @@ describe("pied de figure de la synthèse", () => {
     const update = vi.fn();
     render(<Footer attrs={DIAGRAM} update={update} />);
     fireEvent.click(await fromMore("Keep the sketch only"));
-    expect(update).toHaveBeenCalledWith({
-      attachmentId: "dessin-1.png",
-      src: null,
-      diagramSceneId: null,
-      sketchAttachmentId: null,
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attachmentId: "dessin-1.png",
+          src: null,
+          diagramSceneId: null,
+          sketchAttachmentId: null,
+        }),
+      ),
+    );
+  });
+
+  // QA 0.10.0-13 : l'image du croquis seul reprend le texte alternatif du
+  // croquis, pas celui du schéma.
+  it("le croquis seul reprend le texte alternatif du croquis", async () => {
+    mocks.loadDrawingScene.mockResolvedValue({
+      version: 1,
+      width: 680,
+      height: 300,
+      elements: [
+        { id: "t", type: "text", ink: "green", x: 10, y: 10, text: "Fournil" },
+      ],
     });
+    const update = vi.fn();
+    render(
+      <Footer
+        attrs={{ ...DIAGRAM, alt: "Tidied-up diagram: Four" }}
+        update={update}
+      />,
+    );
+    fireEvent.click(await fromMore("Keep the sketch only"));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![0].alt).toMatch(/^Drawing.*Fournil/);
   });
 
   it("régénère le schéma depuis la scène actuelle du croquis", async () => {
@@ -651,6 +681,42 @@ describe("pied de figure en une ligne", () => {
     expect(
       screen.getByText("Type", { selector: "[role=menu] *" }),
     ).toBeTruthy();
+  });
+
+  // QA 0.10.0-13 : comme le menu, la consigne rend le focus au bouton « … ».
+  it("la consigne fermée par Échap rend le focus au bouton « … »", async () => {
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    fireEvent.click(await fromMore("Regenerate with an instruction…"));
+    const field = await screen.findByRole("textbox", {
+      name: "What should change?",
+    });
+    fireEvent.keyDown(field, { key: "Escape" });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("textbox", { name: "What should change?" }),
+      ).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "More actions" }),
+      ),
+    );
+  });
+
+  it("la consigne envoyée rend le focus au bouton « … »", async () => {
+    mocks.regenerateDiagram.mockResolvedValue(NEXT);
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    fireEvent.click(await fromMore("Regenerate with an instruction…"));
+    const field = await screen.findByRole("textbox", {
+      name: "What should change?",
+    });
+    fireEvent.change(field, { target: { value: "Ajoute le fournil." } });
+    fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "More actions" }),
+      ),
+    );
   });
 
   it("Échap ferme le menu sans quitter la note", async () => {

@@ -54,6 +54,12 @@ const MAX_HEIGHT = 1600;
 // la note ; au clavier, par pas de 20 px.
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 1600;
+/**
+ * Marge gardée à droite et en bas du dessin à la taille minimale (QA
+ * 0.10.0-13) : la moitié extérieure du trait reste visible, et la poignée
+ * (24 px, à 4 px du coin) ne couvre pas le coin d'une boîte.
+ */
+const EDGE_MARGIN = 30;
 const RESIZE_STEP = 20;
 
 /** `editId` : texte existant modifié (double clic de l'outil Sélection). */
@@ -592,18 +598,26 @@ export function DrawingSurface({
         }),
         { right: 0, bottom: 0 },
       );
-    const note = rootRef.current?.parentElement?.clientWidth ?? 0;
+    // Zone de contenu de la note : clientWidth compte son remplissage, que
+    // le CSS retire au cadre (QA 0.10.0-13).
+    const parent = rootRef.current?.parentElement;
+    const style = parent ? getComputedStyle(parent) : null;
+    const note = parent
+      ? parent.clientWidth -
+        (parseFloat(style?.paddingLeft ?? "") || 0) -
+        (parseFloat(style?.paddingRight ?? "") || 0)
+      : 0;
     const maxWidth = Math.max(
       width,
       note > 0 ? Math.min(MAX_WIDTH, note - 2) : MAX_WIDTH,
     );
     const minWidth = Math.min(
       maxWidth,
-      Math.max(MIN_WIDTH, Math.ceil(ends.right)),
+      Math.max(MIN_WIDTH, Math.ceil(ends.right) + EDGE_MARGIN),
     );
     const minHeight = Math.min(
       MAX_HEIGHT,
-      Math.max(MIN_HEIGHT, Math.ceil(ends.bottom)),
+      Math.max(MIN_HEIGHT, Math.ceil(ends.bottom) + EDGE_MARGIN),
     );
     setWidth(Math.round(Math.max(minWidth, Math.min(maxWidth, w))));
     setHeight(Math.round(Math.max(minHeight, Math.min(MAX_HEIGHT, h))));

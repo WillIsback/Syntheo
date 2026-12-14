@@ -39,12 +39,12 @@ const BOX: SketchScene = {
   ],
 };
 
-function open() {
+function open(padding = 0, scene: SketchScene = BOX) {
   const onFinish = vi.fn();
   render(
-    <div data-note="">
+    <div data-note="" style={{ padding: `0 ${padding}px` }}>
       <DrawingSurface
-        initialScene={BOX}
+        initialScene={scene}
         onFinish={onFinish}
         onCancel={vi.fn()}
       />
@@ -99,5 +99,30 @@ describe("poignée de coin du cadre de dessin", () => {
     const scene = await finished(onFinish);
     expect(scene.width).toBe(720);
     expect(scene.height).toBe(320);
+  });
+
+  // QA 0.10.0-13 : clientWidth compte le remplissage de la note ; le cadre,
+  // borné par la zone de contenu, réduisait alors le canvas à l'écran.
+  it("ne dépasse pas la zone de contenu d'une note à remplissage", async () => {
+    const { onFinish, handle } = open(12);
+    drag(handle, 900, 0);
+    const scene = await finished(onFinish);
+    expect(scene.width).toBe(NOTE_WIDTH - 24 - 2);
+  });
+
+  // QA 0.10.0-13 : à la taille minimale, le trait des bords droit et bas
+  // n'est pas rogné, et la poignée (24 px, à 4 px du coin) ne couvre pas
+  // le coin de la boîte.
+  it("garde une marge autour du dessin à la taille minimale", async () => {
+    const { onFinish, handle } = open(0, {
+      ...BOX,
+      elements: [
+        { id: "a", type: "rect", ink: "green", x: 20, y: 40, w: 600, h: 260 },
+      ],
+    });
+    drag(handle, -400, -250);
+    const scene = await finished(onFinish);
+    expect(scene.width).toBeGreaterThanOrEqual(620 + 28);
+    expect(scene.height).toBeGreaterThanOrEqual(300 + 28);
   });
 });
