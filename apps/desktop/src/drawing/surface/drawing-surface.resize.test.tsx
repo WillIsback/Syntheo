@@ -149,3 +149,43 @@ describe("poignée de coin du cadre de dessin", () => {
     expect(container.innerHTML).toContain("aspect-ratio: 672 / 300");
   });
 });
+
+// QA 0.10.0-15 (D1) : WebKit arrondit au 1/64 la hauteur tirée de
+// l'aspect-ratio (672 × 299,984375 pour 672 × 300) ; les points de la
+// scène restent entiers, comme hors écoute.
+describe("coordonnées de la scène", () => {
+  it("restent entières quand le canvas diffère d'une fraction de pixel", async () => {
+    vi.spyOn(
+      HTMLCanvasElement.prototype,
+      "getBoundingClientRect",
+    ).mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 672,
+      height: 299.984375,
+    } as DOMRect);
+    HTMLCanvasElement.prototype.setPointerCapture = vi.fn();
+    const onFinish = vi.fn();
+    const { container } = render(
+      <div data-note="">
+        <DrawingSurface
+          initialScene={{ version: 1, width: 672, height: 300, elements: [] }}
+          onFinish={onFinish}
+          onCancel={vi.fn()}
+        />
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Rectangle" }));
+    const canvas = container.querySelector("canvas")!;
+    fireEvent.pointerDown(canvas, {
+      button: 0,
+      clientX: 40,
+      clientY: 60,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(canvas, { clientX: 160, clientY: 150, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { clientX: 160, clientY: 150, pointerId: 1 });
+    const scene = await finished(onFinish);
+    expect(scene.elements[0]).toMatchObject({ x: 40, y: 60, w: 120, h: 90 });
+  });
+});
