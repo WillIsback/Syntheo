@@ -148,3 +148,41 @@ describe("cadre de dessin", () => {
     expect(drawingFrameKey.getState(state)?.id).toBe("f1");
   });
 });
+
+// QA 0.10.0-13 : « / » tapé (menu ouvert), puis Ctrl Maj D : le menu se
+// fermait, mais le « / » restait dans le texte. Le « / » seul d'une
+// commande abandonnée par le raccourci est retiré à l'ouverture du cadre.
+describe("cadre ouvert juste après un « / »", () => {
+  const typed = (texts: string[], cursor: number) => {
+    const state = stateWith(...texts);
+    return state.apply(
+      state.tr.setSelection(TextSelection.create(state.doc, cursor)),
+    );
+  };
+
+  it("retire le « / » seul d'une ligne et prend sa place", () => {
+    let state = typed(["un", "/"], 6);
+    state = state.apply(openDrawingTransaction(state, { id: "f1" }));
+    expect(state.doc.textContent).toBe("un");
+    expect(drawingFrameKey.getState(state)?.pos).toBe(4);
+  });
+
+  it("retire le « / » tapé après un espace en fin de ligne", () => {
+    let state = typed(["un /"], 5);
+    state = state.apply(openDrawingTransaction(state, { id: "f1" }));
+    expect(state.doc.textContent).toBe("un ");
+    expect(drawingFrameKey.getState(state)?.pos).toBe(5);
+  });
+
+  it("garde un « / » qui fait partie du texte", () => {
+    let state = typed(["et/ou"], 4);
+    state = state.apply(openDrawingTransaction(state, { id: "f1" }));
+    expect(state.doc.textContent).toBe("et/ou");
+  });
+
+  it("garde une commande en cours de saisie, qui n'est pas un « / » seul", () => {
+    let state = typed(["/des"], 5);
+    state = state.apply(openDrawingTransaction(state, { id: "f1" }));
+    expect(state.doc.textContent).toBe("/des");
+  });
+});

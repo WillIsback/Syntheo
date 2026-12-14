@@ -236,8 +236,20 @@ export const TitleInputInner = memo(
         if (!input) return;
 
         const cursorPos = input.selectionStart ?? input.value.length;
+        const selectionEnd = input.selectionEnd ?? cursorPos;
         const beforeCursor = input.value.slice(0, cursorPos);
         const afterCursor = input.value.slice(cursorPos);
+
+        // Issue 995 : avec une sélection (arrivée par Tab), ou sans moyen
+        // d'envoyer la suite dans la note, Entrée ne retire rien du titre :
+        // il passe seulement dans la note.
+        if (
+          selectionEnd !== cursorPos ||
+          (afterCursor && !onTransferContentToEditor)
+        ) {
+          setTimeout(() => onFocusEditorAtStart?.(), 0);
+          return;
+        }
 
         editRevisionRef.current += 1;
         setDraftTitle(beforeCursor);
