@@ -1,5 +1,5 @@
 import { act, cleanup, render } from "@testing-library/react";
-import { undo } from "prosemirror-history";
+import { closeHistory, redo, undo } from "prosemirror-history";
 import { createRef } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -94,5 +94,61 @@ describe("insertAtStartAndFocus", () => {
     });
 
     expect(view.state.doc.eq(before)).toBe(true);
+  });
+});
+
+// Issue 995 (QA 0.10.0-14) : Ctrl+Z dans la note juste après la coupure
+// retirait le paragraphe, mais le titre restait coupé : la suite était
+// perdue. L'appelant est prévenu quand ce pas est annulé, puis refait.
+describe("annulation de la suite envoyée en tête", () => {
+  it("prévient l'appelant à l'annulation, puis à la reprise", async () => {
+    const { view, commands } = await mount();
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
+
+    act(() => {
+      commands.insertAtStartAndFocus("budget", { onUndo, onRedo });
+    });
+    act(() => {
+      undo(view.state, view.dispatch);
+    });
+
+    expect(paragraphs(view)).toEqual(["Première ligne"]);
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(onRedo).not.toHaveBeenCalled();
+
+    act(() => {
+      redo(view.state, view.dispatch);
+    });
+
+    expect(paragraphs(view)).toEqual(["budget", "Première ligne"]);
+    expect(onRedo).toHaveBeenCalledTimes(1);
+    expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it("ne prévient qu'à l'annulation de la coupure, pas d'une frappe faite après", async () => {
+    const { view, commands } = await mount();
+    const onUndo = vi.fn();
+
+    act(() => {
+      commands.insertAtStartAndFocus("budget", { onUndo, onRedo: vi.fn() });
+    });
+    act(() => {
+      const end = view.state.doc.content.size - 1;
+      view.dispatch(closeHistory(view.state.tr.insertText(" final", end)));
+    });
+    act(() => {
+      undo(view.state, view.dispatch);
+    });
+
+    expect(paragraphs(view)).toEqual(["budget", "Première ligne"]);
+    expect(onUndo).not.toHaveBeenCalled();
+
+    act(() => {
+      undo(view.state, view.dispatch);
+    });
+
+    expect(paragraphs(view)).toEqual(["Première ligne"]);
+    expect(onUndo).toHaveBeenCalledTimes(1);
   });
 });

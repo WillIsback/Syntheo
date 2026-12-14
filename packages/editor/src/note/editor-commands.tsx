@@ -10,6 +10,8 @@ import {
   searchReplaceAll,
   searchReplaceCurrent,
   setSearchState,
+  type UndoNotice,
+  withUndoNotice,
 } from "../plugins";
 import {
   type EditorCommands,
@@ -130,7 +132,7 @@ export function EditorCommandsBridge({
         // Issue 995 : la suite du titre coupée par Entrée devient un
         // paragraphe à part en tête de la note, curseur à son début, en une
         // seule transaction (un pas d'historique).
-        insertAtStartAndFocus: (content: string) => {
+        insertAtStartAndFocus: (content: string, onUndoRedo?: UndoNotice) => {
           const text = content.trim();
           if (!text) return;
           const { schema: noteSchema } = view.state;
@@ -139,7 +141,7 @@ export function EditorCommandsBridge({
             noteSchema.nodes.paragraph.create(null, noteSchema.text(text)),
           );
           tr.setSelection(TextSelection.create(tr.doc, 1));
-          view.dispatch(tr);
+          view.dispatch(onUndoRedo ? withUndoNotice(tr, onUndoRedo) : tr);
           view.focus();
         },
         replaceContent: (content: JSONContent) => {

@@ -605,6 +605,6 @@ describe("LivingDocument", () => {
       key: "Enter",
     });
 
-    expect(insertAtStartAndFocus).toHaveBeenCalledWith(" budget");
+    expect(insertAtStartAndFocus).toHaveBeenCalledWith(" budget", undefined);
   });
 });

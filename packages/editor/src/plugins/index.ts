@@ -59,3 +59,8 @@ export {
   setSearchState,
 } from "./search";
 export { taskIdentityPlugin } from "./task-identity";
+export {
+  undoNoticePlugin,
+  withUndoNotice,
+  type UndoNotice,
+} from "./undo-notice";
