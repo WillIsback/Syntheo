@@ -2,6 +2,7 @@
 // nœud du document : c'est une décoration, donc rien n'est enregistré tant
 // que le dessin n'est pas terminé. Terminer insère (ou remplace) l'image en
 // une seule transaction : toute la séance compte pour une étape d'historique.
+import type { ResolvedPos } from "prosemirror-model";
 import {
   type EditorState,
   Plugin,
@@ -74,11 +75,31 @@ export function drawingFrameStatePlugin(
  * c'est une ligne vide (le dessin prend sa place, la ligne reste dessous).
  */
 export function frameInsertPos(state: EditorState): number {
-  const { $from } = state.selection;
+  return insertPosAt(state.selection.$from);
+}
+
+function insertPosAt($from: ResolvedPos): number {
   if ($from.depth === 0) return $from.pos;
   const block = $from.node(1);
   if (block.isTextblock && block.content.size === 0) return $from.before(1);
   return $from.after(1);
+}
+
+/** Retire un « / » seul juste avant le curseur, en début de ligne ou après un blanc. */
+function removeBareSlash(tr: Transaction) {
+  const { selection } = tr;
+  if (!selection.empty) return;
+  const { $from } = selection;
+  if (!$from.parent.isTextblock || $from.parentOffset < 1) return;
+  const before = $from.parent.textBetween(
+    Math.max(0, $from.parentOffset - 2),
+    $from.parentOffset,
+    undefined,
+    "\ufffc",
+  );
+  if (!before.endsWith("/")) return;
+  if (before.length === 2 && !/\s/.test(before[0]!)) return;
+  tr.delete($from.pos - 1, $from.pos);
 }
 
 export function openDrawingTransaction(
@@ -90,13 +111,17 @@ export function openDrawingTransaction(
     initialScene?: SketchScene | null;
   },
 ): Transaction {
+  const tr = state.tr;
+  // QA 0.10.0-13 : « / » tapé, menu ouvert, puis Ctrl Maj D. Le « / » seul
+  // d'une commande abandonnée par le raccourci est retiré.
+  if (input.pos == null && !input.replace) removeBareSlash(tr);
   const frame: DrawingFrame = {
     id: input.id,
-    pos: input.pos ?? frameInsertPos(state),
+    pos: input.pos ?? insertPosAt(tr.selection.$from),
     replace: input.replace ?? null,
     initialScene: input.initialScene ?? null,
   };
-  const tr = state.tr.setMeta(drawingFrameKey, { open: frame } satisfies Meta);
+  tr.setMeta(drawingFrameKey, { open: frame } satisfies Meta);
   // L'image rééditée est masquée : le curseur passe après elle, pour que
   // la barre de mise en forme ne flotte pas sur une sélection invisible.
   const replaced = frame.replace ? state.doc.nodeAt(frame.pos) : null;
