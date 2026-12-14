@@ -28,10 +28,10 @@ import { editSketchInSummary } from "./edit-sketch";
 import {
   type FigureContext,
   regenerateDiagram,
-  regenerateIllustration,
   relayoutDiagram,
   saveEditedDiagram,
 } from "./figure-actions";
+import { IllustrationFooter } from "./illustration-footer";
 import { syncSketchInNotes } from "./note-sync";
 import {
   forgetPreviousSketch,
@@ -180,58 +180,18 @@ export function createSummaryFigure(
 
     // Lot 11 (spec § 11.3) : schéma tiré de la synthèse, sans croquis.
     if (diagramSceneId && !sketchAttachmentId) {
-      const regenerateFromSummary = async (instruction?: string) => {
-        if (!model || busy) return;
-        setBusy(true);
-        setIllustrationFailed(false);
-        try {
-          const next = await regenerateIllustration(context, {
-            model,
-            forced: file?.scene.style ?? null,
-            ...(instruction?.trim() ? { instruction: instruction.trim() } : {}),
-          });
-          if (next) update({ ...next });
-          else setIllustrationFailed(true);
-        } catch (error) {
-          console.warn("[drawing] illustration regenerate failed", error);
-          setIllustrationFailed(true);
-        } finally {
-          setBusy(false);
-        }
-      };
-      const relayoutIllustration = async (change: {
-        style?: DiagramStyle;
-        type?: DiagramType;
-      }) => {
-        if (busy) return;
-        setBusy(true);
-        try {
-          const next = await relayoutDiagram(context, {
-            diagramSceneId,
-            sketch: { attachmentId: null, sceneId: null },
-            ...change,
-          });
-          if (next) update({ ...next });
-        } catch (error) {
-          console.warn("[drawing] relayout failed", error);
-        } finally {
-          setBusy(false);
-        }
-      };
       return (
-        <DiagramFooter
-          sessionId={context.sessionId}
-          refocusMoreRef={refocusMoreRef}
+        <IllustrationFooter
+          context={context}
+          diagramSceneId={diagramSceneId}
           file={file}
+          model={model}
+          update={update}
           busy={busy}
+          setBusy={setBusy}
           failed={illustrationFailed}
-          canRegenerate={Boolean(model)}
-          sketchAttachmentId={null}
-          onRegenerate={(instruction) =>
-            void regenerateFromSummary(instruction)
-          }
-          onStyle={(style) => void relayoutIllustration({ style })}
-          onType={(type) => void relayoutIllustration({ type })}
+          setFailed={setIllustrationFailed}
+          refocusMoreRef={refocusMoreRef}
           onEditDiagram={() => void openDiagramEditor()}
         />
       );
