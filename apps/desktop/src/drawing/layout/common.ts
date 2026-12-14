@@ -258,7 +258,13 @@ const CHANNEL_GAP = 14;
  * Détours par un couloir vertical (ou horizontal) le long d'un obstacle :
  * sortie par le côté de la source, couloir, entrée par le côté de la cible.
  */
-function channelRoutes(a: Box, b: Box, obstacles: Box[]): [number, number][][] {
+function channelRoutes(
+  a: Box,
+  b: Box,
+  obstacles: Box[],
+  /** Sorties au quart des boîtes au lieu du milieu. */
+  quarters = false,
+): [number, number][][] {
   const acx = a.x + a.w / 2;
   const acy = a.y + a.h / 2;
   const bcx = b.x + b.w / 2;
@@ -273,12 +279,18 @@ function channelRoutes(a: Box, b: Box, obstacles: Box[]): [number, number][][] {
     if (!outA || !outB) continue;
     const sx = cx < acx ? a.x : a.x + a.w;
     const ex = cx < bcx ? b.x : b.x + b.w;
-    routes.push([
-      [sx, acy],
-      [cx, acy],
-      [cx, bcy],
-      [ex, bcy],
-    ]);
+    for (const sy of quarters ? [a.y + a.h / 4, a.y + (a.h * 3) / 4] : [acy]) {
+      for (const ey of quarters
+        ? [b.y + b.h / 4, b.y + (b.h * 3) / 4]
+        : [bcy]) {
+        routes.push([
+          [sx, sy],
+          [cx, sy],
+          [cx, ey],
+          [ex, ey],
+        ]);
+      }
+    }
   }
   for (const cy of ys) {
     const outA = cy <= a.y || cy >= a.y + a.h;
@@ -286,12 +298,18 @@ function channelRoutes(a: Box, b: Box, obstacles: Box[]): [number, number][][] {
     if (!outA || !outB) continue;
     const sy = cy < acy ? a.y : a.y + a.h;
     const ey = cy < bcy ? b.y : b.y + b.h;
-    routes.push([
-      [acx, sy],
-      [acx, cy],
-      [bcx, cy],
-      [bcx, ey],
-    ]);
+    for (const sx of quarters ? [a.x + a.w / 4, a.x + (a.w * 3) / 4] : [acx]) {
+      for (const ex of quarters
+        ? [b.x + b.w / 4, b.x + (b.w * 3) / 4]
+        : [bcx]) {
+        routes.push([
+          [sx, sy],
+          [sx, cy],
+          [ex, cy],
+          [ex, ey],
+        ]);
+      }
+    }
   }
   return routes.map((r) => r.map(([x, y]) => [round(x), round(y)]));
 }
@@ -326,15 +344,26 @@ export function routeAvoiding(
   if (simple) return simple;
   // Parmi les routes libres, la moins chère : longueur, plus le coût donné
   // par l'appelant (croisements, libellé posé sur un nœud).
-  const candidates = [
-    first,
-    ...zRoutes(a, b),
-    ...channelRoutes(a, b, obstacles),
-  ]
-    .filter(free)
-    .map((route) => ({ route, score: routeLength(route) + cost(route) }));
-  let best = candidates[0];
-  for (const c of candidates) if (best && c.score < best.score) best = c;
+  const scored = (routes: [number, number][][]) =>
+    routes.filter(free).map((route) => {
+      const extra = cost(route);
+      return { route, extra, score: routeLength(route) + extra };
+    });
+  const pick = (candidates: ReturnType<typeof scored>) => {
+    let best = candidates[0];
+    for (const c of candidates) if (best && c.score < best.score) best = c;
+    return best;
+  };
+  let best = pick(
+    scored([first, ...zRoutes(a, b), ...channelRoutes(a, b, obstacles)]),
+  );
+  // QA 0.10.0-17 (D-C1) : sans route sans défaut, on essaie aussi de sortir
+  // et d'entrer au quart des boîtes, à côté d'un lien qui part du milieu.
+  // Retenue seulement si elle a moins de défauts, pas parce que plus courte.
+  if (!best || best.extra > 0) {
+    const quarter = pick(scored(channelRoutes(a, b, obstacles, true)));
+    if (quarter && (!best || quarter.extra < best.extra)) best = quarter;
+  }
   return best?.route ?? first;
 }
 

@@ -4,7 +4,7 @@
 // votre croquis · à vérifier », légende de provenance si les deux
 // provenances sont là, bascule « Schéma / Croquis » sur place (issue 973),
 // « Garder le croquis seul » (Ctrl Z), « Régénérer », menus Style et Type. Image ordinaire : rien.
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 
 import { CircleNotch } from "@syntheo/ui/components/icons";
@@ -94,7 +94,6 @@ export function createSummaryFigure(
       file: DiagramFile;
       options: LayoutOptions;
     } | null>(null);
-    const { t } = useLingui();
 
     async function openDiagramEditor() {
       if (!file || busy || diagramEditing) return;
@@ -188,7 +187,6 @@ export function createSummaryFigure(
         setBusy,
         editing,
         setEditing,
-        drawingLabel: t`Drawing`,
       });
     if (editing) {
       return (

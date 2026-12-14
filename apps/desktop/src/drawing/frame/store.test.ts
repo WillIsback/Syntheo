@@ -52,13 +52,12 @@ describe("saveDrawing", () => {
     const attrs = await saveDrawing(d, "s1", {
       png: new Uint8Array([1, 2, 3]),
       scene,
-      altPrefix: "Dessin",
     });
     expect(attrs).toEqual({
       src: "asset:///s/dessin-u1.png",
       attachmentId: "dessin-u1.png",
       drawingSceneId: "dessin-u1.scene.json",
-      alt: "Dessin : Postes testeurs",
+      alt: "Drawing: Postes testeurs",
     });
     expect(d.catalog).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -88,7 +87,6 @@ describe("saveDrawing", () => {
       saveDrawing(d, "s1", {
         png: new Uint8Array([1]),
         scene,
-        altPrefix: "Dessin",
       }),
     ).rejects.toThrow("base occupée");
     expect(d.remove).toHaveBeenCalledWith("s1", "dessin-u1.png");
@@ -99,9 +97,8 @@ describe("saveDrawing", () => {
     const attrs = await saveDrawing(deps(), "s1", {
       png: new Uint8Array([1]),
       scene: { ...scene, elements: [] },
-      altPrefix: "Dessin",
     });
-    expect(attrs.alt).toBe("Dessin");
+    expect(attrs.alt).toBe("Drawing");
   });
 });
 
@@ -128,7 +125,7 @@ describe("loadDrawingScene", () => {
 // ligne, même quand un texte du croquis en a plusieurs.
 describe("texte de remplacement du croquis", () => {
   it("remplace les retours à la ligne par des espaces", () => {
-    const alt = drawingAlt("Croquis", {
+    const alt = drawingAlt({
       version: 1,
       width: 680,
       height: 300,

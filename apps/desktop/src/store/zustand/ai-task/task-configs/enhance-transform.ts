@@ -367,7 +367,13 @@ async function collectNoteImages(
     sketchNoteMarkdown,
     memoMarkdown,
     noteImageIds,
-    sketches: sketchesToCleanUp(sketches),
+    // QA 0.10.0-17 : seuls les croquis que la synthèse contiendra sont mis
+    // au propre. L'ancien croquis du mémo, après « Modifier le croquis »,
+    // n'y est pas quand le modèle ne lit pas les images.
+    sketches: sketchesToCleanUp(sketches).filter(
+      (sketch) =>
+        sketch.attachmentId && noteImageIds.includes(sketch.attachmentId),
+    ),
   };
 }
 

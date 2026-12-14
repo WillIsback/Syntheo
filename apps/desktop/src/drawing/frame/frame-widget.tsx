@@ -6,7 +6,6 @@ import {
   useEditorState,
   type WidgetViewComponentProps,
 } from "@handlewithcare/react-prosemirror";
-import { useLingui } from "@lingui/react/macro";
 import { createContext, forwardRef, useContext } from "react";
 
 import type { SketchScene } from "../sketch/scene";
@@ -25,7 +24,6 @@ export const DrawingHostContext = createContext<{ sessionId: string } | null>(
 );
 
 function FrameBody({ sessionId }: { sessionId: string }) {
-  const { t } = useLingui();
   const state = useEditorState();
   const frame = drawingFrameKey.getState(state);
   const { deps, refresh } = useDrawingStore(sessionId);
@@ -36,10 +34,7 @@ function FrameBody({ sessionId }: { sessionId: string }) {
   const finish = useEditorEventCallback(
     async (view, result: { scene: SketchScene; png: Uint8Array }) => {
       try {
-        const attrs = await saveDrawing(deps, sessionId, {
-          ...result,
-          altPrefix: t`Drawing`,
-        });
+        const attrs = await saveDrawing(deps, sessionId, result);
         refresh();
         // Note quittée pendant l'enregistrement : la vue n'existe plus.
         if (view.isDestroyed) return;

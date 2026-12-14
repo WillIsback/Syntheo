@@ -100,6 +100,7 @@ export function assemble(
     .filter(([id]) => !groups.has(id))
     .map(([, box]) => box);
   const routed: [number, number][][] = [];
+  const labels: Box[] = [];
   const links = diagram.links.flatMap((link) => {
     const a = boxes.get(link.from);
     const b = boxes.get(link.to);
@@ -108,21 +109,31 @@ export function assemble(
     const obstacles = [...boxes]
       .filter(([id]) => id !== link.from && id !== link.to && !groups.has(id))
       .map(([, box]) => box);
-    // Coût d'une route : ses croisements avec les liens déjà tracés, et un
-    // libellé qui tomberait sur un nœud.
+    // Coût d'une route : ses croisements avec les liens déjà tracés, un
+    // tronçon parcouru en sens inverse par l'un d'eux (deux liens opposés
+    // se confondraient en un trait à deux pointes, QA 0.10.0-17 D-C1), et un libellé qui tomberait sur un nœud ou sur un
+    // autre libellé.
     const labelW = link.label ? o.measureLink(link.label) + 8 : 0;
+    const labelBox = (route: [number, number][]): Box => {
+      const [x, y] = labelPoint(route, labelW);
+      return { x: x - labelW / 2, y: y - LINK_LABEL_HALF, w: labelW, h: 16 };
+    };
     const cost = (route: [number, number][]) => {
       let total = 0;
-      for (const other of routed) total += 150 * routeCrossings(route, other);
+      for (const other of routed) {
+        total += 150 * routeCrossings(route, other);
+        if (runsAgainst(route, other)) total += 400;
+      }
       if (labelW) {
-        const [x, y] = labelPoint(route, labelW);
-        const label = { x: x - labelW / 2, y: y - 8, w: labelW, h: 16 };
+        const label = labelBox(route);
         if (nodeBoxes.some((n) => overlaps(label, n))) total += 300;
+        if (labels.some((l) => overlaps(label, l))) total += 300;
       }
       return total;
     };
     const route = routeAvoiding(a, b, obstacles, prefer, cost);
     routed.push(route);
+    if (labelW) labels.push(labelBox(route));
     return [sceneLink(link, route, undefined, labelW)];
   });
   // Une route qui contourne la première rangée par le haut, ou son libellé,
@@ -164,4 +175,36 @@ function overlaps(a: Box, b: Box) {
   return (
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
   );
+}
+
+/**
+ * Deux routes orthogonales parcourent-elles un même tronçon en sens
+ * inverse ? Un tronc commun dans le même sens (liens qui partent d'un même
+ * nœud) se lit bien ; deux flèches face à face sur un trait, non.
+ */
+function runsAgainst(p: [number, number][], q: [number, number][]) {
+  for (let i = 1; i < p.length; i++) {
+    for (let j = 1; j < q.length; j++) {
+      const [a1, a2, b1, b2] = [p[i - 1]!, p[i]!, q[j - 1]!, q[j]!];
+      for (const axis of [0, 1] as const) {
+        const fixed = 1 - axis;
+        // Même droite, intervalles qui se recouvrent, sens contraires.
+        if (a1[fixed] !== a2[fixed] || b1[fixed] !== b2[fixed]) continue;
+        if (a1[fixed] !== b1[fixed]) continue;
+        if (Math.sign(a2[axis] - a1[axis]) === Math.sign(b2[axis] - b1[axis])) {
+          continue;
+        }
+        const lo = Math.max(
+          Math.min(a1[axis], a2[axis]),
+          Math.min(b1[axis], b2[axis]),
+        );
+        const hi = Math.min(
+          Math.max(a1[axis], a2[axis]),
+          Math.max(b1[axis], b2[axis]),
+        );
+        if (hi - lo > 1) return true;
+      }
+    }
+  }
+  return false;
 }

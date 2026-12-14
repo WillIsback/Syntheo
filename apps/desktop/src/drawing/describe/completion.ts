@@ -243,10 +243,17 @@ export function completeSkeleton(
       ? skeleton.nodes.filter((n) => n.kind !== "note").map((n) => n.id)
       : skeleton.ends,
   );
+  // QA 0.10.0-17 : un ajout qui en suit un autre le désigne souvent par
+  // son libellé ; accepté s'il ne désigne qu'un nœud.
+  const byLabel = (value: string) => {
+    const wanted = key(value);
+    const found = wanted ? nodes.filter((n) => key(n.label) === wanted) : [];
+    return found.length === 1 ? found[0] : undefined;
+  };
   let added = 0;
   for (const completion of answer.completions) {
     const label = completion.label.trim();
-    const from = nodeById(completion.from);
+    const from = nodeById(completion.from) ?? byLabel(completion.from);
     if (!label || !from || !ends.has(from.id)) continue;
     if (completion.what === "person") {
       if (!from.person) from.person = label;

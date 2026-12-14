@@ -1,6 +1,8 @@
 // Enregistrement d'un dessin (issue 755) : un PNG et sa scène JSON, deux
 // pièces jointes de la session, inscrites au catalogue comme toute image de
 // note (synchronisation chiffrée comprise). Un échec retire ce qui a été écrit.
+import { t } from "@lingui/core/macro";
+
 import { parseSketchScene, type SketchScene } from "../sketch/scene";
 import { describeSketch } from "../sketch/structure";
 import type { DrawingImageAttrs } from "./frame-state";
@@ -28,13 +30,15 @@ export type DrawingStoreDeps = {
 
 const MAX_ALT = 160;
 
-export function drawingAlt(prefix: string, scene: SketchScene): string {
+export function drawingAlt(scene: SketchScene): string {
   // Sur une ligne : un retour dans ![alt](…) casserait l'image (QA 0.10.0-12).
   const texts = describeSketch(scene.elements).map((text) =>
     text.replace(/\s+/g, " ").trim(),
   );
-  if (texts.length === 0) return prefix;
-  const alt = `${prefix} : ${texts.join(", ")}`;
+  if (texts.length === 0) return t`Drawing`;
+  // QA 0.10.0-17 (D-C4) : la ponctuation suit la langue (catalogue).
+  const list = texts.join(", ");
+  const alt = t`Drawing: ${list}`;
   return alt.length > MAX_ALT ? `${alt.slice(0, MAX_ALT - 1)}…` : alt;
 }
 
@@ -50,7 +54,7 @@ export async function digest(deps: DrawingStoreDeps, bytes: Uint8Array) {
 export async function saveDrawing(
   deps: DrawingStoreDeps,
   sessionId: string,
-  input: { png: Uint8Array; scene: SketchScene; altPrefix: string },
+  input: { png: Uint8Array; scene: SketchScene },
 ): Promise<DrawingImageAttrs> {
   const base = `dessin-${deps.uuid()}`;
   const sceneBytes = new TextEncoder().encode(JSON.stringify(input.scene));
@@ -89,7 +93,7 @@ export async function saveDrawing(
     src: deps.toSrc(png.path),
     attachmentId: png.attachmentId,
     drawingSceneId: sceneFile.attachmentId,
-    alt: drawingAlt(input.altPrefix, input.scene),
+    alt: drawingAlt(input.scene),
   };
 }
 

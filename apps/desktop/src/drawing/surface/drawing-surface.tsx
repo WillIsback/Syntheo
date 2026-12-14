@@ -202,9 +202,21 @@ export function DrawingSurface({
           )
         : undefined;
     const marquee = preview?.marquee;
+    // QA 0.10.0-17 (D-C3) : une flèche ou un trait sélectionné, sans
+    // glisser en cours, prend le halo de surbrillance, et une flèche une
+    // poignée à chaque bout : son cadre pointillé est trop plat pour se voir.
+    const lines = extra.length
+      ? []
+      : shown.filter(
+          (e) =>
+            selected.has(e.id) && (e.type === "arrow" || e.type === "stroke"),
+        );
+    const highlight = gesture?.highlight();
     return {
       draft: gesture?.draft() ?? null,
-      highlight: gesture?.highlight(),
+      highlight: lines.length
+        ? new Set([...(highlight ?? []), ...lines.map((e) => e.id)])
+        : highlight,
       highlightColor,
       extra,
       decorate:
@@ -233,6 +245,16 @@ export function DrawingSurface({
                   [box.x + box.w, box.y + box.h],
                 ] as const) {
                   ctx.fillRect(x - 3, y - 3, 6, 6);
+                }
+              }
+              ctx.setLineDash([]);
+              for (const e of lines) {
+                if (e.type !== "arrow") continue;
+                for (const [x, y] of [
+                  [e.x1, e.y1],
+                  [e.x2, e.y2],
+                ] as const) {
+                  ctx.fillRect(x - 4, y - 4, 8, 8);
                 }
               }
               if (marquee) {

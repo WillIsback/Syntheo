@@ -68,7 +68,6 @@ export async function editSketchInSummary(
     old: SketchRef;
     scene: SketchScene;
     png: Uint8Array;
-    altPrefix: string;
     forced: DiagramStyle | null;
     /** Retouches à la main du schéma remplacé (issue 983). */
     edits?: SceneEdits;
@@ -84,7 +83,6 @@ export async function editSketchInSummary(
   const saved = await saveDrawing(context.deps, context.sessionId, {
     png: input.png,
     scene: input.scene,
-    altPrefix: input.altPrefix,
   });
   try {
     await io.syncNotes(input.old.attachmentId, saved);
