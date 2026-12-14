@@ -28,6 +28,7 @@ import {
   linkOpenPlugin,
   pastedBlobImagesPlugin,
   pasteCaretPlugin,
+  undoNoticePlugin,
   placeholderPlugin,
   searchPlugin,
   taskIdentityPlugin,
@@ -320,6 +321,8 @@ export function buildNoteEditorPlugins({
     imageTrailingParagraphPlugin(),
     // Curseur après une image collée en HTML (issue 988).
     pasteCaretPlugin(),
+    // Ctrl+Z sur la suite du titre envoyée en tête rétablit le titre (issue 995).
+    undoNoticePlugin(),
     searchPlugin(),
     placeholderPlugin(placeholderComponent, persistentPlaceholderComponent),
     clearMarksOnEnterPlugin(),

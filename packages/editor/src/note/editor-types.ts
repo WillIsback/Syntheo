@@ -10,6 +10,7 @@ import {
   type CommentAnchorsEvent,
   type LinkOpenHandler,
   type PersistentPlaceholderFunction,
+  type UndoNotice,
 } from "../plugins";
 import { type TaskSource } from "../tasks";
 import { type MentionConfig } from "../widgets";
@@ -38,7 +39,7 @@ export interface EditorCommands {
   focusAtStart: () => void;
   focusAtTrailingEmptyLine: () => void;
   focusAtPixelWidth: (pixelWidth: number) => void;
-  insertAtStartAndFocus: (content: string) => void;
+  insertAtStartAndFocus: (content: string, onUndoRedo?: UndoNotice) => void;
   replaceContent: (content: JSONContent) => void;
   setSearch: (query: string, caseSensitive: boolean) => void;
   replace: (params: SearchReplaceParams) => void;

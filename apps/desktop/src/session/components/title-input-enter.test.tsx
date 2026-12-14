@@ -132,7 +132,43 @@ describe("Entrée dans le titre", () => {
 
     expect(hoisted.setStoreTitle).toHaveBeenCalledWith("Réunion");
     await waitFor(() =>
-      expect(onTransferContentToEditor).toHaveBeenCalledWith(" budget"),
+      expect(onTransferContentToEditor).toHaveBeenCalledWith(" budget", {
+        onUndo: expect.any(Function),
+        onRedo: expect.any(Function),
+      }),
     );
+  });
+
+  // QA 0.10.0-14 : une suite faite seulement de blancs laissait le focus
+  // dans le titre.
+  it("avec une suite faite seulement de blancs, passe au début de la note", async () => {
+    hoisted.storeTitle = "Réunion   ";
+    const onFocusEditorAtStart = vi.fn();
+    const onTransferContentToEditor = vi.fn();
+    renderTitleInput({ onFocusEditorAtStart, onTransferContentToEditor });
+    const input = screen.getByDisplayValue("Réunion", { exact: false });
+    input.focus();
+
+    enter(input, 7, 7);
+
+    await waitFor(() => expect(onFocusEditorAtStart).toHaveBeenCalled());
+    expect(onTransferContentToEditor).not.toHaveBeenCalled();
+  });
+
+  // Maj+Tab dans le titre garde le comportement natif : élément précédent.
+  it("Maj+Tab ne passe pas dans la note", async () => {
+    const onFocusEditorAtStart = vi.fn();
+    renderTitleInput({ onFocusEditorAtStart });
+    const input = screen.getByDisplayValue("Réunion budget");
+    input.focus();
+
+    const notPrevented = fireEvent.keyDown(input, {
+      key: "Tab",
+      shiftKey: true,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(notPrevented).toBe(true);
+    expect(onFocusEditorAtStart).not.toHaveBeenCalled();
   });
 });

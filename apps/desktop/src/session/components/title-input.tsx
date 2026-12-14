@@ -15,6 +15,7 @@ import {
   TITLE_TEXT_CLASS,
   TitleInputInner,
   type TitleInputHandle,
+  type TitleSplitUndo,
   type TitleVariant,
 } from "./title-input-field";
 
@@ -26,7 +27,10 @@ export const TitleInput = forwardRef<
   TitleInputHandle,
   {
     tab: Extract<Tab, { type: "sessions" }>;
-    onTransferContentToEditor?: (content: string) => void;
+    onTransferContentToEditor?: (
+      content: string,
+      onUndoRedo?: TitleSplitUndo,
+    ) => void;
     onFocusEditorAtStart?: () => void;
     onFocusEditorAtPixelWidth?: (pixelWidth: number) => void;
     variant?: TitleVariant;
