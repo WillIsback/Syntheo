@@ -171,3 +171,66 @@ describe("encre de la sélection dans la barre", () => {
     expect(pressed("Green ink")).toBe("false");
   });
 });
+
+// QA 0.10.0-20 (D-A) : le cadre pointillé d'une boîte sélectionnée était un
+// trait de 1 px sur des coordonnées entières, fondu sur 2 px à moins de
+// 3:1. Il fait 2 px : deux rangées pleines, couleur entière.
+describe("cadre de sélection d'une boîte", () => {
+  it("est tracé sur 2 px", () => {
+    const { container } = render(
+      <DrawingSurface
+        initialScene={{
+          version: 1,
+          width: 680,
+          height: 300,
+          elements: [
+            {
+              id: "b",
+              type: "rect",
+              ink: "green",
+              x: 40,
+              y: 60,
+              w: 130,
+              h: 60,
+            },
+          ],
+        }}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const root = container.querySelector("[data-drawing-surface]")!;
+    fireEvent.keyDown(root, { key: "v" });
+    const canvas = container.querySelector("canvas")!;
+    fireEvent.pointerDown(canvas, {
+      button: 0,
+      clientX: 100,
+      clientY: 61,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+
+    const frames: number[] = [];
+    const target = {
+      lineWidth: 1,
+      strokeRect(
+        this: { lineWidth: number },
+        _x: number,
+        _y: number,
+        w: number,
+      ) {
+        if (w > 20) frames.push(this.lineWidth);
+      },
+    };
+    const ctx = new Proxy(target, {
+      get: (t, key) => (key in t ? t[key as keyof typeof t] : () => {}),
+      set: (t, key, value) => {
+        if (key === "lineWidth") t.lineWidth = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    painted.read!().decorate!(ctx);
+    expect(frames.length).toBeGreaterThan(0);
+    expect(Math.min(...frames)).toBeGreaterThanOrEqual(2);
+  });
+});

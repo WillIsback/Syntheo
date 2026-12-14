@@ -542,3 +542,40 @@ describe("repère sans numéro d'une seule image", () => {
     ).toEqual([image("photo.png"), image("dessin-1.png")]);
   });
 });
+
+// QA 0.10.0-20 (D-C) : la consigne annonce « [Image N] » ; un vrai modèle
+// sans vision recopie donc un numéro. Sans image jointe, un repère seul,
+// numéroté ou non, désigne le croquis unique ; sinon la règle reste.
+describe("repère numéroté sans image jointe", () => {
+  const answer = (text: string, sent: ReadonlyArray<string>, sole?: string) =>
+    replaceImageMarkers(
+      md2json(isolateImageMarkers(text), { stripRemoteImages: true }),
+      sent,
+      sole,
+    ).content;
+
+  it("« [Image 1] » sans image jointe pose le croquis", () => {
+    expect(answer("Avant.\n\n[Image 1]\n\nAprès.", [], "dessin-1.png")).toEqual(
+      [paragraph("Avant."), image("dessin-1.png"), paragraph("Après.")],
+    );
+  });
+
+  it("« [Image 2] », hors bornes, pose aussi le croquis", () => {
+    expect(answer("[Image 2]\n\nAprès.", [], "dessin-1.png")).toEqual([
+      image("dessin-1.png"),
+      paragraph("Après."),
+    ]);
+  });
+
+  it("deux repères : la règle reste", () => {
+    expect(
+      answer("[Image 1]\n\nMilieu.\n\n[Image 2]", [], "dessin-1.png"),
+    ).toEqual([paragraph("Milieu.")]);
+  });
+
+  it("avec une image jointe : la règle reste", () => {
+    expect(
+      answer("[Image 2]\n\nAprès.", ["photo.png"], "dessin-1.png"),
+    ).toEqual([paragraph("Après.")]);
+  });
+});
