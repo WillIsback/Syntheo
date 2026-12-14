@@ -127,11 +127,18 @@ export function EditorCommandsBridge({
           );
           view.focus();
         },
+        // Issue 995 : la suite du titre coupée par Entrée devient un
+        // paragraphe à part en tête de la note, curseur à son début, en une
+        // seule transaction (un pas d'historique).
         insertAtStartAndFocus: (content: string) => {
-          if (!content) return;
-          const pos = Selection.atStart(view.state.doc).from;
-          const tr = view.state.tr.insertText(content, pos);
-          tr.setSelection(TextSelection.create(tr.doc, pos));
+          const text = content.trim();
+          if (!text) return;
+          const { schema: noteSchema } = view.state;
+          const tr = view.state.tr.insert(
+            0,
+            noteSchema.nodes.paragraph.create(null, noteSchema.text(text)),
+          );
+          tr.setSelection(TextSelection.create(tr.doc, 1));
           view.dispatch(tr);
           view.focus();
         },
