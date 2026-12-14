@@ -27,6 +27,13 @@ import { moreFocusKey, takeMoreFocus, wantMoreFocus } from "./more-focus";
 
 import { useAttachmentResolver } from "~/session/hooks/useAttachmentResolver";
 
+/**
+ * Anneau de focus tracé dans le bouton (QA 0.10.0-15) : le clip-path
+ * squircle de Button rogne l'anneau standard, décalé de 2 px vers
+ * l'extérieur. Rogné aux coins par la même découpe, il en suit la forme.
+ */
+const INSET_FOCUS = "focus-visible:-outline-offset-2";
+
 export function DiagramFooter({
   sessionId,
   file,
@@ -175,7 +182,7 @@ export function DiagramFooter({
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2.5"
+            className={cn("h-7 px-2.5", INSET_FOCUS)}
             aria-label={t`Edit the diagram`}
             disabled={!file || busy}
             onClick={onEditDiagram}
@@ -196,7 +203,7 @@ export function DiagramFooter({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 w-7 p-0"
+                className={cn("h-7 w-7 p-0", INSET_FOCUS)}
                 aria-label={t`More actions`}
                 title={t`More actions`}
                 ref={(button) =>

@@ -340,9 +340,14 @@ export function DrawingSurface({
 
   const point = (event: PointerEvent | ReactPointerEvent | ReactMouseEvent) => {
     const rect = canvasRef.current!.getBoundingClientRect();
+    // QA 0.10.0-15 : WebKit arrondit au 1/64 la hauteur tirée de
+    // l'aspect-ratio (299,984375 pour 300) ; à moins d'un demi-pixel de la
+    // taille interne, l'échelle vaut 1 et les points restent entiers.
+    const kx = Math.abs(rect.width - width) < 0.5 ? 1 : width / rect.width;
+    const ky = Math.abs(rect.height - height) < 0.5 ? 1 : height / rect.height;
     return {
-      x: ((event.clientX - rect.left) * width) / rect.width,
-      y: ((event.clientY - rect.top) * height) / rect.height,
+      x: (event.clientX - rect.left) * kx,
+      y: (event.clientY - rect.top) * ky,
       pressure:
         "pointerType" in event && event.pointerType === "pen"
           ? event.pressure

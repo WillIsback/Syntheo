@@ -804,6 +804,17 @@ describe("pied de figure en une ligne", () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
+  // QA 0.10.0-15 (D2) : le clip-path squircle du bouton rogne un anneau
+  // tracé à l'extérieur ; celui du pied est tracé à l'intérieur.
+  it("trace l'anneau de focus de « Modifier » et « … » dans le bouton", async () => {
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    for (const name of ["Edit the diagram", "More actions"]) {
+      const button = await screen.findByRole("button", { name });
+      expect(button.className).toContain("focus-visible:-outline-offset-2");
+      expect(button.className).not.toContain("focus-visible:outline-offset-2");
+    }
+  });
+
   it("Échap ferme le menu sans quitter la note", async () => {
     render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
     await act(async () => {});
