@@ -169,7 +169,7 @@ tokio-util = "0.7.15"
 camino = "1"
 
 anyhow = "1"
-approx = "0.5.1"
+approx = "0.7.0"
 backon = "1.6.0"
 base64 = "0.23.1"
 bytes = "1.11"
