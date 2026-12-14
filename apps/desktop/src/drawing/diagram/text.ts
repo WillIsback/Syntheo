@@ -117,6 +117,12 @@ function wrapLine(
  * croquis) puis la personne. Une personne ajoutée ne masque plus un détail
  * dessiné (banc 12c, « Borée / Cirrus »).
  */
+/**
+ * Lignes au plus du détail et de la personne d'un nœud, chacun : trop long,
+ * il se replie au lieu d'élargir la boîte (QA 0.10.0-18, D-C2 bis).
+ */
+export const SUB_MAX_LINES = 2;
+
 export function secondLines(node: {
   label: string;
   sub?: string;

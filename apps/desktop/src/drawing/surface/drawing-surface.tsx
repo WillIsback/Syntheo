@@ -13,8 +13,6 @@ import {
   useState,
 } from "react";
 
-import { DesignPalettes } from "@syntheo/design-system";
-
 import { createHistory } from "../sketch/history";
 import { drawSketch, SKETCH_FONT, SKETCH_LINE_HEIGHT } from "../sketch/render";
 import {
@@ -43,6 +41,7 @@ import { linkStructure } from "../sketch/structure";
 import { beginGesture, type Gesture, type SketchTool } from "../sketch/tools";
 import { exportSketchPng } from "./export-png";
 import { createCanvasLayer, createLayeredPainter } from "./layered-painter";
+import { selectionColors } from "./selection-colors";
 import { DrawingToolbar } from "./toolbar";
 import { useColorMode } from "./use-color-mode";
 
@@ -180,7 +179,7 @@ export function DrawingSurface({
     createLayer: createCanvasLayer,
     draw: drawSketch,
   });
-  const highlightColor = DesignPalettes.cha[mode].accent;
+  const { line: highlightColor, handleFill } = selectionColors("cha", mode);
   const readOverlay = useCallback(() => {
     const gesture = gestureRef.current;
     const current = historyRef.current.current();
@@ -236,27 +235,32 @@ export function DrawingSurface({
                   box.h + pad * 2,
                 );
               }
+              // Poignée : remplie du fond, bordée de la couleur du halo, pour
+              // se détacher du halo (QA 0.10.0-18, D-C3 bis).
+              const handle = (x: number, y: number, size: number) => {
+                ctx.fillStyle = handleFill;
+                ctx.fillRect(x - size / 2, y - size / 2, size, size);
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(x - size / 2, y - size / 2, size, size);
+              };
+              ctx.setLineDash([]);
               if (single && box) {
-                ctx.setLineDash([]);
                 for (const [x, y] of [
                   [box.x, box.y],
                   [box.x + box.w, box.y],
                   [box.x, box.y + box.h],
                   [box.x + box.w, box.y + box.h],
                 ] as const) {
-                  ctx.fillRect(x - 3, y - 3, 6, 6);
+                  handle(x, y, 7);
                 }
               }
-              ctx.setLineDash([]);
               for (const e of lines) {
                 if (e.type !== "arrow") continue;
-                for (const [x, y] of [
-                  [e.x1, e.y1],
-                  [e.x2, e.y2],
-                ] as const) {
-                  ctx.fillRect(x - 4, y - 4, 8, 8);
-                }
+                handle(e.x1, e.y1, 9);
+                handle(e.x2, e.y2, 9);
               }
+              ctx.fillStyle = highlightColor;
+              ctx.lineWidth = 1;
               if (marquee) {
                 ctx.setLineDash([4, 3]);
                 ctx.strokeRect(marquee.x, marquee.y, marquee.w, marquee.h);
@@ -267,7 +271,7 @@ export function DrawingSurface({
             }
           : undefined,
     };
-  }, [highlightColor]);
+  }, [handleFill, highlightColor]);
   const paint = useCallback(
     () => painterRef.current!.schedule(readOverlay),
     [readOverlay],

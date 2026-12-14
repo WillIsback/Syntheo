@@ -18,8 +18,8 @@ import { drawScene } from "../diagram/draw-scene";
 import { sceneEditsSchema } from "../diagram/edit-scene";
 import {
   type DiagramLabels,
-  FONT_GEIST,
   type LabelFont,
+  linkLabelFont,
   textStyle,
 } from "../diagram/paint";
 import {
@@ -115,7 +115,9 @@ export function layoutOptionsFor(
       `${text.labelWeight} ${text.labelSize}px ${text.labelFont}`,
     ),
     measureSub: measurer(`400 ${text.subSize}px ${text.subFont}`),
-    measureLink: measurer(`400 12px ${FONT_GEIST}`),
+    measureLink: measurer(
+      linkLabelFont(look.style === "tableau" ? "tableau" : "diagramme", text),
+    ),
     text,
     ...(look.width ? { width: look.width } : {}),
   };

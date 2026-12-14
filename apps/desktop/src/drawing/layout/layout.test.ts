@@ -4,12 +4,14 @@ import { type Diagram, diagramDraftSchema } from "../describe/diagram-schema";
 import { repairDiagram } from "../describe/repair";
 import { textStyle } from "../diagram/paint";
 import type { DiagramScene } from "../diagram/scene";
+import { wrapLabel } from "../diagram/text";
 import {
   contentTop,
   type LayoutOptions,
   naturalWidth,
   nodeHeight,
   orthogonalRoute,
+  routeCrossings,
   secondLines,
   routeAvoiding,
 } from "./common";
@@ -594,23 +596,82 @@ describe("liens opposés entre deux boîtes (QA 0.10.0-17, D-C1)", () => {
   }
 });
 
-describe("détail et personne entiers (QA 0.10.0-17, D-C2)", () => {
-  // Écriture du Tableau : libellés étroits, détails larges ; « Transcription »
-  // tient sur quatre colonnes, pas « Lina, before March ».
+describe("détail et personne entiers (QA 0.10.0-17, D-C2 ; 0.10.0-18, D-C2 bis)", () => {
+  // Écriture du Tableau : libellés étroits, détails larges. Le détail se
+  // replie sur deux lignes au plus, jamais coupé par « … ».
   const narrow: LayoutOptions = {
     ...options,
     measureLabel: (t) => t.length * 6.5,
     measureSub: (t) => t.length * 7,
   };
   for (const en of [false, true]) {
-    it(`la colonne d'étapes est assez large pour eux (${en ? "en" : "fr"})`, async () => {
+    it(`se replient sans être coupés (${en ? "en" : "fr"})`, async () => {
       const diagram = architecture(en);
       const scene = await layoutDiagram(diagram, narrow);
       const server = diagram.nodes.find((n) => n.id === "serveur")!;
+      const box = scene.el.serveur!;
       for (const line of [server.sub!, server.person!]) {
-        expect(narrow.measureSub(line), line).toBeLessThanOrEqual(
-          scene.el.serveur!.w - 14 * 2,
-        );
+        const lines = wrapLabel(line, box.w - 18 * 2, narrow.measureSub, 2);
+        expect(lines.join(" "), line).toBe(line);
+      }
+      expect(box.h).toBe(nodeHeight(server, box.w, narrow));
+    });
+  }
+});
+
+// QA 0.10.0-18 (D-C1 bis, D-C2 bis) : croquis des captures, mesures proches
+// du Tableau (Kalam 16 / 14 px). Entre deux étapes voisines, la flèche est
+// directe, son libellé dans l'écart ; le détail se replie avant qu'on
+// retire une colonne ; quatre colonnes, aucun croisement.
+describe("croquis des captures au Tableau (QA 0.10.0-18)", () => {
+  const kalam: LayoutOptions = {
+    ...options,
+    measureLabel: (t) => t.length * 7,
+    measureSub: (t) => t.length * 6.5,
+    measureLink: (t) => t.length * 6.4,
+    text: textStyle("kalam"),
+  };
+  const capture = (en: boolean): Diagram => {
+    const d = architecture(en);
+    return {
+      ...d,
+      links: d.links.map((l) =>
+        en && l.label === "Audio and notes" ? { ...l, label: "Recordings" } : l,
+      ),
+    };
+  };
+
+  for (const en of [false, true]) {
+    const lang = en ? "en" : "fr";
+    it(`flèche directe entre étapes voisines, libellé dans l'écart (${lang})`, async () => {
+      const scene = await layoutDiagram(capture(en), kalam);
+      const there = scene.links.find((l) => l.from === "postes")!;
+      expect(there.points, JSON.stringify(there.points)).toHaveLength(2);
+      expect(there.points[0]![1]).toBe(there.points[1]![1]);
+      const w = kalam.measureLink(there.label!) + 8;
+      const label = {
+        x: there.labelAt![0] - w / 2,
+        y: there.labelAt![1] - 8,
+        w,
+        h: 16,
+      };
+      for (const n of scene.nodes) {
+        expect(overlap(label, scene.el[n.id]!), n.id).toBe(false);
+      }
+    });
+
+    it(`quatre colonnes et aucun croisement (${lang})`, async () => {
+      const scene = await layoutDiagram(capture(en), kalam);
+      const steps = ["postes", "serveur", "transcription", "synthese"];
+      const ys = steps.map((id) => scene.el[id]!.y + scene.el[id]!.h / 2);
+      expect(new Set(ys).size, JSON.stringify(ys)).toBe(1);
+      for (let i = 0; i < scene.links.length; i++) {
+        for (let j = i + 1; j < scene.links.length; j++) {
+          expect(
+            routeCrossings(scene.links[i]!.points, scene.links[j]!.points),
+            `${i} × ${j}`,
+          ).toBe(0);
+        }
       }
     });
   }

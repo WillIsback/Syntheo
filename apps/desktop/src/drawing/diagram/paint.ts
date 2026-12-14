@@ -7,7 +7,7 @@ import { DIAGRAM_ICON_DATA } from "@syntheo/ui/lib/diagram-icons";
 
 import type { DiagramColors } from "./colors";
 import type { DiagramNode } from "./scene";
-import { secondLines, wrapLabel } from "./text";
+import { SUB_MAX_LINES, secondLines, wrapLabel } from "./text";
 
 export const FONT_GEIST = '"Geist Variable", "Geist", system-ui, sans-serif';
 export const FONT_NEWSREADER =
@@ -54,6 +54,20 @@ export function textStyle(font: LabelFont): TextStyle {
         subSize: 13,
         subLine: 18,
       };
+}
+
+/**
+ * Police des libellés de liens, telle que le style les dessine : celle du
+ * détail au Tableau, Geist 12 px au Diagramme. La mise en page mesure avec
+ * la même (QA 0.10.0-18).
+ */
+export function linkLabelFont(
+  style: "diagramme" | "tableau",
+  text: TextStyle,
+): string {
+  return style === "tableau"
+    ? `400 ${text.subSize}px ${text.subFont}`
+    : `400 12px ${FONT_GEIST}`;
 }
 
 /** Encre d'un texte selon sa provenance (principe 4 de la charte). */
@@ -136,7 +150,7 @@ export function drawNodeText(
   const lines = wrapLabel(node.label, width, (t) => ctx.measureText(t).width);
   ctx.font = subFont;
   const subLines = secondLines(node).flatMap((line) =>
-    wrapLabel(line, width + 8, (t) => ctx.measureText(t).width, 1),
+    wrapLabel(line, width + 8, (t) => ctx.measureText(t).width, SUB_MAX_LINES),
   );
 
   const blockHeight =
