@@ -37,3 +37,16 @@ function withEffect(command: Command): Command {
 
 export const undoWithEffect = withEffect(undo);
 export const redoWithEffect = withEffect(redo);
+
+// Pour le keymap : une touche laissée passer déclenche l'annulation native
+// (beforeinput historyUndo ou historyRedo), que prosemirror-history traite
+// avec undo ou redo simple et qui dépilerait les pas caducs, curseur compris
+// (QA 0.10.0-24, D-H2). Quand la pile n'a que des pas caducs, la touche est
+// consommée sans dispatch. Une pile vide la laisse passer, comme avant.
+function consumingStale(effect: Command, plain: Command): Command {
+  return (state, dispatch, view) =>
+    effect(state, dispatch, view) || (!!dispatch && plain(state));
+}
+
+export const undoKey = consumingStale(undoWithEffect, undo);
+export const redoKey = consumingStale(redoWithEffect, redo);

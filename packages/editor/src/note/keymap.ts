@@ -25,7 +25,7 @@ import {
 import { Selection, TextSelection, type Command } from "prosemirror-state";
 
 import { createTaskItemAttrs } from "../tasks";
-import { redoWithEffect, undoWithEffect } from "./history-commands";
+import { redoKey, undoKey } from "./history-commands";
 import {
   insertParagraphBeforeFirstListItem,
   isInListItem,
@@ -44,10 +44,11 @@ const mac =
 export function buildKeymap(onNavigateToTitle?: (pixelWidth?: number) => void) {
   const keys: Record<string, Command> = {};
 
-  // QA 0.10.0-22 et -23 (D-W3) : chaque Ctrl+Z a un effet visible.
-  keys["Mod-z"] = undoWithEffect;
-  keys["Mod-Shift-z"] = redoWithEffect;
-  if (!mac) keys["Mod-y"] = redoWithEffect;
+  // QA 0.10.0-22 à -24 (D-W3, D-H2) : chaque Ctrl+Z a un effet visible,
+  // ou n'en a aucun, pas même sur le curseur.
+  keys["Mod-z"] = undoKey;
+  keys["Mod-Shift-z"] = redoKey;
+  if (!mac) keys["Mod-y"] = redoKey;
 
   keys["Mod-b"] = toggleMark(schema.marks.bold);
   keys["Mod-i"] = toggleMark(schema.marks.italic);
