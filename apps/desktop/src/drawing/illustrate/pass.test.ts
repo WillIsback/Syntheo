@@ -174,3 +174,34 @@ describe("tableau tiré de la synthèse", () => {
     expect(tableMarkdown({ columns: [], rows: [["x"]] })).toBeNull();
   });
 });
+
+// CodeQL (js/incomplete-sanitization) : la barre oblique inverse est
+// échappée avant la barre verticale ; sinon « a\|b » donnait « a\\|b »,
+// où la barre verticale ferme la cellule.
+describe("cellules du tableau Markdown", () => {
+  // Cellules d'une ligne GFM : une barre verticale précédée d'un nombre
+  // impair de barres obliques inverses est échappée.
+  const cells = (line: string) => {
+    const out: string[] = [];
+    let current = "";
+    let slashes = 0;
+    for (const ch of line.slice(1, -1)) {
+      if (ch === "|" && slashes % 2 === 0) {
+        out.push(current);
+        current = "";
+      } else current += ch;
+      slashes = ch === "\\" ? slashes + 1 : 0;
+    }
+    out.push(current);
+    return out;
+  };
+
+  it("garde trois colonnes avec \\, | et \\| dans les cellules", () => {
+    const table = tableMarkdown({
+      columns: ["Chemin", "Choix", "Mêlé"],
+      rows: [["C:\\dossier\\", "oui | non", "a\\|b"]],
+    })!;
+    const lines = table.split("\n");
+    expect(lines.map((line) => cells(line).length)).toEqual([3, 3, 3]);
+  });
+});

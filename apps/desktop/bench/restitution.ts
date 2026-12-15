@@ -11,6 +11,7 @@ import { diagramColors } from "../src/drawing/diagram/colors";
 import { drawScene } from "../src/drawing/diagram/draw-scene";
 import { FONT_GEIST, textStyle } from "../src/drawing/diagram/paint";
 import { layoutDiagram } from "../src/drawing/layout/layout";
+import { benchFileUrl } from "./fs-url";
 
 const SCALE = 2;
 
@@ -25,6 +26,12 @@ async function main() {
   const results = params.get("results");
   const sketches = params.get("sketches");
   if (!results) throw new Error("?results= is required");
+  // Chemins vérifiés avant toute lecture (CodeQL).
+  const resultsUrl = benchFileUrl(results, ".json", location.origin);
+  if (!resultsUrl) throw new Error("?results= must be an absolute .json path");
+  if (sketches && !benchFileUrl(sketches, "", location.origin)) {
+    throw new Error("?sketches= must be an absolute folder path");
+  }
   await Promise.all(
     [
       '500 14px "Geist Variable"',
@@ -33,7 +40,7 @@ async function main() {
       '500 22px "Newsreader Variable"',
     ].map((font) => document.fonts.load(font, "éèàçœ’…")),
   );
-  const rows = (await (await fetch(`/@fs${results}`)).json()) as {
+  const rows = (await (await fetch(resultsUrl)).json()) as {
     case: string;
     run: number;
     diagram: Diagram | null;
@@ -47,9 +54,13 @@ async function main() {
     const title = document.createElement("h2");
     title.textContent = `${row.case} · essai ${row.run} · ${row.diagram?.type ?? "aucun schéma"}`;
     section.append(title);
-    if (sketches) {
+    const sketch =
+      sketches && /^[\w.-]+$/.test(row.case)
+        ? benchFileUrl(`${sketches}/${row.case}.png`, ".png", location.origin)
+        : null;
+    if (sketch) {
       const img = document.createElement("img");
-      img.src = `/@fs${sketches}/${row.case}.png`;
+      img.src = sketch.href;
       section.append(img);
     }
     if (row.diagram) {
