@@ -8,6 +8,7 @@
 | `list_folders`                  | List local meeting folder paths. Pass a returned `path` as `list_meetings` `folder_path` to include its subfolders.        |
 | `get_meeting`                   | Read metadata, canonical note, summaries, participants, and action items.                                                  |
 | `get_meeting_transcript`        | Read a transcript page. Start with `limit: 200`; continue from `pagination.next_offset` only as needed.                    |
+| `get_meeting_attachment`        | See one attached image. Pass the identifier from `![alt](attachment://<identifier>)` as written; returns an image block.   |
 | `get_recurring_meeting_history` | Find meetings from the same recurring series as a known meeting.                                                           |
 | `export_meeting`                | Read the complete meeting record including transcripts. Use only when smaller reads are insufficient.                      |
 | `propose_summary_edit`          | Stage a complete summary replacement. Pass `target_id` when multiple summaries exist.                                      |
