@@ -209,6 +209,51 @@ describe("rendu en deux couches du cadre de dessin", () => {
     expect(order.slice(order.indexOf("cadre") + 1)).toEqual(["t"]);
   });
 
+  // QA 0.10.0-22 (point 3) : le libellé repeint au-dessus du halo était
+  // aussi dans la couche fixe, donc peint deux fois et plus gras.
+  for (const withFrame of [false, true]) {
+    it(`peint une seule fois le libellé rattaché${withFrame ? ", avec le cadre" : ""}`, () => {
+      const { painter, main, draw, runFrame } = setup();
+      const label: SketchElement = {
+        id: "t",
+        type: "text",
+        ink: "black",
+        x: 120,
+        y: 80,
+        text: "Audio et notes",
+      };
+      const arrow: SketchElement = {
+        id: "f",
+        type: "arrow",
+        ink: "black",
+        x1: 100,
+        y1: 90,
+        x2: 300,
+        y2: 90,
+        label: "t",
+      };
+      painter.setScene({
+        ctx: main,
+        width: 680,
+        height: 300,
+        ratio: 2,
+        elements: [stroke("a"), label, arrow],
+        mode: "light",
+      });
+      painter.schedule(() => ({
+        highlight: new Set(withFrame ? ["f", "a"] : ["f"]),
+        highlightColor: "#00f",
+        ...(withFrame ? { decorate: () => {} } : {}),
+      }));
+      runFrame();
+
+      const times = draw.mock.calls
+        .flatMap((call) => call[1] as SketchElement[])
+        .filter((e) => e.id === "t").length;
+      expect(times).toBe(1);
+    });
+  }
+
   it("pendant un glisser, sort de la couche fixe ce qui bouge et le dessine par-dessus, avec le cadre de sélection", () => {
     const { painter, main, draw, runFrame } = setup();
     const elements = [stroke("a"), stroke("b"), stroke("c")];

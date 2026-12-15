@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -73,17 +74,53 @@ type TextDraft = {
 };
 
 /**
- * Le champ de saisie place ses lettres plus haut que le canvas (2 px sous
- * le haut du cadre, ligne de base « top ») : 3 px mesurés par la QA sur la
- * 0.10.0-21 (D-E). Décalage d'affichage seul : la position du texte ne
- * change pas.
+ * Décalage vertical du champ de saisie sur le texte rendu (QA 0.10.0-22,
+ * D-W1). Le canvas écrit chaque ligne 2 px sous `y`, ligne de base « top » ;
+ * sa ligne de base alphabétique tombe à 2 + ascent − topAscent. Le champ
+ * centre la police dans sa ligne (20 px) : ligne de base à
+ * (20 − ascent − descent) / 2 + ascent. Métriques de la police dans le
+ * moteur qui l'affiche : WebKitGTK et WebView2 n'ont pas le même « top ».
  */
-export const TEXT_EDIT_NUDGE = 3;
+export function textEditOffset(m: {
+  /** fontBoundingBoxAscent mesuré avec textBaseline « top ». */
+  topAscent: number;
+  /** fontBoundingBoxAscent et Descent avec textBaseline « alphabetic ». */
+  ascent: number;
+  descent: number;
+}): number {
+  return Math.round(
+    2 - m.topAscent - (SKETCH_LINE_HEIGHT - m.ascent - m.descent) / 2,
+  );
+}
 
-let measureCtx: CanvasRenderingContext2D | null | undefined;
+/** Sans métriques de police (moteur ancien) : la mesure de WebKitGTK. */
+export const TEXT_EDIT_FALLBACK = 3;
+
+function measureTextEditOffset(): number {
+  const ctx = measureContext();
+  if (!ctx) return TEXT_EDIT_FALLBACK;
+  ctx.font = SKETCH_FONT;
+  ctx.textBaseline = "top";
+  const topAscent = ctx.measureText("H").fontBoundingBoxAscent;
+  ctx.textBaseline = "alphabetic";
+  const metrics = ctx.measureText("H");
+  const m = {
+    topAscent,
+    ascent: metrics.fontBoundingBoxAscent,
+    descent: metrics.fontBoundingBoxDescent,
+  };
+  return Object.values(m).every(Number.isFinite)
+    ? textEditOffset(m)
+    : TEXT_EDIT_FALLBACK;
+}
+
+/** Contexte de mesure de la police du croquis (pas de cache : léger). */
+function measureContext(): CanvasRenderingContext2D | null {
+  return document.createElement("canvas").getContext("2d");
+}
 /** Largeur de la plus longue ligne, dans la police du croquis. */
 function textWidth(value: string): number {
-  measureCtx ??= document.createElement("canvas").getContext("2d");
+  const measureCtx = measureContext();
   if (measureCtx) measureCtx.font = SKETCH_FONT;
   return Math.max(
     0,
@@ -154,6 +191,12 @@ export function DrawingSurface({
   // sélection. La barre la montre à la place de l'encre de dessin.
   const [selectedInk, setSelectedInk] = useState<SketchInk | null>();
   const [text, setText] = useState<TextDraft | null>(null);
+  // Mesuré à l'ouverture du champ, police chargée (QA 0.10.0-22, D-W1).
+  const editing = text !== null;
+  const editOffset = useMemo(
+    () => (editing ? measureTextEditOffset() : 0),
+    [editing],
+  );
   // Texte en modification : sans cadre de sélection (QA 0.10.0-22, D-F).
   const editingRef = useRef<string | undefined>(undefined);
   editingRef.current = text?.editId;
@@ -876,7 +919,7 @@ export function DrawingSurface({
                 color: inkColor(text.ink ?? ink, mode),
                 caretColor: inkColor(text.ink ?? ink, mode),
                 left: `${(text.x / width) * 100}%`,
-                top: `${((text.y + TEXT_EDIT_NUDGE) / height) * 100}%`,
+                top: `${((text.y + editOffset) / height) * 100}%`,
                 // Le champ suit la saisie, mesurée dans la police du croquis.
                 width: Math.ceil(textWidth(text.value)) + 12,
                 font: SKETCH_FONT,

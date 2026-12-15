@@ -15,7 +15,11 @@ vi.mock("./export-png", () => ({
 import { inkColor } from "../sketch/ink";
 import { SKETCH_LINE_HEIGHT } from "../sketch/render";
 import type { SketchScene } from "../sketch/scene";
-import { DrawingSurface, TEXT_EDIT_NUDGE } from "./drawing-surface";
+import {
+  DrawingSurface,
+  TEXT_EDIT_FALLBACK,
+  textEditOffset,
+} from "./drawing-surface";
 
 // Issue 991 : texte sur plusieurs lignes. Entrée passe à la ligne ;
 // Ctrl+Entrée ou un clic ailleurs valide ; Échap annule.
@@ -153,7 +157,7 @@ describe("texte en modification", () => {
   it("garde la place du texte au rendu", () => {
     const input = edit();
     expect(parseFloat(input.style.top)).toBeCloseTo(
-      ((60 + TEXT_EDIT_NUDGE) / 300) * 100,
+      ((60 + TEXT_EDIT_FALLBACK) / 300) * 100,
       3,
     );
     expect(parseFloat(input.style.left)).toBeCloseTo((100 / 680) * 100, 3);
@@ -176,5 +180,85 @@ describe("texte en modification", () => {
     expect(parseFloat(input.style.width)).toBeGreaterThanOrEqual(
       longer.length * 10,
     );
+  });
+});
+
+// QA 0.10.0-22 (D-W1) : le champ se place d'après la ligne de base, avec
+// les métriques de la police dans le moteur qui l'affiche. Le canvas écrit
+// à y + 2 (ligne de base « top ») ; le champ centre la police dans sa ligne
+// de 20 px.
+describe("décalage du champ de saisie", () => {
+  it("Chromium (WebView2) : 1 px plus haut (métriques relevées)", () => {
+    // Geist 16 px sous Chromium headless : « top » 3,625 sous le haut de la
+    // police, ascendante 16, descendante 5. Mesuré : le champ à y tombait
+    // 1 px sous le texte du canvas.
+    expect(textEditOffset({ topAscent: 3.625, ascent: 16, descent: 5 })).toBe(
+      -1,
+    );
+  });
+
+  it("moteur où « top » est le haut de la police : 3 px plus bas (simulé)", () => {
+    expect(textEditOffset({ topAscent: 0, ascent: 16, descent: 5 })).toBe(3);
+  });
+
+  it("place le champ avec le décalage mesuré", () => {
+    const measure = {
+      font: "",
+      textBaseline: "alphabetic",
+      measureText(this: { textBaseline: string }, s: string) {
+        return this.textBaseline === "top"
+          ? { width: s.length * 10, fontBoundingBoxAscent: 3.625 }
+          : {
+              width: s.length * 10,
+              fontBoundingBoxAscent: 16,
+              fontBoundingBoxDescent: 5,
+            };
+      },
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      new Proxy(measure, {
+        get: (t, key) => {
+          const value = t[key as keyof typeof t];
+          if (typeof value === "function") return value.bind(t);
+          return key in t ? value : () => {};
+        },
+        set: (t, key, value) => {
+          (t as Record<string | symbol, unknown>)[key] = value;
+          return true;
+        },
+      }) as unknown as CanvasRenderingContext2D,
+    );
+    const { container } = render(
+      <DrawingSurface
+        initialScene={{
+          version: 1,
+          width: 680,
+          height: 300,
+          elements: [
+            {
+              id: "t",
+              type: "text",
+              ink: "red",
+              x: 100,
+              y: 60,
+              w: 150,
+              h: 20,
+              text: "Capacité du serveur ?",
+            },
+          ],
+        }}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.keyDown(container.querySelector("[data-drawing-surface]")!, {
+      key: "v",
+    });
+    fireEvent.doubleClick(container.querySelector("canvas")!, {
+      clientX: 120,
+      clientY: 70,
+    });
+    const input = screen.getByRole("textbox", { name: "Text" });
+    expect(parseFloat(input.style.top)).toBeCloseTo(((60 - 1) / 300) * 100, 3);
   });
 });
