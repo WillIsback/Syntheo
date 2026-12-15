@@ -48,6 +48,9 @@ export function createLayeredPainter(deps: {
   let layer: Layer | null = null;
   let layerSize = "";
   let layerDirty = true;
+  // Libellés tenus hors de la couche, repeints au-dessus (QA 0.10.0-22) :
+  // peints une seule fois.
+  let layerSkip = "";
   let overlay: () => PainterOverlay = () => ({});
   let pending = false;
 
@@ -64,10 +67,11 @@ export function createLayeredPainter(deps: {
     layer.ctx.clearRect(0, 0, w, h);
     layer.ctx.setTransform(current.ratio, 0, 0, current.ratio, 0, 0);
     const exclude = current.exclude;
+    const skip = new Set(layerSkip ? layerSkip.split("\n") : []);
     deps.draw(
       layer.ctx,
-      exclude?.size
-        ? current.elements.filter((e) => !exclude.has(e.id))
+      exclude?.size || skip.size
+        ? current.elements.filter((e) => !exclude?.has(e.id) && !skip.has(e.id))
         : current.elements,
       { mode: current.mode },
     );
@@ -78,21 +82,9 @@ export function createLayeredPainter(deps: {
     pending = false;
     const current = scene;
     if (!current) return;
-    if (layerDirty) paintLayer(current);
     const { ctx, ratio } = current;
     const { draft, highlight, highlightColor, highlightGap, extra, decorate } =
       overlay();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(
-      0,
-      0,
-      Math.round(current.width * ratio),
-      Math.round(current.height * ratio),
-    );
-    if (layer) {
-      ctx.drawImage(layer.canvas, 0, 0);
-    }
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const lit = highlight?.size
       ? current.elements.filter((e) => highlight.has(e.id))
       : [];
@@ -112,9 +104,27 @@ export function createLayeredPainter(deps: {
               (e.in !== undefined && highlight!.has(e.in))),
         )
       : [];
+    const skip = labels.map((e) => e.id).join("\n");
+    if (skip !== layerSkip) {
+      layerSkip = skip;
+      layerDirty = true;
+    }
+    if (layerDirty) paintLayer(current);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(
+      0,
+      0,
+      Math.round(current.width * ratio),
+      Math.round(current.height * ratio),
+    );
+    if (layer) {
+      ctx.drawImage(layer.canvas, 0, 0);
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    // Avec un cadre, les libellés passent après lui, une seule fois.
     const above = [
       ...lit,
-      ...labels,
+      ...(decorate ? [] : labels),
       ...(extra ?? []),
       ...(draft ? [draft] : []),
     ];
@@ -122,7 +132,10 @@ export function createLayeredPainter(deps: {
     const drawn = layer
       ? above
       : [
-          ...current.elements.filter((e) => !current.exclude?.has(e.id)),
+          ...current.elements.filter(
+            (e) => !current.exclude?.has(e.id) && !labels.includes(e),
+          ),
+          ...(decorate ? [] : labels),
           ...(extra ?? []),
           ...(draft ? [draft] : []),
         ];

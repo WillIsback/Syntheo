@@ -2,8 +2,9 @@
 // 2026-12-13 : sur place). Le croquis modifié est enregistré comme une
 // réédition (nouveau PNG et nouvelle scène, l'ancien reste dans les pièces
 // jointes, spec § 9.9), remplace l'ancien dans Mes notes, puis le schéma est
-// refait à partir de lui. Le pied de figure pose le résultat en une
-// transaction : Ctrl Z revient au schéma d'avant.
+// refait à partir de lui. Le pied de figure pose le résultat hors de
+// l'historique (option B de William) : Ctrl Z ne le défait pas, « Revenir
+// au croquis précédent » le fait.
 import type { LanguageModel } from "ai";
 
 import type { SceneEdits } from "../diagram/edit-scene";
