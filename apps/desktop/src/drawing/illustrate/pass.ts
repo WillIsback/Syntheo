@@ -147,8 +147,14 @@ export async function illustrateSummary(
   });
 }
 
+// La barre oblique inverse d'abord, puis la barre verticale : « a\|b »
+// reste une seule cellule (CodeQL, js/incomplete-sanitization).
 const cell = (value: string) =>
-  value.replace(/\s+/g, " ").trim().replace(/\|/g, "\\|");
+  value
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|");
 
 /** Tableau Markdown ; `null` sans colonne ou sans ligne remplie. */
 export function tableMarkdown(table: SummaryTable): string | null {
