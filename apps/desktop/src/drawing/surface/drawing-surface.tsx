@@ -154,6 +154,9 @@ export function DrawingSurface({
   // sélection. La barre la montre à la place de l'encre de dessin.
   const [selectedInk, setSelectedInk] = useState<SketchInk | null>();
   const [text, setText] = useState<TextDraft | null>(null);
+  // Texte en modification : sans cadre de sélection (QA 0.10.0-22, D-F).
+  const editingRef = useRef<string | undefined>(undefined);
+  editingRef.current = text?.editId;
   const [flags, setFlags] = useState({ canUndo: false, canRedo: false });
   const gestureRef = useRef<Gesture | null>(null);
   // Outil Sélection (spec § 11.2) : éléments choisis, geste en cours, et
@@ -224,7 +227,10 @@ export function DrawingSurface({
       ? previewSelectDrag(current, select.drag, select.p, select.shift)
       : null;
     const extra = preview?.extra ?? [];
-    const selected = selectedRef.current;
+    const editing = editingRef.current;
+    const selected = editing
+      ? new Set([...selectedRef.current].filter((id) => id !== editing))
+      : selectedRef.current;
     const shown = extra.length
       ? current.map((e) => extra.find((x) => x.id === e.id) ?? e)
       : current;
@@ -868,6 +874,7 @@ export function DrawingSurface({
               className="absolute resize-none overflow-hidden bg-transparent outline-none"
               style={{
                 color: inkColor(text.ink ?? ink, mode),
+                caretColor: inkColor(text.ink ?? ink, mode),
                 left: `${(text.x / width) * 100}%`,
                 top: `${((text.y + TEXT_EDIT_NUDGE) / height) * 100}%`,
                 // Le champ suit la saisie, mesurée dans la police du croquis.

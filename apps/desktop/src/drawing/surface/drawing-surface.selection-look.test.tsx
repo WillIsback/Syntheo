@@ -290,3 +290,63 @@ describe("cadre d'une flèche seule", () => {
     expect(dashed).toEqual([]);
   });
 });
+
+// QA 0.10.0-22 (D-F) : pendant la modification d'un texte, son cadre
+// pointillé gardait l'ancienne largeur et rayait la saisie. Le texte en
+// modification n'a pas de cadre.
+describe("cadre d'un texte en modification", () => {
+  it("n'est pas tracé", () => {
+    const { container } = render(
+      <DrawingSurface
+        initialScene={{
+          version: 1,
+          width: 680,
+          height: 300,
+          elements: [
+            {
+              id: "t",
+              type: "text",
+              ink: "red",
+              x: 100,
+              y: 60,
+              w: 150,
+              h: 20,
+              text: "Capacité du serveur ?",
+            },
+          ],
+        }}
+        onFinish={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const root = container.querySelector("[data-drawing-surface]")!;
+    fireEvent.keyDown(root, { key: "v" });
+    const canvas = container.querySelector("canvas")!;
+    fireEvent.pointerDown(canvas, {
+      button: 0,
+      clientX: 120,
+      clientY: 70,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    fireEvent.doubleClick(canvas, { clientX: 120, clientY: 70 });
+    expect(screen.getByRole("textbox", { name: "Text" })).toBeTruthy();
+
+    const dashed: number[] = [];
+    let dash: number[] = [];
+    const target = {
+      setLineDash(d: number[]) {
+        dash = d;
+      },
+      strokeRect(_x: number, _y: number, w: number) {
+        if (dash.length) dashed.push(w);
+      },
+    };
+    const ctx = new Proxy(target, {
+      get: (t, key) => (key in t ? t[key as keyof typeof t] : () => {}),
+      set: () => true,
+    }) as unknown as CanvasRenderingContext2D;
+    painted.read!().decorate?.(ctx);
+    expect(dashed).toEqual([]);
+  });
+});

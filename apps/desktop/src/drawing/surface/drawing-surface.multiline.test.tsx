@@ -140,6 +140,8 @@ describe("texte en modification", () => {
     const probe = document.createElement("span");
     probe.style.color = inkColor("red", "light");
     expect(input.style.color).toBe(probe.style.color);
+    // Le curseur de saisie aussi (QA 0.10.0-22).
+    expect(input.style.caretColor).toBe(probe.style.color);
   });
 
   it("met le curseur en fin de texte", () => {

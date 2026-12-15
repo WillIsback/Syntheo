@@ -20,6 +20,7 @@ import { cn } from "@syntheo/utils";
 
 import { DIAGRAM_TYPES, type DiagramType } from "../describe/diagram-schema";
 import { type DiagramStyle, provenanceOf } from "../diagram/scene";
+import { MENU_FITS_WINDOW } from "../menu-fit";
 import type { DiagramFile } from "./diagram-file";
 import { InstructionPopover } from "./instruction-popover";
 import { diagramTypeName } from "./labels";
@@ -219,7 +220,8 @@ export function DiagramFooter({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="min-w-56"
+              collisionPadding={8}
+              className={cn("min-w-56", MENU_FITS_WINDOW)}
               // Échap ferme le menu sans quitter la note (useMainShortcuts).
               data-escape-consumer=""
               onCloseAutoFocus={(event) => {
