@@ -44,6 +44,14 @@ syntheo meetings export MEETING_ID --format markdown --output meeting.md
 syntheo meetings export MEETING_ID --format json --output meeting.json
 ```
 
+To look at an attached image, pass the identifier from `![alt](attachment://<identifier>)` as written:
+
+```bash
+syntheo meetings attachment MEETING_ID 'capture%201.png' --output capture.png
+```
+
+Only PNG, JPEG, GIF and WebP images of at most 16 MiB attached to that meeting are written. Like export, it refuses to replace an existing file without `--force`.
+
 Export refuses to replace an existing file. Pass `--force` only after the user explicitly approves overwriting that exact path.
 
 Markdown exports label transcript paragraphs with speaker names when word-level speaker information is available. Exports without that information retain flat text. JSON exports can include optional `speakers` and `speaker_context` fields.
