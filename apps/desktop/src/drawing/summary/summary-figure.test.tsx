@@ -656,6 +656,21 @@ describe("pied de figure en une ligne", () => {
     ).toBe("Edit");
   });
 
+  // QA 0.10.0-22 (D-H) : dans une fenêtre de 800 px, le menu de 12 entrées
+  // sortait par le bas. Il tient dans la place laissée par la fenêtre et
+  // défile au besoin.
+  it("le menu « … » tient dans la fenêtre", async () => {
+    render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
+    await act(async () => {});
+    const trigger = screen.getByRole("button", { name: "More actions" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    expect(menu.className).toContain(
+      "max-h-(--radix-dropdown-menu-content-available-height)",
+    );
+    expect(menu.className).toContain("overflow-y-auto");
+  });
+
   it("le menu « … » s'ouvre au clavier et range toutes les actions", async () => {
     render(<Footer attrs={DIAGRAM} update={vi.fn()} />);
     await act(async () => {});

@@ -67,3 +67,15 @@ describe("actions d'image d'un dessin", () => {
     expect(request.name).toMatch(/^Sketch /);
   });
 });
+
+// QA 0.10.0-22 (D-H) : comme le menu du pied, il tient dans la fenêtre.
+describe("menu des actions d'image", () => {
+  it("tient dans la fenêtre", async () => {
+    await openMenu({ attachmentId: "dessin-1.png", drawingSceneId: "s1" });
+    const menu = await screen.findByRole("menu");
+    expect(menu.className).toContain(
+      "max-h-(--radix-dropdown-menu-content-available-height)",
+    );
+    expect(menu.className).toContain("overflow-y-auto");
+  });
+});

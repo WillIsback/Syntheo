@@ -16,6 +16,7 @@ import { toast } from "@syntheo/ui/components/ui/toast";
 import { cn } from "@syntheo/utils";
 
 import { readAttachmentBytes } from "../frame/attachment-io";
+import { MENU_FITS_WINDOW } from "../menu-fit";
 import {
   copyDrawingImage,
   type ImageFormat,
@@ -87,7 +88,11 @@ export function createDrawingImageActions(sessionId: string) {
               <DotsThree className="size-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent
+            align="end"
+            collisionPadding={8}
+            className={MENU_FITS_WINDOW}
+          >
             <DropdownMenuItem onSelect={copy}>{t`Copy image`}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => save("png")}>
               {t`Save as PNG…`}
