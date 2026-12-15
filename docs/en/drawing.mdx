@@ -15,7 +15,7 @@ Three ways open a drawing at the cursor:
 - while listening, click the "Draw" pencil in the capsule: listening goes on;
 - press <Kbd keys="Ctrl+Shift+D" /> ("Open a drawing in the note").
 
-The frame opens 680 px wide, or as wide as the note if the note is narrower. Drag the "Resize drawing" handle in its bottom-right corner to make it wider (up to the width of the note) or taller; with the keyboard, the arrow keys change it by 20 px. The drawing does not move, and the tidied-up diagram takes the same width.
+The frame opens 680 px wide, or as wide as the note if the note is narrower. Drag the "Resize drawing" handle in its bottom-right corner to make it wider (up to the width of the note) or taller, or to make it smaller: it always keeps a margin around what is drawn. With the keyboard, the arrow keys change it by 20 px. The drawing does not move, and the tidied-up diagram takes the same width.
 
 ## Draw
 
@@ -55,7 +55,7 @@ Every action can be undone with "Undo".
 
 Click "Finish drawing", press <Kbd keys="Esc" /> (with nothing selected) or click outside the frame: the drawing becomes an image in the note, captioned "Drawing · Syntheo will tidy it up in the summary". In the note, the sketch follows the app's light or dark theme.
 
-To edit a sketch again, double-click it: the frame reopens with all its elements. The previous version stays in the meeting's attachments.
+To edit a sketch again, double-click it: the frame reopens with all its elements. The previous version stays in the meeting's attachments. A summary already generated keeps the sketch it contained: regenerate the summary to bring in the edited sketch.
 
 <Note>
   Shapes, arrows and texts stay recognized as such: this is what lets Syntheo understand your sketch without reading its image.
@@ -77,7 +77,7 @@ Under the diagram, a single line. On the left, "Reproduced from your sketch · c
 - **Diagram** / **Sketch** switches in place between the diagram and your original sketch;
 - **Edit** (or a double-click on the diagram) lets you touch it up by hand, in place (see below);
 - the **…** menu ("More actions"), which also opens with the keyboard (<Kbd keys="Enter" />, the arrow keys, <Kbd keys="Esc" /> to close it), holds the rest:
-  - **Regenerate** runs the tidy-up again on the current version of the sketch. If it fails, "Regeneration failed, the diagram is unchanged." appears and the diagram stays in place;
+  - **Regenerate** runs the tidy-up again on the figure's sketch. If it fails, "Regeneration failed, the diagram is unchanged." appears and the diagram stays in place;
   - **Regenerate with an instruction…** does the same with one or two sentences to follow (300 characters at most), for example "add the delivery step after the bakehouse". The instruction steers the additions, and never removes or rewrites what you drew;
   - **Style** draws the diagram as "Diagram" or "Whiteboard";
   - **Type** lays out the same elements again as "Process", "Org chart" or "Flow";
@@ -101,7 +101,7 @@ Here, <Kbd keys="Esc" /> does not finish the drawing: click "Finish drawing" to 
 
 - click a box, a group or an arrow to select it; <Kbd keys="Shift" /> + click adds more. <Kbd keys="Tab" /> moves to the next element, top to bottom then left to right; after the last one, it moves to the toolbar buttons;
 - drag a box or a group to move it: the arrows follow and the group frame adjusts. The arrow keys move by one pixel, by ten with <Kbd keys="Shift" />;
-- double-click or press <Kbd keys="F2" /> to rename a box (its label and its detail), a group or an arrow label (in the name, Enter starts a new line and <Kbd keys="Ctrl+Enter" /> confirms);
+- double-click or press <Kbd keys="F2" /> to rename a box (its label and its detail), a group or an arrow label (in the name, Enter starts a new line; <Kbd keys="Ctrl+Enter" /> or a click elsewhere confirms, Escape cancels);
 - <Kbd keys="Delete" /> deletes the selection. A deleted box takes its arrows with it; a deleted group keeps its boxes.
 
 "Undo" and "Redo" work while you touch it up. <Kbd keys="Esc" /> does not end it: "Done" (or <Kbd keys="Ctrl+Enter" />) saves it, "Cancel" leaves without changing anything. After "Done", a single <Kbd keys="Ctrl+Z" /> undoes the whole touch-up. An element added by Syntheo that you rename stays marked as added.
@@ -147,7 +147,7 @@ The diagram is saved as an image of the summary. "Copy", "Export" and the PDF ca
 
 When the summary is generated:
 
-- **the sketch's description**, as text, attached to its "[Image N]" marker: shapes, arrows, labels and the number of freehand lines. It is always sent, even if the model does not read images;
+- **the sketch's description**, as text, attached to its "[Image N]" marker: shapes, arrows, labels and the number of freehand lines. It is always sent, even if the model does not read images. A sketch already in the note when the recording started is also in the pre-meeting notes: it is described there only once, and its second marker points back to the first;
 - **the sketch's image**, like the other images of the note, only if "The model reads images" is on (see [Set up transcription and AI](/en/ai-setup)).
 
 The tidy-up sends, for each sketch, one more request to the same server, at the same time as the summary. It holds the diagram built from your drawing (as JSON), the summary language, the text of your notes (14,400 characters at most) and an excerpt of the transcript around the time of the drawing (48,000 characters at most). The sketch's image is never attached. "Regenerate" sends the same request, with your instruction if you give one. "Edit the sketch" also sends it on "Finish drawing". "Style", "Type" and "Edit" send nothing.

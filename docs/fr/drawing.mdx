@@ -15,7 +15,7 @@ Trois moyens ouvrent un dessin à l'endroit du curseur :
 - pendant l'écoute, cliquez sur le crayon « Dessiner » de la capsule : l'écoute continue ;
 - appuyez sur <Kbd keys="Ctrl+Maj+D" /> (« Ouvrir un dessin dans la note »).
 
-Le cadre s'ouvre sur 680 px de large, ou toute la largeur de la note si elle est plus étroite. Tirez la poignée « Agrandir le dessin », au coin bas-droit, pour l'élargir (jusqu'à la largeur de la note) ou l'allonger ; au clavier, les flèches la règlent par pas de 20 px. Le dessin ne bouge pas, et le schéma mis au propre prend la même largeur.
+Le cadre s'ouvre sur 680 px de large, ou toute la largeur de la note si elle est plus étroite. Tirez la poignée « Agrandir le dessin », au coin bas-droit, pour l'élargir (jusqu'à la largeur de la note) ou l'allonger, ou pour le réduire : il garde toujours une marge autour de ce qui est dessiné. Au clavier, les flèches la règlent par pas de 20 px. Le dessin ne bouge pas, et le schéma mis au propre prend la même largeur.
 
 ## Dessiner
 
@@ -55,7 +55,7 @@ Chaque geste se défait avec « Défaire ».
 
 Cliquez sur « Terminer », appuyez sur <Kbd keys="Échap" /> (sans sélection) ou cliquez en dehors du cadre : le dessin devient une image de la note, avec la légende « Dessin · Syntheo le mettra au propre dans la synthèse ». Dans la note, le croquis suit le thème clair ou sombre de l'application.
 
-Pour retoucher un croquis, double-cliquez dessus : le cadre se rouvre avec tous ses éléments. L'ancienne version reste dans les pièces jointes de la réunion.
+Pour retoucher un croquis, double-cliquez dessus : le cadre se rouvre avec tous ses éléments. L'ancienne version reste dans les pièces jointes de la réunion. Une synthèse déjà générée garde le croquis qu'elle contenait : régénérez la synthèse pour qu'elle reprenne le croquis retouché.
 
 <Note>
   Les formes, les flèches et les textes restent reconnus comme tels : c'est ce qui permet à Syntheo de comprendre votre croquis, sans lire son image.
@@ -77,7 +77,7 @@ Sous le schéma, une seule ligne. À gauche, la mention « Reproduit d'après vo
 - **Schéma** / **Croquis** bascule sur place entre le schéma et votre croquis d'origine ;
 - **Modifier** (ou un double-clic sur le schéma) permet de le retoucher à la main, sur place (voir plus bas) ;
 - le menu **…** (« Plus d'actions »), qui s'ouvre aussi au clavier (<Kbd keys="Entrée" />, les flèches, <Kbd keys="Échap" /> pour le refermer), range le reste :
-  - **Régénérer** relance la mise au propre sur la version actuelle du croquis. En cas d'échec, le message « Échec de la régénération, le schéma reste inchangé. » s'affiche et le schéma reste en place ;
+  - **Régénérer** relance la mise au propre sur le croquis de la figure. En cas d'échec, le message « Échec de la régénération, le schéma reste inchangé. » s'affiche et le schéma reste en place ;
   - **Régénérer avec une consigne…** fait de même avec une ou deux phrases à suivre (300 caractères au plus), par exemple « ajouter l'étape de livraison après le fournil ». La consigne oriente les compléments, sans jamais retirer ni réécrire ce que vous avez dessiné ;
   - **Style** dessine le schéma en « Diagramme » ou en « Tableau » ;
   - **Type** remet les mêmes éléments en page en « Processus », « Organigramme » ou « Flux » ;
@@ -101,7 +101,7 @@ Ici, <Kbd keys="Échap" /> ne termine pas le dessin : cliquez sur « Terminer »
 
 - cliquez sur une boîte, un groupe ou une flèche pour le sélectionner ; <Kbd keys="Maj" /> + clic en ajoute d'autres. <Kbd keys="Tab" /> passe à l'élément suivant, de haut en bas puis de gauche à droite ; après le dernier, il mène aux boutons de la barre ;
 - glissez une boîte ou un groupe pour le déplacer : les flèches suivent et le cadre du groupe s'ajuste. Les flèches du clavier déplacent d'un pixel, de dix avec <Kbd keys="Maj" /> ;
-- double-cliquez ou appuyez sur <Kbd keys="F2" /> pour renommer une boîte (son libellé et son détail), un groupe ou le libellé d'une flèche (dans le nom, Entrée passe à la ligne et <Kbd keys="Ctrl+Entrée" /> valide) ;
+- double-cliquez ou appuyez sur <Kbd keys="F2" /> pour renommer une boîte (son libellé et son détail), un groupe ou le libellé d'une flèche (dans le nom, Entrée passe à la ligne ; <Kbd keys="Ctrl+Entrée" /> ou un clic ailleurs valide, Échap abandonne) ;
 - <Kbd keys="Suppr" /> supprime la sélection. Une boîte supprimée emporte ses flèches ; un groupe supprimé garde ses boîtes.
 
 « Défaire » et « Refaire » agissent pendant la retouche. <Kbd keys="Échap" /> ne la termine pas : « Terminer » (ou <Kbd keys="Ctrl+Entrée" />) l'enregistre, « Annuler » sort sans rien changer. Après « Terminer », un seul <Kbd keys="Ctrl+Z" /> annule toute la retouche. Un élément ajouté par Syntheo que vous renommez reste marqué comme ajouté.
@@ -147,7 +147,7 @@ Le schéma est enregistré comme une image de la synthèse. « Copier », « Exp
 
 À la génération de la synthèse :
 
-- **la description du croquis**, en texte, jointe à son repère « [Image N] » : formes, flèches, libellés et nombre de traits libres. Elle part toujours, même si le modèle ne lit pas les images ;
+- **la description du croquis**, en texte, jointe à son repère « [Image N] » : formes, flèches, libellés et nombre de traits libres. Elle part toujours, même si le modèle ne lit pas les images. Un croquis déjà dans la note au début de l'enregistrement figure aussi dans les notes d'avant la réunion : il n'y est décrit qu'une fois, et son second repère renvoie au premier ;
 - **l'image du croquis**, comme les autres images de la note, seulement si « Le modèle lit les images » est actif (voir [Configurer la transcription et l'IA](/fr/ai-setup)).
 
 La mise au propre envoie, pour chaque croquis, une requête de plus au même serveur, en même temps que la synthèse. Elle contient le schéma tiré de votre dessin (en JSON), la langue de la synthèse, le texte de vos notes (14 400 caractères au plus) et un extrait de la transcription autour du moment du dessin (48 000 caractères au plus). L'image du croquis n'y est jamais jointe. « Régénérer » envoie la même requête, avec votre consigne si vous en donnez une. « Modifier le croquis » l'envoie aussi à « Terminer ». « Style », « Type » et « Modifier » n'envoient rien.
