@@ -2,6 +2,10 @@ import { useMemo } from "react";
 
 import type { AIProviderStorage } from "@syntheo/store";
 
+import {
+  keylessServerGate,
+  useKeylessProbe,
+} from "~/settings/ai/shared/keyless-gate";
 import { type ProviderId, PROVIDERS } from "~/settings/ai/stt/shared";
 import { useAiProvidersState } from "~/settings/providers";
 import { useSettingsReady } from "~/settings/queries";
@@ -51,14 +55,23 @@ export const useSTTConnection = () => {
     };
   const onDevice = useOnDeviceStatus();
 
-  const { providers, isReady: providerConfigReady } =
-    useAiProvidersState("stt");
+  const {
+    providers,
+    isReady: providersReady,
+    pendingProviderIds,
+  } = useAiProvidersState("stt");
   const providerConfig = (
     current_stt_provider ? providers[`stt:${current_stt_provider}`] : undefined
   ) as AIProviderStorage | undefined;
+  // Clé du serveur choisi pas encore lue au coffre : pas de connexion, sinon
+  // la transcription partirait sans clé (issue 904).
+  const keyPending =
+    !!current_stt_provider &&
+    pendingProviderIds.has(`stt:${current_stt_provider}`);
+  const providerConfigReady = providersReady && !keyPending;
 
-  const serverConnection = useMemo(() => {
-    if (!current_stt_provider || !current_stt_model) {
+  const configuredServer = useMemo(() => {
+    if (!current_stt_provider || !current_stt_model || keyPending) {
       return null;
     }
 
@@ -82,25 +95,49 @@ export const useSTTConnection = () => {
     const url = new URL(baseUrl);
     url.searchParams.set("provider", current_stt_provider);
     return {
-      provider: current_stt_provider,
-      model: current_stt_model,
-      baseUrl: url.toString(),
-      apiKey: providerConfig?.api_key?.trim() ?? "",
+      probedUrl: baseUrl,
+      conn: {
+        provider: current_stt_provider,
+        model: current_stt_model,
+        baseUrl: url.toString(),
+        apiKey: providerConfig?.api_key?.trim() ?? "",
+      },
     };
-  }, [current_stt_provider, current_stt_model, providerConfig]);
+  }, [current_stt_provider, current_stt_model, keyPending, providerConfig]);
+
+  // Serveur sans clé (issue 943, même règle que la synthèse, issue 939) :
+  // tant que la sonde sans clé n'a pas répondu, ou si elle est refusée
+  // (401/403), aucune connexion au serveur. Rien ne part sans clé : ni
+  // écoute, ni import, ni dictée.
+  const probe = useKeylessProbe("stt");
+  const serverGate = configuredServer
+    ? keylessServerGate(
+        {
+          baseUrl: configuredServer.probedUrl,
+          apiKey: configuredServer.conn.apiKey,
+        },
+        probe,
+      )
+    : "open";
+  const serverConnection =
+    serverGate === "open" ? (configuredServer?.conn ?? null) : null;
 
   // Écoute en direct : la source « Sur ce poste » si elle est choisie. La
   // dictée et la transcription de fichiers passent toujours par le serveur
   // (`serverConn`) : le module ne fait que le direct d'une écoute.
-  const connection = useMemo(() => {
-    const local = resolveOnDeviceConnection({
-      chosen: !!stt_on_device,
-      allowed: onDevice.data?.allowed,
-      installed:
-        !!onDevice.data?.companion && onDevice.data.models.kind === "installed",
-    });
-    return local === undefined ? serverConnection : local;
-  }, [serverConnection, stt_on_device, onDevice.data]);
+  const localConnection = useMemo(
+    () =>
+      resolveOnDeviceConnection({
+        chosen: !!stt_on_device,
+        allowed: onDevice.data?.allowed,
+        installed:
+          !!onDevice.data?.companion &&
+          onDevice.data.models.kind === "installed",
+      }),
+    [stt_on_device, onDevice.data],
+  );
+  const connection =
+    localConnection === undefined ? serverConnection : localConnection;
 
   // « Sur ce poste » choisi mais module absent (`conn` null) : la raison, pour
   // que le démarrage d'une écoute ne parle pas d'un fournisseur manquant
@@ -114,12 +151,18 @@ export const useSTTConnection = () => {
     conn: connection,
     onDeviceUnavailable,
     serverConn: serverConnection,
+    // Le serveur exige une clé que personne n'a enregistrée (issue 943) :
+    // l'état propose « Saisir la clé », pas un fournisseur.
+    serverKeyMissing: serverGate === "key_missing",
     isReady: settingsReady && connection !== null && providerConfigReady,
     // Réglages ou fournisseurs encore en chargement : `conn` null ne veut pas
     // encore dire « aucun fournisseur » (issue 515).
+    // La sonde sans clé en attente compte aussi quand l'écoute passe par le
+    // serveur ; « Sur ce poste » ne l'attend pas.
     isLoading:
       !settingsReady ||
       !providerConfigReady ||
-      (!!stt_on_device && onDevice.isLoading),
+      (!!stt_on_device && onDevice.isLoading) ||
+      (serverGate === "pending" && localConnection === undefined),
   };
 };

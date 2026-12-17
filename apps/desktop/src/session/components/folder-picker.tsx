@@ -28,8 +28,10 @@ import { useFolderSelection } from "~/folders/selection";
 import { createNamedFolder } from "~/session/folder-catalog";
 import { resolvedFolderIcon } from "~/session/folder-icon";
 import {
+  folderNameTooLong,
   folderPathFromLabel,
   folderPathLabel,
+  MAX_FOLDER_NAME_LENGTH,
   normalizeFolderPath,
 } from "~/session/folders";
 import {
@@ -232,7 +234,9 @@ export function FolderPickerContent({
             <CommandEmpty className="text-muted-foreground px-2.5 py-2 text-left text-sm">
               {trimmedQuery
                 ? normalizedQuery === null
-                  ? t`Enter a valid folder name.`
+                  ? folderNameTooLong(folderPathFromLabel(trimmedQuery))
+                    ? t`A folder name can be at most ${MAX_FOLDER_NAME_LENGTH} characters long.`
+                    : t`Enter a valid folder name.`
                   : t`No folders found.`
                 : t`No folders yet.`}
             </CommandEmpty>

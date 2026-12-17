@@ -58,10 +58,10 @@ describe("selectUploadFile", () => {
     expect(openMock).toHaveBeenCalledTimes(1);
     const options = openMock.mock.calls[0][0];
     expect(options).toMatchObject({
-      title: "Upload audio",
+      title: "Upload media",
       multiple: false,
       directory: false,
-      filters: [{ name: "Audio", extensions: ["wav"] }],
+      filters: [{ name: "Media", extensions: ["wav"] }],
     });
     expect(options.defaultPath).toBeUndefined();
   });

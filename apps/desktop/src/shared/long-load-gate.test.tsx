@@ -18,7 +18,19 @@ vi.mock("@tauri-apps/plugin-process", () => ({
   relaunch: vi.fn(),
 }));
 
-const systemLanguages = vi.hoisted(() => ({ value: ["en-US"] }));
+const systemLanguages = vi.hoisted(() => ({
+  value: ["en-US"] as string[] | "fails",
+}));
+const logDir = vi.hoisted(() => ({
+  value: "/home/ada/.local/logs" as string | null,
+}));
+vi.mock("@tauri-apps/api/path", () => ({
+  appLogDir: async () => {
+    if (logDir.value === null) throw new Error("chemin illisible");
+    return logDir.value;
+  },
+  join: async (...parts: string[]) => parts.join("/"),
+}));
 const catalogFails = vi.hoisted(() => ({ value: false }));
 vi.mock("~/i18n/catalogs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("~/i18n/catalogs")>();
@@ -32,10 +44,10 @@ vi.mock("~/i18n/catalogs", async (importOriginal) => {
 });
 vi.mock("@syntheo/plugin-detect", () => ({
   commands: {
-    getPreferredLanguages: async () => ({
-      status: "ok",
-      data: systemLanguages.value,
-    }),
+    getPreferredLanguages: async () => {
+      if (systemLanguages.value === "fails") throw new Error("detect absent");
+      return { status: "ok", data: systemLanguages.value };
+    },
   },
 }));
 
@@ -44,6 +56,7 @@ import { LONG_LOAD_SPLASH_DELAY_MS, LongLoadGate } from "./long-load-gate";
 describe("LongLoadGate", () => {
   beforeEach(() => {
     systemLanguages.value = ["en-US"];
+    logDir.value = "/home/ada/.local/logs";
     catalogFails.value = false;
     getStartupStatus.mockReset();
     getStartupStatus.mockResolvedValue({
@@ -57,6 +70,7 @@ describe("LongLoadGate", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it("skips the splash when startup finishes before the delay", async () => {
@@ -209,7 +223,10 @@ describe("LongLoadGate", () => {
     });
     const text = document.body.textContent ?? "";
     expect(text).toMatch(/managed_settings\.json/);
-    expect(text).toMatch(/administrateur/);
+    expect(text).toMatch(
+      /La politique d'administration de ce poste empêche Syntheo de démarrer/,
+    );
+    expect(text).toMatch(/service informatique/);
     expect(text).not.toMatch(/invalid data/);
     expect(
       screen.getByRole("button", { name: "Redémarrer l'application" }),
@@ -244,8 +261,138 @@ describe("LongLoadGate", () => {
     await waitFor(() => {
       expect(screen.getByText("Syntheo could not start")).toBeTruthy();
     });
-    expect(document.body.textContent).not.toMatch(/managed_settings/);
+    const text = document.body.textContent ?? "";
+    expect(text).toMatch(
+      /Your existing data was left unchanged\. Please restart the app\. If the problem continues, contact support\./,
+    );
+    expect(text).not.toMatch(/managed_settings|administration policy/);
+    expect(screen.getByRole("button", { name: "Restart App" })).toBeTruthy();
   });
+
+  // Issue 946 : politique machine remplacée par un lien ou une jonction.
+  it("names the administration policy when its path is a link", async () => {
+    systemLanguages.value = ["fr-FR"];
+    waitUntilReady.mockRejectedValue(
+      new Error(
+        "encountered unexpected or invalid data: machine managed settings path is a link or not a file",
+      ),
+    );
+
+    renderLongLoadGate();
+
+    await waitFor(() => {
+      expect(screen.getByText("Syntheo n'a pas pu démarrer")).toBeTruthy();
+    });
+    const text = document.body.textContent ?? "";
+    expect(text).toMatch(
+      /La politique d'administration de ce poste empêche Syntheo de démarrer/,
+    );
+    expect(text).toMatch(/service informatique/);
+    expect(text).not.toMatch(
+      /not a file|Vos données existantes n'ont pas été modifiées\. Redémarrez/,
+    );
+  });
+
+  it("names the administration policy in English on an English system", async () => {
+    waitUntilReady.mockRejectedValue(
+      new Error(
+        "encountered unexpected or invalid data: machine managed settings path is a link or not a file",
+      ),
+    );
+
+    renderLongLoadGate();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          /The administration policy on this computer prevents Syntheo from starting/,
+        ),
+      ).toBeTruthy();
+    });
+    expect(document.body.textContent).toMatch(/IT department/);
+  });
+
+  // Issue 946 : le journal est nommé pour tout échec de démarrage.
+  it("shows the log file path for any startup failure", async () => {
+    waitUntilReady.mockRejectedValue(new Error("disk I/O error"));
+
+    renderLongLoadGate();
+
+    await waitFor(() => {
+      expect(screen.getByText("/home/ada/.local/logs/app.log")).toBeTruthy();
+    });
+    expect(document.body.textContent).toMatch(/Log file:/);
+  });
+
+  // Issue 958 : `* { user-select: none }` (globals.css, @layer base) vaut
+  // pour chaque élément ; un `select-text` sur le parent ne descend pas au
+  // chemin. Il faut `select-text` sur l'élément ou `select-text-deep` au-dessus.
+  // Le glisser de la fenêtre est aussi coupé sur ce texte.
+  it("lets the log file path itself be selected, without dragging the window", async () => {
+    waitUntilReady.mockRejectedValue(new Error("disk I/O error"));
+
+    renderLongLoadGate();
+
+    const path = await screen.findByText("/home/ada/.local/logs/app.log");
+    const selectable =
+      path.classList.contains("select-text") ||
+      path.closest(".select-text-deep") !== null;
+    expect(selectable).toBe(true);
+    expect(
+      path
+        .closest("[data-tauri-drag-region]")
+        ?.getAttribute("data-tauri-drag-region"),
+    ).toBe("false");
+  });
+
+  it("shows the log file path in the system language", async () => {
+    systemLanguages.value = ["fr-FR"];
+    waitUntilReady.mockRejectedValue(
+      new Error(
+        "the database was created by a newer version of Syntheo: it requires migration 1",
+      ),
+    );
+
+    renderLongLoadGate();
+
+    await waitFor(() => {
+      expect(screen.getByText("/home/ada/.local/logs/app.log")).toBeTruthy();
+    });
+    expect(document.body.textContent).toMatch(/Journal\u00a0:/);
+  });
+
+  it("keeps the error screen when the log folder cannot be read", async () => {
+    logDir.value = null;
+    waitUntilReady.mockRejectedValue(new Error("disk I/O error"));
+
+    renderLongLoadGate();
+
+    await waitFor(() => {
+      expect(screen.getByText("Syntheo could not start")).toBeTruthy();
+    });
+    expect(document.body.textContent).not.toMatch(/Log file/);
+  });
+
+  // Issue 946 : langues du système illisibles par le greffon, la langue du
+  // navigateur intégré (celle du système) sert de repli.
+  it.each([[[]], ["fails"]] as const)(
+    "falls back to the webview language when system languages are %j",
+    async (languages) => {
+      systemLanguages.value = languages === "fails" ? "fails" : [...languages];
+      vi.stubGlobal("navigator", {
+        ...navigator,
+        language: "fr-FR",
+        languages: ["fr-FR", "en-US"],
+      });
+      waitUntilReady.mockRejectedValue(new Error("disk I/O error"));
+
+      renderLongLoadGate();
+
+      await waitFor(() => {
+        expect(screen.getByText("Syntheo n'a pas pu démarrer")).toBeTruthy();
+      });
+    },
+  );
 });
 
 // Sous horloge factice, React Query planifie ses notifications par

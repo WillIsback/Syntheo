@@ -30,6 +30,8 @@ export type TranscriptScreen =
   | {
       kind: "empty";
       error: string | null;
+      /** Une ligne de transcription existe, sans mot écrit (issue 975). */
+      hasTranscriptRows: boolean;
     }
   | {
       kind: "ready";
@@ -104,6 +106,7 @@ export function useTranscriptScreen({
     return {
       kind: "empty",
       error: batchError,
+      hasTranscriptRows: transcriptIds.length > 0,
     };
   }
 

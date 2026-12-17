@@ -94,6 +94,10 @@ export type {
   PersistentPlaceholderFunction,
 };
 export { normalizePortableAttachmentUrls } from "./portable-attachments";
+export {
+  FileUploadError,
+  type FileUploadErrorReason,
+} from "../plugins/file-handler";
 export { schema };
 export {
   type CommentAnchorInput,

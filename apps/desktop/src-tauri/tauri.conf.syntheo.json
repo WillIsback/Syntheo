@@ -23,6 +23,14 @@
       "icons/syntheo/icon.ico"
     ],
     "windows": {
+      "wix": {
+        "fragmentPaths": [
+          "./windows/wix/machine-policy.wxs"
+        ],
+        "componentGroupRefs": [
+          "SyntheoMachinePolicy"
+        ]
+      },
       "nsis": {
         "languages": [
           "French",

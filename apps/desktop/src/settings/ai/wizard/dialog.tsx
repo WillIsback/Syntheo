@@ -13,7 +13,7 @@ import { checkWizardAddress } from "./address";
 import { AddressStep } from "./address-step";
 import { CheckStep } from "./check-step";
 import { KeyStep } from "./key-step";
-import type { WizardKind } from "./open";
+import type { WizardKind, WizardStart } from "./open";
 import {
   applyWizardWrites,
   planWizardWrites,
@@ -49,9 +49,11 @@ const PRIMARY =
 
 export function ServerWizardDialog({
   kind,
+  start = "address",
   onClose,
 }: {
   kind: WizardKind;
+  start?: WizardStart;
   onClose: () => void;
 }) {
   // Le brouillon est prérempli une seule fois : il attend le serveur
@@ -72,6 +74,7 @@ export function ServerWizardDialog({
   return (
     <WizardBody
       kind={kind}
+      start={start}
       onClose={onClose}
       stored={{
         providerId,
@@ -93,10 +96,12 @@ function sameServer(a: string, b: string): boolean {
 
 function WizardBody({
   kind,
+  start,
   onClose,
   stored,
 }: {
   kind: WizardKind;
+  start: WizardStart;
   onClose: () => void;
   stored: StoredServer;
 }) {
@@ -110,11 +115,15 @@ function WizardBody({
   );
   // La clé enregistrée n'est jamais réaffichée : le champ reste vide, et la
   // laisser vide la garde (issue 899).
+  // « Saisir la clé » (issue 939) : le serveur enregistré en demande une,
+  // l'assistant s'ouvre sur la clé, case « pas de clé » décochée. Sans
+  // adresse enregistrée, il part de l'adresse.
+  const atKey = start === "key" && !!stored.url;
   const [draft, setDraft] = useState<WizardDraft>(() => ({
-    step: 0,
+    step: atKey ? 1 : 0,
     url: stored.url,
     key: "",
-    noKey: !!stored.url && !stored.apiKey,
+    noKey: !atKey && !!stored.url && !stored.apiKey,
     cleartextAccepted: false,
   }));
   const update = (patch: Partial<WizardDraft>) =>

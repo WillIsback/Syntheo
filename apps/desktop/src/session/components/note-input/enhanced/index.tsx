@@ -12,6 +12,7 @@ import { EnhanceError } from "./enhance-error";
 import { StreamingView } from "./streaming";
 
 import { useAITaskTask, useLLMConnectionStatus } from "~/ai/hooks";
+import { isLLMKeyMissing } from "~/ai/hooks/useLLMConnection";
 import { getStoredNoteMarkdown } from "~/session/components/note-input/header-shared";
 import { hasStoredNoteContent } from "~/session/components/shared";
 import { SpeakerNamingBar } from "~/session/components/speaker-naming/bar";
@@ -59,6 +60,8 @@ export const Enhanced = forwardRef<
       status === "success" && streamedText.trim().length > 0 && !hasContent;
     const showStreaming = status === "generating" || isAwaitingPersistedContent;
     const isConfigError = shouldShowEmptySummaryConfigError(llmStatus);
+    // Seule la clé manque (issue 949) : le texte et le bouton le disent.
+    const keyMissing = isLLMKeyMissing(llmStatus);
     const isOff = isSummaryOff(llmStatus);
     const managedOff = useIntelligenceDisabled().managed;
 
@@ -83,7 +86,7 @@ export const Enhanced = forwardRef<
         isOff ? (
           <SummaryOff managed={managedOff} />
         ) : isConfigError ? (
-          <ConfigError />
+          <ConfigError keyMissing={keyMissing} />
         ) : (
           <EmptySummary sessionId={sessionId} />
         )
@@ -95,7 +98,7 @@ export const Enhanced = forwardRef<
     }
 
     if (status === "idle" && isConfigError && !hasContent) {
-      return <ConfigError />;
+      return <ConfigError keyMissing={keyMissing} />;
     }
 
     // Synthèse par défaut jamais générée, au corps vide (document créé à

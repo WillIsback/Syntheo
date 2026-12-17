@@ -7,6 +7,7 @@ const {
   config,
   getServerForModelMock,
   isModelDownloadedMock,
+  pendingProviderIds,
   providersState,
   readiness,
   startServerForPathMock,
@@ -18,6 +19,7 @@ const {
   getServerForModelMock: vi.fn(),
   isModelDownloadedMock: vi.fn(),
   providersState: {} as Record<string, unknown>,
+  pendingProviderIds: new Set<string>(),
   readiness: {
     provider: true,
     settings: true,
@@ -60,6 +62,22 @@ vi.mock("~/settings/providers", () => ({
   useAiProvidersState: () => ({
     isReady: readiness.provider,
     providers: providersState,
+    pendingProviderIds,
+  }),
+}));
+
+// Sonde sans clé (issue 943) : ces serveurs répondent sans clé.
+vi.mock("~/settings/ai/shared/server-connection", () => ({
+  useServerConnection: () => ({
+    baseUrl: String(
+      (
+        providersState[`stt:${config.current_stt_provider}`] as
+          | { base_url?: string }
+          | undefined
+      )?.base_url ?? "",
+    ).trim(),
+    lastProbe: { ok: true },
+    probeSettled: true,
   }),
 }));
 
@@ -90,6 +108,7 @@ describe("useSTTConnection", () => {
     config.current_stt_model = "cloud";
     readiness.provider = true;
     readiness.settings = true;
+    pendingProviderIds.clear();
     for (const key of Object.keys(providersState)) delete providersState[key];
     Object.assign(providersState, storedProviders());
     getServerForModelMock.mockReset();
@@ -178,6 +197,26 @@ describe("useSTTConnection", () => {
       apiKey: "",
     });
     expect(result.current.isReady).toBe(true);
+  });
+
+  // Issue 904 : la clé du serveur choisi n'est pas encore lue au coffre ;
+  // aucune connexion sans clé, et l'absence de connexion n'est pas définitive.
+  it("waits for the stored key of the chosen server", () => {
+    pendingProviderIds.add("stt:nvidia");
+    config.current_stt_provider = "nvidia";
+    config.current_stt_model = "nemotron-3.5-asr-streaming-0.6b";
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+
+    const { result } = renderHook(() => useSTTConnection(), { wrapper });
+
+    expect(result.current.serverConn).toBeNull();
+    expect(result.current.conn).toBeNull();
+    expect(result.current.isReady).toBe(false);
+    expect(result.current.isLoading).toBe(true);
   });
 
   it("does_not_connect_without_a_stored_base_url", () => {

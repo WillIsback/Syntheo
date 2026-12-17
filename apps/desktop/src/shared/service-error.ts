@@ -27,7 +27,7 @@ export function errorText(error: unknown): string {
 }
 
 /** Adresses réduites à leur hôte, jetons masqués. */
-export function sanitizeErrorText(text: string): string {
+export function sanitizeErrorText(text: string, maxLength = 200): string {
   let out = text.replace(URL_PATTERN, (url) => {
     try {
       return new URL(url).host;
@@ -38,23 +38,49 @@ export function sanitizeErrorText(text: string): string {
   for (const pattern of SECRET_PATTERNS) {
     out = out.replace(pattern, "***");
   }
-  out = out.replace(/\s+/g, " ").trim();
-  return out.length > 200 ? `${out.slice(0, 199)}…` : out;
+  // Espaces simples seulement : `\s` prend aussi les espaces insécables, que
+  // la typographie française met devant « : ; ! ? » (issue 957).
+  out = out.replace(/[^\S\u00a0\u202f]+/g, " ").trim();
+  return out.length > maxLength ? `${out.slice(0, maxLength - 1)}…` : out;
+}
+
+// Phrases de statut HTTP, seules dans « AI_APICallError: Bad Request »
+// (issue 957).
+const REASON_PHRASES: [string, number][] = [
+  ["bad request", 400],
+  ["payload too large", 413],
+  ["unprocessable entity", 422],
+  ["internal server error", 500],
+  ["bad gateway", 502],
+  ["service unavailable", 503],
+];
+
+function statusCodeOf(error: unknown): number | null {
+  if (error && typeof error === "object" && "statusCode" in error) {
+    const status = (error as { statusCode: unknown }).statusCode;
+    if (typeof status === "number" && status >= 100 && status < 600) {
+      return status;
+    }
+  }
+  return null;
 }
 
 function statusOf(text: string): number | null {
+  const lower = text.toLowerCase();
+  const phrase = REASON_PHRASES.find(([words]) => lower.includes(words));
   const match =
     /status(?:\s*code)?\s*[:=]?\s*\{?\s*(?:status\s*:\s*)?(\d{3})\b/i.exec(
       text,
     ) ?? /\b(?:HTTP|error|code)\s*([45]\d{2})\b/i.exec(text);
-  return match ? Number(match[1]) : null;
+  if (match) return Number(match[1]);
+  return phrase ? phrase[1] : null;
 }
 
 /** Message traduit pour une erreur d'un serveur. */
 export function describeServiceError(error: unknown): string {
   const raw = errorText(error);
   const text = raw.toLowerCase();
-  const status = statusOf(raw);
+  const status = statusCodeOf(error) ?? statusOf(raw);
 
   if (
     status === 401 ||
@@ -79,11 +105,31 @@ export function describeServiceError(error: unknown): string {
   ) {
     return t`The server is busy or the quota is reached. Try again in a few minutes.`;
   }
-  if (text.includes("timed out") || text.includes("timeout")) {
+  if (
+    text.includes("timed out") ||
+    text.includes("timeout") ||
+    text.includes("timedout")
+  ) {
     return t`The server took too long to answer. Try again.`;
+  }
+  // Connexion perdue en cours de requête (issue 955) : le serveur est tombé
+  // pendant la transcription. Lu avant « error sending request », que reqwest
+  // met aussi devant ce cas.
+  if (
+    text.includes("incompletemessage") ||
+    text.includes("incomplete message") ||
+    text.includes("sendrequest") ||
+    text.includes("connection closed before message completed")
+  ) {
+    return t`The connection to the server was interrupted. Try again.`;
   }
   if (
     text.includes("error sending request") ||
+    // Erreur reqwest en Debug (issue 861) : « ConnectError("tcp connect
+    // error", …) », lisible même coupée avant « Connection refused ».
+    text.includes("connecterror") ||
+    text.includes("tcp connect error") ||
+    text.includes("connectionrefused") ||
     text.includes("connection refused") ||
     text.includes("failed to connect") ||
     text.includes("could not connect") ||

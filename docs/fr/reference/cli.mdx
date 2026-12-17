@@ -207,7 +207,7 @@ Ces commandes servent aux déploiements administrés (conservation légale, mesu
 syntheo --json meetings --source local initialize-managed
 ```
 
-Crée ou migre la base locale avant le premier lancement de l'application. Exige `--source local`, l'application fermée et un fichier `managed_settings.json` (version 1, objet `settings`) à côté de `app.db`, qui désactive l'intelligence (`intelligence_disabled: true`).
+Crée ou migre la base locale avant le premier lancement de l'application. Exige `--source local`, l'application fermée et un fichier `managed_settings.json` (version 1, objet `settings`), celui du poste ou à défaut celui à côté de `app.db` (voir [Déploiement en entreprise](/fr/security#déploiement-en-entreprise)), qui désactive l'intelligence (`intelligence_disabled: true`).
 
 ### `meetings hold-list`
 

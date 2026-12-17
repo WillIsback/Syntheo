@@ -21,6 +21,7 @@ import { parseBatchResumeContext } from "~/stt/batch-resume-context";
 import { recoverInterruptedImports } from "~/stt/interrupted-imports";
 import {
   agentImportOwnsSummary,
+  isAgentImportMeeting,
   markResumeStarted,
   publishResumableSessions,
   settleResumedTranscription,
@@ -165,6 +166,12 @@ function ResumeBatchTranscription({
             },
           );
         }
+        // Un seul signal pour un import d'agent : l'avis de sa note
+        // (issue 861).
+        const agentImport = await isAgentImportMeeting(sessionId).catch(
+          () => false,
+        );
+        if (agentImport) return;
         notifyResumedImportAbandoned({
           sessionId,
           name: fileName(session.file_path) ?? (record.title || null),

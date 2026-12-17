@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Politique d'administration machine (issue 915), pour le .msi seulement.
+
+  msiexec /i Syntheo-windows-x64.msi /qn POLICY_FILE="\\serveur\partage\managed_settings.json"
+
+  À l'installation, à la réparation et à la mise à jour, syntheo.exe crée
+  %ProgramData%\Syntheo avec ses droits (écriture pour Administrateurs et
+  SYSTEM, lecture pour les utilisateurs, sans héritage), puis valide et copie
+  POLICY_FILE s'il est donné. Sans POLICY_FILE, le fichier en place est gardé.
+  Une politique invalide ou illisible fait échouer l'installation.
+  Une vraie désinstallation (pas une mise à jour) retire le dossier s'il est
+  le nôtre. Les deux actions tournent en SYSTEM et écrivent dans le journal
+  de l'installeur (msiexec /l*v).
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <Property Id="POLICY_FILE" Secure="yes" />
+
+    <!-- Rattache ce fragment au paquet ; ne dépose rien. -->
+    <ComponentGroup Id="SyntheoMachinePolicy">
+      <Component
+        Id="SyntheoMachinePolicyHook"
+        Directory="INSTALLDIR"
+        Guid="3E3B9C9B-D921-45C1-975A-AA39A102DD1E"
+        KeyPath="yes"
+      >
+        <CreateFolder />
+      </Component>
+    </ComponentGroup>
+
+    <CustomAction
+      Id="SetSyntheoInstallMachinePolicy"
+      Property="SyntheoInstallMachinePolicy"
+      Value="&quot;[#Path]&quot; --install-machine-policy &quot;[POLICY_FILE]&quot;"
+    />
+    <CustomAction
+      Id="SyntheoInstallMachinePolicy"
+      BinaryKey="WixCA"
+      DllEntry="WixQuietExec64"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check"
+    />
+
+    <CustomAction
+      Id="SetSyntheoRemoveMachinePolicy"
+      Property="SyntheoRemoveMachinePolicy"
+      Value="&quot;[#Path]&quot; --remove-machine-policy"
+    />
+    <CustomAction
+      Id="SyntheoRemoveMachinePolicy"
+      BinaryKey="WixCA"
+      DllEntry="WixQuietExec64"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore"
+    />
+
+    <InstallExecuteSequence>
+      <Custom
+        Action="SetSyntheoInstallMachinePolicy"
+        Before="SyntheoInstallMachinePolicy"
+      >NOT REMOVE~="ALL"</Custom>
+      <Custom Action="SyntheoInstallMachinePolicy" After="InstallFiles"
+      >NOT REMOVE~="ALL"</Custom>
+      <Custom
+        Action="SetSyntheoRemoveMachinePolicy"
+        Before="SyntheoRemoveMachinePolicy"
+      >REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="SyntheoRemoveMachinePolicy" Before="RemoveFiles"
+      >REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

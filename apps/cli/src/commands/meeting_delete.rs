@@ -82,7 +82,8 @@ pub async fn initialize_managed(args: &Args, json: bool) -> Result<()> {
     let base = path
         .parent()
         .ok_or_else(|| invalid("storage unavailable"))?;
-    if !base.join("managed_settings.json").is_file() {
+    // Politique de la machine ou du profil (issue 914).
+    if !syntheo_db_app::managed_policy_present(base) {
         return Err(invalid("managed policy required before initialization"));
     }
     let _locks = closed(base)?;

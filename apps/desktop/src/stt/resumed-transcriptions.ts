@@ -97,6 +97,20 @@ export async function waitForResumedTranscription(
 /** Vrai si la synthèse de cette réunion revient à sa tâche d'import d'agent,
  * tenue par le worker courant (le dernier à battre) : la reprise ne lance
  * alors pas la synthèse automatique, pour éviter deux synthèses. */
+/**
+ * La note vient d'un import demandé par un agent (issue 861) : son échec est
+ * dit par l'avis de la note, qu'écrit le worker d'import, sans toast en plus.
+ */
+export async function isAgentImportMeeting(
+  sessionId: string,
+): Promise<boolean> {
+  const rows = await liveQueryClient.execute<{ id: string }>(
+    `SELECT id FROM local_recording_import_jobs WHERE meeting_id = ? LIMIT 1`,
+    [sessionId],
+  );
+  return rows.length > 0;
+}
+
 export async function agentImportOwnsSummary(
   sessionId: string,
 ): Promise<boolean> {

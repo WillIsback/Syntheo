@@ -17,15 +17,23 @@ export {
 
 const ListenerContext = createContext<ListenerStore | null>(null);
 
+// Notifications et arrêt automatique de la détection de réunion. Monté par
+// la seule fenêtre principale : une autre fenêtre (pastille flottante) a son
+// propre store, où l'écoute paraît inactive (issue 860).
+function DetectEventsHandler({ store }: { store: ListenerStore }) {
+  useHandleDetectEvents(store);
+  return null;
+}
+
 export const ListenerProvider = ({
   children,
   store,
+  handleDetectEvents = true,
 }: {
   children: React.ReactNode;
   store: ListenerStore;
+  handleDetectEvents?: boolean;
 }) => {
-  useHandleDetectEvents(store);
-
   const storeRef = useRef<ListenerStore | null>(null);
   if (!storeRef.current) {
     storeRef.current = store;
@@ -33,6 +41,7 @@ export const ListenerProvider = ({
 
   return (
     <ListenerContext.Provider value={storeRef.current}>
+      {handleDetectEvents ? <DetectEventsHandler store={store} /> : null}
       {children}
     </ListenerContext.Provider>
   );

@@ -6,6 +6,7 @@ import { ReasoningEffortRow } from "./server-card";
 import { LLM_BASE_URL_PLACEHOLDER } from "./shared";
 import { PROVIDER_ID, useLlmServer } from "./use-llm-server";
 
+import { reasoningEffortConnection } from "~/ai/reasoning-effort";
 import { imageInputKey } from "~/settings/ai/shared/image-input";
 import { ServerAddressForm } from "~/settings/ai/shared/server-address";
 import { ModelRadioList, ServerHelp } from "~/settings/ai/shared/server-card";
@@ -25,6 +26,9 @@ export function LlmAdvanced() {
     model,
     models,
     chooseModel,
+    addressManaged,
+    providerManaged,
+    modelManaged,
   } = useLlmServer();
   // Demande de nouvelle détection des images, pour le serveur et le modèle
   // testés seulement (issue 768).
@@ -58,17 +62,22 @@ export function LlmAdvanced() {
             connection.test();
           }}
           isCurrentProvider={current_llm_provider === PROVIDER_ID}
+          // Politique d'administration (issue 916) : l'adresse imposée est
+          // figée, la clé d'API se saisit toujours.
+          managed={addressManaged}
+          selectionManaged={providerManaged || modelManaged}
         />
       </div>
-      {baseUrl ? (
+      {baseUrl || modelManaged ? (
         <div data-setting-id="llm-model">
           <ModelRadioList
             label={t`All models announced by the server`}
             models={models.map((id) => ({ id }))}
             value={model}
+            disabled={modelManaged}
             onChange={chooseModel}
             footer={
-              state.status === "connected"
+              state.status === "connected" || modelManaged
                 ? undefined
                 : t`Test the connection to list the models served.`
             }
@@ -105,7 +114,15 @@ export function LlmAdvanced() {
             </Trans>
           }
         >
-          {() => <ReasoningEffortRow />}
+          {() => (
+            <ReasoningEffortRow
+              connection={
+                baseUrl && model
+                  ? reasoningEffortConnection(baseUrl, model)
+                  : null
+              }
+            />
+          )}
         </SettingRow>
       </SettingRows>
     </>

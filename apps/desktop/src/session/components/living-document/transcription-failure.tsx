@@ -13,6 +13,10 @@ import {
 } from "~/session/transcription-failure";
 import { describeAudioImportError } from "~/stt/audio-import-feedback";
 import { useListener } from "~/stt/contexts";
+import {
+  enterTranscriptionKey,
+  isTranscriptionKeyMissingError,
+} from "~/stt/transcription-key";
 
 // Issue 559 : quand la transcription d'un audio importé échoue (aucune parole,
 // par exemple), la note reste en « Préparer ». Elle dit pourquoi, au lieu de
@@ -32,6 +36,8 @@ export function TranscriptionFailureNotice({
   }
 
   const agentImport = failure.code === AGENT_IMPORT_FAILED_CODE;
+  // Issue 956 : refus faute de clé : « Saisir la clé », comme l'accueil.
+  const keyMissing = isTranscriptionKeyMissingError(new Error(failure.message));
   const reason =
     failure.code === "no_speech"
       ? t`No speech was detected in the audio.`
@@ -77,6 +83,16 @@ export function TranscriptionFailureNotice({
         </span>
       </p>
       <div className="flex items-center gap-1">
+        {keyMissing ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={enterTranscriptionKey}
+          >
+            <Trans>Enter the key</Trans>
+          </Button>
+        ) : null}
         {agentImport ? <DeleteFailedImportNote sessionId={sessionId} /> : null}
         <Button
           type="button"

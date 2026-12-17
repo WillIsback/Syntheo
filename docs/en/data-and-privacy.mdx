@@ -53,7 +53,7 @@ As a result, if transcription stops (network outage, server unreachable or down)
 
 | Destination | What is sent | When |
 | --- | --- | --- |
-| Your transcription server | The audio of the capture, the dictation or the imported file | During transcription |
+| Your transcription server | The audio of the capture, the dictation or the imported file (for a video, only its audio track is sent) | During transcription |
 | The [On this computer](/en/on-device-transcription) program, on your computer's loopback | The recording audio, if chosen: nothing leaves the computer | During an "On this computer" recording |
 | The sources of the on-device transcription models: Syntheo's GitHub release (`github.com`, redirected to `release-assets.githubusercontent.com`), then Hugging Face (`huggingface.co`, redirected to its content servers under `hf.co`) as a fallback, or the mirror set by your organization (`speech_models_urls`); HTTPS redirects are followed | HTTPS requests for the model files, nothing about your meetings; these hosts see your IP address | Only when you click **Install on this computer** or **Update the models**; no connection if you install them from a folder |
 | Your summary server | The text needed for the task: transcript, notes, summary template instructions, chat question. For the summary, the images pasted in the note (10 at most, downscaled if needed), if the model reads images; in the chat, the folder images it reads to answer (10 at most per question, downscaled if needed), under the same condition; to check that, a test image provided by Syntheo; for a Drawing mode sketch, its description as text, always, and one tidy-up request per sketch; for "Illustrate", the text of the summary (see below); through the chat's tool for reading a meeting, the images pasted without an attachment, whole, with no cap and even if the model does not read images (see below) | Summary, chat, "Suggest sections", a folder's project thread and agenda, an automation's "Generate" step, "Illustrate" |
@@ -61,6 +61,8 @@ As a result, if transcription stops (network outage, server unreachable or down)
 | The address of an [automation](/en/automations)'s webhook step | The content you put in it | When the automation runs |
 
 No header identifies your device. Syntheo never falls back to another service if your server does not respond.
+
+If your synthesis or transcription server is an OpenGateLLM-compatible gateway, Syntheo also manages its own key there, at most once a day: it reads the list of your keys (`/v1/keys`), and within 30 days of expiry it creates a new one named “Syntheo – computer name – date”, then revokes the old one. These requests only go to the address already saved and contain nothing from your meetings; the computer name appears in the key name.
 
 Choose an activity in the diagram below: it shows the destination that receives data, what is sent and when. For meeting listening, check the muted microphone box: Syntheo then sends silence in place of the microphone.
 

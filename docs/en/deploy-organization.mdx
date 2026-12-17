@@ -1,0 +1,201 @@
+---
+title: "Deploy Syntheo in an organization"
+description: "For IT departments: install Syntheo with the .msi, enforce the servers with an administration policy, provision API keys, and uninstall."
+---
+
+This page is for IT departments that install Syntheo on a managed Windows fleet (Intune, GPO). The idea: the `.msi` installs Syntheo for the whole computer and drops an **administration policy** (`managed_settings.json`) that enforces the transcription and summary servers; a script then provisions each user's API key.
+
+## Choose the .msi
+
+| | `.msi` | `.exe` installer |
+| --- | --- | --- |
+| Installation | for the whole computer (`C:\Program Files\Syntheo`) | for the user |
+| Administration policy | dropped with `POLICY_FILE` | to drop separately |
+| Updates | announced only: you choose the version and deploy it | installed from the app, when the user acts |
+
+The `.msi` is published on [GitHub Releases](https://github.com/WillIsback/Syntheo/releases/latest) as `Syntheo-windows-x64.msi`, signed like the `.exe` installer (see [Install the app](/en/desktop-installation#msi)). So that computers do not contact GitHub at startup, add `automatic_updates` set to `false` to the policy.
+
+## Write the policy
+
+The policy is a `managed_settings.json` file. A complete example, which enforces both servers over HTTPS and turns off the update check at startup:
+
+```json
+{
+  "schema_version": 1,
+  "settings": {
+    "current_stt_provider": "openai",
+    "current_stt_model": "transcription-model-name",
+    "stt:openai": {
+      "type": "stt",
+      "api_key": "",
+      "base_url": "https://transcription.exemple.fr/v1"
+    },
+    "current_llm_provider": "custom",
+    "current_llm_model": "summary-model-name",
+    "llm:custom": {
+      "type": "llm",
+      "api_key": "",
+      "base_url": "https://synthese.exemple.fr/v1"
+    },
+    "automatic_updates": false
+  }
+}
+```
+
+- Addresses use `https://` only, without credentials or parameters.
+- `api_key` always stays empty: the file holds no secret. Keys are provisioned separately (see [Provision the API keys](#provision-the-api-keys)).
+- Any unknown key or refused value makes the file invalid.
+
+The list of all accepted settings, with their values, is in [Security › Enterprise deployment](/en/security#enterprise-deployment) ("Accepted settings"). For an internal mirror of the on-device transcription models, see [Require a model mirror](/en/on-device-transcription#require-a-model-mirror) (`speech_models_urls`); to forbid on-device transcription, set `on_device_transcription_enabled` to `false`.
+
+## Validate the policy
+
+The `.msi` validates the file before copying it: if it is invalid or unreadable, the installation fails and nothing is installed. Test the policy on one computer before deploying it, with a log:
+
+```powershell
+msiexec /i Syntheo-windows-x64.msi /qn /l*v C:\Windows\Temp\syntheo-install.log POLICY_FILE="C:\Deployment\managed_settings.json"
+```
+
+On success, the log contains `machine policy folder created; policy installed`; on failure, the reason (`invalid managed settings file`, or `cannot read POLICY_FILE`).
+
+## Deploy with POLICY_FILE
+
+```powershell
+msiexec /i Syntheo-windows-x64.msi /qn POLICY_FILE="\\server\share\managed_settings.json"
+```
+
+- `POLICY_FILE` is the full path of the file: local, or on a network share.
+- The installer reads the file as the computer account (it runs as SYSTEM): a network share must be readable by **Domain Computers**, not only by users.
+- The installer always creates `%ProgramData%\Syntheo`, even without `POLICY_FILE`: full control for Administrators and SYSTEM, read and execute for users, without inheriting the rights of `C:\ProgramData`. A `Syntheo` folder that already existed without belonging to Administrators or SYSTEM, or that is a link, is renamed `Syntheo.untrusted-<date>` and replaced.
+- An update (new version of the `.msi`) without `POLICY_FILE` keeps the policy in place; with `POLICY_FILE`, it replaces it. An administrator can also replace `%ProgramData%\Syntheo\managed_settings.json` directly.
+
+### Intune
+
+Use a **Win32 app**: it carries the `.msi` and the policy in the same package, without a network share.
+
+1. In a folder, put `Syntheo-windows-x64.msi`, `managed_settings.json`, and this `install.cmd` script:
+
+   ```bat
+   @echo off
+   msiexec /i "%~dp0Syntheo-windows-x64.msi" /qn /l*v "%WINDIR%\Temp\syntheo-install.log" POLICY_FILE="%~dp0managed_settings.json"
+   exit /b %ERRORLEVEL%
+   ```
+
+2. Package the folder with the Win32 Content Prep Tool (`.intunewin`).
+3. Install command: `install.cmd`. Uninstall command: `msiexec /x Syntheo-windows-x64.msi /qn`. Install behavior: **System**.
+4. Detection rule: the file `C:\Program Files\Syntheo\syntheo.exe` exists.
+
+A line-of-business (LOB) `.msi` app also accepts `POLICY_FILE` in its command-line arguments, but the file must then already be on the computer or on a share the computer can read.
+
+### GPO
+
+A **computer startup script** (Computer Configuration › Policies › Windows Settings › Scripts › Startup) runs as SYSTEM:
+
+```bat
+@echo off
+if exist "%ProgramW6432%\Syntheo\syntheo.exe" exit /b 0
+msiexec /i "\\server\share\Syntheo-windows-x64.msi" /qn /l*v "%WINDIR%\Temp\syntheo-install.log" POLICY_FILE="\\server\share\managed_settings.json"
+```
+
+This script only installs Syntheo when it is missing: to deploy a new version, adapt the test. With GPO **software installation**, pass the property through a transform (`.mst`) that adds `POLICY_FILE` to the `Property` table.
+
+## Check on a computer
+
+- `icacls "%ProgramData%\Syntheo"`: full control for SYSTEM and Administrators, read and execute for Users, no inherited right. The owner, given by `(Get-Acl "$env:ProgramData\Syntheo").Owner`, is SYSTEM.
+- In Syntheo, **Settings › My servers › Transcription** and **Settings › My servers › Synthesis** show "Set by your administrator", and the enforced address cannot be changed.
+- Before the key is provisioned, if the summary or transcription server refuses requests without a key (401 or 403), the welcome screen shows the line as "To set up" with "Enter the key", and the "My server" card offers the same button. Afterwards, the home page reminds it with a banner and "Enter the key", and a note without a summary says that only the key is missing. No summary, chat question, recording, import or dictation goes to that server; an import requested by an agent fails, and its note says the key is missing, with "Enter the key". Only the connection test reaches it without a key. Transcription **On this computer** does not depend on it. A server that answers without a key stays "Ready".
+- If Syntheo refuses to start, the policy is invalid, or the file or the `Syntheo` folder is a link, a junction or an entry of another type (a folder instead of the file, for example) placed by the administration: Syntheo refuses rather than ignoring it. The failure screen, in the system language, says so ("The administration policy on this computer prevents Syntheo from starting") and shows the path of the `app.log` log, which gives the exact cause. The same entry created by another account (owner other than SYSTEM, Administrators or TrustedInstaller; other than `root` on Linux and macOS) is ignored as if absent, and the log says so.
+
+## Provision the API keys
+
+The policy leaves the API key empty. To avoid typing it on each computer, a script provisions the key with `syntheo.exe`:
+
+```bat
+syntheo.exe --provision-api-key synthesis
+syntheo.exe --provision-api-key transcription
+```
+
+`synthesis` targets the enforced summary server (`llm:custom`), `transcription` the enforced transcription server (`stt:<id>`, the one `current_stt_provider` names if the policy declares several).
+
+- The key is read on **standard input**, never as an argument (an argument shows in the process list).
+- It is stored in the user's Credential Manager, as if it had been typed in the app. Running the command again replaces the key: that is how you change it.
+- The command refuses the key if the policy enforces no server for that category. It opens no window, never shows the key, and returns a non-zero exit code on failure, with the reason on standard error.
+- The script runs **in the user's session** (logon script, Intune script run with the logged-on user's credentials): Credential Manager is specific to each user. If Syntheo is already open, restart it.
+
+Provision a key only when the server is enforced by the computer-wide policy (`.msi` with `POLICY_FILE`). With a profile policy, the user can change the server the key will be sent to.
+
+### Individual key or shared key
+
+- **Individual key (recommended)**: if your gateway can create one key per account, the script fetches the logged-on user's key. You can then revoke one person without touching the others, and attribute usage and quotas to each.
+- **Shared key**: the same key on the whole fleet, when the gateway cannot create one per account. A leak forces you to change it on every computer.
+
+In both cases, limit the key to Syntheo on the server side, and change it by running the script again.
+
+### Logon script (cmd)
+
+```bat
+@echo off
+rem key-tool.exe: your tool, which writes the logged-on user's key to its output.
+"\\server\share\key-tool.exe" | "%ProgramW6432%\Syntheo\syntheo.exe" --provision-api-key synthesis
+exit /b %ERRORLEVEL%
+```
+
+In a `.cmd` file, the interpreter waits for `syntheo.exe` to finish before reading `%ERRORLEVEL%`.
+
+### Intune script (PowerShell)
+
+Set **Run this script using the logged on credentials** to Yes.
+
+```powershell
+# Get-SyntheoKey: replace with reading the logged-on user's key.
+$key = Get-SyntheoKey
+$exe = Join-Path $env:ProgramW6432 'Syntheo\syntheo.exe'
+$psi = New-Object System.Diagnostics.ProcessStartInfo $exe, '--provision-api-key synthesis'
+$psi.UseShellExecute = $false
+$psi.RedirectStandardInput = $true
+$psi.RedirectStandardOutput = $true
+$psi.RedirectStandardError = $true
+$p = [System.Diagnostics.Process]::Start($psi)
+$p.StandardInput.Write($key)
+$p.StandardInput.Close()
+$err = $p.StandardError.ReadToEnd()
+$null = $p.StandardOutput.ReadToEnd()
+$p.WaitForExit()
+if ($p.ExitCode -ne 0) { Write-Error $err; exit $p.ExitCode }
+```
+
+`System.Diagnostics.Process` reliably waits for `syntheo.exe` and returns its exit code. `$env:ProgramW6432` gives `C:\Program Files` even in a 32-bit PowerShell host.
+
+### Limits
+
+- **Avoid**: `$key | & syntheo.exe --provision-api-key synthesis` without capturing the output. PowerShell does not always wait for a graphical program like `syntheo.exe`, and `$LASTEXITCODE` can then be wrong.
+- **PowerShell 5.1** sends piped text as ASCII: a key with other characters would be altered. API keys are usually ASCII; the `System.Diagnostics.Process` form above avoids the pipe.
+- Spaces, line endings, and a byte order mark around the key are removed; an empty or multi-line key is refused.
+
+## .exe installer
+
+The `.exe` installer installs Syntheo for the user and drops no policy. If you still use it on a managed computer, drop `%ProgramData%\Syntheo\managed_settings.json` yourself, from an elevated administrator session. Prefer the `.msi`.
+
+Syntheo applies the policy only if the `Syntheo` folder and its file belong to SYSTEM, Administrators or TrustedInstaller, and no other account can change the file, replace or delete the folder's contents, or change their permissions. The file must have no other hard link. By default, a standard user can create folders in `C:\ProgramData`: a policy they drop there is ignored as if it did not exist, even when its JSON is invalid. Syntheo then starts normally and writes `machine managed settings ignored` to its log, with the reason. The folder the `.msi` creates meets these conditions, and so does a folder created by an administrator in an elevated session.
+
+## Uninstall
+
+```powershell
+msiexec /x Syntheo-windows-x64.msi /qn
+```
+
+Uninstalling removes the app and the `%ProgramData%\Syntheo` folder if it belongs to Administrators or SYSTEM; otherwise, it leaves it in place and notes it in the log. An update never removes it. Each user's data and API keys stay in their profile: to remove them, see [Uninstall Syntheo](/en/uninstall).
+
+The `.msi` registers the `syntheo://` protocol for the whole computer, and uninstalling removes it. Up to version 0.9.0, the app installed by the `.msi` also registered it in each user's profile at launch: the `HKCU\Software\Classes\syntheo` key then stays after uninstalling and points to a deleted `syntheo.exe`. Remove it with a logon script:
+
+```bat
+reg delete "HKCU\Software\Classes\syntheo" /f
+```
+
+## Computers with application control
+
+On-device transcription copies its program into the user's data folder before running it. An AppLocker policy with path rules blocks it; a publisher rule on Syntheo's signature allows it. See [Computers with application control](/en/on-device-transcription#computers-with-application-control).
+
+## Linux and macOS
+
+No package drops a policy: copy the file to `/etc/syntheo/managed_settings.json` (Linux) or `/Library/Application Support/Syntheo/managed_settings.json` (macOS), in a folder owned by `root` that users cannot change. A folder or file not owned by `root`, writable by an account other than `root` (write permission for others, or for a group other than `root`'s), or a file with several hard links, is ignored as if absent, with the same log line. The same rules apply (see [Security](/en/security#enterprise-deployment)), and `--provision-api-key` works the same way with the `syntheo` program.

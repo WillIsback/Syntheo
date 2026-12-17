@@ -92,7 +92,7 @@ impl OpenAIAdapter {
 
         let response = reqwest::Client::new()
             .post(url.to_string())
-            .header("Authorization", format!("Bearer {}", api_key))
+            .headers(crate::adapter::http::bearer_auth(api_key))
             .multipart(form)
             .send()
             .await?;
@@ -167,7 +167,7 @@ async fn do_transcribe_file(
 
     let response = client
         .post(url.to_string())
-        .header("Authorization", format!("Bearer {}", api_key))
+        .headers(crate::adapter::http::bearer_auth(api_key))
         .multipart(form)
         .send()
         .await?;

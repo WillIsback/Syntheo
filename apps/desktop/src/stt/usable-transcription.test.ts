@@ -167,6 +167,41 @@ describe("resolveUsableTranscription", () => {
     }
   });
 
+  // Issue 943 : serveur sans clé que la sonde voit refuser. Pas de
+  // fournisseur à ajouter : la clé manque.
+  it("asks for the key of a keyless server that refuses the probe", () => {
+    expect(
+      resolveUsableTranscription({
+        serverConfigured: false,
+        serverKeyMissing: true,
+        onDeviceChosen: false,
+        onDeviceStatus: null,
+        commissionedProfile: null,
+      }),
+    ).toMatchObject({
+      usable: false,
+      active: null,
+      needsProvider: false,
+      serverKeyMissing: true,
+    });
+  });
+
+  it("keeps this computer usable when the server key is missing", () => {
+    expect(
+      resolveUsableTranscription({
+        serverConfigured: false,
+        serverKeyMissing: true,
+        onDeviceChosen: true,
+        onDeviceStatus: ready,
+        commissionedProfile: "two_streams",
+      }),
+    ).toMatchObject({
+      usable: true,
+      active: "on_device",
+      serverKeyMissing: false,
+    });
+  });
+
   it("ignores this computer when the organization forbids it", () => {
     expect(
       resolveUsableTranscription({

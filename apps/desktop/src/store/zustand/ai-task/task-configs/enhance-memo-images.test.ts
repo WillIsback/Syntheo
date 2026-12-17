@@ -216,19 +216,17 @@ it("numbers the note image also present in the transcript memo, through to the s
     // la sortie du modèle n'importe pas ici
   }
 
-  // Texte de la note envoyé au modèle : le repère porte le rang de la pièce
-  // jointe, qui n'est jointe qu'une fois.
-  expect(args.postMeetingMemo).toBe(
-    "Schéma collé avant la capture :\n\n[Image 1]",
-  );
-  // Le mémo d'avant réunion porte le même repère, au même rang (issue 829).
+  // Le mémo d'avant réunion porte le repère au rang de la pièce jointe, qui
+  // n'est jointe qu'une fois (issue 829). La note n'a rien ajouté au mémo :
+  // elle ne repart pas une seconde fois (issue 972).
   expect(args.preMeetingMemo).toBe(
     "Schéma collé avant la capture :\n\n[Image 1]",
   );
+  expect(args.postMeetingMemo).toBe("");
   const userRender = mocks.render.mock.calls
     .map(([input]) => input)
     .find((input) => input.enhanceUser)?.enhanceUser;
-  expect(userRender.postMeetingMemo).toContain("[Image 1]");
+  expect(userRender.preMeetingMemo).toContain("[Image 1]");
   const files = mocks.streamText.mock.calls[0][0].messages[0].content.filter(
     (part: { type: string }) => part.type === "file",
   );

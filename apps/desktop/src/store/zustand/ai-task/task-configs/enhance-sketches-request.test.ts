@@ -265,8 +265,21 @@ async function snapshotWithMemo(memo: object, note: object = NOTE) {
 const DESCRIBED = "(croquis de l'utilisateur ; éléments dessinés :";
 const count = (text: string, part: string) => text.split(part).length - 1;
 
+// Le mémo garde le croquis, la note y ajoute une décision : la note part
+// aussi (issue 972), son repère renvoie au mémo.
+const NOTE_WITH_DECISION = {
+  ...NOTE,
+  content: [
+    ...NOTE.content,
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Décision : serveur interne." }],
+    },
+  ],
+};
+
 it("describes a sketch once when it is both in the memo and in the note", async () => {
-  await snapshotWithMemo(NOTE);
+  await snapshotWithMemo(NOTE, NOTE_WITH_DECISION);
   const { args } = await generate("gpt-3.5-turbo");
 
   expect(count(args.preMeetingMemo, DESCRIBED)).toBe(1);
@@ -289,6 +302,20 @@ it("still describes a sketch added to the note after the recording began", async
   expect(args.preMeetingMemo).not.toContain(DESCRIBED);
   expect(count(args.postMeetingMemo, DESCRIBED)).toBe(1);
   expect(args.postMeetingMemo).toContain("« Postes testeurs »");
+});
+
+// Fusion de main (issue 972) : la note restée identique au mémo, croquis
+// compris, ne part qu'une fois ; la mise au propre la reçoit quand même.
+it("sends a note left identical to the memo only once, sketch included", async () => {
+  await snapshotWithMemo(NOTE);
+  const { args } = await generate("gpt-3.5-turbo");
+
+  expect(count(args.preMeetingMemo, DESCRIBED)).toBe(1);
+  expect(args.postMeetingMemo).toBe("");
+  expect(mocks.cleanUpSketch).toHaveBeenCalledTimes(1);
+  const note: string = mocks.cleanUpSketch.mock.calls[0]![0].note;
+  expect(count(note, DESCRIBED)).toBe(1);
+  expect(note).toContain("Architecture proposée");
 });
 
 // QA 0.10.0-16 (D2) : le repère « même croquis » ne vaut que dans la

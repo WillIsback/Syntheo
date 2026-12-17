@@ -45,11 +45,19 @@ vi.mock("~/db", () => ({
   }),
 }));
 vi.mock("~/settings/providers", () => ({
-  useAiProvidersState: () => ({ isReady: true, isLoading: false }),
-  useAiProviders: (kind: string) =>
-    kind === "llm"
-      ? { "llm:custom": { base_url: "http://gpu.local:8000/v1", api_key: "" } }
-      : { "stt:openai": { base_url: "http://asr.local:9000/v1", api_key: "" } },
+  useAiProvidersState: (kind: string) => ({
+    isReady: true,
+    isLoading: false,
+    pendingProviderIds: new Set<string>(),
+    providers:
+      kind === "llm"
+        ? {
+            "llm:custom": { base_url: "http://gpu.local:8000/v1", api_key: "" },
+          }
+        : {
+            "stt:openai": { base_url: "http://asr.local:9000/v1", api_key: "" },
+          },
+  }),
 }));
 vi.mock("~/settings/queries", () => ({
   useSettingsReady: () => mocks.ready,

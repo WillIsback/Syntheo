@@ -1,4 +1,10 @@
-#![forbid(unsafe_code)]
+// Pas de code `unsafe`, sauf les appels à l'API Windows de la politique
+// machine (issues 914, 915 et 959), compilés sous Windows seulement et
+// autorisés un par un : `managed_settings/machine.rs` (`program_data`),
+// `managed_settings/install_platform.rs` (`windows_impl`) et le module
+// `managed_settings/machine_windows.rs` (droits du dossier et du fichier). `deny` plutôt que
+// `forbid`, car `forbid` ne se lève pas localement.
+#![deny(unsafe_code)]
 
 mod attachment_ops;
 mod beta_ops;

@@ -10,6 +10,8 @@ import {
 import type { FileHandlerConfig } from "@syntheo/editor/note";
 import { toast } from "@syntheo/ui/components/ui/toast";
 
+import { fileUploadErrorMessage } from "./file-upload-error";
+
 import { useFileUpload } from "~/shared/hooks/useFileUpload";
 import { isAudioUploadFile, useUploadFile } from "~/stt/useUploadFile";
 
@@ -56,10 +58,9 @@ export function useNoteFileHandlerConfig(sessionId: string) {
       handleDrop(files, undefined, items),
     [handleDrop],
   );
-  const handleFileUploadError = useCallback((error: unknown) => {
-    toast.error(
-      error instanceof Error ? error.message : "Could not add this attachment.",
-    );
+  const handleFileUploadError = useCallback((error: unknown, file?: File) => {
+    console.error("[note] failed to add an attachment", error);
+    toast.error(fileUploadErrorMessage(error, file));
   }, []);
 
   const resetAudioDrag = useCallback(() => {

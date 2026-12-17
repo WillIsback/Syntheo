@@ -23,6 +23,25 @@ describe("ServerStatusChip", () => {
   });
 });
 
+// Issue 945 : sans clé enregistrée, un refus dit que la clé manque ; « Clé
+// refusée » seulement quand une clé a été envoyée.
+describe("ServerStatusChip sans clé", () => {
+  afterEach(cleanup);
+
+  it("dit Key missing quand aucune clé n'a été envoyée", () => {
+    render(
+      <ServerStatusChip
+        state={{
+          status: "failed",
+          failure: { ok: false, reason: "unauthorized", status: 401 },
+        }}
+        hasKey={false}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Key missing");
+  });
+});
+
 // Story 10 : messages sans jargon, quota atteint (429) et service
 // indisponible (503) dits clairement.
 describe("ServerFailureBanner", () => {

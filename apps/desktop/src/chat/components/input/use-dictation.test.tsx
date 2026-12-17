@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   toastWarning: vi.fn(),
   toastInfo: vi.fn(),
   onDevice: false,
+  serverKeyMissing: false,
   useRunBatch: vi.fn(),
   connection: {
     provider: "openai",
@@ -50,6 +51,7 @@ vi.mock("~/stt/useSTTConnection", () => ({
   useSTTConnection: () => ({
     conn: mocks.connection,
     serverConn: mocks.connection,
+    serverKeyMissing: mocks.serverKeyMissing,
   }),
 }));
 
@@ -75,6 +77,7 @@ describe("useDictation", () => {
     vi.clearAllMocks();
     mocks.connection = { provider: "openai", model: "whisper-1" };
     mocks.onDevice = false;
+    mocks.serverKeyMissing = false;
     resetDictationServerNoticeForTests();
     useTabs.setState({ chatMode: "FloatingOpen" });
     mocks.getCaptureState.mockResolvedValue({
@@ -197,6 +200,30 @@ describe("useDictation", () => {
       expect.objectContaining({
         description:
           "This model only transcribes live: voice input in the chat requires a batch transcription model.",
+      }),
+    );
+  });
+
+  // Issue 943 : serveur sans clé que la sonde voit refuser. Le micro ne
+  // s'ouvre pas, rien ne part ; le toast mène à la clé.
+  it("asks for the missing server key before any voice input", async () => {
+    mocks.connection = null;
+    mocks.serverKeyMissing = true;
+    const editorRef = { current: null };
+    const { result } = renderHook(() => useDictation({ editorRef }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+
+    expect(mocks.startRecording).not.toHaveBeenCalled();
+    expect(mocks.runBatch).not.toHaveBeenCalled();
+    expect(mocks.toastWarning).toHaveBeenCalledWith(
+      "Voice input is unavailable",
+      expect.objectContaining({
+        description:
+          "The transcription server needs a key. Enter it to transcribe.",
+        action: expect.objectContaining({ label: "Enter the key" }),
       }),
     );
   });

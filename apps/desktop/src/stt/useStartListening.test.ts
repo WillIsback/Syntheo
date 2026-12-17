@@ -18,6 +18,7 @@ import {
   getStopAndStartHereLabel,
 } from "./listening-elsewhere";
 import { takePausedSummary } from "./pause-listening";
+import { getTranscriptionKeyMissingMessage } from "./transcription-key";
 import {
   getBatchOnlyCaptureMessage,
   getCaptureReminderMessage,
@@ -32,6 +33,7 @@ import {
   useStartListeningState,
 } from "./useStartListening";
 
+import { useServerWizard } from "~/settings/ai/wizard/open";
 import { useSettingFocus } from "~/settings/setting-focus";
 import { playCompletionSound } from "~/shared/completion-sound";
 import { listenerStore } from "~/store/zustand/listener/instance";
@@ -641,6 +643,28 @@ describe("useStartListening", () => {
         type: "settings",
         state: { tab: "transcription" },
       });
+    });
+
+    // Issue 943 : serveur sans clé que la sonde voit refuser. Rien ne part :
+    // le toast mène tout droit à la saisie de la clé.
+    test("refuses_capture_when_the_server_key_is_missing", async () => {
+      m.useSTTConnection.mockReturnValue({
+        conn: null,
+        serverKeyMissing: true,
+      });
+      await startListening();
+
+      expect(m.start).not.toHaveBeenCalled();
+      expect(m.toastError).toHaveBeenCalledWith(
+        getTranscriptionKeyMissingMessage(),
+        expect.objectContaining({ id: "recording-without-transcription" }),
+      );
+      m.toastError.mock.lastCall?.[1]?.action.onClick();
+      expect(useServerWizard.getState()).toMatchObject({
+        kind: "stt",
+        start: "key",
+      });
+      useServerWizard.getState().close();
     });
 
     // Issue 763 : « Sur ce poste » choisi avec des modèles d'une autre

@@ -29,6 +29,18 @@ test("openServerWizard ouvre l'assistant demandé", () => {
   expect(useServerWizard.getState().kind).toBeNull();
 });
 
+// Issue 939 : ouverture directe sur la clé, oubliée à la fermeture.
+test("openServerWizard peut ouvrir sur la clé", () => {
+  openServerWizard("llm", { step: "key" });
+  expect(useServerWizard.getState()).toMatchObject({
+    kind: "llm",
+    start: "key",
+  });
+  useServerWizard.getState().close();
+  openServerWizard("stt");
+  expect(useServerWizard.getState().start).toBe("address");
+});
+
 test("bump incrémente la révision du seul type concerné", () => {
   const before = useServerWizard.getState().revision;
   useServerWizard.getState().bump("stt");

@@ -73,6 +73,12 @@ pub(crate) fn harden_data_dir_permissions(dir: &Path) {
             }
         }
 
+        // Dossier pas encore créé (dossier de l'application au premier
+        // lancement sur macOS, issue 911) : rien à fermer, et pas de faux
+        // « failed to restrict » dans le journal de démarrage.
+        if !dir.is_dir() {
+            return;
+        }
         set_mode(dir, 0o700);
         // Dossier et un niveau de sous-dossiers (journaux, index) : le 0700
         // du dossier suffit déjà à fermer tout ce qu'il contient.
@@ -387,5 +393,14 @@ mod permission_tests {
         assert_eq!(mode(&dir.join("app.db-wal")), 0o600);
         assert_eq!(mode(&logs.join("app.log")), 0o600);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_missing_data_dir_is_left_alone() {
+        let parent = tempfile::tempdir().unwrap();
+        let dir = parent.path().join("fr.example.app");
+        super::harden_data_dir_permissions(&dir);
+        assert!(!dir.exists());
     }
 }

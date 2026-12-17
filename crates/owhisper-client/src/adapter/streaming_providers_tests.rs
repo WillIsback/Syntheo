@@ -277,6 +277,18 @@ fn nvidia_authenticates_with_a_bearer_key() {
 }
 
 #[test]
+fn openai_realtime_sends_no_authorization_without_a_key() {
+    let adapter = OpenAIAdapter::default();
+    assert_eq!(
+        adapter.build_auth_header(Some("asr-key")),
+        Some(("Authorization", "Bearer asr-key".into()))
+    );
+    assert_eq!(adapter.build_auth_header(Some("")), None);
+    assert_eq!(adapter.build_auth_header(Some("  ")), None);
+    assert_eq!(adapter.build_auth_header(None), None);
+}
+
+#[test]
 fn provider_selection_survives_custom_and_loopback_endpoints() {
     for (provider, expected) in [
         ("nvidia", AdapterKind::Nvidia),

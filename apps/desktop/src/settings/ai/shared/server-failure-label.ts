@@ -7,14 +7,16 @@ import type { ServerFailure } from "./server-connection";
 // Raison courte d'un échec de la sonde, commune à la pastille de la carte
 // serveur et à la barre d'état du menu des paramètres (issue 786) : une clé
 // refusée, une adresse invalide, une route absente ou une erreur du serveur
-// ne sont pas un serveur injoignable.
+// ne sont pas un serveur injoignable. Sans clé enregistrée, un refus dit que
+// la clé manque : « Clé refusée » seulement quand une clé a été envoyée
+// (issue 945).
 export function useServerFailureLabel() {
   const { t } = useLingui();
   return useCallback(
-    (failure: ServerFailure): string => {
+    (failure: ServerFailure, hasKey = true): string => {
       switch (failure.reason) {
         case "unauthorized":
-          return t`Key refused`;
+          return hasKey ? t`Key refused` : t`Key missing`;
         case "invalid_url":
           return t`Invalid address`;
         case "not_found":

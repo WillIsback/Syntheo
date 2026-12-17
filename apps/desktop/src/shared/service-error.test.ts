@@ -51,7 +51,70 @@ describe("describeServiceError", () => {
     expect(text).not.toContain("abcdefghijkl");
     expect(text).not.toContain("sk-1234567890abcdef");
     expect(sanitizeErrorText("x".repeat(500)).length).toBe(200);
+    expect(sanitizeErrorText("x".repeat(1500), 1000).length).toBe(1000);
     expect(describeServiceError(new Error(""))).toMatch(/Something went wrong/);
+  });
+
+  // Issue 861 : l'échec d'un import d'agent montrait le message Rust brut
+  // (« HttpMiddleware(Reqwest(…)) »), coupé à 200 caractères avant d'être lu.
+  it("reads a raw reqwest connection error, even when cut", () => {
+    const raw =
+      'HttpMiddleware(Reqwest(reqwest::Error { kind: Request, url: "http://127.0.0.1:9/v1/audio/transcriptions", source: hyper_util::client::legacy::Error(Connect, ConnectError("tcp connect error", 127.0.0.1:9, Os { code: 111, kind: ConnectionRefused, message: "Connection refused" })) }))';
+    expect(describeServiceError(new Error(raw))).toMatch(
+      /could not be reached/,
+    );
+    expect(describeServiceError(new Error(sanitizeErrorText(raw)))).toMatch(
+      /could not be reached/,
+    );
+    expect(
+      describeServiceError(
+        new Error(
+          "HttpMiddleware(Reqwest(reqwest::Error { kind: Request, source: TimedOut }))",
+        ),
+      ),
+    ).toMatch(/took too long/);
+  });
+
+  // Issue 955 : le serveur tombé pendant la transcription donnait l'erreur
+  // reqwest brute « …SendRequest, hyper::Error(IncompleteMessage)… ».
+  it("reads a connection lost during the request, even when cut", () => {
+    const raw =
+      'HttpMiddleware(Reqwest(reqwest::Error { kind: Request, url: "http://127.0.0.1:8080/v1/audio/transcriptions?model=whisper-large-v3&language=fr&response_format=verbose_json", source: hyper_util::client::legacy::Error(SendRequest, hyper::Error(IncompleteMessage)) }))';
+    expect(describeServiceError(new Error(raw))).toMatch(/was interrupted/);
+    expect(describeServiceError(new Error(sanitizeErrorText(raw)))).toMatch(
+      /was interrupted/,
+    );
+    expect(
+      describeServiceError(
+        new Error(
+          "error sending request for url (http://127.0.0.1:8080/v1/audio/transcriptions): connection closed before message completed",
+        ),
+      ),
+    ).toMatch(/was interrupted/);
+  });
+
+  // Issue 957 : le chat montrait « AI_APICallError: Bad Request » brut, et
+  // le nettoyage changeait les espaces insécables du français en espaces.
+  it("reads an HTTP reason phrase or status code without a number in the text", () => {
+    expect(
+      describeServiceError(new Error("AI_APICallError: Bad Request")),
+    ).toMatch(/could not process this request \(400\)/);
+    expect(
+      describeServiceError(
+        Object.assign(new Error("Bad Request"), { statusCode: 400 }),
+      ),
+    ).toMatch(/could not process this request \(400\)/);
+    expect(
+      describeServiceError(new Error("AI_APICallError: Internal Server Error")),
+    ).toMatch(/returned an error \(500\)/);
+  });
+
+  it("keeps non-breaking spaces of a translated message", () => {
+    const french =
+      "Le format utilise une variable inconnue\u00a0: participants. Variables permises\u00a0: language, current_date.";
+    expect(sanitizeErrorText(french)).toBe(french);
+    expect(describeServiceError(new Error(french))).toBe(french);
+    expect(sanitizeErrorText("a\u202f;  b\n c")).toBe("a\u202f; b c");
   });
 
   it("does not read a status code in unrelated numbers", () => {

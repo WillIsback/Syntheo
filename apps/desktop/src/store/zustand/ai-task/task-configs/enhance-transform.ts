@@ -18,6 +18,7 @@ import {
   replaceNoteImages,
 } from "./enhance-image-references";
 import { collectEnhanceImages } from "./enhance-images";
+import { meetingMemos } from "./enhance-memos";
 import { noteImageAttachmentIds } from "./enhance-note-image-ids";
 import {
   getMemoTemplateSections,
@@ -493,17 +494,22 @@ function getSessionContext(
     .filter((value) => value.trim())
     .join("\n\n");
 
-  const withSupplemental = (note: string) =>
-    supplementalContext
-      ? [note, supplementalContext].filter((value) => value.trim()).join("\n\n")
-      : note;
+  const memos = meetingMemos({
+    noteMarkdown,
+    memoMarkdown,
+    supplementalContext,
+    comparableNote: sketchNoteMarkdown,
+  });
+  const sketchNote = supplementalContext
+    ? [sketchNoteMarkdown, supplementalContext]
+        .filter((value) => value.trim())
+        .join("\n\n")
+    : sketchNoteMarkdown;
   return {
-    preMeetingMemo: memoMarkdown,
-    postMeetingMemo: withSupplemental(noteMarkdown),
-    sketchNote:
-      sketchNoteMarkdown === noteMarkdown
-        ? undefined
-        : withSupplemental(sketchNoteMarkdown),
+    ...memos,
+    // La mise au propre lit la note entière, croquis décrits, même quand la
+    // synthèse ne l'envoie qu'une fois (issue 972).
+    sketchNote: sketchNote === memos.postMeetingMemo ? undefined : sketchNote,
     session: getSessionData(snapshot),
     participants: getParticipants(snapshot),
     transcriptsMeta,

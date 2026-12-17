@@ -481,6 +481,25 @@ describe("ListenerProvider detect events", () => {
     });
   });
 
+  // Issue 860 : la pastille flottante montait aussi ce gestionnaire, avec
+  // son propre store où l'écoute paraît inactive ; elle affichait donc
+  // « Êtes-vous en réunion ? » pendant une écoute. Seule la fenêtre
+  // principale traite la détection.
+  test("a secondary window neither listens to detection nor drives the detector", async () => {
+    const store = createListenerStore();
+    render(
+      <ListenerProvider store={store} handleDetectEvents={false}>
+        <div>child</div>
+      </ListenerProvider>,
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(listenMock).not.toHaveBeenCalled();
+    expect(setDetectEnabledMock).not.toHaveBeenCalled();
+    expect(showNotificationMock).not.toHaveBeenCalled();
+  });
+
   describe("invite micro détecté", () => {
     // Issue 618 : l'invite coupée (réglage par défaut) n'empêche pas un
     // enregistrement en cours d'apprendre l'application de l'appel, dont

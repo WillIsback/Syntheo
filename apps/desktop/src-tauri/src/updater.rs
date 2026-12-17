@@ -5,10 +5,11 @@
 // binaire par le bundler) :
 // - AppImage et installeur NSIS : vérification, téléchargement et installation
 //   par le plugin, avec la signature vérifiée contre la clé publique embarquée ;
-// - .deb, MSI et type inconnu : annonce seule (version, notes, page de la
-//   release). `latest.json` n'a pas d'entrée pour ces formats ; on lit celle
-//   du format installable du même système pour connaître la version, sans
-//   jamais rien installer (un poste MSI lancerait sinon l'installeur NSIS).
+// - .deb, MSI, Mac (.app, .dmg) et type inconnu : annonce seule (version,
+//   notes, page de la release). `latest.json` n'a pas d'entrée pour ces
+//   formats ; on lit celle du format installable du même système (Linux pour
+//   le Mac) pour connaître la version, sans jamais rien installer (un poste
+//   MSI lancerait sinon l'installeur NSIS).
 //
 // Les builds `devtools` (alphas) n'enregistrent pas le plugin : une alpha
 // 0.7.3-1 est inférieure à 0.7.3 et se verrait proposer la release.
@@ -39,6 +40,10 @@ pub(crate) fn update_path(bundle: Option<BundleType>, windows: bool) -> UpdatePa
         Some(BundleType::AppImage | BundleType::Nsis) => UpdatePath::Install,
         Some(BundleType::Msi) => UpdatePath::AnnounceOnly(WINDOWS_TARGET),
         Some(BundleType::Deb | BundleType::Rpm) => UpdatePath::AnnounceOnly(LINUX_TARGET),
+        // Mac (issue 911) : bundle non signé par Apple, sans entrée dans
+        // `latest.json`. La version est lue sur l'entrée Linux, même numéro ;
+        // l'utilisateur réinstalle à la main depuis la page de la release.
+        Some(BundleType::App | BundleType::Dmg) => UpdatePath::AnnounceOnly(LINUX_TARGET),
         _ if windows => UpdatePath::AnnounceOnly(WINDOWS_TARGET),
         _ => UpdatePath::AnnounceOnly(LINUX_TARGET),
     }
@@ -362,6 +367,16 @@ mod tests {
             update_path(Some(BundleType::Msi), true),
             UpdatePath::AnnounceOnly("windows-x86_64-nsis")
         );
+    }
+
+    #[test]
+    fn the_unsigned_mac_build_is_only_announced() {
+        for bundle in [BundleType::App, BundleType::Dmg] {
+            assert_eq!(
+                update_path(Some(bundle), false),
+                UpdatePath::AnnounceOnly("linux-x86_64-appimage")
+            );
+        }
     }
 
     #[test]

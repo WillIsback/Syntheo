@@ -119,6 +119,8 @@ vi.mock("~/stt/on-device", async (importOriginal) => ({
 
 vi.mock("~/settings/ai/shared/server-connection", () => ({
   useServerConnection: (kind: string) => ({
+    // Une clé enregistrée : un refus est une clé refusée (issue 945).
+    apiKey: "sk-cle-fictive",
     state: mocks.serverStates[kind],
     disabled: kind === "llm" && mocks.llmDisabled,
   }),

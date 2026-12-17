@@ -22,6 +22,7 @@ import {
   diffMarkdownLines,
   type MarkdownDiffChunk,
 } from "~/session/proposal-review";
+import { htmlAsText } from "~/session/proposal-review-html-text";
 import {
   usePendingSessionProposals,
   useProposalImageContext,
@@ -126,9 +127,13 @@ export function SummaryProposalReview({
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Le HTML est montré en texte, comme md2json l'enregistre (issue 864).
   const chunks = useMemo(
     () =>
-      diffMarkdownLines(proposal.currentMarkdown, proposal.proposedMarkdown),
+      diffMarkdownLines(
+        htmlAsText(proposal.currentMarkdown),
+        htmlAsText(proposal.proposedMarkdown),
+      ),
     [proposal.currentMarkdown, proposal.proposedMarkdown],
   );
 
@@ -225,7 +230,12 @@ function DiffChunk({ chunk }: { chunk: MarkdownDiffChunk }) {
 
   if (chunk.type === "removed") {
     return (
-      <del className="border-destructive/60 bg-destructive/5 text-muted-foreground block rounded-r-md border-l-2 pl-3 line-through">
+      // Une image retirée est estompée et barrée d'un cadre pointillé : un
+      // simple liseré ne la distinguait pas d'une image gardée (issue 864).
+      <del
+        data-removed-images="dimmed"
+        className="border-destructive/60 bg-destructive/5 text-muted-foreground [&_img]:outline-destructive/60 block rounded-r-md border-l-2 pl-3 line-through [&_img]:opacity-40 [&_img]:outline-2 [&_img]:outline-offset-2 [&_img]:grayscale [&_img]:outline-dashed"
+      >
         <span className="sr-only">{t`Removed:`}</span>
         {markdown}
       </del>

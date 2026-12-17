@@ -6,6 +6,7 @@
 
 pub mod commissioning;
 pub mod companion;
+pub mod engine;
 pub mod host;
 pub mod models;
 pub mod verify;

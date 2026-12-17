@@ -194,3 +194,27 @@ test("relance la phrase de test sur un autre modèle", async () => {
     excluded: [],
   });
 });
+
+// Issue 916 : un modèle imposé par l'administration n'est jamais remplacé,
+// même s'il est déclaré de transcription ou absent de la liste.
+test("synthèse : la phrase de test part sur le modèle imposé", async () => {
+  const writeTest = vi.fn(async () => ({ ok: true as const, text: "Prêt." }));
+  const outcome = await verifyServer(
+    {
+      kind: "llm",
+      baseUrl: "https://synthese.exemple.fr/v1",
+      apiKey: "",
+      savedModel: "nemotron-3.5-asr-streaming",
+      imposedModel: "nemotron-3.5-asr-streaming",
+    },
+    { probe: ok(gateway.slice(0, 1)), writeTest },
+  );
+  expect(outcome).toMatchObject({
+    status: "llm_ready",
+    model: "nemotron-3.5-asr-streaming",
+  });
+  expect(writeTest).toHaveBeenCalledWith(
+    expect.objectContaining({ model: "nemotron-3.5-asr-streaming" }),
+    expect.anything(),
+  );
+});

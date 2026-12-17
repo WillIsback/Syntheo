@@ -37,6 +37,7 @@ import { TrayRecordingSync } from "./services/tray-recording";
 import { useUpdater } from "./services/updater/store";
 import { useRemoteSessionDeletionUndoListener } from "./session/hooks/useDeleteSession";
 import { purgeExpiredDeletedSessions } from "./session/queries";
+import { ServerKeyRenewalSync } from "./settings/ai/key-renewal/sync";
 import { watchCleartextServerUrls } from "./settings/ai/shared/cleartext-confirmations";
 import { refreshLegacySettingsSnapshots } from "./settings/legacy-snapshots";
 import { migratePlaintextAiProviderApiKeys } from "./settings/providers";
@@ -130,6 +131,7 @@ function ReadyApp() {
             {isMainWindow ? <EventListeners /> : null}
             {isMainWindow ? <TrayRecordingSync /> : null}
             {isMainWindow ? <OnDeviceRefusalSync /> : null}
+            {isMainWindow ? <ServerKeyRenewalSync /> : null}
             <LocalizedToaster position="bottom-right" theme={theme} />
           </AppLockGate>
         </LocalizedDialogLabels>

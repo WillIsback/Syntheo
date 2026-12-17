@@ -119,6 +119,22 @@ export function buildKeymap(onNavigateToTitle?: (pixelWidth?: number) => void) {
     splitBlock,
   );
 
+  // Maj+Entrée : saut de ligne dans le bloc, comme dans le chat (issue 936).
+  // Dans un bloc de code, un simple retour à la ligne du code.
+  const insertHardBreak: Command = (state, dispatch) => {
+    const hardBreak = schema.nodes.hardBreak;
+    const { $from } = state.selection;
+    if (!hardBreak || !$from.parent.inlineContent) return false;
+    if (!$from.parent.type.contentMatch.matchType(hardBreak)) return false;
+    if (dispatch) {
+      dispatch(
+        state.tr.replaceSelectionWith(hardBreak.create()).scrollIntoView(),
+      );
+    }
+    return true;
+  };
+  keys["Shift-Enter"] = chainCommands(newlineInCode, insertHardBreak);
+
   const revertBlockToParagraph: Command = (state, dispatch) => {
     const { $from } = state.selection;
     if (!state.selection.empty || $from.parentOffset !== 0) return false;

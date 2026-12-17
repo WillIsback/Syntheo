@@ -2,30 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { markdownToOrg, markdownToText } from "./export-utils";
 
-// Durée d'un appel : meilleure de plusieurs mesures, chacune répétée jusqu'à
-// dépasser 10 ms pour rester au-dessus du bruit de l'horloge et d'un runner
-// partagé.
-function durationOf(run: () => void): number {
-  let best = Number.POSITIVE_INFINITY;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    let calls = 0;
-    const start = performance.now();
-    let elapsed = 0;
-    do {
-      run();
-      calls++;
-      elapsed = performance.now() - start;
-    } while (elapsed < 10);
-    best = Math.min(best, elapsed / calls);
-  }
-  return best;
-}
-
-// Rapport de durée entre une entrée de taille n et une de taille 8n : vers 8
-// pour un temps linéaire, 64 pour un temps quadratique. Le seuil laisse un
-// facteur 3 au bruit d'une CI chargée (mesures locales de 6,6 à 10,9) et reste
-// loin d'un temps quadratique (59 à 66 avec l'ancienne règle des puces).
-const MAX_GROWTH = 24;
+import { growthOf, MAX_GROWTH } from "~/test-growth";
 
 function growth(
   convert: (input: string) => string,
@@ -34,9 +11,10 @@ function growth(
 ) {
   const small = input(n);
   const large = input(8 * n);
-  convert(small);
-  convert(large);
-  return durationOf(() => convert(large)) / durationOf(() => convert(small));
+  return growthOf(
+    () => convert(small),
+    () => convert(large),
+  );
 }
 
 // Issue 807 : la règle des images balaye le texte en temps linéaire, y compris

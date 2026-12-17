@@ -5,6 +5,7 @@ mod ext;
 
 pub use commands::{
     delete_secret_blocking, read_secret, read_secret_blocking, write_secret, write_secret_blocking,
+    write_secret_for_identifier,
 };
 pub use error::*;
 pub use ext::*;

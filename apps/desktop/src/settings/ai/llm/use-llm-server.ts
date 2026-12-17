@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 
 import { providerCredentialIdentity } from "@syntheo/provider-validation";
@@ -12,7 +13,7 @@ import {
 import { listCustomModels } from "~/settings/ai/shared/list-openai";
 import { classifyModels } from "~/settings/ai/shared/model-capabilities";
 import { useServerConnection } from "~/settings/ai/shared/server-connection";
-import { useIsManagedSetting } from "~/settings/managed";
+import { useManagedSettingIds } from "~/settings/managed";
 import { setSettingValues } from "~/settings/queries";
 import { useConfigValues } from "~/shared/config";
 
@@ -21,14 +22,41 @@ export const PROVIDER_ID = "custom";
 // État du serveur de synthèse, partagé par la carte « Mon serveur » (résumé,
 // choix d'office) et par « Avancé » (formulaire, liste brute des modèles).
 export function useLlmServer() {
+  const { t } = useLingui();
   const connection = useServerConnection("llm");
   const { state, baseUrl, apiKey } = connection;
   const { current_llm_provider, current_llm_model } = useConfigValues([
     "current_llm_provider",
     "current_llm_model",
   ] as const);
-  const model =
-    current_llm_provider === PROVIDER_ID ? (current_llm_model ?? "") : "";
+  // Réglages imposés par l'administration (managed_settings.json, issue
+  // 916), comme pour la transcription : chaque champ ne se fige que si sa
+  // propre clé est gérée, et aucune écriture ne vise une clé gérée (le
+  // déclencheur refuserait toute la transaction). La clé d'API reste
+  // saisissable dans tous les cas.
+  const managedIds = useManagedSettingIds();
+  const addressManaged = managedIds.has(`ai_provider:llm:${PROVIDER_ID}`);
+  const providerManaged = managedIds.has("current_llm_provider");
+  const modelManaged = managedIds.has("current_llm_model");
+  const anyManaged = addressManaged || providerManaged || modelManaged;
+  const allManaged = addressManaged && providerManaged && modelManaged;
+  // Ce qui est imposé, dit en tête de carte. Le fournisseur n'est pas
+  // affiché : la synthèse n'en connaît qu'un.
+  const managedParts = [
+    addressManaged ? t`server address` : null,
+    modelManaged ? t`model` : null,
+  ].filter((part): part is string => part !== null);
+  const managedMention =
+    allManaged || managedParts.length === 0
+      ? t`Set by your administrator.`
+      : t`Set by your administrator: ${managedParts.join(", ")}.`;
+
+  // Modèle imposé : affiché tel quel, même sans fournisseur enregistré.
+  const model = modelManaged
+    ? (current_llm_model ?? "")
+    : current_llm_provider === PROVIDER_ID
+      ? (current_llm_model ?? "")
+      : "";
 
   // Même filtrage qu'avant (modèles de discussion en streaming), sur la
   // liste que le serveur publie en `/v1/models`.
@@ -61,10 +89,14 @@ export function useLlmServer() {
       ? chooseWritingModel(model || undefined, classified)
       : { model: "", replaceSaved: false };
   const defaultModel = choice.model;
-  const modelManaged = useIsManagedSetting("current_llm_model");
-  const persistDefault =
-    !!defaultModel &&
+  // Choix d'office, sans les clés gérées.
+  const providerToPersist =
+    !providerManaged && current_llm_provider !== PROVIDER_ID;
+  const modelToPersist =
+    !modelManaged &&
     (current_llm_provider !== PROVIDER_ID || !model || choice.replaceSaved);
+  const persistDefault =
+    !!defaultModel && (providerToPersist || modelToPersist);
   // Liste de choix : toutes les entrées, dans l'ordre du serveur.
   const models = listed.data
     ? entries.map((entry) => entry.id)
@@ -78,10 +110,11 @@ export function useLlmServer() {
       : undefined;
 
   const chooseModel = (next: string) => {
+    if (modelManaged) return;
     // L'effort dépend du modèle : un niveau resté d'un autre modèle pourrait
     // être refusé par le nouveau.
     void setSettingValues({
-      current_llm_provider: PROVIDER_ID,
+      ...(providerManaged ? {} : { current_llm_provider: PROVIDER_ID }),
       current_llm_model: next,
       current_llm_reasoning_effort: "default",
     }).catch((error) => {
@@ -97,8 +130,15 @@ export function useLlmServer() {
     current_llm_provider,
     model,
     defaultModel,
+    addressManaged,
+    providerManaged,
     modelManaged,
+    anyManaged,
+    allManaged,
+    managedMention,
     persistDefault,
+    providerToPersist,
+    modelToPersist,
     models,
     connectedLabel,
     chooseModel,

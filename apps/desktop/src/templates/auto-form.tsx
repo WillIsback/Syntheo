@@ -23,6 +23,7 @@ import { AutoFormatExamplesDialog } from "./auto-format-examples-dialog";
 import { setSettingValue } from "~/settings/queries";
 import { useConfigValue } from "~/shared/config";
 import { describeServiceError } from "~/shared/service-error";
+import { describeAutoFormatError } from "~/templates/auto-format-error";
 
 const AUTO_FORMAT_TOKENS = [] as const;
 const LEGACY_CUSTOM_INSTRUCTIONS_PREAMBLE =
@@ -95,7 +96,7 @@ export function AutoFormatForm({
         },
       });
       if (rendered.status === "error") {
-        throw new Error(rendered.error);
+        throw new Error(describeAutoFormatError(rendered.error));
       }
 
       await setSettingValue("auto_summary_prompt", stored);
