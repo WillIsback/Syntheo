@@ -1,0 +1,84 @@
+// QA 0.10.0-26 (W1072, K1) : le curseur reste visible quand on tape, et
+// après le collage d'une image.
+// - La frappe passe par le beforeinput de react-prosemirror, qui insère le
+//   texte sans scrollIntoView et annule l'événement natif : ni ProseMirror
+//   ni la WebView ne défilaient. Une saisie (insert…, delete…) marque la
+//   transaction suivante, qui reçoit scrollIntoView.
+// - Le collage défile dans sa transaction, avant que l'image ait sa hauteur
+//   (380 px de plus une fois chargée). Quand une image de la note finit de
+//   charger, le curseur placé juste après une image par ce défilement, s'il
+//   n'a pas bougé depuis, est ramené dans la vue.
+import {
+  type EditorState,
+  Plugin,
+  PluginKey,
+  type Selection,
+} from "prosemirror-state";
+
+const MOVED_PAST = new Set(["image", "fileAttachment"]);
+
+function caretAfterImage(state: EditorState): boolean {
+  const { selection } = state;
+  if (!selection.empty) return false;
+  const { $head } = selection;
+  if ($head.parentOffset > 0) {
+    return MOVED_PAST.has($head.nodeBefore?.type.name ?? "");
+  }
+  if ($head.depth === 0) return false;
+  const index = $head.index($head.depth - 1);
+  if (index === 0) return false;
+  const before = $head.node($head.depth - 1).child(index - 1);
+  return MOVED_PAST.has(before.type.name);
+}
+
+export function caretScrollPlugin() {
+  let typing = false;
+  // Curseur posé juste après une image par un défilement.
+  let afterImage: Selection | null = null;
+
+  return new Plugin({
+    key: new PluginKey("caretScroll"),
+    appendTransaction(transactions, _oldState, newState) {
+      if (transactions.some((tr) => tr.selectionSet || tr.docChanged)) {
+        const scrolled = transactions.some((tr) => tr.scrolledIntoView);
+        afterImage =
+          scrolled && caretAfterImage(newState) ? newState.selection : null;
+      }
+      if (!typing) return null;
+      typing = false;
+      if (
+        !transactions.some((tr) => tr.docChanged) ||
+        transactions.some((tr) => tr.scrolledIntoView)
+      ) {
+        return null;
+      }
+      return newState.tr.scrollIntoView();
+    },
+    view(view) {
+      // En capture : avant le beforeinput de react-prosemirror, qui insère.
+      const onBeforeInput = (event: Event) => {
+        const type = (event as InputEvent).inputType ?? "";
+        if (!type.startsWith("insert") && !type.startsWith("delete")) return;
+        typing = true;
+        // Sans transaction dans le même événement, la marque ne survit pas.
+        queueMicrotask(() => {
+          typing = false;
+        });
+      };
+      // `load` ne remonte pas : écouté en capture.
+      const onLoad = (event: Event) => {
+        if (!(event.target instanceof HTMLImageElement)) return;
+        if (!afterImage || !view.state.selection.eq(afterImage)) return;
+        view.dispatch(view.state.tr.scrollIntoView());
+      };
+      view.dom.addEventListener("beforeinput", onBeforeInput, true);
+      view.dom.addEventListener("load", onLoad, true);
+      return {
+        destroy() {
+          view.dom.removeEventListener("beforeinput", onBeforeInput, true);
+          view.dom.removeEventListener("load", onLoad, true);
+        },
+      };
+    },
+  });
+}
