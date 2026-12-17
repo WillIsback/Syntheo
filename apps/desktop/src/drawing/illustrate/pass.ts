@@ -12,8 +12,8 @@ import {
   type DiagramType,
 } from "../describe/diagram-schema";
 import { repairDiagram } from "../describe/repair";
+import { withLowReasoning } from "../low-effort";
 
-import { reasoningProviderOptions } from "~/ai/reasoning-effort";
 import {
   generateStructured,
   StructuredOutputError,
@@ -90,7 +90,7 @@ async function ask<T>(
       if (remaining <= 0) return null;
       try {
         return await generateStructured({
-          model: input.model,
+          model: withLowReasoning(input.model, input.providerId),
           instructions,
           prompt,
           schema,
@@ -98,8 +98,6 @@ async function ask<T>(
           maxRetries: 0,
           timeoutMs: remaining,
           abortSignal: controller.signal,
-          providerOptions:
-            reasoningProviderOptions(input.providerId, "", "low") ?? undefined,
           temperature: TEMPERATURE,
         });
       } catch (error) {

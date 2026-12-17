@@ -6,6 +6,7 @@
 // l'appelant garde alors le schéma provisoire (`draftDiagram`).
 import type { LanguageModel } from "ai";
 
+import { withLowReasoning } from "../low-effort";
 import type { SketchScene } from "../sketch/scene";
 import {
   type Completion,
@@ -20,7 +21,6 @@ import {
 } from "./prompt";
 import { buildSkeleton, skeletonForModel } from "./skeleton";
 
-import { reasoningProviderOptions } from "~/ai/reasoning-effort";
 import {
   generateStructured,
   StructuredOutputError,
@@ -79,8 +79,7 @@ export async function cleanUpSketch(input: {
     contextTokens: input.contextTokens,
   });
   const instructed = Boolean(input.instruction?.trim());
-  const providerOptions =
-    reasoningProviderOptions(input.providerId, "", "low") ?? undefined;
+  const model = withLowReasoning(input.model, input.providerId);
 
   // Délai de toute la passe, nouvelles tentatives comprises.
   const controller = new AbortController();
@@ -111,7 +110,7 @@ export async function cleanUpSketch(input: {
       }
       try {
         return await generateStructured({
-          model: input.model,
+          model,
           instructions: SKETCH_CLEANUP_INSTRUCTIONS,
           prompt,
           schema: completionSchema,
@@ -122,7 +121,6 @@ export async function cleanUpSketch(input: {
           fallbackMinMs: MIN_ATTEMPT_MS,
           now,
           abortSignal: signal,
-          providerOptions,
           temperature: input.temperature ?? SKETCH_CLEANUP_TEMPERATURE,
           ...(input.image ? { images: [input.image] } : {}),
         });
