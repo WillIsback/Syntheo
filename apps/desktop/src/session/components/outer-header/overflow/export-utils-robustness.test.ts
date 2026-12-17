@@ -2,47 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { markdownToOrg, markdownToText } from "./export-utils";
 
-// Durée moyenne d'un appel, répété jusqu'à dépasser 10 ms pour rester
-// au-dessus du bruit de l'horloge.
-function timeOf(run: () => void): number {
-  let calls = 0;
-  const start = performance.now();
-  let elapsed = 0;
-  do {
-    run();
-    calls++;
-    elapsed = performance.now() - start;
-  } while (elapsed < 10);
-  return elapsed / calls;
-}
-
-// Rapport de durée entre une entrée de taille n et une de taille 8n : vers 8
-// pour un temps linéaire, 64 pour un temps quadratique. Le seuil laisse un
-// facteur 3 au bruit d'une CI chargée (mesures locales de 6,6 à 10,9) et reste
-// loin d'un temps quadratique (59 à 66 avec l'ancienne règle des puces).
-const MAX_GROWTH = 24;
-// Issue 910 : un rapport de 29,9 sur un runner chargé, relance verte. Les
-// deux tailles sont mesurées en alternance (une charge passagère touche les
-// deux), et un rapport trop haut est remesuré : on garde le plus bas. Un
-// temps quadratique dépasse le seuil à chaque reprise (test témoin plus bas).
-const GROWTH_ROUNDS = 3;
-
-function growthOf(small: () => void, large: () => void): number {
-  small();
-  large();
-  let lowest = Number.POSITIVE_INFINITY;
-  for (let round = 0; round < GROWTH_ROUNDS; round++) {
-    let bestSmall = Number.POSITIVE_INFINITY;
-    let bestLarge = Number.POSITIVE_INFINITY;
-    for (let attempt = 0; attempt < 5; attempt++) {
-      bestSmall = Math.min(bestSmall, timeOf(small));
-      bestLarge = Math.min(bestLarge, timeOf(large));
-    }
-    lowest = Math.min(lowest, bestLarge / bestSmall);
-    if (lowest < MAX_GROWTH) break;
-  }
-  return lowest;
-}
+import { growthOf, MAX_GROWTH } from "~/test-growth";
 
 function growth(
   convert: (input: string) => string,
@@ -56,31 +16,6 @@ function growth(
     () => convert(large),
   );
 }
-
-describe("mesure de croissance", () => {
-  // Témoin : la mesure reste capable de voir un temps quadratique.
-  it("détecte toujours un temps quadratique", () => {
-    // Relit la suite depuis chaque caractère, comme l'ancienne règle des
-    // puces.
-    const quadratic = (text: string) => {
-      let total = 0;
-      for (let start = 0; start < text.length; start++) {
-        for (let index = start; index < text.length; index++) {
-          if (text.charCodeAt(index) === 122) total++;
-        }
-      }
-      return total;
-    };
-    const small = "a".repeat(1_000);
-    const large = "a".repeat(8_000);
-    expect(
-      growthOf(
-        () => quadratic(small),
-        () => quadratic(large),
-      ),
-    ).toBeGreaterThan(MAX_GROWTH);
-  });
-});
 
 // Issue 807 : la règle des images balaye le texte en temps linéaire, y compris
 // sur une image mal fermée qu'un bloc de code ou du code en ligne peut contenir.
