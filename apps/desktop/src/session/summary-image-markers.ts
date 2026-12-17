@@ -40,8 +40,24 @@ type MarkerResolution = { attachmentId: string | null };
 const LIST_ITEMS = new Set(["listItem", "taskItem"]);
 const CELLS = new Set(["tableCell", "tableHeader"]);
 const LEAF_BLOCKS = new Set(["paragraph", "heading", "codeBlock"]);
-// Repère en fin de texte, blancs autour compris.
-const TRAILING_MARKER = /\s*\[\s*image(?:\s+(\d+))?\s*\]\s*$/i;
+// Repère en fin de texte, lu depuis son crochet ouvrant : le dernier « [ »
+// du texte, car le repère n'en contient pas d'autre. Lu depuis chaque blanc
+// d'une longue suite, le motif prenait un temps quadratique.
+const TRAILING_MARKER = /^\[\s*image(?:\s+(\d+))?\s*\]\s*$/i;
+
+/** Repère en fin de texte : position des blancs qui le précèdent, et rang. */
+function matchTrailingMarker(
+  text: string,
+): { index: number; rank: number | null } | undefined {
+  const open = text.lastIndexOf("[");
+  if (open < 0) return undefined;
+  const match = TRAILING_MARKER.exec(text.slice(open));
+  if (!match) return undefined;
+  return {
+    index: text.slice(0, open).trimEnd().length,
+    rank: match[1] === undefined ? null : Number(match[1]),
+  };
+}
 
 /**
  * Retire du paragraphe les repères écrits à la fin de son texte (issue
@@ -62,9 +78,9 @@ function splitTrailingMarkers(
     }
     if (last?.type !== "text" || typeof last.text !== "string") break;
     if (isCode(last)) break;
-    const match = TRAILING_MARKER.exec(last.text);
+    const match = matchTrailingMarker(last.text);
     if (!match) break;
-    ranks.unshift(match[1] === undefined ? null : Number(match[1]));
+    ranks.unshift(match.rank);
     const text = last.text.slice(0, match.index);
     if (text) content[content.length - 1] = { ...last, text };
     else content.pop();

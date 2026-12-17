@@ -8,6 +8,7 @@ import {
 } from "./summary-image-markers";
 
 import { extractNoteMarks } from "~/session/note-marks";
+import { growthOf, MAX_GROWTH } from "~/test-growth";
 
 // Issue 804, cas limites : même chemin que la synthèse enregistrée.
 function summarize(
@@ -112,6 +113,38 @@ describe("replaceImageMarkers, pires cas", () => {
       image("a.png"),
       image("b.png"),
     ]);
+  });
+
+  // Le repère de fin de paragraphe (issue 974) se lisait depuis chaque blanc
+  // d'une longue suite : temps quadratique, 3 s sur un runner de CI pour le
+  // test ci-dessus. Un rapport de durées ne dépend pas du runner.
+  it("reads a trailing marker in time linear in the paragraph length", () => {
+    const inputs: Array<[string, (n: number) => string]> = [
+      ["blancs sans crochet fermant", (n) => `[image${" ".repeat(n)}x`],
+      [
+        "rang entouré de blancs",
+        (n) => `[ image ${" ".repeat(n)}1${" ".repeat(n)}x`,
+      ],
+      [
+        "crochet fermant après une lettre",
+        (n) => `[image${" ".repeat(n)}1${" ".repeat(n)}y]`,
+      ],
+      ["vrai repère après des blancs", (n) => `Texte${" ".repeat(n)}[Image 1]`],
+    ];
+    for (const [, input] of inputs) {
+      const docOf = (n: number): JSONContent => ({
+        type: "doc",
+        content: [paragraph(input(n))],
+      });
+      const small = docOf(2_500);
+      const large = docOf(20_000);
+      expect(
+        growthOf(
+          () => replaceImageMarkers(small, ["a.png"]),
+          () => replaceImageMarkers(large, ["a.png"]),
+        ),
+      ).toBeLessThan(MAX_GROWTH);
+    }
   });
 });
 
