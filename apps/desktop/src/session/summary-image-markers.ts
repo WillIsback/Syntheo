@@ -19,6 +19,10 @@
 // - un ou plusieurs repères en fin de paragraphe, après le texte, sont lus
 //   comme des repères seuls : retirés du texte, l'image posée après le bloc
 //   de premier niveau (issue 974) ; ils comptent pour l'exception ci-dessus ;
+// - un repère en tête de paragraphe suivi d'un séparateur (« : », « — »,
+//   « – », « - ») et d'une description est lu de même : repère et
+//   séparateur retirés, description gardée (QA 0.10.0-26, D-26b) ; sans
+//   séparateur, il reste du texte (« [Image 1] montre… » est une phrase) ;
 // - une image citée plusieurs fois n'apparaît qu'à sa première occurrence ;
 //   `replaceImageMarkers` ne pose pas une image que le modèle ne cite pas :
 //   `appendTrailingImages` (summary-trailing-images) l'ajoute ensuite à la
@@ -59,6 +63,54 @@ function matchTrailingMarker(
     index: text.slice(0, open).trimEnd().length,
     rank: match[1] === undefined ? null : Number(match[1]),
   };
+}
+
+// Repère en tête de texte suivi d'un séparateur. Ancré au début : un seul
+// point de départ, chaque retour arrière échoue au caractère suivant, temps
+// linéaire (test de croissance de summary-image-markers.edge.test.ts).
+const LEADING_MARKER = /^\[\s*image(?:\s+(\d+))?\s*\]\s*[:—–-]\s*/i;
+
+/**
+ * Retire du paragraphe le repère écrit en tête de son texte, suivi d'un
+ * séparateur (QA 0.10.0-26, D-26b). `undefined` : pas de tel repère.
+ */
+function splitLeadingMarker(
+  node: JSONContent,
+): { node: JSONContent; rank: number | null } | undefined {
+  if (node.type !== "paragraph" || !node.content?.length) return undefined;
+  const first = node.content[0];
+  if (first?.type !== "text" || typeof first.text !== "string") {
+    return undefined;
+  }
+  if (isCode(first)) return undefined;
+  const match = LEADING_MARKER.exec(first.text);
+  if (!match) return undefined;
+  const text = first.text.slice(match[0].length);
+  const content = text
+    ? [{ ...first, text }, ...node.content.slice(1)]
+    : node.content.slice(1);
+  return {
+    node: { ...node, content },
+    rank: match[1] === undefined ? null : Number(match[1]),
+  };
+}
+
+/**
+ * Repères d'un paragraphe écrits en tête (avec séparateur) ou en fin de
+ * texte. `node` null : paragraphe vidé, à retirer.
+ */
+function splitEdgeMarkers(
+  node: JSONContent,
+): { node: JSONContent | null; ranks: Array<number | null> } | undefined {
+  const leading = splitLeadingMarker(node);
+  const rest = leading ? leading.node : node;
+  const trailing = rest.content?.length
+    ? splitTrailingMarkers(rest)
+    : undefined;
+  if (!leading) return trailing;
+  const ranks = [leading.rank, ...(trailing?.ranks ?? [])];
+  const kept = trailing?.node ?? rest;
+  return { node: kept.content?.length ? kept : null, ranks };
 }
 
 /**
@@ -156,10 +208,10 @@ export function replaceImageMarkers(
         changed = true;
         continue;
       }
-      const trailing = splitTrailingMarkers(child);
-      if (trailing) {
-        content.push(trailing.node);
-        lifted.push(...resolveAll(trailing.ranks));
+      const edge = splitEdgeMarkers(child);
+      if (edge) {
+        if (edge.node) content.push(edge.node);
+        lifted.push(...resolveAll(edge.ranks));
         changed = true;
         continue;
       }
@@ -193,9 +245,10 @@ export function replaceImageMarkers(
       changed = true;
       continue;
     }
-    const trailing = splitTrailingMarkers(node);
-    if (trailing) {
-      content.push(trailing.node, ...resolveAll(trailing.ranks));
+    const edge = splitEdgeMarkers(node);
+    if (edge) {
+      if (edge.node) content.push(edge.node);
+      content.push(...resolveAll(edge.ranks));
       changed = true;
       continue;
     }
@@ -217,9 +270,9 @@ export function replaceImageMarkers(
 function countMarkers(node: JSONContent, unnumberedOnly: boolean): number {
   const rank = markerRank(node);
   if (rank === null || (rank !== undefined && !unnumberedOnly)) return 1;
-  const trailing = splitTrailingMarkers(node);
-  if (trailing) {
-    return trailing.ranks.filter((r) => r === null || !unnumberedOnly).length;
+  const edge = splitEdgeMarkers(node);
+  if (edge) {
+    return edge.ranks.filter((r) => r === null || !unnumberedOnly).length;
   }
   if (!node.content || isCode(node)) return 0;
   return node.content.reduce(
