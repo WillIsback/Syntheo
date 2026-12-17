@@ -496,3 +496,114 @@ describe("isolateImageMarkers", () => {
     expect(isolateImageMarkers(text)).toBe(text);
   });
 });
+
+// QA 0.10.0-19 (D4) : un modèle qui ne lit pas les images voit chaque image
+// sous « [Image] », sans numéro. Quand la requête n'en désigne qu'une et que
+// la réponse n'a qu'un « [Image] », ce repère est cette image ; sinon, la
+// règle reste : le repère sans numéro est retiré.
+describe("repère sans numéro d'une seule image", () => {
+  const unnumbered = (text: string, sole?: string) =>
+    replaceImageMarkers(
+      md2json(isolateImageMarkers(text), { stripRemoteImages: true }),
+      [],
+      sole,
+    ).content;
+
+  it("pose l'image au repère quand elle est la seule désignée", () => {
+    expect(unnumbered("Avant.\n\n[Image]\n\nAprès.", "dessin-1.png")).toEqual([
+      paragraph("Avant."),
+      image("dessin-1.png"),
+      paragraph("Après."),
+    ]);
+  });
+
+  it("retire deux repères sans numéro, comme avant", () => {
+    expect(
+      unnumbered("Avant.\n\n[Image]\n\nMilieu.\n\n[Image]", "dessin-1.png"),
+    ).toEqual([paragraph("Avant."), paragraph("Milieu.")]);
+  });
+
+  it("retire le repère sans image unique à désigner, comme avant", () => {
+    expect(unnumbered("Avant.\n\n[Image]\n\nAprès.")).toEqual([
+      paragraph("Avant."),
+      paragraph("Après."),
+    ]);
+  });
+
+  it("ne touche pas aux repères numérotés", () => {
+    expect(
+      replaceImageMarkers(
+        md2json(isolateImageMarkers("[Image 1]\n\n[Image]"), {
+          stripRemoteImages: true,
+        }),
+        ["photo.png"],
+        "dessin-1.png",
+      ).content,
+    ).toEqual([image("photo.png"), image("dessin-1.png")]);
+  });
+});
+
+// QA 0.10.0-20 (D-C) : la consigne annonce « [Image N] » ; un vrai modèle
+// sans vision recopie donc un numéro. Sans image jointe, un repère seul,
+// numéroté ou non, désigne le croquis unique ; sinon la règle reste.
+describe("repère numéroté sans image jointe", () => {
+  const answer = (text: string, sent: ReadonlyArray<string>, sole?: string) =>
+    replaceImageMarkers(
+      md2json(isolateImageMarkers(text), { stripRemoteImages: true }),
+      sent,
+      sole,
+    ).content;
+
+  it("« [Image 1] » sans image jointe pose le croquis", () => {
+    expect(answer("Avant.\n\n[Image 1]\n\nAprès.", [], "dessin-1.png")).toEqual(
+      [paragraph("Avant."), image("dessin-1.png"), paragraph("Après.")],
+    );
+  });
+
+  it("« [Image 2] », hors bornes, pose aussi le croquis", () => {
+    expect(answer("[Image 2]\n\nAprès.", [], "dessin-1.png")).toEqual([
+      image("dessin-1.png"),
+      paragraph("Après."),
+    ]);
+  });
+
+  it("deux repères : la règle reste", () => {
+    expect(
+      answer("[Image 1]\n\nMilieu.\n\n[Image 2]", [], "dessin-1.png"),
+    ).toEqual([paragraph("Milieu.")]);
+  });
+
+  it("avec une image jointe : la règle reste", () => {
+    expect(
+      answer("[Image 2]\n\nAprès.", ["photo.png"], "dessin-1.png"),
+    ).toEqual([paragraph("Après.")]);
+  });
+  // Fusion de main (issue 974) : un repère en fin de paragraphe compte
+  // comme un repère seul pour la règle du croquis unique.
+  it("« [Image] » en fin de phrase pose le croquis", () => {
+    expect(
+      answer(
+        "Le schéma résume la décision. [Image]\n\nAprès.",
+        [],
+        "dessin-1.png",
+      ),
+    ).toEqual([
+      paragraph("Le schéma résume la décision."),
+      image("dessin-1.png"),
+      paragraph("Après."),
+    ]);
+  });
+
+  it("« [Image 1] » en fin de phrase, sans image jointe, pose le croquis", () => {
+    expect(answer("Voir le schéma. [Image 1]", [], "dessin-1.png")).toEqual([
+      paragraph("Voir le schéma."),
+      image("dessin-1.png"),
+    ]);
+  });
+
+  it("un repère en fin de phrase et un repère seul : la règle reste", () => {
+    expect(
+      answer("Voir le schéma. [Image]\n\n[Image]", [], "dessin-1.png"),
+    ).toEqual([paragraph("Voir le schéma.")]);
+  });
+});

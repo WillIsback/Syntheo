@@ -131,6 +131,21 @@ export const SETTING_DEFINITIONS = {
     default: "cha" as string,
     synced: true,
   },
+  // Mode Dessin (spec § 9.2 et § 9.8) : style des schémas mis au propre
+  // (« diagramme » par défaut, « tableau ») et police des libellés du style
+  // Tableau (« kalam » par défaut, « geist »). Valeur inconnue : le défaut.
+  diagram_style: {
+    type: "string",
+    path: ["general", "diagram_style"],
+    default: "diagramme" as string,
+    synced: true,
+  },
+  diagram_tableau_font: {
+    type: "string",
+    path: ["general", "diagram_tableau_font"],
+    default: "kalam" as string,
+    synced: true,
+  },
   // Synthèse : colorer en vert (user-ink), dans le compte rendu, les phrases
   // qui viennent des notes de l'utilisateur. Désactivé, les notes s'affichent
   // dans un bloc séparé sous le compte rendu.

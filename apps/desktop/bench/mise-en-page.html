@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Banc du mode Dessin : mise en page automatique</title>
+    <style>
+      body { margin: 0; padding: 24px; font-family: "Geist Variable", system-ui, sans-serif; background: #e8e8e8; }
+      .grid { display: grid; grid-template-columns: repeat(2, 680px); gap: 24px; }
+      figure { margin: 0; }
+      figcaption { font-size: 13px; margin-bottom: 6px; color: #333; }
+      canvas { display: block; width: 680px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="grid" id="grid"></div>
+    <script type="module" src="./mise-en-page.ts"></script>
+  </body>
+</html>

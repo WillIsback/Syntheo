@@ -557,6 +557,11 @@ msgstr "Add webhook"
 msgid "Added"
 msgstr "Added"
 
+#: src/drawing/summary/diagram-footer.tsx
+#: src/drawing/summary/labels.ts
+msgid "Added by Syntheo"
+msgstr "Added by Syntheo"
+
 #: src/chat/components/message/tool/session-correction.tsx
 msgid "Added to your dictionary:"
 msgstr "Added to your dictionary:"
@@ -780,6 +785,14 @@ msgstr "Argument {position} starts with \"-\" or \"@\" once its variables are fi
 msgid "Arguments"
 msgstr "Arguments"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Arrow"
+msgstr "Arrow"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Arrowheads"
+msgstr "Arrowheads"
+
 #: src/mesure/measure-dialog.tsx
 msgid "Artifact"
 msgstr "Artifact"
@@ -954,6 +967,10 @@ msgstr "Back to Settings"
 msgid "Back to the note"
 msgstr "Back to the note"
 
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Back to the previous sketch"
+msgstr "Back to the previous sketch"
+
 #: src/shared/open-note-dialog.tsx
 msgid "Backspace"
 msgstr "Backspace"
@@ -1000,6 +1017,10 @@ msgstr "beta, measure, rework, sent version, pilot"
 msgid "Beta: measure rework"
 msgstr "Beta: measure rework"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Black ink"
+msgstr "Black ink"
+
 #: src/settings/developers/webhooks.tsx
 msgid "Blocked: use https://, or http:// only to this computer or a private network."
 msgstr "Blocked: use https://, or http:// only to this computer or a private network."
@@ -1016,6 +1037,10 @@ msgstr "Bounce app icon"
 #: src/settings/appearance/theme.tsx
 msgid "Bright canvas"
 msgstr "Bright canvas"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Bullet list"
+msgstr "Bullet list"
 
 #: src/templates/utils.ts
 msgid "by {name}"
@@ -1042,6 +1067,8 @@ msgstr "Can't import this audio"
 msgid "Can't reach the update server. Check your connection, then try again."
 msgstr "Can't reach the update server. Check your connection, then try again."
 
+#: src/drawing/summary/diagram-editor.tsx
+#: src/drawing/surface/toolbar.tsx
 #: src/folders/folder-actions.tsx
 #: src/folders/project/next-meeting-slot.tsx
 #: src/mesure/beta-data.tsx
@@ -1291,6 +1318,10 @@ msgstr "Choose…"
 msgid "Class of difference {0}"
 msgstr "Class of difference {0}"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Clean and calm, in the colors of your palette."
+msgstr "Clean and calm, in the colors of your palette."
+
 #: src/contacts/related-notes.tsx
 #: src/contacts/shared.tsx
 #: src/folders/sidebar.tsx
@@ -1358,6 +1389,10 @@ msgstr "Closing in"
 msgid "Cloud sync complete"
 msgstr "Cloud sync complete"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Code block"
+msgstr "Code block"
+
 #: src/shared/ui/localized-toaster.tsx
 msgid "Collapse notification"
 msgstr "Collapse notification"
@@ -1394,6 +1429,10 @@ msgstr "command line, terminal, install"
 #: src/automations/labels.ts
 msgid "Command output"
 msgstr "Command output"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Commands"
+msgstr "Commands"
 
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
@@ -1528,6 +1567,10 @@ msgstr "Copy"
 msgid "Copy config"
 msgstr "Copy config"
 
+#: src/drawing/image/image-actions.tsx
+msgid "Copy image"
+msgstr "Copy image"
+
 #: src/settings/developers/cli.tsx
 msgid "Copy install command"
 msgstr "Copy install command"
@@ -1569,6 +1612,10 @@ msgstr "Correction failed"
 #: src/settings/developers/cli.tsx
 msgid "Could not check the CLI: {0}"
 msgstr "Could not check the CLI: {0}"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Could not copy the image."
+msgstr "Could not copy the image."
 
 #: src/settings/dictation.tsx
 msgid "Could not copy the transcript. Select the text above to copy it."
@@ -1613,6 +1660,10 @@ msgstr "Could not restore deleted note"
 #: src/sidebar/folder-name-dialog.tsx
 msgid "Could not save the folder."
 msgstr "Could not save the folder."
+
+#: src/drawing/image/image-actions.tsx
+msgid "Could not save the image."
+msgstr "Could not save the image."
 
 #: src/chat/components/input/use-dictation.ts
 msgid "Could not start voice input"
@@ -1830,6 +1881,10 @@ msgstr "Description"
 msgid "Destination"
 msgstr "Destination"
 
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Detail"
+msgstr "Detail"
+
 #: src/settings/general/notification.tsx
 msgid "Detect meetings from microphone activity."
 msgstr "Detect meetings from microphone activity."
@@ -1856,6 +1911,44 @@ msgstr "Device authentication is not available on this computer."
 #: src/store/zustand/listener/mic-fallback.ts
 msgid "Device settings"
 msgstr "Device settings"
+
+#: src/drawing/summary/diagram-footer.tsx
+#: src/settings/appearance/diagram-style.tsx
+msgid "Diagram"
+msgstr "Diagram"
+
+#: src/drawing/image/image-actions.tsx
+#: src/drawing/summary/diagram-footer.tsx
+msgctxt "figure view"
+msgid "Diagram"
+msgstr "Diagram"
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgctxt "illustrate"
+msgid "Diagram"
+msgstr "Diagram"
+
+#. placeholder {0}: diagramTypeName(type)
+#: src/drawing/summary/labels.ts
+msgid "Diagram · {0}"
+msgstr "Diagram · {0}"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Diagram editing"
+msgstr "Diagram editing"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Diagram editor"
+msgstr "Diagram editor"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Diagram not tidied up"
+msgstr "Diagram not tidied up"
+
+#: src/settings/appearance/diagram-style.tsx
+#: src/settings/search-index.ts
+msgid "Diagram style"
+msgstr "Diagram style"
 
 #: src/settings/dictation.tsx
 #: src/sidebar/settings-nav-groups.ts
@@ -1943,6 +2036,10 @@ msgstr "Dismiss"
 msgid "Display mode"
 msgstr "Display mode"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Divider"
+msgstr "Divider"
+
 #: src/settings/search-index.ts
 msgid "do not disturb, focus, silence, quiet"
 msgstr "do not disturb, focus, silence, quiet"
@@ -1965,6 +2062,11 @@ msgstr "Documentation"
 
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/speaker-naming/dialog.tsx
+msgid "Done"
+msgstr "Done"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgctxt "diagram editing"
 msgid "Done"
 msgstr "Done"
 
@@ -2030,6 +2132,41 @@ msgstr "Draft a follow-up email to the participants"
 msgid "Draft follow-up email."
 msgstr "Draft follow-up email."
 
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Drag to move · double-click or F2 to rename · Delete to remove · Ctrl+Enter to finish"
+msgstr "Drag to move · double-click or F2 to rename · Delete to remove · Ctrl+Enter to finish"
+
+#: src/session/components/capsule/draw-button.tsx
+msgid "Draw"
+msgstr "Draw"
+
+#: src/drawing/frame/note-drawing.tsx
+#: src/drawing/frame/store.ts
+#: src/drawing/summary/sketch-figure-actions.ts
+#: src/drawing/surface/drawing-surface.tsx
+msgid "Drawing"
+msgstr "Drawing"
+
+#: src/drawing/frame/note-drawing.tsx
+msgid "Drawing · Syntheo will tidy it up in the summary"
+msgstr "Drawing · Syntheo will tidy it up in the summary"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Drawing tools"
+msgstr "Drawing tools"
+
+#: src/settings/search-index.ts
+msgid "drawing, diagram, whiteboard, font, handwriting, Kalam, Geist"
+msgstr "drawing, diagram, whiteboard, font, handwriting, Kalam, Geist"
+
+#: src/settings/search-index.ts
+msgid "drawing, sketch, diagram, whiteboard, schema, style"
+msgstr "drawing, sketch, diagram, whiteboard, schema, style"
+
+#: src/drawing/frame/store.ts
+msgid "Drawing: {list}"
+msgstr "Drawing: {list}"
+
 #: src/session/components/living-document/transcription-failure.tsx
 msgid "Drop the recording into this note to import it again, or delete the note."
 msgstr "Drop the recording into this note to import it again, or delete the note."
@@ -2080,6 +2217,7 @@ msgstr "Earlier version, read only. The latest summary stays the current one."
 msgid "Earlier versions of this note, newest first."
 msgstr "Earlier versions of this note, newest first."
 
+#: src/drawing/summary/diagram-footer.tsx
 #: src/main/windows-title-bar.tsx
 #: src/session/components/living-document/transcript-margin.tsx
 #: src/session/components/note-input/transcript/renderer/selection-floating-menu.tsx
@@ -2110,6 +2248,14 @@ msgstr "Edit summary"
 msgid "Edit summary — waiting for your review"
 msgstr "Edit summary — waiting for your review"
 
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Edit the diagram"
+msgstr "Edit the diagram"
+
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Edit the sketch"
+msgstr "Edit the sketch"
+
 #: src/folders/project/folder-thread-card.tsx
 msgid "Editable: your corrections are kept when the thread is updated."
 msgstr "Editable: your corrections are kept when the thread is updated."
@@ -2121,6 +2267,10 @@ msgstr "Edo purple and pale wisteria. Elegant, a little more singular."
 #: src/session/components/capsule/import-progress.tsx
 msgid "Elapsed time"
 msgstr "Elapsed time"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Ellipse"
+msgstr "Ellipse"
 
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
@@ -2213,6 +2363,11 @@ msgstr "Enter another name"
 msgid "Enter the key"
 msgstr "Enter the key"
 
+#: src/drawing/summary/diagram-editor.tsx
+#: src/drawing/surface/drawing-surface.tsx
+msgid "Enter: new line · Ctrl+Enter or click outside: confirm"
+msgstr "Enter: new line · Ctrl+Enter or click outside: confirm"
+
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Entered as {arg}"
 msgstr "Entered as {arg}"
@@ -2224,6 +2379,10 @@ msgstr "Erase all measurements and my pseudonym"
 #: src/mesure/beta-data.tsx
 msgid "Erase my measurements…"
 msgstr "Erase my measurements…"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Eraser"
+msgstr "Eraser"
 
 #: src/shared/open-note-dialog.tsx
 #: src/shared/shortcuts.ts
@@ -2391,6 +2550,10 @@ msgstr "Finish"
 msgid "Finish dictation"
 msgstr "Finish dictation"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Finish drawing"
+msgstr "Finish drawing"
+
 #: src/shared/export-shortcut.ts
 msgid "Finish listening to export the note."
 msgstr "Finish listening to export the note."
@@ -2423,6 +2586,10 @@ msgstr "Flags"
 #: src/chat/components/toolbar-controls.tsx
 msgid "Float chat"
 msgstr "Float chat"
+
+#: src/drawing/summary/labels.ts
+msgid "Flow"
+msgstr "Flow"
 
 #: src/settings/dictation-shortcut.tsx
 msgid "Fn / Globe"
@@ -2461,6 +2628,10 @@ msgstr "Folder: {label}. Move to another folder"
 msgid "Folders"
 msgstr "Folders"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Font of the labels in the Whiteboard style. Titles and legend stay in the app font."
+msgstr "Font of the labels in the Whiteboard style. Titles and legend stay in the app font."
+
 #: src/templates/template-icon-picker.tsx
 msgid "Food & Drink"
 msgstr "Food & Drink"
@@ -2472,6 +2643,10 @@ msgstr "for a few seconds at {start}"
 #: src/settings/general/notification.tsx
 msgid "For enabled notifications"
 msgstr "For enabled notifications"
+
+#: src/drawing/summary/instruction-popover.tsx
+msgid "For example: add the delivery step after the bakehouse."
+msgstr "For example: add the delivery step after the bakehouse."
 
 #: src/settings/ai/shared/server-address.tsx
 msgid "Forget this server's address and key?"
@@ -2500,6 +2675,10 @@ msgstr "Full screen"
 #: src/main/windows-title-bar.tsx
 msgid "Full Screen"
 msgstr "Full Screen"
+
+#: src/settings/appearance/diagram-style.tsx
+msgid "Geist, print"
+msgstr "Geist, print"
 
 #: src/templates/template-sidebar.tsx
 msgid "General templates"
@@ -2595,6 +2774,10 @@ msgstr "Go to the File menu"
 msgid "Got it"
 msgstr "Got it"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Green ink"
+msgstr "Green ink"
+
 #: src/settings/appearance/palette.tsx
 msgid "Green tea"
 msgstr "Green tea"
@@ -2607,6 +2790,10 @@ msgstr "green, color, my notes, summary, highlight"
 msgid "Guide"
 msgstr "Guide"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Hand-drawn lines, as on a meeting room board."
+msgstr "Hand-drawn lines, as on a meeting room board."
+
 #: src/settings/dictation.tsx
 #: src/settings/search-index.ts
 msgid "Hands-free dictation"
@@ -2615,6 +2802,18 @@ msgstr "Hands-free dictation"
 #: src/settings/general/app-settings.tsx
 msgid "Have Syntheo ready when you sign in."
 msgstr "Have Syntheo ready when you sign in."
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 1"
+msgstr "Heading 1"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 2"
+msgstr "Heading 2"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Heading 3"
+msgstr "Heading 3"
 
 #: src/home/home-view.tsx
 msgid "Hello {firstName}."
@@ -2698,6 +2897,10 @@ msgstr "Home capsule"
 msgid "How do you want to get your summaries?"
 msgstr "How do you want to get your summaries?"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "How Syntheo draws the diagram it tidies up from your sketch, in the summary. Each diagram can still switch on its own."
+msgstr "How Syntheo draws the diagram it tidies up from your sketch, in the summary. Each diagram can still switch on its own."
+
 #: src/settings/ai/shared/cleartext-warning.tsx
 msgid "How to get an https:// address"
 msgstr "How to get an https:// address"
@@ -2731,6 +2934,22 @@ msgstr "Identity"
 msgid "Ignore"
 msgstr "Ignore"
 
+#: src/session/components/capsule/illustrate-menu.tsx
+msgid "Illustrate"
+msgstr "Illustrate"
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgid "Illustrating…"
+msgstr "Illustrating…"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Image actions"
+msgstr "Image actions"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Image copied"
+msgstr "Image copied"
+
 #: src/session/components/note-input/file-upload-error.ts
 msgid "Image not added: it could not be read."
 msgstr "Image not added: it could not be read."
@@ -2746,6 +2965,10 @@ msgstr "Image not added: this image format is not supported."
 #: src/session/components/note-input/file-upload-error.ts
 msgid "Image not added."
 msgstr "Image not added."
+
+#: src/drawing/image/image-actions.tsx
+msgid "Image saved"
+msgstr "Image saved"
 
 #: src/session/components/capsule/import-progress.tsx
 msgid "Import"
@@ -2881,6 +3104,10 @@ msgstr "Instruction"
 msgid "Interface language"
 msgstr "Interface language"
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Internal server"
+msgstr "Internal server"
+
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Invalid address"
 msgstr "Invalid address"
@@ -2912,6 +3139,10 @@ msgstr "JSON body"
 msgid "JSON to n8n, Home Assistant or a home server. The only step that leaves your computer."
 msgstr "JSON to n8n, Home Assistant or a home server. The only step that leaves your computer."
 
+#: src/settings/appearance/diagram-style.tsx
+msgid "Kalam, handwritten"
+msgstr "Kalam, handwritten"
+
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Keep my server"
 msgstr "Keep my server"
@@ -2919,6 +3150,10 @@ msgstr "Keep my server"
 #: src/settings/dictation.tsx
 msgid "Keep Syntheo running to use your shortcut in other apps."
 msgstr "Keep Syntheo running to use your shortcut in other apps."
+
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Keep the sketch only"
+msgstr "Keep the sketch only"
 
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Keep this address"
@@ -2947,6 +3182,10 @@ msgstr "Key saved: the server accepts it."
 #: src/shared/open-note-dialog.tsx
 msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
+
+#: src/drawing/summary/diagram-editor.tsx
+msgid "Label"
+msgstr "Label"
 
 #: src/settings/appearance/palette.tsx
 msgid "Lacquer and ink"
@@ -3212,6 +3451,10 @@ msgstr "Lock Note"
 #: src/shared/long-load-gate.tsx
 msgid "Log file:"
 msgstr "Log file:"
+
+#: src/settings/appearance/diagram-style.tsx
+msgid "Looks like a marker on a board."
+msgstr "Looks like a marker on a board."
 
 #: src/settings/ai/llm/server-card.tsx
 msgid "Low"
@@ -3571,6 +3814,7 @@ msgstr "Models partly installed: {0} of {1}."
 msgid "More"
 msgstr "More"
 
+#: src/drawing/summary/diagram-footer.tsx
 #: src/folders/project/folder-meetings-card.tsx
 #: src/home/note-index.tsx
 #: src/templates/template-form.tsx
@@ -3707,6 +3951,10 @@ msgstr "Needs setup"
 msgid "Nemotron"
 msgstr "Nemotron"
 
+#: src/drawing/frame/note-drawing.tsx
+msgid "new"
+msgstr "new"
+
 #: src/settings/automations/index.tsx
 #: src/sidebar/automations.tsx
 msgid "New automation"
@@ -3786,6 +4034,10 @@ msgstr "No"
 #: src/settings/general/notification-ignored-apps.tsx
 msgid "No apps found."
 msgstr "No apps found."
+
+#: src/drawing/surface/toolbar.tsx
+msgid "No arrowhead (line)"
+msgstr "No arrowhead (line)"
 
 #: src/store/zustand/listener/general-shared.ts
 msgid "No audio is being captured"
@@ -4176,6 +4428,10 @@ msgstr "Notifications"
 msgid "npm packages"
 msgstr "npm packages"
 
+#: src/editor-bridge/slash-commands.ts
+msgid "Numbered list"
+msgstr "Numbered list"
+
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "NVIDIA NeMo-Speech.cpp"
 msgstr "NVIDIA NeMo-Speech.cpp"
@@ -4187,6 +4443,10 @@ msgstr "NVIDIA NeMo-Speech.cpp: your nemo-speech serve server, for example http:
 #: src/templates/template-icon-picker.tsx
 msgid "Objects"
 msgstr "Objects"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Ochre ink"
+msgstr "Ochre ink"
 
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Off: no transcription until you turn it on or set up a server."
@@ -4230,6 +4490,10 @@ msgstr "on-device transcription is disabled by your organization"
 msgid "on-device transcription is not available"
 msgstr "on-device transcription is not available"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "One arrowhead"
+msgstr "One arrowhead"
+
 #: src/settings/ai/stt/on-device-switch.tsx
 msgid "Only your microphone is transcribed: the people in your video calls will not be transcribed on this computer."
 msgstr "Only your microphone is transcribed: the people in your video calls will not be transcribed on this computer."
@@ -4250,6 +4514,11 @@ msgstr "Open"
 #: src/settings/general/permissions.tsx
 msgid "Open {0} settings"
 msgstr "Open {0} settings"
+
+#: src/session/components/capsule/draw-button.tsx
+#: src/shared/shortcuts.ts
+msgid "Open a drawing in the note"
+msgstr "Open a drawing in the note"
 
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Open a note to edit its memo."
@@ -4374,6 +4643,10 @@ msgstr "Options"
 msgid "Opus files (.ogg, .opus, .webm in Opus) are not supported yet: convert the file to MP3, M4A or WAV, then import it again."
 msgstr "Opus files (.ogg, .opus, .webm in Opus) are not supported yet: convert the file to MP3, M4A or WAV, then import it again."
 
+#: src/drawing/summary/labels.ts
+msgid "Org chart"
+msgstr "Org chart"
+
 #: src/contacts/details-organization.tsx
 msgid "Organization"
 msgstr "Organization"
@@ -4385,6 +4658,10 @@ msgstr "Organization name"
 #: src/settings/search-index.ts
 msgid "organization, employer, department, administration"
 msgstr "organization, employer, department, administration"
+
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Original sketch"
+msgstr "Original sketch"
 
 #: src/session/components/version-history-dialog.tsx
 msgid "Other device's version"
@@ -4484,6 +4761,10 @@ msgstr "Paused"
 #: src/session/components/capsule/index.tsx
 msgid "Pausing…"
 msgstr "Pausing…"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Pen"
+msgstr "Pen"
 
 #: src/contacts/organization-details.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
@@ -4610,6 +4891,10 @@ msgstr "Print…"
 msgid "Privacy"
 msgstr "Privacy"
 
+#: src/drawing/summary/labels.ts
+msgid "Process"
+msgstr "Process"
+
 #: src/settings/general/index.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Profile"
@@ -4636,6 +4921,10 @@ msgstr "Propose"
 msgid "Propose drafts the agenda from the open points, decisions to confirm and open tasks of this folder, with your local model."
 msgstr "Propose drafts the agenda from the open points, decisions to confirm and open tasks of this folder, with your local model."
 
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Proposed by Syntheo from the summary · check it"
+msgstr "Proposed by Syntheo from the summary · check it"
+
 #: src/session/components/living-document/summary-review.tsx
 msgid "Proposed edit to the summary"
 msgstr "Proposed edit to the summary"
@@ -4653,6 +4942,14 @@ msgstr "protocol"
 msgid "Protocol"
 msgstr "Protocol"
 
+#: src/drawing/summary/labels.ts
+msgid "Provisional diagram"
+msgstr "Provisional diagram"
+
+#: src/drawing/summary/labels.ts
+msgid "Provisional diagram: {list}"
+msgstr "Provisional diagram: {list}"
+
 #: src/session/components/capsule/index.tsx
 #: src/store/zustand/listener/muted-channels.ts
 msgid "Put on pause"
@@ -4661,6 +4958,10 @@ msgstr "Put on pause"
 #: src/settings/ai/shared/server-failure-label.ts
 msgid "Quota reached"
 msgstr "Quota reached"
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Quote"
+msgstr "Quote"
 
 #: src/onboarding/permissions.tsx
 msgid "Read meeting controls and visible chat"
@@ -4766,7 +5067,21 @@ msgstr "Recording with \"{opened}\" instead. Check that the microphone is plugge
 msgid "Recording with the default microphone instead. Check that the microphone is plugged in, or choose another one."
 msgstr "Recording with the default microphone instead. Check that the microphone is plugged in, or choose another one."
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Rectangle"
+msgstr "Rectangle"
+
+#: src/drawing/surface/toolbar.tsx
+msgid "Red ink"
+msgstr "Red ink"
+
 #: src/main/windows-title-bar.tsx
+msgid "Redo"
+msgstr "Redo"
+
+#: src/drawing/summary/diagram-editor.tsx
+#: src/drawing/surface/toolbar.tsx
+msgctxt "drawing toolbar"
 msgid "Redo"
 msgstr "Redo"
 
@@ -4774,6 +5089,7 @@ msgstr "Redo"
 msgid "Reference text of the {license} license"
 msgstr "Reference text of the {license} license"
 
+#: src/drawing/summary/diagram-footer.tsx
 #: src/session/components/living-document/summary-switcher-view.tsx
 #: src/session/components/note-input/template-picker.tsx
 #: src/session/late-filing.ts
@@ -4792,9 +5108,21 @@ msgstr "Regenerate summary with names"
 msgid "Regenerate the summary with this template? The current version stays in the history."
 msgstr "Regenerate the summary with this template? The current version stays in the history."
 
+#: src/drawing/summary/instruction-popover.tsx
+msgid "Regenerate this diagram"
+msgstr "Regenerate this diagram"
+
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Regenerate with an instruction…"
+msgstr "Regenerate with an instruction…"
+
 #: src/session/components/living-document/summary-version.tsx
 msgid "Regenerate with my notes"
 msgstr "Regenerate with my notes"
+
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Regeneration failed, the diagram is unchanged."
+msgstr "Regeneration failed, the diagram is unchanged."
 
 #: src/contacts/related-notes.tsx
 msgid "Related Notes"
@@ -4940,6 +5268,10 @@ msgstr "replaces the content of the clipboard"
 msgid "Report a Bug"
 msgstr "Report a Bug"
 
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Reproduced from your sketch · check it"
+msgstr "Reproduced from your sketch · check it"
+
 #. placeholder {0}: title.toLowerCase()
 #: src/settings/general/permissions.tsx
 msgid "Request {0} permission"
@@ -4972,6 +5304,20 @@ msgstr "Reset to Downloads"
 #: src/shared/shortcuts.ts
 msgid "Reset zoom"
 msgstr "Reset zoom"
+
+#: src/drawing/surface/drawing-surface.tsx
+msgid "Resize drawing"
+msgstr "Resize drawing"
+
+#: src/drawing/frame/note-drawing.tsx
+#: src/drawing/summary/use-summary-drawing.tsx
+msgid "Resize image from left"
+msgstr "Resize image from left"
+
+#: src/drawing/frame/note-drawing.tsx
+#: src/drawing/summary/use-summary-drawing.tsx
+msgid "Resize image from right"
+msgstr "Resize image from right"
 
 #: src/settings/general/notification.tsx
 #: src/settings/search-index.ts
@@ -5122,6 +5468,14 @@ msgstr "Save and choose the protocol"
 #: src/settings/ai/wizard/check-step.tsx
 msgid "Save anyway"
 msgstr "Save anyway"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Save as JPEG…"
+msgstr "Save as JPEG…"
+
+#: src/drawing/image/image-actions.tsx
+msgid "Save as PNG…"
+msgstr "Save as PNG…"
 
 #: src/session/components/outer-header/metadata/date.tsx
 msgid "Save date"
@@ -5339,6 +5693,10 @@ msgstr "See the update"
 msgid "See what's new and update from Settings."
 msgstr "See what's new and update from Settings."
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Select (V)"
+msgstr "Select (V)"
+
 #: src/contacts/details.tsx
 msgid "Select a person to view details"
 msgstr "Select a person to view details"
@@ -5519,6 +5877,11 @@ msgstr "Shared screens"
 msgid "Shift"
 msgstr "Shift"
 
+#: src/drawing/summary/diagram-footer.tsx
+msgctxt "figure view"
+msgid "Show"
+msgstr "Show"
+
 #: src/settings/general/meeting-settings.tsx
 msgid "Show a reminder when a recording starts."
 msgstr "Show a reminder when a recording starts."
@@ -5603,6 +5966,16 @@ msgstr "Simulated"
 #: src/folders/project/folder-header-actions.tsx
 msgid "since {first}"
 msgstr "since {first}"
+
+#: src/drawing/image/image-actions.tsx
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Sketch"
+msgstr "Sketch"
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgctxt "illustrate"
+msgid "Sketch"
+msgstr "Sketch"
 
 #: src/settings/ai/llm/image-input-setting.tsx
 msgid "Sketches, screenshots and images in the note are attached when the summary is generated."
@@ -5832,6 +6205,10 @@ msgstr "Stop when meeting ends"
 msgid "Storage"
 msgstr "Storage"
 
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Style"
+msgstr "Style"
+
 #: src/folders/project/folder-subfolders.tsx
 msgid "Subfolders"
 msgstr "Subfolders"
@@ -6006,6 +6383,10 @@ msgstr "Syntheo CLI"
 #: src/onboarding/final.tsx
 msgid "Syntheo completes your notes into a meeting summary."
 msgstr "Syntheo completes your notes into a meeting summary."
+
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Syntheo could not complete this diagram: it shows your sketch only."
+msgstr "Syntheo could not complete this diagram: it shows your sketch only."
 
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "Syntheo could not find this summary in the note. Ask again from the note."
@@ -6244,9 +6625,18 @@ msgstr "System sound"
 msgid "Tab: search inside"
 msgstr "Tab: search inside"
 
+#: src/session/components/capsule/illustrate-menu.tsx
+msgctxt "illustrate"
+msgid "Table"
+msgstr "Table"
+
 #: src/onboarding/final.tsx
 msgid "Take your notes while the transcript scrolls in the margin."
 msgstr "Take your notes while the transcript scrolls in the margin."
+
+#: src/editor-bridge/slash-commands.ts
+msgid "Task list"
+msgstr "Task list"
 
 #: src/automations/labels.ts
 msgctxt "vault folder"
@@ -6337,6 +6727,9 @@ msgstr "Test with an image"
 msgid "Testing…"
 msgstr "Testing…"
 
+#: src/drawing/surface/drawing-surface.tsx
+#: src/drawing/surface/toolbar.tsx
+#: src/editor-bridge/slash-commands.ts
 #: src/settings/automations/step-forms.tsx
 msgid "Text"
 msgstr "Text"
@@ -6389,6 +6782,10 @@ msgstr "The agenda is drafted from meeting summaries. It will be available once 
 #: src/settings/ai/stt/advanced.tsx
 msgid "The API key is optional for servers without authentication. It is kept in your system keychain."
 msgstr "The API key is optional for servers without authentication. It is kept in your system keychain."
+
+#: src/settings/appearance/diagram-style.tsx
+msgid "The app font, easier to read at small sizes."
+msgstr "The app font, easier to read at small sizes."
 
 #: src/session/components/living-document/transcription-failure.tsx
 msgid "The audio transcription failed."
@@ -6493,6 +6890,10 @@ msgstr "The export could not be built or saved."
 #: src/stt/on-device.ts
 msgid "The files could not be read or written (disk full?). Try again."
 msgstr "The files could not be read or written (disk full?). Try again."
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgid "The illustration failed. Try again."
+msgstr "The illustration failed. Try again."
 
 #: src/stt/audio-import-feedback.ts
 msgid "The import of {name} was abandoned: {reason}"
@@ -6904,6 +7305,10 @@ msgstr "The summary edit could not be applied."
 #: src/chat/components/message/tool/edit-summary.tsx
 msgid "The summary edit could not be prepared."
 msgstr "The summary edit could not be prepared."
+
+#: src/session/components/capsule/illustrate-menu.tsx
+msgid "The summary gave nothing to illustrate."
+msgstr "The summary gave nothing to illustrate."
 
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "The summary is written by an AI model that runs on a server. Choose where it will come from."
@@ -7347,6 +7752,18 @@ msgstr "This version of Syntheo does not include transcription on this computer.
 msgid "Three settings to get started"
 msgstr "Three settings to get started"
 
+#: src/drawing/summary/labels.ts
+msgid "Tidied-up diagram"
+msgstr "Tidied-up diagram"
+
+#: src/drawing/summary/labels.ts
+msgid "Tidied-up diagram: {list}"
+msgstr "Tidied-up diagram: {list}"
+
+#: src/drawing/summary/summary-figure.tsx
+msgid "Tidying up the diagram…"
+msgstr "Tidying up the diagram…"
+
 #: src/settings/search-index.ts
 msgid "time, clock, hour, AM, PM"
 msgstr "time, clock, hour, AM, PM"
@@ -7589,6 +8006,7 @@ msgid "Trigger"
 msgstr "Trigger"
 
 #: src/contacts/details-sections.tsx
+#: src/drawing/summary/summary-figure.tsx
 #: src/onboarding/permissions.tsx
 #: src/onboarding/setup-status.tsx
 #: src/settings/ai/stt/on-device-card.tsx
@@ -7624,6 +8042,11 @@ msgstr "Tune the transcription for this computer"
 msgid "Tuning did not complete: {0}"
 msgstr "Tuning did not complete: {0}"
 
+#: src/drawing/surface/toolbar.tsx
+msgid "Two arrowheads"
+msgstr "Two arrowheads"
+
+#: src/drawing/summary/diagram-footer.tsx
 #: src/mesure/measure-dialog.tsx
 #: src/session/components/living-document/fiche.tsx
 msgid "Type"
@@ -7637,6 +8060,12 @@ msgstr "Type a name"
 #: src/main/windows-title-bar.tsx
 #: src/session/move-note.tsx
 #: src/sidebar/toast/undo-delete-toast.tsx
+msgid "Undo"
+msgstr "Undo"
+
+#: src/drawing/summary/diagram-editor.tsx
+#: src/drawing/surface/toolbar.tsx
+msgctxt "drawing toolbar"
 msgid "Undo"
 msgstr "Undo"
 
@@ -7813,6 +8242,10 @@ msgstr "Updates"
 #: src/settings/general/update-section.tsx
 msgid "Updates are not checked in this build."
 msgstr "Updates are not checked in this build."
+
+#: src/drawing/summary/diagram-footer.tsx
+msgid "Updating the diagram"
+msgstr "Updating the diagram"
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
@@ -8038,6 +8471,10 @@ msgstr "What is this template for?"
 msgid "What key decisions were made in my recent meetings?"
 msgstr "What key decisions were made in my recent meetings?"
 
+#: src/drawing/summary/instruction-popover.tsx
+msgid "What should change?"
+msgstr "What should change?"
+
 #: src/folders/project/folder-side-panel.tsx
 msgid "What these notes are usually about"
 msgstr "What these notes are usually about"
@@ -8102,6 +8539,16 @@ msgstr "When you launch it from a note"
 #: src/services/notification-labels.ts
 msgid "Where:"
 msgstr "Where:"
+
+#: src/drawing/summary/diagram-footer.tsx
+#: src/settings/appearance/diagram-style.tsx
+msgid "Whiteboard"
+msgstr "Whiteboard"
+
+#: src/settings/appearance/diagram-style.tsx
+#: src/settings/search-index.ts
+msgid "Whiteboard lettering"
+msgstr "Whiteboard lettering"
 
 #: src/session/components/speaker-naming/speaker-card.tsx
 msgid "Who is it?"
@@ -8297,6 +8744,11 @@ msgstr "Your notes only go to the server you choose, and Syntheo checks the conn
 #: src/settings/ai/key-renewal/expiry-toast.ts
 msgid "Your server key expires on {date}."
 msgstr "Your server key expires on {date}."
+
+#: src/drawing/summary/diagram-footer.tsx
+#: src/drawing/summary/labels.ts
+msgid "Your sketch"
+msgstr "Your sketch"
 
 #: src/services/enhancer/summary-notification.ts
 msgid "Your summary is ready."

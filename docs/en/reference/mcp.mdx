@@ -15,6 +15,7 @@ Reads are idempotent. Proposal tools create or decline pending edits, without ev
 | `list_folders` | read | Paginated list of folders. |
 | `get_meeting` | read | Meeting details, without the transcript. |
 | `get_meeting_transcript` | read | Bounded page of the transcript. |
+| `get_meeting_attachment` | read | One image attached to the note or a summary. |
 | `get_recurring_meeting_history` | read | Meetings from the same recurring series. |
 | `export_meeting` | read | Full record, transcripts included. |
 | `propose_summary_edit` | write | Proposes replacing a summary. |
@@ -60,6 +61,15 @@ Required parameter: `meeting_id` (string). Returns the meeting metadata, includi
 | `limit` | integer | `200` | Clamped between `1` and `500`. |
 
 The result contains `meeting_id`, `text`, `words` and `pagination` (`offset`, `limit`, `returned`, `total`, `next_offset`). A missing `pagination.next_offset` means the page reaches the end.
+
+### `get_meeting_attachment`
+
+| Parameter | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `meeting_id` | string | required | A meeting ID returned by a tool. |
+| `attachment_id` | string | required | The identifier from `![alt](attachment://<identifier>)`, copied as it appears in the note or summary (percent-encoded). The `attachment://` prefix is optional. |
+
+Returns the image as an image block (`image/png`, `image/jpeg`, `image/gif` or `image/webp`), with the same bytes as the attachment. The format is read from the file's bytes. An attachment from another meeting, a deleted one or one that is not an image, an image over 16 MiB, or an identifier that would leave the attachments folder (`..`, a separator, encoded or not) is refused, with no file path in the message. The image is read from the meeting's attachments folder, next to the local database. The returned image goes to the MCP client, and so to the model the agent uses, like the text of the other tools.
 
 ### `get_recurring_meeting_history`
 

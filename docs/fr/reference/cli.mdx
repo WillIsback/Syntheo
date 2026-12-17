@@ -45,6 +45,7 @@ syntheo meetings --source local list
 | `meetings note ID` | `--kind note\|summary\|all` | Les documents demandés. `note` par défaut. |
 | `meetings transcript ID` | `--limit 1..500`, `--offset N` | Une page bornée de la transcription, en mots. 200 mots depuis l'offset 0 par défaut. |
 | `meetings history ID` | `--limit 1..200`, `--offset N` | Une page des réunions de la même série récurrente. 20 depuis l'offset 0 par défaut. |
+| `meetings attachment ID IDENTIFIANT` | `-o, --output FICHIER` (obligatoire), `--force` | Écrit dans le fichier l'image jointe désignée par `![alt](attachment://<identifiant>)` dans la note ou une synthèse ; recopiez l'identifiant tel quel (encodé en pourcentage). Images PNG, JPEG, GIF ou WebP de 16 Mio au plus, rattachées à cette réunion et non supprimées. La réponse donne l'identifiant, le type, la taille et le SHA-256, jamais de chemin. Un fichier existant n'est remplacé qu'avec `--force`. |
 | `meetings export ID` | `--format markdown\|json`, `-o, --output FICHIER`, `--force` | Export complet, transcriptions comprises. Markdown sur la sortie standard par défaut. Un fichier existant n'est remplacé qu'avec `--force`, qui exige `--output`. |
 
 Les exports Markdown présentent la transcription en paragraphes attribués aux locuteurs quand cette information existe au niveau des mots. Sinon, ils gardent le texte brut de la transcription. Les exports JSON peuvent contenir un champ `speakers` avec les noms utilisés.

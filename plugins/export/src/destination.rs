@@ -9,6 +9,14 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 pub(crate) const PDF_EXTENSIONS: &[&str] = &["pdf"];
 pub(crate) const TEXT_EXTENSIONS: &[&str] = &["md", "txt", "org"];
+// Croquis et schémas enregistrés en image (spec Dessin § 11.4).
+pub(crate) const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg"];
+
+// L'image écrite est bien un PNG ou un JPEG, quel que soit le nom choisi :
+// la commande ne sert pas à écrire n'importe quel contenu sur le disque.
+pub(crate) fn is_png_or_jpeg(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"\x89PNG\r\n\x1a\n") || bytes.starts_with(b"\xff\xd8\xff")
+}
 
 // Chemins rendus par la boîte de dialogue « Enregistrer sous », chacun valable
 // pour une seule écriture.
@@ -286,6 +294,32 @@ mod tests {
 
         assert!(write_export(&path, destination, b"new").is_err());
         assert!(!target.exists());
+    }
+
+    #[test]
+    fn image_export_accepts_png_and_jpeg_only() {
+        let (_dir, exports) = folder();
+        let chosen = ChosenExportPaths::default();
+        for name in ["Croquis.png", "Croquis.jpg", "Croquis.JPEG"] {
+            let path = exports.join(name);
+            assert_eq!(
+                authorize(
+                    &path,
+                    IMAGE_EXTENSIONS,
+                    std::slice::from_ref(&exports),
+                    &chosen
+                ),
+                Ok(Destination::InFolder),
+                "{name}"
+            );
+        }
+        let path = exports.join("Croquis.svg");
+        assert!(authorize(&path, IMAGE_EXTENSIONS, &[exports], &chosen).is_err());
+
+        assert!(is_png_or_jpeg(b"\x89PNG\r\n\x1a\nrest"));
+        assert!(is_png_or_jpeg(b"\xff\xd8\xffrest"));
+        assert!(!is_png_or_jpeg(b"<svg onload=1>"));
+        assert!(!is_png_or_jpeg(b""));
     }
 
     #[test]

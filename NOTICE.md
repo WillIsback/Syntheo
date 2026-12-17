@@ -75,6 +75,23 @@ L'architecture actuelle est décrite dans
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Seules les formes
   avec point-virgule sont reprises.
 
+## Bibliothèques tierces à licence non permissive
+
+- `elkjs` 0.12.2 (mise en page des schémas de type flux du mode Dessin),
+  © Kiel University et contributeurs d'Eclipse ELK, sous double licence
+  EPL-2.0 ou GPL-3.0-or-later ; Syntheo l'utilise sous la licence
+  [EPL-2.0](https://www.eclipse.org/legal/epl-2.0/). Bibliothèque non modifiée,
+  chargée à la demande ; source : <https://github.com/kieler/elkjs>.
+
+## Polices tierces
+
+- Kalam 5.3.0, via `@fontsource/kalam` (libellés du style Tableau des
+  schémas du mode Dessin, graisses 400 et 700, sous-ensemble latin),
+  © 2014 Indian Type Foundry, sous licence
+  [SIL Open Font License 1.1](https://openfontlicense.org) (OFL-1.1). Police non
+  modifiée, embarquée dans l'application ; le texte de la licence est livré
+  dans la page des licences tierces de l'application (Paramètres).
+
 ## Correctifs portés depuis Anarlog
 
 Chaque correctif repris manuellement d'une version ultérieure d'Anarlog est listé

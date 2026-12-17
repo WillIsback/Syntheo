@@ -148,6 +148,44 @@ function escapeAngles(alt: string, inTableRow: boolean): string {
   return out;
 }
 
+/**
+ * Image jointe d'un export .md ou .org écrite dans un dossier à côté du
+ * fichier (issue 832) : le texte porte un repère, que le plugin d'export
+ * remplace par un lien vers le fichier écrit, ou par `fallback` (le rendu
+ * sans image) si la pièce jointe est illisible. En .md, `fallback` (texte
+ * alternatif échappé) sert aussi de texte au lien. Le plugin dérive lui-même le
+ * dossier du chemin autorisé : l'interface ne donne que l'identifiant.
+ */
+export type ExportImageSlot = { attachmentId: string; fallback: string };
+
+// Caractères à usage privé, distincts des jetons de `protectMarkdownImages`.
+export const IMAGE_SLOT_OPEN = "\uE002";
+export const IMAGE_SLOT_CLOSE = "\uE003";
+const IMAGE_SLOT_MARKS = /[\uE002\uE003]/g;
+
+export class ExportImageSlots {
+  readonly slots: ExportImageSlot[] = [];
+
+  take(slot: ExportImageSlot): string {
+    this.slots.push(slot);
+    return `${IMAGE_SLOT_OPEN}${this.slots.length - 1}${IMAGE_SLOT_CLOSE}`;
+  }
+}
+
+// Identifiant d'une image jointe (`attachment://<id>`, encodé comme une
+// adresse), ou null.
+function attachmentIdOf(image: MarkdownImage): string | null {
+  const match = /^attachment:\/\/(.+)$/i.exec(
+    imageDestination(image.rawDestination),
+  );
+  if (!match?.[1]) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
 // Texte alternatif d'une image jointe en .md (issue 807). Hors de la syntaxe
 // d'image, json2md ne l'a échappé que pour le milieu d'une ligne : une marque
 // qui ouvre la ligne (« # Annexe », « 1. Plan ») ferait un titre ou une liste.
@@ -174,8 +212,15 @@ function markdownAlt(
  * alternatif, encore échappé (du Markdown), ou rien. Le reste, images
  * distantes comprises, est rendu tel qu'écrit.
  */
-export function markdownToExportMarkdown(content: string): string {
-  const source = dropBareAttachmentLines(content);
+export function markdownToExportMarkdown(
+  content: string,
+  slots?: ExportImageSlots,
+): string {
+  // Avec un dossier d'images, une image jointe sans texte alternatif garde sa
+  // ligne : elle y devient un lien.
+  const source = slots
+    ? content.replace(IMAGE_SLOT_MARKS, "")
+    : dropBareAttachmentLines(content);
   let out = "";
   let last = 0;
   // Début de la ligne courante de `out`, suivi pas à pas : le rechercher à
@@ -200,7 +245,15 @@ export function markdownToExportMarkdown(content: string): string {
     // change en « <br> ») : une image qui en porte n'est pas dans un tableau.
     const inTableRow =
       block.isTable && !source.slice(image.start, image.end).includes("\n");
-    append(markdownAlt(image, opensMarkdownLine(out, lineStart), inTableRow));
+    const fallback = markdownAlt(
+      image,
+      opensMarkdownLine(out, lineStart),
+      inTableRow,
+    );
+    const attachmentId = slots ? attachmentIdOf(image) : null;
+    append(
+      slots && attachmentId ? slots.take({ attachmentId, fallback }) : fallback,
+    );
     last = image.end;
   }
   return out + source.slice(last);
@@ -294,10 +347,15 @@ function opensOrgLine(text: string, index: number, openAt: number): boolean {
   return at === 0 || text[at - 1] === "\n" || at === openAt;
 }
 
-export function markdownToOrg(content: string): string {
+export function markdownToOrg(
+  content: string,
+  slots?: ExportImageSlots,
+): string {
   // Images et code lus avant la règle des titres, dont les blancs peuvent
   // avaler une fin de ligne (« #\n``` » perdait la clôture d'un bloc).
-  const source = dropBareAttachmentLines(content);
+  const source = slots
+    ? content.replace(IMAGE_SLOT_MARKS, "")
+    : dropBareAttachmentLines(content);
   // Une image jointe qui ouvre une ligne y pose son texte alternatif (issue
   // 807) : sa marque de début de ligne (« # Annexe », « * Résultats ») est
   // neutralisée. Une image rendue vide laisse la ligne ouverte à la suivante.
@@ -306,7 +364,10 @@ export function markdownToOrg(content: string): string {
     const opensLine = opensOrgLine(source, image.start, openAt);
     const rendered = orgImage(image, opensLine);
     openAt = opensLine && rendered === "" ? image.end : -1;
-    return rendered;
+    const attachmentId = slots ? attachmentIdOf(image) : null;
+    return slots && attachmentId
+      ? slots.take({ attachmentId, fallback: rendered })
+      : rendered;
   });
   // Une image dans un lien n'y laisse que son texte alternatif : un lien Org
   // ne peut pas en contenir un autre.

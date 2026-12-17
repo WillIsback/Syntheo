@@ -6,6 +6,7 @@ Default permissions for the plugin
 
 - `allow-export`
 - `allow-export-text`
+- `allow-export-image`
 - `allow-choose-export-path`
 - `allow-print-pdf`
 - `allow-cleanup-print-files`
@@ -93,6 +94,32 @@ Enables the export command without any pre-configured scope.
 <td>
 
 Denies the export command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`export:allow-export-image`
+
+</td>
+<td>
+
+Enables the export_image command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`export:deny-export-image`
+
+</td>
+<td>
+
+Denies the export_image command without any pre-configured scope.
 
 </td>
 </tr>

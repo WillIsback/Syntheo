@@ -8,3 +8,9 @@ export {
   mentionSkipPlugin,
 } from "./mention";
 export { SlashCommandMenu } from "./slash-command";
+export {
+  type ExtraSlashCommand,
+  type SlashCommandConfig,
+  SlashCommandContext,
+  type SlashCommandText,
+} from "./slash-command-context";

@@ -39,11 +39,17 @@ export const TITLE_TEXT_CLASS: Record<TitleVariant, string> = {
     "font-serif text-[40px] leading-[1.1] font-medium tracking-[-0.01em]",
 };
 
+/** Prévient le titre quand la coupure envoyée dans la note est annulée ou refaite. */
+export type TitleSplitUndo = { onUndo: () => void; onRedo: () => void };
+
 interface TitleInputInnerProps {
   sessionId: string;
   editorId: string;
   placeholder?: string;
-  onTransferContentToEditor?: (content: string) => void;
+  onTransferContentToEditor?: (
+    content: string,
+    onUndoRedo?: TitleSplitUndo,
+  ) => void;
   onFocusEditorAtStart?: () => void;
   onFocusEditorAtPixelWidth?: (pixelWidth: number) => void;
   variant: TitleVariant;
@@ -225,6 +231,21 @@ export const TitleInputInner = memo(
         ],
       );
 
+      // Issue 995 : Ctrl+Z dans la note sur la suite envoyée en tête rétablit
+      // le titre entier, Ctrl+Maj+Z refait la coupure. Un titre modifié
+      // entre-temps n'est pas écrasé.
+      const titleRef = useRef(title);
+      titleRef.current = title;
+      const persistRef = useRef(persistTitle);
+      persistRef.current = persistTitle;
+      const replaceTitleIfStill = (expected: string, next: string) => {
+        if (titleRef.current !== expected) return;
+        editRevisionRef.current += 1;
+        setDraftTitle(next);
+        setLiveTitle(sessionId, next);
+        void persistRef.current(next);
+      };
+
       const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (!onTransferContentToEditor && !onFocusEditorAtStart) {
           editRevisionRef.current += 1;
@@ -236,8 +257,24 @@ export const TitleInputInner = memo(
         if (!input) return;
 
         const cursorPos = input.selectionStart ?? input.value.length;
-        const beforeCursor = input.value.slice(0, cursorPos);
-        const afterCursor = input.value.slice(cursorPos);
+        const selectionEnd = input.selectionEnd ?? cursorPos;
+        const fullTitle = input.value;
+        const beforeCursor = fullTitle.slice(0, cursorPos);
+        // Une suite faite seulement de blancs ne part pas dans la note.
+        const afterCursor = fullTitle.slice(cursorPos).trim()
+          ? fullTitle.slice(cursorPos)
+          : "";
+
+        // Issue 995 : avec une sélection (arrivée par Tab), ou sans moyen
+        // d'envoyer la suite dans la note, Entrée ne retire rien du titre :
+        // il passe seulement dans la note.
+        if (
+          selectionEnd !== cursorPos ||
+          (afterCursor && !onTransferContentToEditor)
+        ) {
+          setTimeout(() => onFocusEditorAtStart?.(), 0);
+          return;
+        }
 
         editRevisionRef.current += 1;
         setDraftTitle(beforeCursor);
@@ -245,7 +282,14 @@ export const TitleInputInner = memo(
         void persistTitle(beforeCursor);
 
         if (afterCursor) {
-          setTimeout(() => onTransferContentToEditor?.(afterCursor), 0);
+          const onUndoRedo: TitleSplitUndo = {
+            onUndo: () => replaceTitleIfStill(beforeCursor, fullTitle),
+            onRedo: () => replaceTitleIfStill(fullTitle, beforeCursor),
+          };
+          setTimeout(
+            () => onTransferContentToEditor?.(afterCursor, onUndoRedo),
+            0,
+          );
         } else {
           setTimeout(() => onFocusEditorAtStart?.(), 0);
         }
@@ -301,7 +345,7 @@ export const TitleInputInner = memo(
         if (e.key === "Enter") {
           e.preventDefault();
           handleEnterKey(e);
-        } else if (e.key === "Tab" && onFocusEditorAtStart) {
+        } else if (e.key === "Tab" && !e.shiftKey && onFocusEditorAtStart) {
           handleTabKey(e);
         } else if (e.key === "ArrowRight" && onFocusEditorAtStart) {
           handleArrowRightKey(e);

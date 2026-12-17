@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { parseJsonContent } from "@syntheo/editor/markdown";
+import { DrawingEditorContext } from "@syntheo/editor/node-views";
 import {
   NoteEditor,
   type JSONContent,
@@ -16,15 +17,19 @@ import {
   normalizePortableAttachmentUrls,
 } from "@syntheo/editor/note";
 import { createDerivedInk } from "@syntheo/editor/plugins";
+import { SlashCommandContext } from "@syntheo/editor/widgets";
 
 import { AudioDropTarget } from "../audio-drop-target";
 import { useNoteFileHandlerConfig } from "../file-handler";
 
+import { useDrawFromSummary } from "~/drawing/frame/draw-from-summary";
+import { useSummaryDrawing } from "~/drawing/summary/use-summary-drawing";
 import { AppLinkView } from "~/editor-bridge/app-link-view";
 import { useMentionConfig } from "~/editor-bridge/mention-config";
 import { openEditorLink } from "~/editor-bridge/open-editor-link";
 import { sessionMentionDropConfig } from "~/editor-bridge/session-mention-drop";
 import { SessionNodeView } from "~/editor-bridge/session-view";
+import { useSlashCommandConfig } from "~/editor-bridge/slash-commands";
 import {
   findNoteInkRanges,
   prepareNoteInk,
@@ -153,6 +158,23 @@ const EnhancedEditorInner = forwardRef<
       [content, contentOverride, sessionTitle],
     );
     const persistChanges = contentOverride === undefined;
+    // Mode Dessin (issues 757 et 758) : croquis et schémas dessinés en
+    // direct, pied de figure. Les aperçus gardent le PNG seul.
+    const drawing = useSummaryDrawing(sessionId, enhancedNoteId);
+    const handleViewReady = useCallback(
+      (view: EditorView) => {
+        if (persistChanges) drawing.onViewReady(view);
+        onViewReady?.(view);
+      },
+      [drawing, onViewReady, persistChanges],
+    );
+    const handleViewDisposed = useCallback(
+      (view: EditorView) => {
+        drawing.onViewDisposed(view);
+        onViewDisposed?.(view);
+      },
+      [drawing, onViewDisposed],
+    );
     const editorKey = persistChanges
       ? `enhanced-note-${enhancedNoteId}`
       : `enhanced-note-${enhancedNoteId}-preview`;
@@ -181,6 +203,11 @@ const EnhancedEditorInner = forwardRef<
     );
 
     const mentionConfig = useMentionConfig();
+    // Menu « / » traduit (issue 756). « Dessin » et Ctrl Maj D ouvrent le
+    // dessin dans « Mes notes » : le croquis reste dans les notes, et
+    // « Régénérer » refait la synthèse avec lui (retour de l'alpha 0.10.0-1).
+    const drawFromSummary = useDrawFromSummary(sessionId, persistChanges);
+    const slashConfig = useSlashCommandConfig(drawFromSummary);
     // Stable identity: NoteEditor keys whole-document memos off this.
     const taskSource = useMemo(
       () =>
@@ -196,27 +223,33 @@ const EnhancedEditorInner = forwardRef<
         isActive={isAudioDragActive}
       >
         <div className="relative min-h-full">
-          <NoteEditor
-            ref={ref}
-            className="session-note-editor enhanced-summary-editor"
-            key={editorKey}
-            initialContent={initialContent}
-            scrollBottomInset={80}
-            resolveAttachment={resolveAttachment}
-            handleChange={persistChanges ? handleChange : undefined}
-            placeholderComponent={documentTitlePlaceholder}
-            mentionConfig={mentionConfig}
-            sessionMentionDropConfig={sessionMentionDropConfig}
-            onNavigateToTitle={onNavigateToTitle}
-            onLinkOpen={openEditorLink}
-            fileHandlerConfig={fileHandlerConfig}
-            taskSource={taskSource}
-            extraNodeViews={extraNodeViews}
-            extraPlugins={noteInkPlugins}
-            onViewReady={onViewReady}
-            onViewDisposed={onViewDisposed}
-            syncContentWhenFocused={!persistChanges}
-          />
+          <SlashCommandContext.Provider value={slashConfig}>
+            <DrawingEditorContext.Provider
+              value={persistChanges ? drawing.editing : null}
+            >
+              <NoteEditor
+                ref={ref}
+                className="session-note-editor enhanced-summary-editor"
+                key={editorKey}
+                initialContent={initialContent}
+                scrollBottomInset={80}
+                resolveAttachment={resolveAttachment}
+                handleChange={persistChanges ? handleChange : undefined}
+                placeholderComponent={documentTitlePlaceholder}
+                mentionConfig={mentionConfig}
+                sessionMentionDropConfig={sessionMentionDropConfig}
+                onNavigateToTitle={onNavigateToTitle}
+                onLinkOpen={openEditorLink}
+                fileHandlerConfig={fileHandlerConfig}
+                taskSource={taskSource}
+                extraNodeViews={extraNodeViews}
+                extraPlugins={noteInkPlugins}
+                onViewReady={handleViewReady}
+                onViewDisposed={handleViewDisposed}
+                syncContentWhenFocused={!persistChanges}
+              />
+            </DrawingEditorContext.Provider>
+          </SlashCommandContext.Provider>
         </div>
       </AudioDropTarget>
     );

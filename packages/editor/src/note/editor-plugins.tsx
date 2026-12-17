@@ -27,11 +27,14 @@ import {
   linkBoundaryGuardPlugin,
   linkOpenPlugin,
   pastedBlobImagesPlugin,
+  pasteCaretPlugin,
+  undoNoticePlugin,
   placeholderPlugin,
   searchPlugin,
   taskIdentityPlugin,
 } from "../plugins";
 import { mentionSkipPlugin } from "../widgets";
+import { caretScrollPlugin } from "./caret-scroll";
 import { collaborationPlugins } from "./collaboration";
 import {
   type JSONContent,
@@ -317,6 +320,13 @@ export function buildNoteEditorPlugins({
         ]
       : []),
     imageTrailingParagraphPlugin(),
+    // Curseur après une image collée en HTML (issue 988).
+    pasteCaretPlugin(),
+    // Curseur visible à la frappe et au chargement d'une image collée
+    // (QA 0.10.0-26, K1).
+    caretScrollPlugin(),
+    // Ctrl+Z sur la suite du titre envoyée en tête rétablit le titre (issue 995).
+    undoNoticePlugin(),
     searchPlugin(),
     placeholderPlugin(placeholderComponent, persistentPlaceholderComponent),
     clearMarksOnEnterPlugin(),

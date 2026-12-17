@@ -68,6 +68,7 @@ html[data-rounded-window] #root {
   --font-kanji:
     "Syntheo Kanji", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho",
     serif;
+  --font-kalam: Kalam, "Geist Variable", cursive;
   --font-hand: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
 
   /* Capsule radii still read as pills/circles; remap to a control squircle. */

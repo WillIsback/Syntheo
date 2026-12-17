@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import type { AIProviderStorage } from "@syntheo/store";
 
+import { attachModelBase } from "../model-base";
 import { providerFetch } from "../provider-fetch";
 import {
   normalizeReasoningEffort,
@@ -271,23 +272,29 @@ const wrapWithThinkingMiddleware = (
   });
 };
 
-const createLanguageModel = (
+/** Modèle de la connexion, tel que l'app l'utilise ; exporté pour les tests. */
+export const createLanguageModel = (
   conn: LLMConnectionInfo,
 ): WrappableLanguageModel => {
   const model = createProviderModel(conn);
+  const connection = reasoningEffortConnection(conn.baseUrl, conn.modelId);
+  const base = { model, connection };
   if (conn.reasoningEffort === "default") {
-    return model;
+    return attachModelBase(model, base);
   }
 
   // Issue 866 : un niveau refusé en 400 est retiré et la requête relancée.
-  return wrapLanguageModel({
-    model,
-    middleware: reasoningEffortMiddleware(
-      conn.providerId,
-      reasoningEffortConnection(conn.baseUrl, conn.modelId),
-      conn.reasoningEffort,
-    ),
-  });
+  return attachModelBase(
+    wrapLanguageModel({
+      model,
+      middleware: reasoningEffortMiddleware(
+        conn.providerId,
+        connection,
+        conn.reasoningEffort,
+      ),
+    }),
+    base,
+  );
 };
 
 const createProviderModel = (

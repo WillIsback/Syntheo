@@ -78,4 +78,30 @@ describe("meetingMemos", () => {
       postMeetingMemo: "Notes prises en direct",
     });
   });
+
+  // Fusion de la 0.10.0 : un croquis de la préparation y est décrit ; dans
+  // la note, son repère renvoie au mémo. La comparaison porte sur la note
+  // rendue comme la préparation.
+  it("compares the note as the preparation renders it", () => {
+    const memos = meetingMemos({
+      noteMarkdown: "Schéma\n\n[Image] (même croquis)",
+      memoMarkdown: "Schéma\n\n[Image] (croquis décrit)",
+      supplementalContext: "",
+      comparableNote: "Schéma\n\n[Image] (croquis décrit)",
+    });
+
+    expect(memos.postMeetingMemo).toBe("");
+  });
+
+  it("still sends the note, as written, once notes were added", () => {
+    const note = "Schéma\n\n[Image] (même croquis)\n\nDécision";
+    const memos = meetingMemos({
+      noteMarkdown: note,
+      memoMarkdown: "Schéma\n\n[Image] (croquis décrit)",
+      supplementalContext: "",
+      comparableNote: "Schéma\n\n[Image] (croquis décrit)\n\nDécision",
+    });
+
+    expect(memos.postMeetingMemo).toBe(note);
+  });
 });

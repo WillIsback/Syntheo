@@ -11,6 +11,15 @@ import { TITLE_GENERATION_TIMEOUT_MS } from "./title-workflow";
 
 import { runNoteEnhancedAutomations } from "~/automations/engine";
 import { retryDatabaseLock } from "~/db/retry";
+import { createDrawingStoreDeps } from "~/drawing/frame/use-drawing-store";
+import { diagramLabels } from "~/drawing/summary/labels";
+import { withSketchScenes } from "~/drawing/summary/place-diagram";
+import {
+  finishSketchCleanups,
+  releaseSketchCleanups,
+  restoreSketchCleanups,
+  takeSketchCleanups,
+} from "~/drawing/summary/sketch-cleanups";
 import { recordSummaryEvent } from "~/mesure/beta";
 import { showSummaryReadyNotification } from "~/services/enhancer/summary-notification";
 import {
@@ -26,6 +35,7 @@ import {
   replaceImageMarkers,
 } from "~/session/summary-image-markers";
 import { appendTrailingImages } from "~/session/summary-trailing-images";
+import { getStoredSettingValues } from "~/settings/queries";
 import { requestAppAttention } from "~/shared/app-attention";
 import { playCompletionSound } from "~/shared/completion-sound";
 import type { TaskState } from "~/store/zustand/ai-task/tasks";
@@ -37,7 +47,42 @@ type EnhanceSuccessParams = Parameters<
   onPersisted?: () => void;
 };
 
-export const runEnhanceSuccess = async ({
+export const runEnhanceSuccess = async (params: EnhanceSuccessParams) => {
+  // Issue 758 : les passes « mise au propre » lancées avec la synthèse ne
+  // posent leur schéma que si la synthèse a été enregistrée.
+  const cleanups = takeSketchCleanups(params.transformedArgs);
+  let persisted = false;
+  try {
+    persisted = await persistSummary(params);
+  } catch (error) {
+    // Base verrouillée : la tâche rejoue cette étape, qui les reprendra.
+    restoreSketchCleanups(params.transformedArgs, cleanups);
+    throw error;
+  }
+  if (!persisted) {
+    releaseSketchCleanups(params.args.sessionId, cleanups);
+    return;
+  }
+  if (cleanups.length) {
+    void finishSketchCleanups({
+      deps: createDrawingStoreDeps(),
+      sessionId: params.args.sessionId,
+      enhancedNoteId: params.args.enhancedNoteId,
+      jobs: cleanups,
+      preferences: async () => {
+        const { values } = await getStoredSettingValues();
+        return {
+          style: values.diagram_style,
+          tableauFont: values.diagram_tableau_font,
+        };
+      },
+      labels: diagramLabels,
+    });
+  }
+};
+
+/** `true` une fois la synthèse enregistrée. */
+async function persistSummary({
   text,
   args,
   transformedArgs,
@@ -46,7 +91,7 @@ export const runEnhanceSuccess = async ({
   getTaskState,
   signal,
   onPersisted,
-}: EnhanceSuccessParams) => {
+}: EnhanceSuccessParams): Promise<boolean> {
   // Issue 417 : les balises de provenance sont retirées ici, avant toute
   // autre étape ; plus rien en aval (titre, étiquettes, synthèse enregistrée,
   // export, copie, chat, MCP, CLI, sync de fichiers) ne les voit.
@@ -68,7 +113,7 @@ export const runEnhanceSuccess = async ({
     throw new Error(preparedResult.error);
   }
   if (!preparedResult.data) {
-    return;
+    return false;
   }
 
   const { text: preparedText, tag_names: tagNames } = preparedResult.data;
@@ -122,7 +167,7 @@ export const runEnhanceSuccess = async ({
     }
 
     if (signal.aborted) {
-      return;
+      return false;
     }
 
     if (!generatedTitle) {
@@ -163,7 +208,7 @@ export const runEnhanceSuccess = async ({
     // A reset/regenerate aborts this run; a stale run that persisted anyway
     // would overwrite the replacement's summary with old content.
     if (signal.aborted) {
-      return;
+      return false;
     }
 
     const persistableText = composedResult.data;
@@ -175,18 +220,24 @@ export const runEnhanceSuccess = async ({
     const sentIds = transformedArgs.imageContext.map(
       (image) => image.attachmentId,
     );
+    // Issue 758 : l'image d'un croquis garde sa scène dans la synthèse.
     const nextContent = JSON.stringify(
-      appendTrailingImages(
-        replaceImageMarkers(
-          md2json(isolateImageMarkers(persistableText), {
-            stripRemoteImages: true,
-          }),
-          sentIds,
+      withSketchScenes(
+        appendTrailingImages(
+          replaceImageMarkers(
+            md2json(isolateImageMarkers(persistableText), {
+              stripRemoteImages: true,
+            }),
+            sentIds,
+            transformedArgs.soleUnnumberedId,
+          ),
+          transformedArgs.noteImageIds ?? sentIds,
+          tagNames,
         ),
-        transformedArgs.noteImageIds ?? sentIds,
-        tagNames,
+        transformedArgs.sketches ?? [],
       ),
     );
+    let persisted = false;
     await retryDatabaseLock(() => {
       if (signal.aborted) {
         return Promise.resolve();
@@ -211,7 +262,10 @@ export const runEnhanceSuccess = async ({
         ...(args.pendingAutoEnhance
           ? { pendingAutoEnhance: args.pendingAutoEnhance }
           : {}),
-      }).then(onPersisted);
+      }).then(() => {
+        persisted = true;
+        onPersisted?.();
+      });
     });
 
     if (shouldPersistGeneratedTitle && !signal.aborted) {
@@ -241,8 +295,9 @@ export const runEnhanceSuccess = async ({
       void playCompletionSound();
       void requestAppAttention();
     }
+    return persisted;
   }
-};
+}
 
 // Contrôle déterministe à la réception : une balise que la note brute
 // n'appuie pas est rejetée, son passage restera noir. `null` (aucune balise)

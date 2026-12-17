@@ -162,6 +162,10 @@ vi.mock("~/mesure/beta", () => ({
   recordSummaryEvent: mocks.recordSummaryEvent,
 }));
 
+// « Illustrer » (lot 11) a ses propres tests (illustrate-menu.test.tsx).
+vi.mock("./illustrate-menu", () => ({
+  CapsuleIllustrateMenu: () => <button type="button">Illustrate</button>,
+}));
 vi.mock("~/session/components/outer-header/overflow/export-modal", () => ({
   ExportModal: (props: { open: boolean; currentView: EditorView }) => {
     mocks.exportModal(props);

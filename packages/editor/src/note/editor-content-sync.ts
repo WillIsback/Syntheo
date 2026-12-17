@@ -10,6 +10,7 @@ import {
   shouldReplaceEditorContent,
 } from "./editor-plugins";
 import type { JSONContent } from "./editor-types";
+import { normalizePortableAttachmentUrls } from "./portable-attachments";
 import { schema } from "./schema";
 import { normalizeTitleHeadingDoc } from "./title-layout";
 
@@ -42,6 +43,8 @@ export function startExternalContentSync({
   let retryTimeout: ReturnType<typeof setTimeout> | undefined;
   let deferredPopup: HTMLElement | undefined;
   let deferredView: EditorView | undefined;
+  // Document au moment où le contenu fourni a été mis en attente du focus.
+  let docWhenDeferred: PMNode | undefined;
 
   const syncContent = (event?: FocusEvent) => {
     const popup =
@@ -68,14 +71,29 @@ export function startExternalContentSync({
       return;
     }
 
+    // Issue 993 : modifié ici après l'arrivée du contenu en attente (par
+    // exemple « /dessin » retiré avant que le cadre de dessin ne prenne le
+    // focus), le document est plus récent que lui. Il n'est pas remplacé :
+    // son propre enregistrement suit, et son retour sera identique.
+    if (docWhenDeferred && view.state.doc !== docWhenDeferred) return;
+
     if (view.hasFocus() && !syncContentWhenFocused) {
       deferredView = view;
+      docWhenDeferred = view.state.doc;
       view.dom.addEventListener("blur", syncContent, { once: true });
       return;
     }
 
     const currentContent = view.state.doc.toJSON() as JSONContent;
-    if (isSameContent(currentContent, reconciledInitialContent)) {
+    // La note s'enregistre sans l'adresse locale des pièces jointes : ce
+    // retour seul ne remplace pas le document (QA 0.10.0-9, issue 983).
+    if (
+      isSameContent(currentContent, reconciledInitialContent) ||
+      isSameContent(
+        normalizePortableAttachmentUrls(currentContent),
+        reconciledInitialContent,
+      )
+    ) {
       previousContentRef.current = reconciledInitialContent;
       return;
     }

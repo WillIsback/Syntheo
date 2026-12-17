@@ -90,8 +90,8 @@ export function selectionTouchesTitleHeading(state: EditorState): boolean {
 
 /**
  * La sélection couvre du texte, seul porteur des marques et des commentaires
- * (issue 931) : ni une image ou un autre nœud sélectionné d'un clic, ni une
- * plage sans texte.
+ * (issue 931) : ni une image ou un autre nœud sélectionné d'un clic (dessin,
+ * schéma, pièce jointe), ni une plage sans texte.
  */
 export function selectionHasText(state: EditorState): boolean {
   const { selection } = state;

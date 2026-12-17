@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Banc du mode Dessin : croquis et schéma rendu</title>
+    <style>
+      body { margin: 0; padding: 16px; font-family: "Geist Variable", system-ui, sans-serif; background: #e8e8e8; }
+      section { display: grid; grid-template-columns: 560px 560px; gap: 16px; margin-bottom: 24px; align-items: start; }
+      h2 { grid-column: 1 / -1; font-size: 14px; margin: 0; color: #222; }
+      img, canvas { display: block; width: 560px; border-radius: 8px; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="grid"></div>
+    <script type="module" src="./restitution.ts"></script>
+  </body>
+</html>

@@ -5,6 +5,7 @@ import { Pause } from "@syntheo/ui/components/icons";
 import { cn } from "@syntheo/utils";
 
 import { ChannelToggles } from "./channel-toggles";
+import { DrawButton } from "./draw-button";
 import { LevelMeter } from "./level-meter";
 import { NOTE_STAGES, type NoteStage } from "./stage";
 
@@ -54,6 +55,8 @@ export type CapsuleActions = {
   // Couper ou rétablir le micro et le son système (issue 447).
   onToggleMic?: () => void;
   onToggleSpeaker?: () => void;
+  // Ouvrir un dessin au curseur de la note, sans arrêter l'écoute (issue 756).
+  onDraw?: () => void;
   // Note sans compte rendu (par exemple après avoir quitté l'application
   // pendant une pause) : reprendre l'écoute ou générer le compte rendu.
   onResumeListening?: () => void;
@@ -71,6 +74,7 @@ export function NoteCapsule({
   listening,
   actions,
   automations,
+  illustrate,
   importProgress,
   os = "pc",
 }: {
@@ -80,6 +84,9 @@ export function NoteCapsule({
   // Synthèse : menu « Automatisations » pour lancer une automatisation sur
   // cette note.
   automations?: ReactNode;
+  // Synthèse : menu « Illustrer » (lot 11), entre « Exporter » et
+  // « Demander à la note ».
+  illustrate?: ReactNode;
   // Import audio en cours (issue 526) : remplace les actions de l'étape
   // jusqu'à la fin de l'import.
   importProgress?: ReactNode;
@@ -107,6 +114,7 @@ export function NoteCapsule({
           listening={listening}
           actions={actions}
           automations={automations}
+          illustrate={illustrate}
           os={os}
         />
       )}
@@ -119,12 +127,14 @@ function StageControls({
   listening,
   actions,
   automations,
+  illustrate,
   os,
 }: {
   stage: NoteStage;
   listening?: CapsuleListening;
   actions: CapsuleActions;
   automations?: ReactNode;
+  illustrate?: ReactNode;
   os: ShortcutPlatform;
 }) {
   const { t } = useLingui();
@@ -174,6 +184,7 @@ function StageControls({
             <Trans>Export</Trans>
           </CapsuleButton>
           {automations}
+          {illustrate}
           {actions.onGenerateSummary ? (
             <CapsuleButton
               tone="primary"
@@ -264,6 +275,9 @@ function ListeningControls({
           disabled={listening?.finalizing || pausing}
           os={os}
         />
+      ) : null}
+      {!paused && actions.onDraw ? (
+        <DrawButton onClick={actions.onDraw} os={os} />
       ) : null}
       {paused ? (
         actions.onResume ? (

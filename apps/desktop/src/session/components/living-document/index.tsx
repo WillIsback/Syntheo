@@ -8,6 +8,7 @@ import {
   type RefObject,
   type UIEventHandler,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -36,6 +37,11 @@ import { TranscriptionFailureNotice } from "./transcription-failure";
 import { WelcomeCard } from "./welcome-card";
 
 import { useAITaskTask } from "~/ai/hooks";
+import { drawingTargetFor } from "~/drawing/frame/drawing-targets";
+import {
+  onDrawingInNotesRequest,
+  openPendingDrawing,
+} from "~/drawing/frame/notes-drawing-request";
 import { hasStoredNoteContent } from "~/session/components/shared";
 import {
   registerCanonicalSessionEditor,
@@ -119,6 +125,10 @@ export function LivingDocument(props: LivingDocumentProps) {
         tab={tab}
         variant="document"
         onFocusEditorAtStart={() => editorRef.current?.commands.focusAtStart()}
+        // Issue 995 : la suite du titre coupée par Entrée va en tête de la note.
+        onTransferContentToEditor={(content, onUndoRedo) =>
+          editorRef.current?.commands.insertAtStartAndFocus(content, onUndoRedo)
+        }
         onFocusEditorAtPixelWidth={(px) =>
           editorRef.current?.commands.focusAtPixelWidth(px)
         }
@@ -351,6 +361,23 @@ function SynthesisStage(
   const showSummary = useCallback(
     () => handleSelectSynthesisView(SUMMARY_VIEW),
     [handleSelectSynthesisView],
+  );
+  // Dessin demandé depuis la synthèse (« / Dessin », Ctrl Maj D) : il
+  // s'ouvre dans « Mes notes », au bout des notes, qui se montent alors.
+  const notesShown = !currentNoteId || view.kind === "notes";
+  const notesShownRef = useRef(notesShown);
+  notesShownRef.current = notesShown;
+  useEffect(
+    () =>
+      onDrawingInNotesRequest(sessionId, () => {
+        const target = drawingTargetFor(sessionId);
+        if (notesShownRef.current && target) {
+          openPendingDrawing(sessionId, target);
+        } else {
+          handleSelectSynthesisView({ kind: "notes" });
+        }
+      }),
+    [handleSelectSynthesisView, sessionId],
   );
   const versions = useSummaryVersions(currentNoteId);
   // Aucune synthèse encore : pas de légende « Complété par Syntheo »

@@ -4,10 +4,11 @@ mod ext;
 mod images;
 mod manifest;
 mod print;
+mod text_images;
 pub use destination::ChosenExportPaths;
 pub use ext::*;
 pub use syntheo_export_core::{
-    Error, ExportInput, ExportMetadata, Result, Transcript, TranscriptItem,
+    Error, ExportImageSlot, ExportInput, ExportMetadata, Result, Transcript, TranscriptItem,
 };
 
 const PLUGIN_NAME: &str = "export";
@@ -18,6 +19,7 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
         .commands(tauri_specta::collect_commands![
             commands::export::<tauri::Wry>,
             commands::export_text::<tauri::Wry>,
+            commands::export_image::<tauri::Wry>,
             commands::choose_export_path::<tauri::Wry>,
             commands::print_pdf::<tauri::Wry>,
             commands::cleanup_print_files::<tauri::Wry>,

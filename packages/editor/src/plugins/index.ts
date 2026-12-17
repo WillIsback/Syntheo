@@ -33,6 +33,7 @@ export {
   fileHandlerPlugin,
 } from "./file-handler";
 export { pastedBlobImagesPlugin } from "./pasted-blob-images";
+export { pasteCaretPlugin } from "./paste-caret";
 export { findHashtags, hashtagPlugin, hashtagPluginKey } from "./hashtag";
 export {
   ensureImageTrailingParagraphs,
@@ -63,3 +64,8 @@ export {
   setSearchState,
 } from "./search";
 export { taskIdentityPlugin } from "./task-identity";
+export {
+  undoNoticePlugin,
+  withUndoNotice,
+  type UndoNotice,
+} from "./undo-notice";

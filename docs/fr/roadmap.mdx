@@ -18,39 +18,18 @@ Quelle que soit la forme du produit, les principes restent les mêmes : inféren
   <Step title="0.9.0 · Configuration pour tous · livré">
     La transcription sur le poste s'installe en un clic, avec ses trois étapes visibles. Un assistant vérifie le serveur avant de l'enregistrer : il répond, la clé est acceptée, un modèle écrit. Syntheo choisit lui-même un modèle qui rédige, et écarte ceux qui ne savent pas. Voir [Configurer la transcription et l'IA](/fr/ai-setup) et les [notes de version 0.9.0](https://github.com/WillIsback/Syntheo/releases/tag/v0.9.0).
   </Step>
-  <Step title="0.10.0 · Mode Dessin et images · prochaine version">
-    Pendant la réunion, un mode Dessin ouvre dans la note une surface de type tableau blanc : crayon, formes, flèches, texte. On y saisit à la main un schéma, un plan ou une idée, sans chercher à faire joli.
+  <Step title="0.10.0 · Mode Dessin · livré">
+    Pendant la réunion, un dessin s'ouvre dans la note : crayon, formes, flèches, texte. À la génération de la synthèse, Syntheo met le croquis au propre en schéma, complété par ce que la réunion a précisé et signalé « à vérifier », avec le croquis d'origine à portée de clic. Le schéma part dans la copie, l'export et le PDF. « Illustrer » tire aussi un schéma, un tableau ou un croquis de la synthèse elle-même. Voir [Dessiner dans une note](/fr/drawing) et les [notes de version 0.10.0](https://github.com/WillIsback/Syntheo/releases/tag/v0.10.0).
+  </Step>
+  <Step title="0.11.0 · Vidéo dans la synthèse et transcription par fichiers · prochaine version">
+    Pendant une réunion en visio, Syntheo peut capturer l'image partagée à chaque changement de scène et placer ces captures dans la synthèse. Les captures sont désactivées par défaut et se règlent dans Paramètres › Réunions.
 
-    À la génération de la synthèse, le modèle de langue lit ce croquis et les images collées dans la note, puis les reproduit proprement dans la synthèse finale. Le croquis d'origine reste joint et consultable, et le schéma reproduit est signalé « à vérifier ». Il faut un modèle avec vision sur votre serveur de synthèse.
+    L'écoute fonctionne aussi avec un serveur qui ne transcrit que des fichiers : Syntheo lui envoie l'audio par tranches pendant l'écoute.
   </Step>
   <Step title="1.0.0 · Version mobile synchronisée">
     Une application mobile synchronisée avec l'ordinateur : vous enregistrez un appel depuis votre téléphone et vous prenez la note en même temps sur l'ordinateur, les deux restant liés à la même réunion.
   </Step>
 </Steps>
-
-## Aperçu de la 0.10.0
-
-Maquettes de travail : l'interface finale peut évoluer.
-
-<Frame caption="Pendant l'écoute, le dessin s'ouvre dans la note, à côté de la transcription. La capsule gagne un bouton crayon.">
-  <img className="block dark:hidden" src="/images/roadmap/ecouter-dessin-light.webp" alt="Note en cours d'écoute avec un croquis à main levée et la barre d'outils de dessin" />
-  <img className="hidden dark:block" src="/images/roadmap/ecouter-dessin-dark.webp" alt="Note en cours d'écoute avec un croquis à main levée et la barre d'outils de dessin" />
-</Frame>
-
-<Frame caption="La commande « / » insère un dessin à l'endroit du curseur, comme une image ou une liste.">
-  <img className="block dark:hidden" src="/images/roadmap/inserer-dessin-light.webp" alt="Menu des commandes ouvert avec l'entrée Dessin" />
-  <img className="hidden dark:block" src="/images/roadmap/inserer-dessin-dark.webp" alt="Menu des commandes ouvert avec l'entrée Dessin" />
-</Frame>
-
-<Frame caption="Dans la synthèse, le schéma est reproduit proprement et signalé « à vérifier », avec le croquis d'origine à portée de clic.">
-  <img className="block dark:hidden" src="/images/roadmap/synthese-schema-light.webp" alt="Synthèse contenant un schéma reproduit à partir du croquis" />
-  <img className="hidden dark:block" src="/images/roadmap/synthese-schema-dark.webp" alt="Synthèse contenant un schéma reproduit à partir du croquis" />
-</Frame>
-
-<Frame caption="Un réglage indique si le modèle de synthèse lit les images, avec un test d'image.">
-  <img className="block dark:hidden" src="/images/roadmap/reglage-vision-light.webp" alt="Carte du serveur de synthèse avec le réglage de lecture des images" />
-  <img className="hidden dark:block" src="/images/roadmap/reglage-vision-dark.webp" alt="Carte du serveur de synthèse avec le réglage de lecture des images" />
-</Frame>
 
 ## Proposer une idée
 

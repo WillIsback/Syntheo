@@ -119,6 +119,7 @@ describe("table des raccourcis", () => {
       "startListening",
       "toggleMicrophone",
       "toggleSystemAudio",
+      "openDrawing",
     ]);
   });
 

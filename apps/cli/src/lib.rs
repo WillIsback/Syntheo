@@ -86,6 +86,17 @@ pub async fn run(mut args: Args) -> Result<u8> {
                 )?);
                 return Ok(0);
             }
+            if let cli::MeetingCommand::Attachment {
+                id,
+                attachment_id,
+                output,
+                force,
+            } = command
+            {
+                commands::meeting_attachment::run(&args, id, attachment_id, &output, force, json)
+                    .await?;
+                return Ok(0);
+            }
             if matches!(
                 &command,
                 cli::MeetingCommand::Import { .. } | cli::MeetingCommand::ImportStatus { .. }
@@ -108,7 +119,7 @@ pub async fn run(mut args: Args) -> Result<u8> {
         cli::Command::Mesure { .. } => unreachable!("mesure returns before opening the database"),
         cli::Command::Mcp => {
             let db = std::sync::Arc::new(db::open_write(&args).await?);
-            mcp::serve(db).await?
+            mcp::serve(db, db::vault_base(&args)?).await?
         }
     }
 

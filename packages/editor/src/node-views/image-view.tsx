@@ -2,6 +2,7 @@ import {
   type NodeViewComponentProps,
   useEditorEventCallback,
   useIsNodeSelected,
+  useStopEvent,
 } from "@handlewithcare/react-prosemirror";
 import type { NodeSpec } from "prosemirror-model";
 import { forwardRef, useCallback, useRef, useState } from "react";
@@ -12,7 +13,12 @@ import {
   useAttachmentEditingEnabled,
   useAttachmentResolver,
 } from "./attachment-resolver";
+import { setDragThumbnail } from "./drag-thumbnail";
+import { useDrawingEditor } from "./drawing-editor";
 import { getSafeNodePos } from "./error-boundary";
+import { setFigureAttrs } from "./figure-attrs";
+import { useSettledSrc } from "./settled-src";
+import { ZoomableImage } from "./zoomable-image";
 
 const MIN_IMAGE_WIDTH = 15;
 const MAX_IMAGE_WIDTH = 100;
@@ -81,6 +87,13 @@ export const imageNodeSpec: NodeSpec = {
     attachmentId: { default: null },
     sharedAttachmentId: { default: null },
     editorWidth: { default: DEFAULT_IMAGE_WIDTH },
+    // Scène d'un dessin du mode Dessin (issue 755) : pièce jointe JSON relue
+    // à la réédition, absente pour une image ordinaire.
+    drawingSceneId: { default: null },
+    // Schéma mis au propre dans la synthèse (issue 758) : scène du schéma et
+    // PNG du croquis d'origine, absents pour toute autre image.
+    diagramSceneId: { default: null },
+    sketchAttachmentId: { default: null },
   },
   parseDOM: [
     {
@@ -95,6 +108,9 @@ export const imageNodeSpec: NodeSpec = {
           title: metadata.title,
           attachmentId: el.getAttribute("data-attachment-id"),
           sharedAttachmentId: el.getAttribute("data-shared-attachment-id"),
+          drawingSceneId: el.getAttribute("data-drawing-scene-id"),
+          diagramSceneId: el.getAttribute("data-diagram-scene-id"),
+          sketchAttachmentId: el.getAttribute("data-sketch-attachment-id"),
           editorWidth: clampImageWidth(
             parseInt(
               el.getAttribute("data-editor-width") ??
@@ -116,6 +132,15 @@ export const imageNodeSpec: NodeSpec = {
     }
     if (node.attrs.sharedAttachmentId) {
       attrs["data-shared-attachment-id"] = node.attrs.sharedAttachmentId;
+    }
+    if (node.attrs.drawingSceneId) {
+      attrs["data-drawing-scene-id"] = node.attrs.drawingSceneId;
+    }
+    if (node.attrs.diagramSceneId) {
+      attrs["data-diagram-scene-id"] = node.attrs.diagramSceneId;
+    }
+    if (node.attrs.sketchAttachmentId) {
+      attrs["data-sketch-attachment-id"] = node.attrs.sketchAttachmentId;
     }
     if (node.attrs.editorWidth) {
       attrs["data-editor-width"] = String(node.attrs.editorWidth);
@@ -157,8 +182,13 @@ export const ResizableImageView = forwardRef<
     (typeof attachmentId === "string"
       ? knownAttachmentSrc.get(attachmentId)
       : undefined);
+  // L'ancienne image reste jusqu'au décodage de la nouvelle (pas de trou).
+  const shownSrc = useSettledSrc(imageSrc ?? undefined);
   const [isHovered, setIsHovered] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
+  // Dessin redessiné en direct par l'application : le PNG est caché et
+  // l'anneau de sélection passe au cadre.
+  const [liveReady, setLiveReady] = useState(false);
   const [draftWidth, setDraftWidth] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -180,21 +210,59 @@ export const ResizableImageView = forwardRef<
       }
     };
   }, []);
+  // Le pied de figure (croquis rouvert, menus) garde ses événements : une
+  // touche tapée dans un texte du croquis ne doit pas remplacer le schéma
+  // sélectionné dans la note (alpha 0.10.0-3).
+  const footerRef = useRef<HTMLDivElement>(null);
+  // Autre image montrée sur place par le pied de figure (issue 973 : le
+  // croquis d'origine à la place du schéma) ; ses gestes de zoom sont à elle.
+  const [alternate, setAlternate] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
+  const alternateRef = useRef<HTMLDivElement>(null);
+  // Édition directe du schéma (issue 983) : double clic transmis au pied de
+  // figure, qui cache l'image tant qu'il l'édite sur place.
+  const [diagramEditRequest, setDiagramEditRequest] = useState(0);
+  const [imageHidden, setImageHidden] = useState(false);
+  useStopEvent((_view, event) => {
+    const target = event.target;
+    if (!(target instanceof Node)) return false;
+    return (
+      !!footerRef.current?.contains(target) ||
+      !!alternateRef.current?.contains(target)
+    );
+  });
+
   const updateAttributes = useEditorEventCallback(
-    (view, attrs: Record<string, unknown>) => {
+    (view, attrs: Record<string, unknown>, options?: { history?: boolean }) => {
       if (!view) return;
       const pos = getSafeNodePos(getPos);
       if (pos === null) return;
 
-      const tr = view.state.tr.setNodeMarkup(pos, undefined, {
-        ...node.attrs,
-        ...attrs,
-      });
-      view.dispatch(tr);
+      // QA 0.10.0-16 (L91) : voir figure-attrs.ts.
+      view.dispatch(setFigureAttrs(view.state.tr, pos, attrs, options));
     },
   );
 
   const isSelected = useIsNodeSelected();
+  const drawingEditing = useDrawingEditor();
+  const drawingSceneId =
+    typeof node.attrs.drawingSceneId === "string"
+      ? node.attrs.drawingSceneId
+      : null;
+  const diagramSceneId =
+    typeof node.attrs.diagramSceneId === "string"
+      ? node.attrs.diagramSceneId
+      : null;
+  const handleDoubleClick = useEditorEventCallback((view) => {
+    if (!view || !drawingEditing?.edit || !drawingSceneId) return;
+    if (diagramSceneId) return;
+    if (!attachmentEditingEnabled) return;
+    const pos = getSafeNodePos(getPos);
+    if (pos === null) return;
+    drawingEditing.edit(view, { pos, sceneId: drawingSceneId });
+  });
 
   // we register all resize event handlers during resize start and unregister them on resize end.
   // all drag state lives inside this callback scope.
@@ -260,6 +328,12 @@ export const ResizableImageView = forwardRef<
     [attachmentEditingEnabled, updateAttributes],
   );
 
+  const ring = isSelected
+    ? "ring-foreground/55 ring-offset-card ring-1 ring-offset-2"
+    : isHovered
+      ? "ring-border ring-offset-card ring-1 ring-offset-2"
+      : "";
+
   const showControls =
     attachmentEditingEnabled && (isHovered || isSelected || isResizing);
   const editorWidth = clampImageWidth(node.attrs.editorWidth);
@@ -270,32 +344,82 @@ export const ResizableImageView = forwardRef<
     <div
       ref={ref}
       {...htmlAttrs}
-      className="relative overflow-visible select-none [&_*::selection]:bg-transparent [&::selection]:bg-transparent"
+      // Pendant l'édition du schéma sur place, pas de glisser natif du nœud
+      // (QA 0.10.0-9).
+      {...(imageHidden ? { draggable: false } : {})}
+      className={cn([
+        "relative overflow-visible select-none [&_*::selection]:bg-transparent [&::selection]:bg-transparent",
+        htmlAttrs.className,
+      ])}
+      onDragStart={(event) =>
+        setDragThumbnail(event.dataTransfer, imageRef.current)
+      }
     >
       <div
         ref={attachContainer}
-        className="relative inline-block w-fit max-w-full overflow-visible"
-        style={imageWidth ? { width: imageWidth } : undefined}
+        className={cn([
+          "relative inline-block w-fit max-w-full overflow-visible",
+          liveReady && ["rounded-md", ring],
+        ])}
+        style={{
+          ...(imageWidth ? { width: imageWidth } : {}),
+          ...(imageHidden ? { display: "none" } : {}),
+        }}
         onMouseEnter={() => setIsHovered(true)}
+        onDoubleClick={
+          drawingSceneId && drawingEditing?.edit && !diagramSceneId
+            ? () => handleDoubleClick()
+            : diagramSceneId && drawingEditing?.Footer
+              ? () => setDiagramEditRequest((n) => n + 1)
+              : undefined
+        }
         onMouseLeave={() => setIsHovered(false)}
       >
         <img
           ref={imageRef}
-          src={imageSrc ?? undefined}
+          src={shownSrc}
           alt={node.attrs.alt || ""}
           title={parseImageMetadata(node.attrs.title).title ?? undefined}
           className={cn([
             "prosemirror-image bg-card max-w-full rounded-md transition-[box-shadow,border-color] select-none",
-            isSelected
-              ? "ring-foreground/55 ring-offset-card ring-1 ring-offset-2"
-              : "",
-            isHovered && !isSelected
-              ? "ring-border ring-offset-card ring-1 ring-offset-2"
-              : "",
+            liveReady ? "invisible" : ring,
             "w-full",
           ])}
+          // QA 0.10.0-5 : une classe `hidden` perd contre la règle
+          // `.prosemirror-image { display: block }` de l'éditeur ; le style
+          // en ligne l'emporte.
+          style={alternate ? { display: "none" } : undefined}
           draggable={false}
         />
+        {alternate ? (
+          <div ref={alternateRef} contentEditable={false}>
+            <ZoomableImage
+              key={alternate.src}
+              src={alternate.src}
+              alt={alternate.alt}
+            />
+          </div>
+        ) : diagramSceneId && drawingEditing?.Diagram ? (
+          <drawingEditing.Diagram
+            key={diagramSceneId}
+            sceneId={diagramSceneId}
+            onReady={setLiveReady}
+          />
+        ) : drawingSceneId && drawingEditing?.Live ? (
+          <drawingEditing.Live
+            key={drawingSceneId}
+            sceneId={drawingSceneId}
+            onReady={setLiveReady}
+          />
+        ) : null}
+        {!alternate &&
+        (drawingSceneId || diagramSceneId) &&
+        drawingEditing?.Actions ? (
+          <drawingEditing.Actions
+            attrs={node.attrs}
+            visible={isHovered || isSelected}
+          />
+        ) : null}
         {showControls && (
           <>
             <div
@@ -308,7 +432,9 @@ export const ResizableImageView = forwardRef<
             />
             <button
               type="button"
-              aria-label="Resize image from left"
+              aria-label={
+                drawingEditing?.labels?.resizeLeft ?? "Resize image from left"
+              }
               onPointerDown={(event) => handleResizeStart("left", event)}
               className="border-border bg-card/95 absolute top-1/2 left-1 flex h-14 w-4 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full border shadow-sm backdrop-blur-sm"
             >
@@ -316,7 +442,9 @@ export const ResizableImageView = forwardRef<
             </button>
             <button
               type="button"
-              aria-label="Resize image from right"
+              aria-label={
+                drawingEditing?.labels?.resizeRight ?? "Resize image from right"
+              }
               onPointerDown={(event) => handleResizeStart("right", event)}
               className="border-border bg-card/95 absolute top-1/2 right-1 flex h-14 w-4 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full border shadow-sm backdrop-blur-sm"
             >
@@ -325,6 +453,21 @@ export const ResizableImageView = forwardRef<
           </>
         )}
       </div>
+      {drawingEditing?.Footer ? (
+        <div ref={footerRef} contentEditable={false}>
+          <drawingEditing.Footer
+            attrs={node.attrs}
+            update={(attrs, options) => updateAttributes(attrs, options)}
+            showAlternate={setAlternate}
+            editRequest={diagramEditRequest}
+            hideImage={setImageHidden}
+          />
+        </div>
+      ) : drawingSceneId && drawingEditing?.caption ? (
+        <div className="text-muted-foreground mt-1 text-xs">
+          {drawingEditing.caption}
+        </div>
+      ) : null}
     </div>
   );
 });

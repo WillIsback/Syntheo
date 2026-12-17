@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LivingDocument, type LivingDocumentProps } from "./index";
 
+import { requestDrawingInNotes } from "~/drawing/frame/notes-drawing-request";
 import { noteFingerprint } from "~/session/note-fingerprint";
 import type { Tab } from "~/store/zustand/tabs";
 
@@ -68,8 +70,15 @@ vi.mock("~/shared/config", () => ({
 }));
 
 vi.mock("../title-input", () => ({
-  TitleInput: (props: { variant?: string }) => (
-    <input aria-label="Session title" data-variant={props.variant} />
+  TitleInput: (props: {
+    variant?: string;
+    onTransferContentToEditor?: (content: string) => void;
+  }) => (
+    <input
+      aria-label="Session title"
+      data-variant={props.variant}
+      onKeyDown={() => props.onTransferContentToEditor?.(" budget")}
+    />
   ),
 }));
 
@@ -481,6 +490,21 @@ describe("LivingDocument", () => {
       currentTab: { type: "enhanced", id: "note-1" },
     });
 
+  // Retour de l'alpha 0.10.0-1 : dessiner depuis une synthèse déjà générée.
+  it("switches to my notes when a drawing is asked from the summary", async () => {
+    render(<LivingDocument {...synthesisProps()} />);
+    expect(screen.getByTestId("enhanced-editor")).not.toBeNull();
+
+    let handled = false;
+    await act(async () => {
+      handled = requestDrawingInNotes("session-1");
+    });
+
+    expect(handled).toBe(true);
+    expect(screen.queryByTestId("enhanced-editor")).toBeNull();
+    expect(screen.getByTestId("raw-editor")).not.toBeNull();
+  });
+
   it("shows the raw notes, still editable, from the selector", () => {
     const props = synthesisProps();
     render(<LivingDocument {...props} />);
@@ -567,5 +591,20 @@ describe("LivingDocument", () => {
     expect(screen.queryByTestId("enhanced-editor")).toBeNull();
     expect(screen.getAllByTestId("raw-editor")).toHaveLength(1);
     expect(document.querySelector("[data-note-seal]")).toBeNull();
+  });
+  // Issue 995 : la suite du titre coupée par Entrée arrive en tête de la
+  // note ; elle partait vers une fonction absente.
+  it("envoie la suite du titre coupée par Entrée en tête de la note", () => {
+    const insertAtStartAndFocus = vi.fn();
+    const editorRef = {
+      current: { commands: { insertAtStartAndFocus } },
+    } as unknown as LivingDocumentProps["editorRef"];
+    render(<LivingDocument {...makeProps({ editorRef })} />);
+
+    fireEvent.keyDown(screen.getByLabelText("Session title"), {
+      key: "Enter",
+    });
+
+    expect(insertAtStartAndFocus).toHaveBeenCalledWith(" budget", undefined);
   });
 });

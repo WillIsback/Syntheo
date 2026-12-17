@@ -13,6 +13,8 @@ import type { EnhanceImageContext } from "./enhance-images";
 import { createEnhanceValidator } from "./enhance-validator";
 import { appendPreferredNamesGuidance } from "./preferred-names";
 
+import { SKETCH_CONTEXT_NOTE } from "~/drawing/summary/note-sketches";
+import { startSketchCleanups } from "~/drawing/summary/sketch-cleanups";
 import {
   formatSummaryDetailGuidance,
   formatSummaryLengthGuidance,
@@ -46,9 +48,19 @@ async function* executeWorkflow(params: {
 }) {
   const { model, args, onProgress, signal } = params;
 
+  // Issue 758 : une passe « mise au propre » par croquis, en même temps que
+  // la synthèse ; ses résultats sont posés après l'enregistrement.
+  if (args.sessionId) {
+    startSketchCleanups({ sessionId: args.sessionId, model, args, signal });
+  }
+
   const system = await getSystemPrompt(args);
   const prompt = withLengthGuidance(
-    withImageContextNote(await getUserPrompt(args), args.imageContext.length),
+    withImageContextNote(
+      await getUserPrompt(args),
+      args.imageContext.length,
+      Boolean(args.sketches?.length),
+    ),
     args.lengthPolicy,
     args.template?.sections.length ?? 0,
     Boolean(args.formatOverride.trim()),
@@ -206,14 +218,20 @@ async function* withCleanup<T>(
   }
 }
 
-function withImageContextNote(prompt: string, imageCount: number): string {
+function withImageContextNote(
+  prompt: string,
+  imageCount: number,
+  hasSketches: boolean,
+): string {
   if (imageCount === 0) {
     return prompt;
   }
 
+  // Issue 757 : la consigne des croquis seulement s'il y en a un, et
+  // seulement avec des repères numérotés à recopier.
   return `${prompt}
 
-${IMAGE_CONTEXT_NOTE}`;
+${hasSketches ? `${IMAGE_CONTEXT_NOTE} ${SKETCH_CONTEXT_NOTE}` : IMAGE_CONTEXT_NOTE}`;
 }
 
 function withLengthGuidance(

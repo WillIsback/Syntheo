@@ -277,22 +277,29 @@ describe("assistant d'ajout de serveur", () => {
 });
 
 describe("feuille de route", () => {
-  it("docs_roadmap_moves_drawing_mode_to_0_10_0", () => {
+  // Lot 8 (#759) : 0.10.0 livrée, vers sa page ; la 0.11.0 prend la suite,
+  // sans nom de fournisseur, et l'aperçu des maquettes est retiré.
+  it("docs_roadmap_ships_drawing_mode_and_announces_0_11_0", () => {
     const fr = read("docs/fr/roadmap.mdx");
     expect(fr).toContain(
       '<Step title="0.9.0 · Configuration pour tous · livré">',
     );
+    expect(fr).toContain('<Step title="0.10.0 · Mode Dessin · livré">');
+    expect(fr).toContain("/fr/drawing");
     expect(fr).toContain(
-      '<Step title="0.10.0 · Mode Dessin et images · prochaine version">',
+      '<Step title="0.11.0 · Vidéo dans la synthèse et transcription par fichiers · prochaine version">',
     );
-    expect(fr).toContain("## Aperçu de la 0.10.0");
-    expect(fr).not.toContain("0.9.0 · Mode Dessin");
+    expect(fr).not.toContain("## Aperçu de la 0.10.0");
+    expect(fr).not.toContain("images/roadmap/");
     const en = read("docs/en/roadmap.mdx");
     expect(en).toContain('<Step title="0.9.0 · Setup for everyone · shipped">');
+    expect(en).toContain('<Step title="0.10.0 · Drawing mode · shipped">');
+    expect(en).toContain("/en/drawing");
     expect(en).toContain(
-      '<Step title="0.10.0 · Drawing mode and images · next version">',
+      '<Step title="0.11.0 · Video in the summary and file-based transcription · next version">',
     );
-    expect(en).toContain("## 0.10.0 preview");
+    expect(en).not.toContain("## 0.10.0 preview");
+    expect(en).not.toContain("images/roadmap/");
   });
 });
 

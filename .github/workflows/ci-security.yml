@@ -48,7 +48,12 @@ jobs:
           # @pierre/* déclare « apache-2.0 » en minuscules, une expression SPDX
           # invalide (l'action refuse de l'évaluer). Licence permissive réelle :
           # on les sort du contrôle de licence.
-          allow-dependencies-licenses: "pkg:npm/@pierre/diffs, pkg:npm/@pierre/highlights, pkg:npm/@pierre/patches, pkg:npm/@pierre/theme, pkg:npm/@pierre/theming"
+          # elkjs est sous « EPL-2.0 OR GPL-3.0-or-later » : l'action refuse
+          # l'expression parce qu'elle contient une licence interdite. Licence
+          # retenue : EPL-2.0 (décision de William, 2026-12-15), copyleft faible
+          # limité aux fichiers d'elkjs, embarqués sans modification, avec leur
+          # notice dans les licences tierces de l'application.
+          allow-dependencies-licenses: "pkg:npm/@pierre/diffs, pkg:npm/@pierre/highlights, pkg:npm/@pierre/patches, pkg:npm/@pierre/theme, pkg:npm/@pierre/theming, pkg:npm/elkjs"
 
       - name: Valider le registre des exceptions de sécurité
         shell: bash

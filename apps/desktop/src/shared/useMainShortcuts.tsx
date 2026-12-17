@@ -281,11 +281,16 @@ export function getEscapeShortcutContext(target: EventTarget | null) {
     fromProseMirrorEditor,
     fromSessionTitleInput: isFromSessionTitleInput(target),
     fromSessionSurface: isFromSessionSurface(target),
+    fromEscapeConsumer:
+      target instanceof Element &&
+      target.closest("[data-escape-consumer]") !== null,
     fromTranscriptEditor:
       target instanceof Element &&
       target.closest("[data-transcript-editor]") !== null,
     hadEditorEscapeConsumer:
       fromProseMirrorEditor &&
+      document.querySelector("[data-editor-escape-consumer]") !== null,
+    hadOpenEditorMenu:
       document.querySelector("[data-editor-escape-consumer]") !== null,
     hadMeaningfulFocus: hasMeaningfulFocus(target),
   };
@@ -297,18 +302,30 @@ export function shouldSkipEscapeShortcut(
     fromProseMirrorEditor,
     fromSessionTitleInput,
     fromSessionSurface,
+    fromEscapeConsumer = false,
     fromTranscriptEditor,
     hadEditorEscapeConsumer,
+    hadOpenEditorMenu = false,
     hadMeaningfulFocus,
   }: {
     fromProseMirrorEditor: boolean;
     fromSessionTitleInput: boolean;
     fromSessionSurface: boolean;
+    /** Un élément (cadre de dessin) a consommé Échap lui-même. */
+    fromEscapeConsumer?: boolean;
     fromTranscriptEditor: boolean;
     hadEditorEscapeConsumer: boolean;
+    /** Un menu de l'éditeur (« / », mentions) était ouvert (issue 993). */
+    hadOpenEditorMenu?: boolean;
     hadMeaningfulFocus: boolean;
   },
 ) {
+  // Échap ne quitte jamais la note tant qu'un menu de l'éditeur est ouvert,
+  // même si le focus est ailleurs (cadre de dessin, surface de session).
+  if (hadOpenEditorMenu) {
+    return true;
+  }
+
   if (!event.defaultPrevented) {
     return false;
   }
@@ -317,7 +334,7 @@ export function shouldSkipEscapeShortcut(
     return false;
   }
 
-  if (fromTranscriptEditor) {
+  if (fromTranscriptEditor || fromEscapeConsumer) {
     return true;
   }
 

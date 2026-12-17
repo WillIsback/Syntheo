@@ -86,9 +86,11 @@ export function selectAfter(tr: Transaction, end: number) {
 }
 
 // Insère `node` à `pos` (dépôt) ou à la place de la sélection (collage),
-// puis place le curseur après lui. Un dépôt passe par le curseur : une image
-// déposée dans un paragraphe est placée après lui, et `mapping.map(pos)`
-// pointait alors avant l'image (issue 950).
+// puis place le curseur après lui, dans la même transaction : un Ctrl+Z la
+// défait en un pas, et la frappe ne remplace plus le nœud (issue 988). Un
+// dépôt passe par le curseur : une image déposée dans un paragraphe est
+// placée après lui, et `mapping.map(pos)` pointait alors avant l'image
+// (issue 950).
 function insertNode(view: EditorView, node: ProseMirrorNode, pos?: number) {
   const tr = view.state.tr;
   if (pos != null) {
@@ -100,7 +102,7 @@ function insertNode(view: EditorView, node: ProseMirrorNode, pos?: number) {
     selection instanceof NodeSelection && selection.node === node
       ? selection.to
       : selection.from;
-  view.dispatch(selectAfter(tr, end));
+  view.dispatch(selectAfter(tr, end).scrollIntoView());
 }
 
 export function fileHandlerPlugin(config: FileHandlerConfig) {
@@ -188,7 +190,26 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
   return new Plugin({
     key: new PluginKey("fileHandler"),
     props: {
+      handleDOMEvents: {
+        // Nœud déjà sélectionné (un dessin, une image) : ProseMirror ne note
+        // pas le nœud glissé et retire au dépôt « la sélection », qui a pu
+        // devenir un curseur vide pendant le glisser ; le nœud était alors
+        // dupliqué (QA de l'alpha 0.10.0-3). Il est noté ici, juste après le
+        // début du glisser ; ProseMirror le suit ensuite dans le document.
+        dragstart(view) {
+          const selection = view.state.selection;
+          if (!(selection instanceof NodeSelection)) return false;
+          queueMicrotask(() => {
+            const dragging = view.dragging as { node?: NodeSelection } | null;
+            if (dragging && !dragging.node) dragging.node = selection;
+          });
+          return false;
+        },
+      },
       handleDrop(view, event) {
+        // Glisser interne (déplacer un dessin, un schéma, une image) :
+        // WebKitGTK y joint l'image en fichier ; ProseMirror déplace le nœud.
+        if (view.dragging) return false;
         const files = Array.from(event.dataTransfer?.files ?? []);
         if (files.length === 0) return false;
 

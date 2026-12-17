@@ -17,6 +17,10 @@ import { useNoteFileHandlerConfig } from "./file-handler";
 import { MeetingChatHighlights } from "./meeting-chat-highlights";
 import { MeetingScreenGallery } from "./meeting-screen-gallery";
 
+import {
+  NoteDrawingProviders,
+  useNoteDrawing,
+} from "~/drawing/frame/note-drawing";
 import { AppLinkView } from "~/editor-bridge/app-link-view";
 import { useMentionConfig } from "~/editor-bridge/mention-config";
 import { openEditorLink } from "~/editor-bridge/open-editor-link";
@@ -85,6 +89,8 @@ export const RawEditor = forwardRef<
     );
 
     const mentionConfig = useMentionConfig();
+    // Mode Dessin (issues 755 et 756).
+    const drawing = useNoteDrawing(sessionId, onViewReady, onViewDisposed);
     // Stable identity: NoteEditor keys whole-document memos off this.
     const taskSource = useMemo(
       () =>
@@ -108,27 +114,30 @@ export const RawEditor = forwardRef<
       >
         <>
           <div className="relative min-h-full">
-            <NoteEditor
-              ref={ref}
-              className={cn(["session-note-editor", className])}
-              key={`session-${sessionId}-raw`}
-              initialContent={initialContent}
-              resolveAttachment={resolveAttachment}
-              handleChange={handleChange}
-              placeholderComponent={placeholderComponent}
-              scrollBottomInset={80}
-              mentionConfig={mentionConfig}
-              sessionMentionDropConfig={sessionMentionDropConfig}
-              onNavigateToTitle={onNavigateToTitle}
-              onLinkOpen={openEditorLink}
-              fileHandlerConfig={fileHandlerConfig}
-              taskSource={taskSource}
-              extraNodeViews={extraNodeViews}
-              showFormatToolbar={showFormatToolbar}
-              enforceTitleHeading={false}
-              onViewReady={onViewReady}
-              onViewDisposed={onViewDisposed}
-            />
+            <NoteDrawingProviders value={drawing.providers}>
+              <NoteEditor
+                ref={ref}
+                className={cn(["session-note-editor", className])}
+                key={`session-${sessionId}-raw`}
+                initialContent={initialContent}
+                resolveAttachment={resolveAttachment}
+                handleChange={handleChange}
+                placeholderComponent={placeholderComponent}
+                scrollBottomInset={80}
+                mentionConfig={mentionConfig}
+                sessionMentionDropConfig={sessionMentionDropConfig}
+                onNavigateToTitle={onNavigateToTitle}
+                onLinkOpen={openEditorLink}
+                fileHandlerConfig={fileHandlerConfig}
+                taskSource={taskSource}
+                extraNodeViews={extraNodeViews}
+                showFormatToolbar={showFormatToolbar}
+                enforceTitleHeading={false}
+                onViewReady={drawing.handleViewReady}
+                onViewDisposed={drawing.handleViewDisposed}
+                extraPlugins={drawing.plugins}
+              />
+            </NoteDrawingProviders>
           </div>
           <MeetingScreenGallery sessionId={sessionId} />
           <MeetingChatHighlights sessionId={sessionId} />

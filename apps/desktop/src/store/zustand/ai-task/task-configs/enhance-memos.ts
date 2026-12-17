@@ -11,14 +11,22 @@ export function meetingMemos({
   noteMarkdown,
   memoMarkdown,
   supplementalContext,
+  comparableNote = noteMarkdown,
 }: {
   noteMarkdown: string;
   memoMarkdown: string;
   supplementalContext: string;
+  /**
+   * La note rendue comme la préparation (croquis décrits) : dans
+   * `noteMarkdown`, le repère d'un croquis déjà décrit par la préparation
+   * renvoie à elle (QA 0.10.0-12), le texte diffère sans que la note ait
+   * changé.
+   */
+  comparableNote?: string;
 }): { preMeetingMemo: string; postMeetingMemo: string } {
   const untouched =
     normalize(memoMarkdown) !== "" &&
-    normalize(noteMarkdown) === normalize(memoMarkdown);
+    normalize(comparableNote) === normalize(memoMarkdown);
   const meetingNotes = untouched ? "" : noteMarkdown;
   return {
     preMeetingMemo: memoMarkdown,

@@ -6,13 +6,19 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	export: (path: string, input: ExportInput, sessionId: string | null) => typedError<null, string>(__TAURI_INVOKE("plugin:export|export", { path, input, sessionId })),
-	exportText: (path: string, content: string) => typedError<null, string>(__TAURI_INVOKE("plugin:export|export_text", { path, content })),
+	exportText: (path: string, content: string, sessionId: string | null, images: ExportImageSlot[] | null) => typedError<null, string>(__TAURI_INVOKE("plugin:export|export_text", { path, content, sessionId, images })),
+	exportImage: (path: string, bytes: number[]) => typedError<null, string>(__TAURI_INVOKE("plugin:export|export_image", { path, bytes })),
 	chooseExportPath: (defaultPath: string, extension: string) => typedError<string | null, string>(__TAURI_INVOKE("plugin:export|choose_export_path", { defaultPath, extension })),
 	printPdf: (input: ExportInput, sessionId: string | null) => typedError<string, string>(__TAURI_INVOKE("plugin:export|print_pdf", { input, sessionId })),
 	cleanupPrintFiles: () => typedError<null, string>(__TAURI_INVOKE("plugin:export|cleanup_print_files")),
 };
 
 /* Types */
+export type ExportImageSlot = {
+	attachmentId: string,
+	fallback: string,
+};
+
 export type ExportInput = {
 	enhancedMd: string,
 	memoMd: string | null,

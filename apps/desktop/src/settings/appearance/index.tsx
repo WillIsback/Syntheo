@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 
+import { DiagramStyleSettings } from "./diagram-style";
 import { NoteInkSettings } from "./note-ink";
 import { PaletteSelector } from "./palette";
 import { ThemeSelector } from "./theme";
@@ -15,6 +16,7 @@ export function SettingsAppearance() {
       <PaletteSelector />
       <TimeFormatSettings />
       <NoteInkSettings />
+      <DiagramStyleSettings />
     </div>
   );
 }

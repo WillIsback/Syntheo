@@ -9,10 +9,18 @@ export {
   useAttachmentResolver,
 } from "./attachment-resolver";
 export {
+  type DrawingEditing,
+  type DrawingEditor,
+  type DrawingEditRequest,
+  DrawingEditorContext,
+  useDrawingEditor,
+} from "./drawing-editor";
+export {
   getNodeViewFallbackTag,
   getSafeNodePos,
   withNodeViewErrorBoundary,
 } from "./error-boundary";
+export { setFigureAttrs } from "./figure-attrs";
 export {
   fileAttachmentNodeSpec,
   FileAttachmentView,

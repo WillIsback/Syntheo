@@ -73,6 +73,7 @@ export {
   Envelope,
   EnvelopeOpen,
   EnvelopeSimple,
+  Eraser,
   Eye,
   EyeSlash,
   File,

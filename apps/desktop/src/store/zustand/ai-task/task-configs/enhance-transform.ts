@@ -26,6 +26,17 @@ import {
 } from "./enhance-template-sections";
 
 import { modelReadsImages } from "~/ai/model-reads-images";
+import {
+  listAttachmentDates,
+  readAttachmentBytes,
+} from "~/drawing/frame/attachment-io";
+import { loadDrawingScene } from "~/drawing/frame/store";
+import {
+  loadNoteSketches,
+  type NoteSketch,
+  sketchesToCleanUp,
+  sketchMarker,
+} from "~/drawing/summary/note-sketches";
 import { resolveSummaryLanguage } from "~/services/enhancer/summary-language";
 import {
   loadSessionContentSnapshot,
@@ -84,6 +95,7 @@ async function transformArgs(
     meetingChatContext,
     noteImages.noteMarkdown,
     noteImages.memoMarkdown,
+    noteImages.sketchNoteMarkdown,
   );
   const templateRecord = await loadTemplate(templateId);
   const preferTemplate = isTemplateNewerThanMemo(
@@ -149,9 +161,17 @@ async function transformArgs(
     template,
     preMeetingMemo: sessionContext.preMeetingMemo,
     postMeetingMemo: sessionContext.postMeetingMemo,
+    ...(sessionContext.sketchNote
+      ? { sketchNote: sessionContext.sketchNote }
+      : {}),
     transcripts,
     imageContext,
     noteImageIds: noteImages.noteImageIds,
+    ...(noteImages.soleUnnumberedId
+      ? { soleUnnumberedId: noteImages.soleUnnumberedId }
+      : {}),
+    sketches: noteImages.sketches,
+    sessionId,
     lengthPolicy: policyResult.data,
     dictionaryTerms: parseDictionaryTermsJson(
       settingsValues.personalization_dictionary_terms,
@@ -267,8 +287,13 @@ async function collectNoteImages(
 ): Promise<{
   images: EnhanceImageContext[];
   noteMarkdown: string;
+  /** La note, chaque croquis décrit : pour la mise au propre. */
+  sketchNoteMarkdown: string;
   memoMarkdown: string;
   noteImageIds: string[];
+  /** La seule image désignée par « [Image] » sans numéro, s'il n'y en a qu'une. */
+  soleUnnumberedId?: string;
+  sketches: NoteSketch[];
 }> {
   const memo = snapshot.transcripts[0]?.memo ?? "";
   const memoReferences = collectImageReferences(memo);
@@ -290,18 +315,56 @@ async function collectNoteImages(
       indexes.map((index) => [index, rank + 1] as const),
     ),
   );
+  // Croquis du mode Dessin (issue 757) : la description de la scène suit le
+  // repère, que l'image parte ou non au modèle.
+  const sketches = await loadNoteSketches(
+    [...memoReferences, ...noteReferences],
+    (sceneId) =>
+      loadDrawingScene({ read: readAttachmentBytes }, sessionId, sceneId),
+    sceneDates(sessionId),
+  );
   // Les références du mémo précèdent celles de la note : la position d'une
   // image de la note est décalée du nombre d'images du mémo.
-  const label = (index: number) => {
+  // Images désignées par « [Image] », sans numéro (QA 0.10.0-19, D4).
+  const references = [...memoReferences, ...noteReferences];
+  const unnumbered = new Set<string>();
+  const label = (index: number, describedInMemo?: Set<string>) => {
     const rank = rankByReference.get(index);
-    return rank ? `[Image ${rank}]` : "[Image]";
+    if (!rank) {
+      const ref = references[index];
+      unnumbered.add(ref?.attachmentId || ref?.filename || `#${index}`);
+    }
+    const sketch = sketches.get(index);
+    return sketchMarker(
+      rank ? `[Image ${rank}]` : "[Image]",
+      sketch,
+      !!sketch && !!describedInMemo?.has(sketch.sceneId),
+    );
   };
+  // Le mémo (« Pre-Meeting Notes ») copie la note au début de
+  // l'enregistrement : un croquis qu'il décrit déjà n'est pas décrit une
+  // seconde fois dans la note (QA 0.10.0-12).
+  const describedInMemo = new Set<string>();
+  const memoMarkdown = memoDoc
+    ? docToMarkdown(memoDoc, (position) => {
+        const sketch = sketches.get(position);
+        if (sketch) describedInMemo.add(sketch.sceneId);
+        return label(position);
+      })
+    : memo;
   const noteMarkdown = noteDoc
     ? docToMarkdown(noteDoc, (position) =>
-        label(memoReferences.length + position),
+        label(memoReferences.length + position, describedInMemo),
       )
     : snapshot.rawMarkdown;
-  const memoMarkdown = memoDoc ? docToMarkdown(memoDoc, label) : memo;
+  // La mise au propre n'a pas la section du mémo : le repère « même
+  // croquis » n'y renverrait à rien (QA 0.10.0-16).
+  const sketchNoteMarkdown =
+    noteDoc && describedInMemo.size
+      ? docToMarkdown(noteDoc, (position) =>
+          label(memoReferences.length + position),
+        )
+      : noteMarkdown;
   const images = attached.map(({ image }) => image);
   // Images que la synthèse doit contenir, replacées ou ajoutées à sa fin
   // (issue 804) ; aucune lecture de fichier de plus.
@@ -311,7 +374,58 @@ async function collectNoteImages(
     noteReferences,
     images.map((image) => image.attachmentId),
   );
-  return { images, noteMarkdown, memoMarkdown, noteImageIds };
+  // Une seule image sans numéro dans la requête : sa pièce jointe, celle
+  // des images de la synthèse qui n'est pas partie au modèle.
+  const sentIds = new Set(images.map((image) => image.attachmentId));
+  const unsent = noteImageIds.filter((id) => !sentIds.has(id));
+  const soleUnnumberedId =
+    unnumbered.size === 1 && unsent.length === 1 ? unsent[0] : undefined;
+  return {
+    images,
+    noteMarkdown,
+    ...(soleUnnumberedId ? { soleUnnumberedId } : {}),
+    sketchNoteMarkdown,
+    memoMarkdown,
+    noteImageIds,
+    // QA 0.10.0-17 : seuls les croquis que la synthèse contiendra sont mis
+    // au propre. L'ancien croquis du mémo, après « Modifier le croquis »,
+    // n'y est pas quand le modèle ne lit pas les images.
+    sketches: sketchesToCleanUp(sketches).filter(
+      (sketch) =>
+        sketch.attachmentId && noteImageIds.includes(sketch.attachmentId),
+    ),
+  };
+}
+
+/** Date d'enregistrement de chaque scène, lue une fois à la demande. */
+/**
+ * Note de la séance pour une nouvelle passe « mise au propre » (« Régénérer »,
+ * issue 987) : comme à l'import, chaque image devient « [Image] », suivi de
+ * la description du croquis s'il en est un ; jamais le Markdown brut de
+ * l'image. Aucune image ne part à cette passe.
+ */
+export async function noteMarkdownWithSketches(
+  sessionId: string,
+  snapshot: SessionContentSnapshot,
+): Promise<string> {
+  const noteDoc = parseNoteDoc(snapshot);
+  if (!noteDoc) return snapshot.rawMarkdown;
+  const sketches = await loadNoteSketches(
+    collectImageReferences(snapshot.rawContent),
+    (sceneId) =>
+      loadDrawingScene({ read: readAttachmentBytes }, sessionId, sceneId),
+  );
+  return docToMarkdown(noteDoc, (position) =>
+    sketchMarker("[Image]", sketches.get(position)),
+  );
+}
+
+function sceneDates(sessionId: string) {
+  let dates: Promise<Map<string, number>> | undefined;
+  return async (sceneId: string) => {
+    dates ??= listAttachmentDates(sessionId);
+    return (await dates).get(sceneId);
+  };
 }
 
 const IMAGE_MARKER = "SYNTHEOIMAGEREF";
@@ -365,6 +479,7 @@ function getSessionContext(
   meetingChatContext: string,
   noteMarkdown: string,
   memoMarkdown: string,
+  sketchNoteMarkdown: string,
 ) {
   const transcriptsMeta = snapshot.transcripts.map((transcript) => ({
     id: transcript.id,
@@ -379,8 +494,22 @@ function getSessionContext(
     .filter((value) => value.trim())
     .join("\n\n");
 
+  const memos = meetingMemos({
+    noteMarkdown,
+    memoMarkdown,
+    supplementalContext,
+    comparableNote: sketchNoteMarkdown,
+  });
+  const sketchNote = supplementalContext
+    ? [sketchNoteMarkdown, supplementalContext]
+        .filter((value) => value.trim())
+        .join("\n\n")
+    : sketchNoteMarkdown;
   return {
-    ...meetingMemos({ noteMarkdown, memoMarkdown, supplementalContext }),
+    ...memos,
+    // La mise au propre lit la note entière, croquis décrits, même quand la
+    // synthèse ne l'envoie qu'une fois (issue 972).
+    sketchNote: sketchNote === memos.postMeetingMemo ? undefined : sketchNote,
     session: getSessionData(snapshot),
     participants: getParticipants(snapshot),
     transcriptsMeta,

@@ -57,3 +57,13 @@ pub struct ExportInput {
     #[serde(default)]
     pub labels: Option<ExportLabels>,
 }
+
+// Image jointe d'un export .md ou .org (issue 832) : le texte porte le repère
+// `\u{E002}<rang>\u{E003}`, remplacé par un lien vers le fichier écrit dans
+// le dossier voisin, ou par `fallback` si la pièce jointe est illisible.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportImageSlot {
+    pub attachment_id: String,
+    pub fallback: String,
+}

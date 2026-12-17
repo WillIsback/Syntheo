@@ -24,6 +24,10 @@ export class StructuredOutputError extends Error {
   }
 }
 
+type ProviderOptions = NonNullable<
+  Parameters<typeof generateText>[0]["providerOptions"]
+>;
+
 type StructuredGenerationOptions<T> = {
   model: LanguageModel;
   instructions: string;
@@ -33,6 +37,19 @@ type StructuredGenerationOptions<T> = {
   maxRetries?: number;
   timeoutMs?: number;
   abortSignal?: AbortSignal;
+  /** Température ; celle du serveur si absente. */
+  temperature?: number;
+  /** Options du provider, par exemple `reasoningEffort` (issue 758). */
+  providerOptions?: ProviderOptions;
+  /** Images jointes après la consigne (croquis à traits libres, issue 758). */
+  images?: ReadonlyArray<{ base64: string; mimeType: string }>;
+  /**
+   * Avec `timeoutMs` : la relance en texte ne part pas s'il reste moins que
+   * ce temps (issue 984). Absent : elle part toujours.
+   */
+  fallbackMinMs?: number;
+  /** Horloge, pour les tests. */
+  now?: () => number;
 };
 
 function isAbort(error: unknown, signal?: AbortSignal): boolean {
@@ -71,13 +88,38 @@ export async function generateStructured<T>({
   maxRetries = 2,
   timeoutMs,
   abortSignal,
+  providerOptions,
+  temperature,
+  images = [],
+  fallbackMinMs,
+  now = Date.now,
 }: StructuredGenerationOptions<T>): Promise<T> {
+  const startedAt = now();
+  const input = images.length
+    ? {
+        messages: [
+          {
+            role: "user" as const,
+            content: [
+              { type: "text" as const, text: prompt },
+              ...images.map((image) => ({
+                type: "file" as const,
+                data: image.base64,
+                mediaType: image.mimeType,
+              })),
+            ],
+          },
+        ],
+      }
+    : { prompt };
   const common = {
     model,
-    prompt,
+    ...input,
     maxRetries,
     ...(timeoutMs ? { timeout: { totalMs: timeoutMs } } : {}),
     abortSignal,
+    ...(providerOptions ? { providerOptions } : {}),
+    ...(temperature !== undefined ? { temperature } : {}),
   };
 
   try {
@@ -91,6 +133,14 @@ export async function generateStructured<T>({
     return result.output;
   } catch (error) {
     if (isAbort(error, abortSignal)) throw error;
+    if (
+      timeoutMs &&
+      fallbackMinMs &&
+      timeoutMs - (now() - startedAt) < fallbackMinMs
+    ) {
+      console.warn("[ai] structured output failed, no time to retry", error);
+      throw new StructuredOutputError(error);
+    }
     console.warn("[ai] structured output failed, retrying once", error);
   }
 

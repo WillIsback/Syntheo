@@ -6,6 +6,7 @@ import { toast } from "@syntheo/ui/components/ui/toast";
 import { hasSummaryContent } from "@syntheo/utils/session";
 
 import { CapsuleAutomationMenu } from "./automation-menu";
+import { CapsuleIllustrateMenu } from "./illustrate-menu";
 import { formatElapsed, NoteCapsule, type NoteStage } from "./index";
 import { LevelMeter } from "./level-meter";
 import {
@@ -15,6 +16,7 @@ import {
 import { registerPreparedNoteStart } from "./start-shortcut";
 
 import { useShell } from "~/contexts/shell";
+import { openDrawingInSession } from "~/drawing/frame/note-drawing";
 import { recordSummaryEvent } from "~/mesure/beta";
 import { getStoredNoteMarkdown } from "~/session/components/note-input/header-shared";
 import { ExportModal } from "~/session/components/outer-header/overflow/export-modal";
@@ -115,6 +117,10 @@ export function SessionCapsule({
   const toggleMic = useCallback(() => {
     setChannelMuted(sessionId, "mic", !muted);
   }, [muted, sessionId]);
+  // Issue 756 : le crayon ouvre un dessin dans la note, l'écoute continue.
+  const draw = useCallback(() => {
+    void openDrawingInSession(sessionId);
+  }, [sessionId]);
   const toggleSpeaker = useCallback(() => {
     setChannelMuted(sessionId, "speaker", !speakerMuted);
   }, [sessionId, speakerMuted]);
@@ -322,6 +328,18 @@ export function SessionCapsule({
             <CapsuleAutomationMenu sessionId={sessionId} />
           ) : undefined
         }
+        illustrate={
+          stage === "synthesis" &&
+          enhancedNoteId &&
+          summaryExists &&
+          !summaryBlocked ? (
+            <CapsuleIllustrateMenu
+              sessionId={sessionId}
+              enhancedNoteId={enhancedNoteId}
+              summary={markdown}
+            />
+          ) : undefined
+        }
         listening={{
           elapsed: <SessionElapsed sessionId={sessionId} />,
           meter: (
@@ -345,6 +363,7 @@ export function SessionCapsule({
           onResume: resume,
           onToggleMic: toggleMic,
           onToggleSpeaker: toggleSpeaker,
+          onDraw: stage === "listen" ? draw : undefined,
           onResumeListening: withoutSummary ? resume : undefined,
           onGenerateSummary:
             withoutSummary && !summaryBlocked ? generateSummary : undefined,

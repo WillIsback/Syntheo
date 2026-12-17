@@ -18,39 +18,18 @@ Whatever form the product takes, the principles stay the same: inference only on
   <Step title="0.9.0 · Setup for everyone · shipped">
     On-device transcription installs in one click, with its three steps shown. A wizard checks the server before saving it: it answers, the key is accepted, a model writes. Syntheo picks a model that can write by itself, and sets aside those that cannot. See [Set up transcription and AI](/en/ai-setup) and the [0.9.0 release notes](https://github.com/WillIsback/Syntheo/releases/tag/v0.9.0).
   </Step>
-  <Step title="0.10.0 · Drawing mode and images · next version">
-    During the meeting, a Drawing mode opens a whiteboard-style surface in the note: pen, shapes, arrows, text. You sketch a diagram, a layout or an idea by hand, without trying to make it pretty.
+  <Step title="0.10.0 · Drawing mode · shipped">
+    During the meeting, a drawing opens in the note: pen, shapes, arrows, text. When the summary is generated, Syntheo tidies the sketch up into a diagram, completed with what the meeting specified and marked "check it", with the original sketch one click away. The diagram goes along when you copy, export or print to PDF. "Illustrate" also draws a diagram, a table or a sketch from the summary itself. See [Draw in a note](/en/drawing) and the [0.10.0 release notes](https://github.com/WillIsback/Syntheo/releases/tag/v0.10.0).
+  </Step>
+  <Step title="0.11.0 · Video in the summary and file-based transcription · next version">
+    During a video meeting, Syntheo can capture the shared image at each scene change and place these captures in the summary. Captures are off by default and are set in Settings › Meetings.
 
-    When the summary is generated, the language model reads this sketch and the images pasted in the note, then redraws them cleanly in the final summary. The original sketch stays attached and viewable, and the redrawn diagram is marked "to check". This needs a vision-capable model on your summary server.
+    Listening also works with a server that only transcribes files: Syntheo sends it the audio in chunks while listening.
   </Step>
   <Step title="1.0.0 · Synchronised mobile version">
     A mobile app synchronised with the computer: record a call from your phone while taking the note on your computer, both linked to the same meeting.
   </Step>
 </Steps>
-
-## 0.10.0 preview
-
-Working mockups, shown in French: the final interface may change.
-
-<Frame caption="While listening, the drawing opens in the note, next to the transcript. The capsule gets a pen button.">
-  <img className="block dark:hidden" src="/images/roadmap/ecouter-dessin-light.webp" alt="Note being recorded with a hand-drawn sketch and the drawing toolbar" />
-  <img className="hidden dark:block" src="/images/roadmap/ecouter-dessin-dark.webp" alt="Note being recorded with a hand-drawn sketch and the drawing toolbar" />
-</Frame>
-
-<Frame caption="The / command inserts a drawing at the cursor, like an image or a list.">
-  <img className="block dark:hidden" src="/images/roadmap/inserer-dessin-light.webp" alt="Command menu open with the Drawing entry" />
-  <img className="hidden dark:block" src="/images/roadmap/inserer-dessin-dark.webp" alt="Command menu open with the Drawing entry" />
-</Frame>
-
-<Frame caption="In the summary, the diagram is redrawn cleanly and marked &quot;to check&quot;, with the original sketch one click away.">
-  <img className="block dark:hidden" src="/images/roadmap/synthese-schema-light.webp" alt="Summary containing a diagram redrawn from the sketch" />
-  <img className="hidden dark:block" src="/images/roadmap/synthese-schema-dark.webp" alt="Summary containing a diagram redrawn from the sketch" />
-</Frame>
-
-<Frame caption="A setting tells whether the summary model reads images, with an image test.">
-  <img className="block dark:hidden" src="/images/roadmap/reglage-vision-light.webp" alt="Summary server card with the image reading setting" />
-  <img className="hidden dark:block" src="/images/roadmap/reglage-vision-dark.webp" alt="Summary server card with the image reading setting" />
-</Frame>
 
 ## Suggest an idea
 
