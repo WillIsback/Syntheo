@@ -59,7 +59,11 @@ vi.mock("~/stt/usable-transcription", () => ({
 // Bandeau de l'accueil : testé à part (setup-banner, home-view).
 vi.mock("./use-setup-banner", () => ({ useHomeSetupBanner: () => null }));
 vi.mock("~/ai/hooks", () => ({
-  useLLMConnection: () => ({ conn: mocks.llmConn }),
+  isLLMKeyMissing: () => false,
+  useLLMConnection: () => ({
+    conn: mocks.llmConn,
+    status: { status: "success", providerId: "custom", isHosted: false },
+  }),
 }));
 
 vi.mock("./queries", () => ({

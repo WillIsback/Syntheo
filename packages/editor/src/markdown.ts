@@ -300,6 +300,12 @@ function textOf(value: unknown): string {
 const RAW_MARKDOWN_IMAGE =
   /!\[([^[\]\n]{0,1000})\]\((?:[^()\n]|\([^()\n]{0,2048}\)){0,2048}\)/g;
 const RAW_HTML_IMAGE = /<img\b[^<>]{0,4096}>/gi;
+// Lien que markdown-it a refusé (`javascript:`, `file:`…) : resté en texte
+// brut, il ne garde que son texte, comme dans le rendu en flux (issue 857).
+// Même motif linéaire que l'image, après elle (une image brute contient un
+// lien brut).
+const RAW_MARKDOWN_LINK =
+  /\[([^[\]\n]{0,1000})\]\((?:[^()\n]|\([^()\n]{0,2048}\)){0,2048}\)/g;
 const HTML_ALT = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
 
 function scrubRawImages(text: string): string {
@@ -308,7 +314,8 @@ function scrubRawImages(text: string): string {
     .replace(RAW_HTML_IMAGE, (tag) => {
       const match = HTML_ALT.exec(tag);
       return (match?.[1] ?? match?.[2] ?? "").trim();
-    });
+    })
+    .replace(RAW_MARKDOWN_LINK, (_, label: string) => label.trim());
 }
 
 function isCode(node: JSONContent): boolean {

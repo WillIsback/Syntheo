@@ -240,6 +240,22 @@ jobs:
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
 
+  # Mac expérimental (issue 911) : Apple Silicon, .dmg non signé par Apple.
+  # Son échec n'arrête pas la release Linux et Windows : le .dmg n'est joint
+  # que s'il est construit et passe son test de fumée. Pas d'entrée dans
+  # latest.json : l'application annonce la nouvelle version (page de la
+  # release), à réinstaller à la main.
+  build-macos:
+    name: Build macOS (expérimental)
+    needs: [detect, gate-version-consistency]
+    if: needs.detect.outputs.version != 'skipped'
+    uses: ./.github/workflows/build-macos.yml
+    permissions:
+      contents: read
+    with:
+      version: ${{ needs.detect.outputs.version }}
+      release: true
+
   # Gate SAST lourde (CodeQL Rust + TypeScript), en parallèle du build.
   sast:
     name: Gate SAST (CodeQL)
@@ -351,9 +367,17 @@ jobs:
 
   publish:
     name: Publication de la release
-    needs: [detect, build, build-windows, sast, updater]
+    needs: [detect, build, build-windows, build-macos, sast, updater]
+    # `!cancelled()` et résultats explicites : un échec du build macOS
+    # (expérimental) ne bloque pas la publication.
     if: |
-      needs.detect.outputs.version != 'skipped'
+      !cancelled()
+      && needs.detect.result == 'success'
+      && needs.build.result == 'success'
+      && needs.build-windows.result == 'success'
+      && needs.sast.result == 'success'
+      && needs.updater.result == 'success'
+      && needs.detect.outputs.version != 'skipped'
       && github.ref == 'refs/heads/main'
       && (github.event_name != 'workflow_dispatch' || (inputs.dry_run != true && inputs.dry_run != 'true'))
     runs-on: ubuntu-24.04
@@ -401,6 +425,13 @@ jobs:
           name: syntheo-desktop-windows
           path: dist
 
+      - name: Télécharger le .dmg macOS (expérimental, s'il est construit)
+        if: needs.build-macos.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: syntheo-desktop-macos
+          path: dist
+
       - name: Télécharger les signatures de mise à jour et latest.json
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -432,15 +463,27 @@ jobs:
           cp "Syntheo_${v}_x64-setup.exe" "Syntheo-windows-x64-setup.exe"
           cp "Syntheo_${v}_x64_en-US.msi" "Syntheo-windows-x64.msi"
           # Régénère les sommes en incluant les alias.
-          rm -f SHA256SUMS SHA256SUMS-windows
+          rm -f SHA256SUMS SHA256SUMS-windows SHA256SUMS-macos
           sha256sum ./*.deb ./*.AppImage ./*.msi ./*.exe ./latest.json > SHA256SUMS
           sha256sum ./*.msi ./*.exe > SHA256SUMS-windows
           cat SHA256SUMS SHA256SUMS-windows
+          # Mac expérimental, seulement s'il a été construit.
+          if [ -f "Syntheo_${v}_aarch64.dmg" ]; then
+            cp "Syntheo_${v}_aarch64.dmg" "Syntheo-macos-arm64.dmg"
+            sha256sum ./*.dmg > SHA256SUMS-macos
+            cat SHA256SUMS-macos
+          fi
 
       - name: Attestation de provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: "dist/*.deb, dist/*.AppImage, dist/*.msi, dist/*.exe, dist/latest.json"
+
+      - name: Attestation de provenance (.dmg macOS)
+        if: needs.build-macos.result == 'success'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*.dmg"
 
       - name: Générer le CHANGELOG
         shell: bash
@@ -466,6 +509,10 @@ jobs:
             # les lit a déjà installé Syntheo).
             cat .github/release-windows.md
             echo ""
+            if compgen -G "dist/*.dmg" > /dev/null; then
+              cat .github/release-macos.md
+              echo ""
+            fi
             if [ "$NOTES_FROM_FILE" = true ]; then
               cat notes.md
             else
@@ -525,6 +572,7 @@ jobs:
       gate-version-consistency,
       build,
       build-windows,
+      build-macos,
       sast,
       updater,
       publish,
@@ -542,6 +590,7 @@ jobs:
           GATE: ${{ needs.gate-version-consistency.result }}
           BUILD: ${{ needs.build.result }}
           WINDOWS: ${{ needs.build-windows.result }}
+          MACOS: ${{ needs.build-macos.result }}
           SAST: ${{ needs.sast.result }}
           UPDATER: ${{ needs.updater.result }}
           PUBLISH: ${{ needs.publish.result }}
@@ -553,6 +602,7 @@ jobs:
               `- **Gate version-consistency** : \`${process.env.GATE}\``,
               `- **Build** : \`${process.env.BUILD}\``,
               `- **Build Windows** : \`${process.env.WINDOWS}\``,
+              `- **Build macOS (expérimental)** : \`${process.env.MACOS}\``,
               `- **Gate SAST (CodeQL)** : \`${process.env.SAST}\``,
               `- **Signatures de mise à jour** : \`${process.env.UPDATER}\``,
               `- **Publish** : \`${process.env.PUBLISH}\``,

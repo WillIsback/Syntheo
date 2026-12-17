@@ -1,6 +1,21 @@
 const MAX_FOLDER_PATH_LENGTH = 200;
 const MAX_FOLDER_SEGMENT_LENGTH = 80;
 
+/** Longueur maximale d'un nom de dossier (un segment du chemin). */
+export const MAX_FOLDER_NAME_LENGTH = MAX_FOLDER_SEGMENT_LENGTH;
+
+/**
+ * Un nom du chemin dépasse la longueur maximale : la raison du refus de
+ * `normalizeFolderPath`, à dire à la personne (issue 821).
+ */
+export function folderNameTooLong(path: string): boolean {
+  return path
+    .replace(/\\/g, "/")
+    .trim()
+    .split("/")
+    .some((segment) => segment.length > MAX_FOLDER_SEGMENT_LENGTH);
+}
+
 export function normalizeFolderPath(path: string): string | null {
   const replaced = path.replace(/\\/g, "/").trim();
   if (!replaced) {

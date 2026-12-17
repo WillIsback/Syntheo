@@ -95,7 +95,10 @@ vi.mock("~/session/queries", () => ({
 }));
 
 vi.mock("./config-error", () => ({
-  ConfigError: () => <div>Config error</div>,
+  // Issue 949 : seule la clé manque.
+  ConfigError: ({ keyMissing }: { keyMissing?: boolean }) => (
+    <div>{keyMissing ? "Config error: key" : "Config error"}</div>
+  ),
 }));
 
 vi.mock("./editor", () => ({
@@ -426,7 +429,11 @@ describe("Enhanced", () => {
 
       render(<Enhanced sessionId="session-1" enhancedNoteId="note-1" />);
 
-      expect(screen.getByText("Config error")).not.toBeNull();
+      expect(
+        screen.getByText(
+          _label === "provider API key" ? "Config error: key" : "Config error",
+        ),
+      ).not.toBeNull();
       expect(screen.queryByText("Enhanced editor")).toBeNull();
       expect(screen.queryByRole("status")).toBeNull();
     },

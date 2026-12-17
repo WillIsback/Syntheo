@@ -1,4 +1,6 @@
 mod accumulator;
+#[cfg(test)]
+mod audio_only_tests;
 mod progressive;
 mod simple;
 mod upload;

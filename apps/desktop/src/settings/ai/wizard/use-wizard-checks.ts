@@ -14,6 +14,7 @@ export function useWizardChecks(
     baseUrl: string;
     apiKey: string;
     savedModel?: string;
+    imposedModel?: string;
   } | null,
 ): {
   outcome: VerifyOutcome | null;
@@ -40,8 +41,9 @@ export function useWizardChecks(
   const baseUrl = input?.baseUrl;
   const apiKey = input?.apiKey;
   const savedModel = input?.savedModel;
+  const imposedModel = input?.imposedModel;
   const key = input
-    ? JSON.stringify([kind, baseUrl, apiKey, savedModel, attempt])
+    ? JSON.stringify([kind, baseUrl, apiKey, savedModel, imposedModel, attempt])
     : null;
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export function useWizardChecks(
     }
     const controller = new AbortController();
     void verifyServer(
-      { kind, baseUrl, apiKey, savedModel },
+      { kind, baseUrl, apiKey, savedModel, imposedModel },
       undefined,
       controller.signal,
     ).then((outcome) => {
@@ -65,7 +67,7 @@ export function useWizardChecks(
       controller.abort();
       trial.current?.abort();
     };
-  }, [key, kind, baseUrl, apiKey, savedModel]);
+  }, [key, kind, baseUrl, apiKey, savedModel, imposedModel]);
 
   const current = result && result.key === key ? result : null;
   const outcome = current?.outcome ?? null;

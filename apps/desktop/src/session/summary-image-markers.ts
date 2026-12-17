@@ -14,6 +14,9 @@
 // - un repère seul sans image à désigner (rang hors bornes, image sans pièce
 //   jointe, « [Image] » sans numéro) est retiré ; au milieu d'une phrase, il
 //   reste du texte ;
+// - un ou plusieurs repères en fin de paragraphe, après le texte, sont lus
+//   comme des repères seuls : retirés du texte, l'image posée après le bloc
+//   de premier niveau (issue 974) ;
 // - une image citée plusieurs fois n'apparaît qu'à sa première occurrence ;
 //   `replaceImageMarkers` ne pose pas une image que le modèle ne cite pas :
 //   `appendTrailingImages` (summary-trailing-images) l'ajoute ensuite à la
@@ -37,6 +40,54 @@ type MarkerResolution = { attachmentId: string | null };
 const LIST_ITEMS = new Set(["listItem", "taskItem"]);
 const CELLS = new Set(["tableCell", "tableHeader"]);
 const LEAF_BLOCKS = new Set(["paragraph", "heading", "codeBlock"]);
+// Repère en fin de texte, lu depuis son crochet ouvrant : le dernier « [ »
+// du texte, car le repère n'en contient pas d'autre. Lu depuis chaque blanc
+// d'une longue suite, le motif prenait un temps quadratique.
+const TRAILING_MARKER = /^\[\s*image(?:\s+(\d+))?\s*\]\s*$/i;
+
+/** Repère en fin de texte : position des blancs qui le précèdent, et rang. */
+function matchTrailingMarker(
+  text: string,
+): { index: number; rank: number | null } | undefined {
+  const open = text.lastIndexOf("[");
+  if (open < 0) return undefined;
+  const match = TRAILING_MARKER.exec(text.slice(open));
+  if (!match) return undefined;
+  return {
+    index: text.slice(0, open).trimEnd().length,
+    rank: match[1] === undefined ? null : Number(match[1]),
+  };
+}
+
+/**
+ * Retire du paragraphe les repères écrits à la fin de son texte (issue
+ * 974). `undefined` : rien à retirer, ou paragraphe fait du seul repère
+ * (lu par `markerRank`).
+ */
+function splitTrailingMarkers(
+  node: JSONContent,
+): { node: JSONContent; ranks: Array<number | null> } | undefined {
+  if (node.type !== "paragraph" || !node.content?.length) return undefined;
+  const content = [...node.content];
+  const ranks: Array<number | null> = [];
+  for (;;) {
+    const last = content[content.length - 1];
+    if (last?.type === "hardBreak" && ranks.length > 0) {
+      content.pop();
+      continue;
+    }
+    if (last?.type !== "text" || typeof last.text !== "string") break;
+    if (isCode(last)) break;
+    const match = matchTrailingMarker(last.text);
+    if (!match) break;
+    ranks.unshift(match.rank);
+    const text = last.text.slice(0, match.index);
+    if (text) content[content.length - 1] = { ...last, text };
+    else content.pop();
+  }
+  if (ranks.length === 0 || content.length === 0) return undefined;
+  return { node: { ...node, content }, ranks };
+}
 
 /**
  * Remplace les paragraphes repères d'un corps de synthèse par les images
@@ -63,6 +114,11 @@ export function replaceImageMarkers(
     type: "image",
     attrs: { attachmentId },
   });
+  const resolveAll = (ranks: ReadonlyArray<number | null>) =>
+    ranks.flatMap((rank) => {
+      const { attachmentId } = resolve(rank);
+      return attachmentId ? [imageNode(attachmentId)] : [];
+    });
 
   // Retire les repères des enfants d'un conteneur ; les images trouvées
   // s'ajoutent à `lifted`, dans l'ordre du document. `null` : conteneur
@@ -78,6 +134,13 @@ export function replaceImageMarkers(
       if (rank !== undefined) {
         const { attachmentId } = resolve(rank);
         if (attachmentId) lifted.push(imageNode(attachmentId));
+        changed = true;
+        continue;
+      }
+      const trailing = splitTrailingMarkers(child);
+      if (trailing) {
+        content.push(trailing.node);
+        lifted.push(...resolveAll(trailing.ranks));
         changed = true;
         continue;
       }
@@ -108,6 +171,12 @@ export function replaceImageMarkers(
     if (rank !== undefined) {
       const { attachmentId } = resolve(rank);
       if (attachmentId) content.push(imageNode(attachmentId));
+      changed = true;
+      continue;
+    }
+    const trailing = splitTrailingMarkers(node);
+    if (trailing) {
+      content.push(trailing.node, ...resolveAll(trailing.ranks));
       changed = true;
       continue;
     }

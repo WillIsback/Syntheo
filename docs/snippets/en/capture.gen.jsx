@@ -305,7 +305,7 @@ const SYN_LABELS = {
   "Unmute the microphone": "Unmute the microphone",
   "Unreachable": "Unreachable",
   "Updates": "Updates",
-  "Upload audio": "Upload audio",
+  "Upload media": "Upload media",
   "Upload transcript": "Upload transcript",
   "Use an AI provider": "Use an AI provider",
   "Use main language for summaries": "Use main language for summaries",
@@ -3489,7 +3489,7 @@ const SYN_IMP_HINT = "Empty note: the ••• menu offers both imports.";
 const synImpInitial = () => ({ stage: "prepare", phase: "importing", fraction: 0, elapsed: 0, hint: SYN_IMP_HINT });
 
 /**
- * Note vide, menu ••• (« Téléverser un audio », « Téléverser une transcription »)
+ * Note sans transcription, menu ••• (« Téléverser un média », « Téléverser une transcription »)
  * puis import audio : avancement dans la marge et capsule en état « Import ».
  */
 export const ImportScreen = ({ markers = true }) => {
@@ -3528,7 +3528,7 @@ export const ImportScreen = ({ markers = true }) => {
     { separator: true },
     ...(stage === "prepare"
       ? [
-          { label: L("Upload audio"), icon: I("Waveform"), onSelect: () => patch({ stage: "batch", phase: "importing", fraction: 0, elapsed: 0, hint: `File chosen: ${SYN_IMP_FILE} (52 min).` }) },
+          { label: L("Upload media"), icon: I("Waveform"), onSelect: () => patch({ stage: "batch", phase: "importing", fraction: 0, elapsed: 0, hint: `File chosen: ${SYN_IMP_FILE} (52 min).` }) },
           { label: L("Upload transcript"), icon: I("FileText"), onSelect: () => patch({ hint: "“Upload transcript”: choose a .vtt or .srt file; the timestamped text is added to the note." }) },
           { separator: true },
         ]

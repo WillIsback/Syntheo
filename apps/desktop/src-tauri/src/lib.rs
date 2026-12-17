@@ -5,7 +5,10 @@ mod asset_protocol;
 mod cli_status;
 mod commands;
 mod db;
+mod deep_link_registration;
 mod ext;
+mod machine_policy_cli;
+mod provision_api_key_cli;
 mod search_index;
 mod server_certificate;
 mod startup;
@@ -71,6 +74,22 @@ fn create_audio_provider(
 }
 
 pub fn main() {
+    // Appelé par l'installeur .msi en SYSTEM (issue 915) : rien d'autre ne
+    // démarre, ni runtime, ni verrou, ni fenêtre.
+    if let Some(code) = machine_policy_cli::run_if_requested() {
+        std::process::exit(code);
+    }
+
+    let context = tauri::generate_context!();
+    let identifier = context.config().identifier.clone();
+
+    // Lancé par le script de la DSI dans la session de l'utilisateur (issue
+    // 919) : dépose la clé d'API du serveur imposé, puis sort, avant runtime,
+    // verrous et fenêtre.
+    if let Some(code) = provision_api_key_cli::run_if_requested(&identifier) {
+        std::process::exit(code);
+    }
+
     // Keep a process-wide Tokio runtime for Tauri plugins, but leave it before
     // Builder::build(). tauri-plugin-single-instance's Linux setup uses zbus's
     // blocking Connection::build, which starts a nested runtime and panics if
@@ -80,9 +99,6 @@ pub fn main() {
         .build()
         .expect("tokio runtime");
     tauri::async_runtime::set(runtime.handle().clone());
-
-    let context = tauri::generate_context!();
-    let identifier = context.config().identifier.clone();
 
     // The single-instance plugin only starts with the builder, which is too
     // late to keep a second launch from racing an in-flight startup migration.
@@ -302,8 +318,12 @@ pub fn main() {
                 // https://v2.tauri.app/ko/plugin/deep-linking/#desktop-1
                 // Registration shells out to update-desktop-database/xdg-mime on Linux,
                 // which are missing on NixOS; failing setup here panics the app.
+                // The .msi registers the scheme machine-wide instead (issue 947).
                 use tauri_plugin_deep_link::DeepLinkExt;
-                if let Err(error) = app.deep_link().register_all() {
+                if deep_link_registration::registers_at_runtime(
+                    tauri::utils::platform::bundle_type(),
+                ) && let Err(error) = app.deep_link().register_all()
+                {
                     tracing::warn!(%error, "failed to register deep link handlers");
                 }
             }

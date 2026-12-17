@@ -1,8 +1,13 @@
 import type { Node as ProseMirrorNode } from "prosemirror-model";
-import { Plugin, PluginKey } from "prosemirror-state";
+import { NodeSelection, Plugin, PluginKey } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
-import type { FileHandlerConfig, FileUploadResult } from "./file-handler";
+import {
+  type FileHandlerConfig,
+  FileUploadError,
+  type FileUploadResult,
+  selectAfter,
+} from "./file-handler";
 
 // Issue 867 : sous WebKitGTK, une capture collée n'arrive pas dans
 // l'événement paste (aucun fichier, `handlePaste` du gestionnaire de
@@ -26,6 +31,10 @@ import type { FileHandlerConfig, FileUploadResult } from "./file-handler";
 // - Blob trouvé à l'ouverture d'un éditeur et absent du registre : tenté
 //   sans message. Encore vivant, il est enregistré ; mort (note enregistrée
 //   avant ce correctif), il reste tel quel.
+// - Issue 950 : WebKitGTK laisse la sélection de nœud sur l'image qu'il vient
+//   d'insérer ; la touche suivante, ou le collage suivant, la remplaçait. Le
+//   curseur passe après une image blob: nouvelle restée sélectionnée. Une
+//   image déjà présente, sélectionnée par l'utilisateur, le reste.
 
 type Outcome =
   | { status: "saved"; saved: FileUploadResult }
@@ -90,12 +99,18 @@ async function saveBlob(
   if (!blob) {
     return silent
       ? { status: "unreadable" }
-      : fail({ status: "failed" }, new Error("Could not read pasted image"));
+      : fail(
+          { status: "failed" },
+          new FileUploadError("unreadable", "Could not read pasted image"),
+        );
   }
   if (!extension) {
     return fail(
       { status: "failed" },
-      new Error(`Unsupported pasted image type: ${type || "unknown"}`),
+      new FileUploadError(
+        "unsupported_type",
+        `Unsupported pasted image type: ${type || "unknown"}`,
+      ),
     );
   }
   try {
@@ -135,6 +150,18 @@ function applyOutcome(view: EditorView, src: string, outcome: Outcome) {
 export function pastedBlobImagesPlugin(config: FileHandlerConfig) {
   return new Plugin({
     key: new PluginKey("pastedBlobImages"),
+    appendTransaction(transactions, oldState, newState) {
+      if (!transactions.some((tr) => tr.docChanged)) return null;
+      const selection = newState.selection;
+      if (
+        !(selection instanceof NodeSelection) ||
+        !isUnsavedBlobImage(selection.node) ||
+        unsavedBlobSources(oldState.doc).has(selection.node.attrs.src as string)
+      ) {
+        return null;
+      }
+      return selectAfter(newState.tr, selection.to);
+    },
     view(view) {
       const waiting = new Set<string>();
       const handle = (view: EditorView, silent: boolean) => {

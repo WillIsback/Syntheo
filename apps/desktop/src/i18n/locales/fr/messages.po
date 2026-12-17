@@ -82,6 +82,11 @@ msgstr "{0, plural, one {# modification dans la transcription} other {# modifica
 msgid "{0, plural, one {# meeting} other {# meetings}}"
 msgstr "{0, plural, one {# réunion} other {# réunions}}"
 
+#. placeholder {0}: group.sessionIds.length
+#: src/sidebar/toast/undo-delete-toast.tsx
+msgid "{0, plural, one {# note deleted} other {# notes deleted}}"
+msgstr "{0, plural, one {# note supprimée} other {# notes supprimées}}"
+
 #. placeholder {0}: rejected.length
 #: src/chat/components/message/tool/session-correction.tsx
 msgid "{0, plural, one {# suggested term was ignored: a dictionary term is a short name, without links or formatting.} other {# suggested terms were ignored: a dictionary term is a short name, without links or formatting.}}"
@@ -107,10 +112,15 @@ msgstr "{0, plural, one {Déplacer # réunion dans ce dossier :} other {Déplac
 msgid "{0, plural, one {Remove # meeting from its folder:} other {Remove # meetings from their folder:}}"
 msgstr "{0, plural, one {Retirer # réunion de son dossier :} other {Retirer # réunions de leur dossier :}}"
 
-#. placeholder {0}: group.sessionIds.length
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "{0} {noteLabel} deleted"
-msgstr "{0} {noteLabel} supprimé"
+#. placeholder {0}: variables.length
+#: src/templates/auto-format-error.ts
+msgid "{0, plural, one {The format uses an unknown variable: {names}. Allowed variables: {allowed}.} other {The format uses unknown variables: {names}. Allowed variables: {allowed}.}}"
+msgstr "{0, plural, one {Le format utilise une variable inconnue : {names}. Variables permises : {allowed}.} other {Le format utilise des variables inconnues : {names}. Variables permises : {allowed}.}}"
+
+#. placeholder {0}: filters.length
+#: src/templates/auto-format-error.ts
+msgid "{0, plural, one {Unknown filter: {filterNames}.} other {Unknown filters: {filterNames}.}}"
+msgstr "{0, plural, one {Filtre inconnu : {filterNames}.} other {Filtres inconnus : {filterNames}.}}"
 
 #. placeholder {0}: proposals.length
 #: src/session/components/pending-proposals-banner.tsx
@@ -278,7 +288,7 @@ msgstr "{tasks, plural, one {# tâche} other {# tâches}}"
 
 #: src/sidebar/toast/undo-delete-toast.tsx
 msgid "{title} deleted"
-msgstr "{title} supprimé"
+msgstr "Note supprimée : {title}"
 
 #: src/session/components/speaker-naming/speaker-card.tsx
 msgid "{turns, plural, one {# turn} other {# turns}}"
@@ -323,6 +333,11 @@ msgstr "1 résultat"
 #: src/folders/folder-actions.tsx
 msgid "A folder cannot be moved into one of its own subfolders."
 msgstr "Un dossier ne peut pas être déplacé dans l'un de ses propres sous-dossiers."
+
+#: src/session/components/folder-picker.tsx
+#: src/sidebar/folder-name-dialog.tsx
+msgid "A folder name can be at most {MAX_FOLDER_NAME_LENGTH} characters long."
+msgstr "Un nom de dossier compte au plus {MAX_FOLDER_NAME_LENGTH} caractères."
 
 #: src/folders/folder-actions.tsx
 msgid "A folder with this name already exists there."
@@ -442,6 +457,10 @@ msgstr "Ajouter"
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 msgid "Add \"{0}\""
 msgstr "Ajouter \"{0}\""
+
+#: src/session/components/outer-header/metadata/participants/dropdown.tsx
+msgid "Add \"<0>{name}</0>\""
+msgstr "Ajouter « <0>{name}</0> »"
 
 #: src/settings/automations/add-step-menu.tsx
 msgid "Add a step"
@@ -810,6 +829,14 @@ msgstr "Joindre du Markdown ou du texte"
 #: src/templates/auto-format-examples-dialog.tsx
 msgid "Attach up to three past summaries you like. Syntheo will learn how you prefer meeting notes to be structured and written."
 msgstr "Joignez jusqu'à trois synthèses antérieures que vous appréciez. Syntheo apprendra comment vous préférez que les notes de réunion soient structurées et rédigées."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Attachment not added: it is larger than 4 MB."
+msgstr "Pièce jointe non ajoutée : elle dépasse 4 Mo."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Attachment not added."
+msgstr "Pièce jointe non ajoutée."
 
 #: src/settings/general/index.tsx
 #: src/settings/general/permissions.tsx
@@ -2175,6 +2202,17 @@ msgstr "Saisissez une clé valide."
 msgid "Enter another name"
 msgstr "Saisir un autre nom"
 
+#: src/home/setup-banner-view.tsx
+#: src/onboarding/setup-status.tsx
+#: src/session/components/capsule/session-capsule.tsx
+#: src/session/components/living-document/transcription-failure.tsx
+#: src/session/components/note-input/enhanced/config-error.tsx
+#: src/settings/ai/shared/server-summary.tsx
+#: src/sidebar/toast/registry.tsx
+#: src/stt/transcription-key.ts
+msgid "Enter the key"
+msgstr "Saisir la clé"
+
 #: src/automations/command-confirmation-dialog.tsx
 msgid "Entered as {arg}"
 msgstr "Saisi comme {arg}"
@@ -2693,6 +2731,22 @@ msgstr "Identité"
 msgid "Ignore"
 msgstr "Ignorer"
 
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: it could not be read."
+msgstr "Image non ajoutée : elle n'a pas pu être lue."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: it is larger than 4 MB."
+msgstr "Image non ajoutée : elle dépasse 4 Mo."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added: this image format is not supported."
+msgstr "Image non ajoutée : ce format d'image n'est pas pris en charge."
+
+#: src/session/components/note-input/file-upload-error.ts
+msgid "Image not added."
+msgstr "Image non ajoutée."
+
 #: src/session/components/capsule/import-progress.tsx
 msgid "Import"
 msgstr "Import"
@@ -2879,8 +2933,16 @@ msgid "Key"
 msgstr "Clé"
 
 #: src/settings/ai/shared/server-failure-label.ts
+msgid "Key missing"
+msgstr "Clé manquante"
+
+#: src/settings/ai/shared/server-failure-label.ts
 msgid "Key refused"
 msgstr "Clé refusée"
+
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Key saved: the server accepts it."
+msgstr "Clé enregistrée : le serveur l'accepte."
 
 #: src/shared/open-note-dialog.tsx
 msgid "Keyboard shortcuts"
@@ -3147,6 +3209,10 @@ msgstr "Verrouiller l'application"
 msgid "Lock Note"
 msgstr "Verrouiller la note"
 
+#: src/shared/long-load-gate.tsx
+msgid "Log file:"
+msgstr "Journal :"
+
 #: src/settings/ai/llm/server-card.tsx
 msgid "Low"
 msgstr "Faible"
@@ -3272,6 +3338,10 @@ msgstr "Mesuré : ce poste est trop lent pour la transcription en direct."
 #: src/mesure/beta-data.tsx
 msgid "Measurements and pseudonym erased from this computer. Measurement is now off."
 msgstr "Mesures et pseudonyme effacés de ce poste. La mesure est désactivée."
+
+#: src/stt/select-upload-file.ts
+msgid "Media"
+msgstr "Média"
 
 #: src/settings/ai/llm/server-card.tsx
 msgid "Medium"
@@ -3456,6 +3526,7 @@ msgstr "Réduire"
 msgid "Missing output"
 msgstr "Sortie introuvable"
 
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "model"
 msgstr "modèle"
@@ -3644,6 +3715,11 @@ msgstr "Nouvelle automatisation"
 #: src/chat/components/toolbar-controls.tsx
 msgid "New chat"
 msgstr "Nouveau chat"
+
+#: src/chat/store/chat-title.ts
+msgctxt "fallback chat title"
+msgid "New chat"
+msgstr "Nouvelle discussion"
 
 #: src/folders/folder-actions.tsx
 #: src/folders/sidebar.tsx
@@ -3965,6 +4041,10 @@ msgstr "Pas assez de mots enregistrés ({wordCount}/{minWords} minimum)"
 msgid "Not found on this computer"
 msgstr "Introuvable sur cet ordinateur"
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Not now"
+msgstr "Plus tard"
+
 #: src/settings/ai/stt/on-device-card.tsx
 msgid "Not possible here"
 msgstr "Pas possible ici"
@@ -3984,10 +4064,6 @@ msgstr "Non testé"
 #: src/folders/project/folder-thread-card.tsx
 msgid "Not written yet. Update writes it from the summaries of the meetings in this folder, with your local model."
 msgstr "Pas encore rédigé. « Mettre à jour » le rédige à partir des synthèses des réunions de ce dossier, avec votre modèle local."
-
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "note"
-msgstr "note"
 
 #: src/settings/automations/workflow-test-panel.tsx
 msgid "Note"
@@ -4048,10 +4124,6 @@ msgstr "Note sur laquelle tester"
 #: src/session/components/living-document/summary-switcher-view.tsx
 msgid "Note view"
 msgstr "Vue de la note"
-
-#: src/sidebar/toast/undo-delete-toast.tsx
-msgid "notes"
-msgstr "notes"
 
 #: src/contacts/details-fields.tsx
 #: src/contacts/details-sections.tsx
@@ -4224,6 +4296,7 @@ msgstr "Ouvrir les autorisations"
 msgid "Open points"
 msgstr "Points ouverts"
 
+#: src/settings/ai/key-renewal/expiry-toast.ts
 #: src/settings/ai/shared/cleartext-confirmations.ts
 msgid "Open settings"
 msgstr "Ouvrir les réglages"
@@ -4367,6 +4440,10 @@ msgstr "Collez une synthèse précédente que vous aimez..."
 #: src/mesure/measure-dialog.tsx
 msgid "Paste or drop the version you actually sent. It stays in this window: only counts are saved, never text."
 msgstr "Collez ou déposez la version que vous avez réellement envoyée. Elle reste dans cette fenêtre : seuls des nombres sont enregistrés, jamais de texte."
+
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "Paste the copied key"
+msgstr "Coller la clé copiée"
 
 #: src/mesure/measure-dialog.tsx
 msgid "Paste the sent version here, or drop a .txt, .md, .html or .docx file."
@@ -5334,6 +5411,7 @@ msgstr "Version envoyée"
 msgid "Sentences that come from your notes appear in green. When off, your notes are shown in a separate block."
 msgstr "Les phrases tirées de vos notes s'affichent en vert. Désactivé, vos notes apparaissent dans un bloc séparé."
 
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "server address"
 msgstr "adresse du serveur"
@@ -5366,12 +5444,14 @@ msgid "Session title"
 msgstr "Titre de la session"
 
 #. placeholder {0}: managedParts.join(", ")
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/stt/use-stt-server.ts
 msgid "Set by your administrator: {0}."
 msgstr "Réglé par votre administrateur : {0}."
 
 #: src/session/components/note-input/enhanced/index.tsx
 #: src/settings/ai/llm/index.tsx
+#: src/settings/ai/llm/use-llm-server.ts
 #: src/settings/ai/shared/server-summary.tsx
 #: src/settings/ai/stt/use-stt-server.ts
 #: src/settings/general/update-section.tsx
@@ -6294,6 +6374,10 @@ msgstr "L'adresse doit commencer par https://"
 msgid "The address redirects to {target}. Syntheo does not follow redirects: use the final address."
 msgstr "L'adresse redirige vers {target}. Syntheo ne suit pas les redirections : utilisez l'adresse finale."
 
+#: src/shared/long-load-gate.tsx
+msgid "The administration policy on this computer prevents Syntheo from starting: its file (managed_settings.json) is invalid or was replaced by a link. Your existing data was left unchanged. Contact your IT department: Syntheo will start once the policy is fixed."
+msgstr "La politique d'administration de ce poste empêche Syntheo de démarrer : son fichier (managed_settings.json) est invalide ou a été remplacé par un lien. Vos données n'ont pas été modifiées. Contactez votre service informatique : Syntheo démarrera une fois la politique corrigée."
+
 #: src/folders/project/next-meeting-slot.tsx
 msgid "The agenda could not be proposed. Check the language model, then try again."
 msgstr "L'ordre du jour n'a pas pu être proposé. Vérifiez le modèle de langage, puis réessayez."
@@ -6430,6 +6514,10 @@ msgstr "L'import reprendra à la fin de l'écoute."
 msgid "The JSON body is not valid once the variables are filled in."
 msgstr "Le corps JSON n'est pas valide une fois les variables remplies."
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "The key could not be saved. Try again, or paste it with “Edit”."
+msgstr "La clé n'a pas pu être enregistrée. Réessayez, ou collez-la avec « Modifier »."
+
 #: src/settings/ai/wizard/check-step.tsx
 msgid "The key is accepted"
 msgstr "La clé est acceptée"
@@ -6505,6 +6593,10 @@ msgstr "La modification du mémo n'a pas pu être préparée."
 #: src/store/zustand/listener/muted-channels.ts
 msgid "The microphone and system audio are muted: nothing is being transcribed."
 msgstr "Le micro et le son système sont coupés : plus rien n'est transcrit."
+
+#: src/settings/ai/wizard/check-step.tsx
+msgid "The model {imposedModel} set by your administrator did not write a sentence. Tell your administrator."
+msgstr "Le modèle {imposedModel} réglé par votre administrateur n'a pas écrit de phrase. Prévenez votre administrateur."
 
 #: src/settings/ai/wizard/check-messages.ts
 msgid "The model {model} did not answer in time. The server may be busy."
@@ -6744,9 +6836,21 @@ msgstr "Le serveur refuse pour l'instant de nouvelles demandes : le quota de ce
 msgid "The server ran into a problem (error {status}). It may still be starting: wait a minute, then test again."
 msgstr "Le serveur a rencontré un problème (erreur {status}). Il démarre peut-être encore : patientez une minute, puis relancez le test."
 
+#: src/settings/ai/shared/paste-key-offer.tsx
+msgid "The server recognizes this key, but the account has no access to this service. Ask whoever manages your account."
+msgstr "Le serveur reconnaît cette clé, mais le compte n'a pas accès à ce service. Adressez-vous à la personne qui gère votre compte."
+
+#: src/settings/ai/llm/server-card.tsx
+msgid "The server refused the {levelLabel} level for this model: requests are sent without it. Choose Auto or another level."
+msgstr "Le serveur refuse le niveau {levelLabel} pour ce modèle : les requêtes partent sans lui. Choisissez Auto ou un autre niveau."
+
 #: src/settings/ai/shared/server-card.tsx
 msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Edit”."
 msgstr "Le serveur a refusé la clé. Vérifiez que vous l'avez copiée en entier, ou demandez-en une nouvelle, puis cliquez sur « Modifier »."
+
+#: src/settings/ai/shared/server-card.tsx
+msgid "The server refused the key. Check that you copied all of it, or ask for a new one, then click “Enter the key”."
+msgstr "Le serveur a refusé la clé. Vérifiez que vous l'avez copiée en entier, ou demandez-en une nouvelle, puis cliquez sur « Saisir la clé »."
 
 #: src/shared/service-error.ts
 msgid "The server refused the request. Check that the API key is allowed to use this model."
@@ -6789,10 +6893,6 @@ msgstr "Le serveur transcrit avec le modèle qu'il a chargé, quel que soit le m
 msgid "The service is temporarily unavailable. Try again in a few minutes."
 msgstr "Le service est momentanément indisponible. Réessayez dans quelques minutes."
 
-#: src/shared/long-load-gate.tsx
-msgid "The settings file managed by your organization (managed_settings.json) is invalid, so Syntheo does not start. Your existing data was left unchanged. Contact your administrator: Syntheo will start once the file is fixed."
-msgstr "Le fichier de réglages géré par votre organisation (managed_settings.json) est invalide : Syntheo ne démarre pas. Vos données n'ont pas été modifiées. Adressez-vous à votre administrateur : Syntheo démarrera une fois le fichier corrigé."
-
 #: src/dictation/shortcut-error.ts
 msgid "The shortcut was not set up in time. Try again and approve your desktop's shortcut prompt."
 msgstr "Le raccourci n'a pas été configuré à temps. Réessayez et acceptez la demande de raccourci de votre bureau."
@@ -6812,6 +6912,23 @@ msgstr "La synthèse est écrite par un modèle d'IA qui tourne sur un serveur. 
 #: src/templates/template-generator-bar.tsx
 msgid "The summary server did not respond. Check that it is running, then try again."
 msgstr "Le serveur de synthèse n'a pas répondu. Vérifiez qu'il est démarré, puis réessayez."
+
+#: src/session/components/note-input/enhanced/config-error.tsx
+msgid "The summary server is set up; only its key is missing to generate a summary of this transcript."
+msgstr "Le serveur de synthèse est configuré : seule sa clé manque pour résumer cette transcription."
+
+#: src/session/components/note-input/enhanced/config-error.tsx
+#: src/sidebar/toast/registry.tsx
+msgid "The summary server needs a key"
+msgstr "Le serveur de synthèse demande une clé"
+
+#: src/home/setup-banner-view.tsx
+msgid "The summary server needs a key: your notes won't get a summary."
+msgstr "Le serveur de synthèse demande une clé : vos notes n'auront pas de synthèse."
+
+#: src/session/summary-key.ts
+msgid "The summary server needs a key. Enter it to get a summary."
+msgstr "Le serveur de synthèse demande une clé. Saisissez-la pour obtenir la synthèse."
 
 #: src/session/components/speaker-naming/bar.tsx
 msgid "The summary still mentions unnamed speakers."
@@ -6907,6 +7024,18 @@ msgstr "Le programme de transcription de ce poste a été modifié. Réinstallez
 #: src/stt/on-device.ts
 msgid "The transcription program or its models have been modified or are missing. Reinstall Syntheo or install the models again."
 msgstr "Le programme de transcription ou ses modèles ont été modifiés ou manquent. Réinstallez Syntheo ou installez à nouveau les modèles."
+
+#: src/sidebar/toast/registry.tsx
+msgid "The transcription server needs a key"
+msgstr "Le serveur de transcription demande une clé"
+
+#: src/home/setup-banner-view.tsx
+msgid "The transcription server needs a key: you won't be able to record a meeting."
+msgstr "Le serveur de transcription demande une clé : vous ne pourrez pas enregistrer de réunion."
+
+#: src/stt/transcription-key.ts
+msgid "The transcription server needs a key. Enter it to transcribe."
+msgstr "Le serveur de transcription demande une clé. Saisissez-la pour transcrire."
 
 #: src/stt/live-transcript-interrupted.ts
 msgid "the transcription service"
@@ -7178,6 +7307,10 @@ msgstr "Ce résultat s'applique désormais."
 msgid "This server answers as {detectedLabel}."
 msgstr "Ce serveur répond comme {detectedLabel}."
 
+#: src/settings/ai/shared/server-card.tsx
+msgid "This server asks for a key. Enter the one you were given."
+msgstr "Ce serveur demande une clé. Saisissez celle qui vous a été remise."
+
 #: src/settings/ai/stt/advanced.tsx
 msgid "This server has no diarization model loaded: transcripts will not tell speakers apart."
 msgstr "Ce serveur n'a pas chargé de modèle de diarisation : les transcriptions ne distingueront pas les intervenants."
@@ -7271,6 +7404,7 @@ msgstr "Transcription…"
 
 #: src/session/components/outer-header/overflow/export-modal.tsx
 #: src/settings/automations/markdown-export-options.tsx
+#: src/stt/select-upload-file.ts
 msgid "Transcript"
 msgstr "Transcription"
 
@@ -7683,12 +7817,12 @@ msgstr "Cette version de test ne recherche pas de mises à jour."
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
 #: src/stt/select-upload-file.ts
-msgid "Upload audio"
-msgstr "Téléverser un audio"
+msgid "Upload media"
+msgstr "Téléverser un média"
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
-msgid "Upload audio or a transcript file to populate this note."
-msgstr "Téléversez un fichier audio ou une transcription pour renseigner cette note."
+msgid "Upload media or a transcript file to populate this note."
+msgstr "Téléversez un média ou une transcription pour renseigner cette note."
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
@@ -8159,6 +8293,10 @@ msgstr "Vos notes ont changé depuis cette synthèse."
 #: src/settings/ai/llm/no-server-card.tsx
 msgid "Your notes only go to the server you choose, and Syntheo checks the connection before using it."
 msgstr "Vos notes ne partent que vers le serveur que vous choisissez, et Syntheo vérifie la connexion avant de s'en servir."
+
+#: src/settings/ai/key-renewal/expiry-toast.ts
+msgid "Your server key expires on {date}."
+msgstr "La clé de votre serveur expire le {date}."
 
 #: src/services/enhancer/summary-notification.ts
 msgid "Your summary is ready."

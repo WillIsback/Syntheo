@@ -1,4 +1,19 @@
+import { t } from "@lingui/core/macro";
 import { generateText, type LanguageModel } from "ai";
+
+/**
+ * Titre de repli enregistré pour une discussion sans demande lisible. Il
+ * reste en anglais en base et n'est traduit qu'à l'affichage (issue 826) :
+ * les discussions déjà enregistrées suivent ainsi la langue de l'interface.
+ */
+export const FALLBACK_CHAT_TITLE = "New chat";
+
+/** Titre affiché : le repli est traduit, tout autre titre est gardé tel quel. */
+export function displayChatTitle(title: string): string {
+  return title.trim() === FALLBACK_CHAT_TITLE
+    ? t({ message: "New chat", context: "fallback chat title" })
+    : title;
+}
 
 const FALLBACK_CHAT_TITLE_MAX_LENGTH = 50;
 const GENERATED_CHAT_TITLE_MAX_LENGTH = 60;
@@ -8,7 +23,7 @@ export function createFallbackChatTitle(initialRequest: string): string {
   const title = normalizeTitleText(initialRequest);
 
   if (!title) {
-    return "New chat";
+    return FALLBACK_CHAT_TITLE;
   }
 
   return truncateTitle(title, FALLBACK_CHAT_TITLE_MAX_LENGTH);

@@ -64,6 +64,24 @@ describe("TranscriptEmptyState", () => {
     }
   });
 
+  // Issue 970 : en français, les deux boutons côte à côte dépassaient la
+  // marge (~280 px) ; ils passent à la ligne au lieu de déborder.
+  it("wraps the import buttons instead of overflowing a narrow margin", () => {
+    render(
+      <TranscriptEmptyState
+        isBatching={false}
+        onUploadAudio={vi.fn()}
+        onUploadTranscript={vi.fn()}
+      />,
+    );
+
+    const row = screen.getByRole("button", { name: "Upload media" })
+      .parentElement as HTMLElement;
+    expect(row.className.split(" ")).toEqual(
+      expect.arrayContaining(["flex-wrap", "justify-center"]),
+    );
+  });
+
   it("hides the stop control while importing audio", () => {
     render(<TranscriptEmptyState isBatching phase="importing" />);
 
@@ -87,5 +105,28 @@ describe("TranscriptEmptyState", () => {
     ).toContain("text-sm");
 
     expect(screen.queryByRole("button", { name: "Re-transcribe" })).toBeNull();
+  });
+  // Issue 975 : sans bouton d'import, l'écran n'invite pas à téléverser.
+  it("does not ask to upload when no import button is offered", () => {
+    render(<TranscriptEmptyState />);
+
+    expect(screen.getByText("No transcript available")).toBeTruthy();
+    expect(
+      screen.queryByText(
+        "Upload media or a transcript file to populate this note.",
+      ),
+    ).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("keeps the upload hint next to the import buttons", () => {
+    render(<TranscriptEmptyState onUploadAudio={vi.fn()} />);
+
+    expect(
+      screen.getByText(
+        "Upload media or a transcript file to populate this note.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Upload media" })).toBeTruthy();
   });
 });

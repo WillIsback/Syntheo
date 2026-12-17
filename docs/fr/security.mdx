@@ -70,7 +70,7 @@ La version 0.8.1 traite les constats faibles ou pour information sur les fichier
 ### Recommandations aux organisations qui déploient
 
 - **Version publiée uniquement** : n'installez jamais une préversion de développement (alpha « devtools ») sur un poste de travail.
-- **Serveurs en HTTPS** : imposez le serveur de transcription par `managed_settings.json` (voir [Déploiement en entreprise](#déploiement-en-entreprise)) ; le fichier refuse le HTTP clair. Le serveur de synthèse ne peut pas être imposé par ce fichier, seulement désactivé : vérifiez sur chaque poste que son adresse est en `https://`. N'acceptez aucune adresse en HTTP clair, même confirmée.
+- **Serveurs en HTTPS** : imposez les serveurs de transcription et de synthèse par `managed_settings.json` (voir [Déploiement en entreprise](#déploiement-en-entreprise)) ; le fichier refuse le HTTP clair. Sans fichier, vérifiez sur chaque poste que leurs adresses sont en `https://`. N'acceptez aucune adresse en HTTP clair, même confirmée.
 - **Mises à jour pilotées** : `automatic_updates` à `false`, puis déployez les versions validées après contrôle de `SHA256SUMS` et de l'attestation de provenance publiés avec chaque release.
 - **Postes protégés** : chiffrement du disque et verrouillage de session. Les notes et transcriptions sont stockées en clair (voir [Protéger le poste](#protéger-le-poste)).
 - **Information des participants** : l'application rappelle à l'utilisateur, au début de chaque capture, d'informer les participants ; elle ne les informe pas elle-même. Fixez la règle d'information dans vos consignes d'usage.
@@ -126,11 +126,30 @@ Sous Windows, **Paramètres → Avancé → Confidentialité** → « Verrouille
 
 ## Déploiement en entreprise
 
-Un administrateur peut imposer certains réglages en plaçant un fichier `managed_settings.json` dans le dossier de données, à côté de `app.db`. Les réglages qu'il fixe ne sont plus modifiables dans l'application. Un fichier invalide empêche Syntheo de démarrer. Le fichier est relu à chaque lancement : une restriction retirée du fichier (ou le fichier supprimé) revient à sa valeur par défaut au lancement suivant ; un serveur, un modèle ou un choix d'enregistrement imposé puis libéré reste tel quel, de nouveau modifiable.
+Un administrateur peut imposer certains réglages avec un fichier `managed_settings.json`. Le guide pas à pas (`.msi`, Intune, GPO, clés d'API) est dans [Déployer Syntheo dans une organisation](/fr/deploy-organization). Syntheo cherche ce fichier d'abord dans un dossier commun à tout le poste :
+
+| Système | Emplacement pour tout le poste |
+| --- | --- |
+| Windows | `%ProgramData%\Syntheo\managed_settings.json` (en général `C:\ProgramData\Syntheo\`) |
+| macOS | `/Library/Application Support/Syntheo/managed_settings.json` |
+| Linux | `/etc/syntheo/managed_settings.json` |
+
+Si ce fichier existe, il s'applique seul : un `managed_settings.json` placé dans le dossier de données de l'utilisateur, à côté de `app.db`, est alors ignoré, et le journal de l'application l'indique. Sans fichier pour le poste, Syntheo lit celui du dossier de données ; l'utilisateur peut toutefois supprimer ce dernier, préférez donc l'emplacement du poste. Le fichier du poste est ouvert tel quel : s'il est un lien symbolique, ou si le dossier `Syntheo` qui le contient est un lien ou un point de jonction, Syntheo refuse de démarrer, à condition que ce lien appartienne à l'administration ; posé par un autre compte, il est ignoré comme absent. Le fichier du poste et son dossier doivent aussi être tenus par l'administration : sous Windows, ils appartiennent à SYSTEM, à Administrateurs ou à TrustedInstaller, et aucun autre compte ne peut les modifier ; sous Linux et macOS, ils appartiennent à `root` et ne sont modifiables que par lui. Sinon, la politique est ignorée comme absente et le journal l'indique : un utilisateur ne peut ni imposer de réglage aux autres comptes ni bloquer leur démarrage (voir [Installeur .exe](/fr/deploy-organization#installeur-exe)).
+
+Sous Windows, l'installeur `.msi` dépose ce fichier avec la propriété `POLICY_FILE` :
+
+```powershell
+msiexec /i Syntheo-windows-x64.msi /qn POLICY_FILE="\\serveur\partage\managed_settings.json"
+```
+
+L'installeur crée toujours le dossier `%ProgramData%\Syntheo`, même sans `POLICY_FILE`, avec ces droits : écriture pour Administrateurs et SYSTEM, lecture seule pour les utilisateurs, sans héritage des droits de `C:\ProgramData`. Un dossier `Syntheo` qui existait déjà sans appartenir à Administrateurs ou à SYSTEM, ou qui est un lien ou un point de jonction, est renommé `Syntheo.untrusted-<date>` et remplacé par un dossier neuf. Le fichier donné est validé avant la copie : s'il est invalide ou illisible, l'installation échoue et le journal de l'installeur (`msiexec /l*v`) dit pourquoi. L'installeur tourne avec le compte de l'ordinateur : un partage réseau doit être lisible par « Ordinateurs du domaine ». Une mise à jour sans `POLICY_FILE` garde le fichier en place ; une désinstallation retire le dossier. L'installeur `.exe` ne dépose pas de politique : avec lui, vérifiez que les utilisateurs standard ne peuvent ni modifier ni supprimer le dossier `Syntheo` et son fichier, car par défaut ils peuvent créer des dossiers dans `C:\ProgramData`.
+
+Les réglages qu'il fixe ne sont plus modifiables dans l'application. Un fichier invalide empêche Syntheo de démarrer. Le fichier est relu à chaque lancement : une restriction retirée du fichier (ou le fichier supprimé) revient à sa valeur par défaut au lancement suivant ; un serveur, un modèle ou un choix d'enregistrement imposé puis libéré reste tel quel, de nouveau modifiable.
 
 Les réglages les plus utiles à une DSI :
 
-- **Serveur de transcription imposé en HTTPS** : `stt:openai` ou `stt:nvidia`, avec `current_stt_provider` et `current_stt_model`. L'adresse doit être en `https://` : le fichier n'accepte pas le HTTP clair, même vers un réseau privé. Dans **Paramètres › Mes serveurs › Transcription**, la carte « Mon serveur » affiche alors la mention « Réglé par votre administrateur », suivie de ce qui est imposé (par exemple « Réglé par votre administrateur : modèle. ») quand le fichier ne fixe pas tout, et ne fige que ce que le fichier impose : l'adresse, sans champ de saisie ni « Réinitialiser ce serveur… », quand `stt:<id>` la fixe ; le protocole quand `current_stt_provider` est fixé ; le modèle quand `current_stt_model` l'est, affiché même avant la saisie d'une adresse. Le reste se règle normalement : sans `current_stt_model`, le modèle se choisit dans la liste. « Tester la connexion » reste disponible, et la clé d'API, que le fichier laisse vide, se saisit toujours sous « Avancé ». Voir [Passer son serveur en HTTPS](/fr/ai-setup#passer-son-serveur-en-https).
+- **Serveur de transcription imposé en HTTPS** : `stt:openai` ou `stt:nvidia`, avec `current_stt_provider` et `current_stt_model`. L'adresse doit être en `https://` : le fichier n'accepte pas le HTTP clair, même vers un réseau privé. Dans **Paramètres › Mes serveurs › Transcription**, la carte « Mon serveur » affiche alors la mention « Réglé par votre administrateur », suivie de ce qui est imposé (par exemple « Réglé par votre administrateur : modèle. ») quand le fichier ne fixe pas tout, et ne fige que ce que le fichier impose : l'adresse, sans champ de saisie ni « Réinitialiser ce serveur… », quand `stt:<id>` la fixe ; le protocole quand `current_stt_provider` est fixé ; le modèle quand `current_stt_model` l'est, affiché même avant la saisie d'une adresse. Le reste se règle normalement : sans `current_stt_model`, le modèle se choisit dans la liste. « Tester la connexion » reste disponible, et la clé d'API, que le fichier laisse vide, se saisit toujours sous « Avancé ». Sans clé enregistrée, seul le test de connexion interroge le serveur : s'il refuse (401 ou 403), aucune écoute, aucun import ni aucune dictée ne part vers lui, l'accueil affiche la transcription « À régler » et la carte propose « Saisir la clé ». Voir [Passer son serveur en HTTPS](/fr/ai-setup#passer-son-serveur-en-https).
+- **Serveur de synthèse imposé en HTTPS** : `llm:custom`, avec `current_llm_provider` à `"custom"` et `current_llm_model`. L'adresse suit les mêmes règles que celle de la transcription : `https://` uniquement, sans identifiants, et une clé d'API vide. Dans **Paramètres › Synthèse**, la carte « Mon serveur » affiche la mention « Réglé par votre administrateur », suivie de ce qui est imposé (par exemple « Réglé par votre administrateur : modèle. ») quand le fichier ne fixe pas tout, et ne fige que ce que le fichier impose : l'adresse quand `llm:custom` la fixe, le modèle quand `current_llm_model` l'est. L'assistant « Configurer un serveur » ne propose pas de changer ce qui est imposé : un modèle imposé est le seul vérifié par la phrase de test. La clé d'API se saisit toujours sous « Avancé ». Sans clé enregistrée, seul le test de connexion interroge le serveur : s'il refuse (401 ou 403), aucune synthèse ni question au chat ne part, l'accueil affiche la synthèse « À régler » et la carte propose « Saisir la clé », qui ouvre l'assistant sur la clé.
 - **Pas de recherche de mise à jour au démarrage** : `automatic_updates` à `false`. Syntheo ne contacte plus GitHub au lancement, et l'interrupteur « Rechercher les mises à jour au démarrage » de **Paramètres › Profil** est désactivé avec la mention « Réglé par votre administrateur. ». Une recherche manuelle reste possible depuis cette section et depuis la zone de notification. Voir [Mettre à jour](/fr/desktop-installation#mettre-à-jour).
 - **Pas de modèle de langage** : `intelligence_disabled` à `true`, avec `current_llm_provider` et `current_llm_model` à `""`. Aucune demande n'est envoyée à un serveur LLM : pas de synthèse ni de chat (« Demander à la note », « Demander au dossier » et `Ctrl+J` ne sont plus proposés), et la page **Paramètres › Synthèse** affiche « Réglé par votre administrateur. » sans interroger le serveur ; un import d'enregistrement demandé par un agent (CLI ou MCP, `import_recording`) est refusé. La transcription reste disponible.
 
@@ -144,6 +163,13 @@ Les réglages les plus utiles à une DSI :
       "type": "stt",
       "api_key": "",
       "base_url": "https://asr.exemple.fr/v1"
+    },
+    "current_llm_provider": "custom",
+    "current_llm_model": "nom-du-modele-de-synthese",
+    "llm:custom": {
+      "type": "llm",
+      "api_key": "",
+      "base_url": "https://synthese.exemple.fr/v1"
     }
   }
 }
@@ -157,7 +183,9 @@ Les réglages les plus utiles à une DSI :
     | `current_stt_model` | identifiant non vide (200 caractères au plus) |
     | `stt:openai`, `stt:nvidia` | objet `{ "type": "stt", "api_key": "", "base_url": "https://…" }` : URL en HTTPS uniquement, sans identifiants ni paramètres (les blancs en tête et en fin sont ignorés), clé obligatoirement vide |
     | `intelligence_disabled` | `true` uniquement |
-    | `current_llm_provider`, `current_llm_model` | `""` uniquement |
+    | `current_llm_provider` | `custom`, ou `""` pour couper la synthèse |
+    | `current_llm_model` | identifiant non vide (200 caractères au plus), ou `""` pour couper la synthèse |
+    | `llm:custom` | objet `{ "type": "llm", "api_key": "", "base_url": "https://…" }` : mêmes règles que `stt:<id>` |
     | `auto_start_scheduled_meetings` | `true` ou `false` |
     | `audio_retention` | `"none"` uniquement (l'audio n'est de toute façon jamais conservé) |
     | `automatic_updates` | `false` uniquement : coupe la recherche de mise à jour au démarrage (voir ci-dessus) |
@@ -170,6 +198,8 @@ Les réglages les plus utiles à une DSI :
     Toute autre clé, ou toute autre valeur, rend le fichier invalide. Le fichier ne peut contenir aucun secret : une clé API se saisit sur chaque poste.
   </Accordion>
 </AccordionGroup>
+
+Pour déposer la clé d'API d'un serveur imposé sans la saisir sur chaque poste, un script lancé dans la session de l'utilisateur (script d'ouverture de session, script Intune exécuté avec les informations de l'utilisateur) passe la clé sur l'entrée standard de `syntheo.exe --provision-api-key synthesis` (serveur `llm:custom`) ou `syntheo.exe --provision-api-key transcription` (serveur `stt:<id>`). La clé est rangée dans le trousseau du système comme si elle avait été saisie dans l'application ; relancer la commande la remplace. La commande refuse la clé si la politique n'impose pas de serveur pour cette catégorie, n'ouvre aucune fenêtre, n'affiche jamais la clé et rend un code de sortie non nul en cas d'échec. La clé ne se passe jamais en argument, visible dans la liste des processus.
 
 Pour un serveur de modèles fourni par l'organisation, dont Albert API pour les administrations de l'État, et pour adapter Syntheo à votre système d'information, voir [Serveur fourni par votre organisation](/fr/organization-server).
 

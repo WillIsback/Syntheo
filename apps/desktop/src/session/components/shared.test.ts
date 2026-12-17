@@ -6,7 +6,6 @@ import { computeCurrentNoteTab } from "@syntheo/utils/session";
 import {
   hasStoredNoteContent,
   useCanShowTranscript,
-  useCurrentNoteHasContent,
   useSessionNoteView,
 } from "./shared";
 
@@ -94,47 +93,6 @@ describe("useSessionNoteView", () => {
     const { result } = renderHook(() => useSessionNoteView("session-1", view));
 
     expect(result.current).toEqual({ type: "transcript" });
-  });
-});
-
-describe("useCurrentNoteHasContent", () => {
-  beforeEach(() => {
-    hoisted.hasTranscript = false;
-    hoisted.rawMd = "";
-    hoisted.enhancedContent = "";
-  });
-
-  it("reads raw note content from SQLite", () => {
-    hoisted.rawMd = "Meeting notes";
-
-    const { result } = renderHook(() =>
-      useCurrentNoteHasContent("session-1", { type: "raw" }),
-    );
-
-    expect(result.current).toBe(true);
-  });
-
-  it("reads enhanced note content from SQLite", () => {
-    hoisted.enhancedContent = "Summary";
-
-    const { result } = renderHook(() =>
-      useCurrentNoteHasContent("session-1", {
-        type: "enhanced",
-        id: "note-1",
-      }),
-    );
-
-    expect(result.current).toBe(true);
-  });
-
-  it("reads transcript presence from SQLite", () => {
-    hoisted.hasTranscript = true;
-
-    const { result } = renderHook(() =>
-      useCurrentNoteHasContent("session-1", { type: "transcript" }),
-    );
-
-    expect(result.current).toBe(true);
   });
 });
 

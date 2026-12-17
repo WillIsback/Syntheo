@@ -10,7 +10,7 @@ import {
 import type { ListedModel } from "./model-capabilities";
 
 import { useIntelligenceDisabled } from "~/settings/managed";
-import { useAiProviders } from "~/settings/providers";
+import { useAiProvidersState } from "~/settings/providers";
 import { useSettingsReady } from "~/settings/queries";
 import { useConfigValue } from "~/shared/config";
 
@@ -65,11 +65,15 @@ export function useServerConnection(kind: ServerKind) {
   // (managed_app_settings) ; le blocage vaut aussi pour la copie
   // d'app_settings.
   const disabled = kind === "llm" && intelligence.managed;
-  const blocked = kind === "llm" && (!settingsReady || intelligence.blocked);
   const sttProvider = useConfigValue("current_stt_provider");
-  const providers = useAiProviders(kind);
+  const { providers, pendingProviderIds } = useAiProvidersState(kind);
   const providerId = resolveServerProviderId(kind, sttProvider, providers);
   const config = providers[`${kind}:${providerId}`];
+  // Clé enregistrée pas encore lue au coffre : la sonde attend, sinon elle
+  // partirait sans clé vers le serveur (issue 904).
+  const keyPending = pendingProviderIds.has(`${kind}:${providerId}`);
+  const blocked =
+    keyPending || (kind === "llm" && (!settingsReady || intelligence.blocked));
   const baseUrl = String(config?.base_url ?? "").trim();
   const apiKey = String(config?.api_key ?? "").trim();
 
@@ -94,9 +98,18 @@ export function useServerConnection(kind: ServerKind) {
     baseUrl,
     apiKey,
     disabled,
-    state: toConnectionState(baseUrl, query),
+    // La sonde partira dès la clé lue : la carte la montre déjà en cours.
+    state:
+      keyPending && baseUrl
+        ? ({ status: "testing" } as const)
+        : toConnectionState(baseUrl, query),
     // Heure de la dernière sonde réussie ou non (0 avant la première).
     checkedAt: query.dataUpdatedAt,
+    // Dernière réponse de la sonde, gardée pendant une nouvelle sonde, et
+    // sonde terminée au moins une fois (réponse ou erreur) : la synthèse
+    // d'un serveur sans clé s'en sert (issue 939).
+    lastProbe: query.data,
+    probeSettled: query.data !== undefined || query.isError,
     // refetch ignore `enabled` : sans cette garde, « Tester » sonderait un
     // serveur LLM bloqué.
     test: () => {

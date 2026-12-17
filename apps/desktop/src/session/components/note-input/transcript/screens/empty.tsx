@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Square, WarningCircle, Waveform } from "@syntheo/ui/components/icons";
 import { Button } from "@syntheo/ui/components/ui/button";
 import { Spinner } from "@syntheo/ui/components/ui/spinner";
+import { cn } from "@syntheo/utils";
 
 import { formatRemainingTime, useRemainingSeconds } from "~/stt/batch-eta";
 
@@ -93,23 +94,28 @@ export function TranscriptEmptyState({
     );
   }
 
+  // Issue 975 : l'invitation à téléverser n'apparaît qu'avec un bouton d'import.
+  const canUpload = Boolean(onUploadAudio || onUploadTranscript);
+
   return (
     <div className="flex h-full min-h-[400px] flex-col items-center justify-center px-6 text-center">
       <Waveform
         aria-hidden
         className="text-muted-foreground mb-5 size-9 stroke-[1.5]"
       />
-      <div className="mb-6 flex max-w-md flex-col gap-2">
+      <div className={cn("flex max-w-md flex-col gap-2", canUpload && "mb-6")}>
         <p className="text-base font-medium">{t`No transcript available`}</p>
-        <p className="text-muted-foreground text-sm leading-relaxed">
-          {t`Upload audio or a transcript file to populate this note.`}
-        </p>
+        {canUpload && (
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            {t`Upload media or a transcript file to populate this note.`}
+          </p>
+        )}
       </div>
-      {(onUploadAudio || onUploadTranscript) && (
-        <div className="flex items-center gap-2">
+      {canUpload && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
           {onUploadAudio && (
             <Button variant="outline" size="sm" onClick={onUploadAudio}>
-              {t`Upload audio`}
+              {t`Upload media`}
             </Button>
           )}
           {onUploadTranscript && (

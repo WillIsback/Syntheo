@@ -36,6 +36,7 @@ const mocks = vi.hoisted(() => ({
   createSession: vi.fn(),
   openNew: vi.fn(),
   transitionChatMode: vi.fn(),
+  askFolder: vi.fn(),
   folderPaths: [] as string[],
   menu: [] as Array<{ id?: string; action?: () => void }>,
 }));
@@ -164,6 +165,9 @@ vi.mock("~/session/folder-catalog", () => ({
     return path;
   },
 }));
+
+// « Demander au dossier » a ses propres tests (chat/ask-folder.test.ts).
+vi.mock("~/chat/ask-folder", () => ({ askFolder: mocks.askFolder }));
 
 vi.mock("~/session/queries", () => ({
   useFolderIcons: () => ({}),
@@ -494,13 +498,14 @@ describe("Folder project page", () => {
     });
   });
 
-  it("asks the folder in the chat", () => {
+  // Issue 859 : le bouton pose la mention @dossier, comme la palette.
+  it("asks the folder in the chat with the folder mentioned", () => {
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Ask the folder" }));
 
     expect(useFolderSelection.getState().selectedPath).toBe("Atlas");
-    expect(mocks.transitionChatMode).toHaveBeenCalledWith({ type: "OPEN" });
+    expect(mocks.askFolder).toHaveBeenCalledExactlyOnceWith("Atlas", "");
   });
 
   // Issue 502 : modèle de compte rendu par défaut du dossier.

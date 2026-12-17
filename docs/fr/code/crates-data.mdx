@@ -72,7 +72,7 @@ Les modules de `crates/db-app/src` et les pages qu'ils alimentent :
 | `webhook_ops`, `webhook_types` | Endpoints de webhook, secrets et journal des livraisons | [Référence des webhooks](/fr/reference/webhooks) |
 | `contact_ops` | Personnes et organisations | [Contacts](/fr/contacts) |
 | `folder_catalog_ops`, `attachment_ops` | Dossiers et pièces jointes des notes et dossiers | [Notes](/fr/notes) |
-| `managed_settings` | Paramètres imposés, dont la rétention audio limitée à « aucune » | [Données et confidentialité](/fr/data-and-privacy), [Sécurité](/fr/security) |
+| `managed_settings` | Paramètres imposés, dont la rétention audio limitée à « aucune » ; la politique du poste (`managed_settings/machine.rs`, lien symbolique refusé) passe avant celle du profil ; le `.msi` la dépose par `syntheo.exe --install-machine-policy` (`managed_settings/install.rs`, dossier créé avec ses droits) | [Données et confidentialité](/fr/data-and-privacy), [Sécurité](/fr/security) |
 | `session_audio_ops`, `capture_lifecycle_ops`, `session_hold` | Marqueurs de capture et suivi de l'audio de session | [Données et confidentialité](/fr/data-and-privacy) |
 | `session_purge` | Suppression locale d'une session | [Données et confidentialité](/fr/data-and-privacy) |
 | `legacy_voiceprints` | Purge des empreintes vocales héritées d'anciennes versions | aucune |

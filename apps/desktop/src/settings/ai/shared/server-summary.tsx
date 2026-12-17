@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { isCleartextRemoteUrl } from "@syntheo/provider-validation";
 
 import { CleartextNotice } from "./cleartext-warning";
+import { PasteKeyOffer } from "./paste-key-offer";
 import {
   ServerCard,
   ServerFailureBanner,
@@ -54,6 +55,14 @@ export function ServerSummaryCard({
     `current_${kind}_model`,
   ].every((id) => managed.has(id));
   const host = hostOf(baseUrl);
+  // Serveur sans clé qui refuse la sonde (issue 939) : la clé manque. Un
+  // bouton y mène, même quand tout le reste est imposé.
+  const refused =
+    state.status === "failed" && state.failure.reason === "unauthorized";
+  const keyMissing = refused && !apiKey;
+  // Sous politique, « Modifier » n'existe pas (issue 945) : une clé refusée
+  // se change aussi par « Saisir la clé ».
+  const keyButton = keyMissing || (refused && allManaged);
   // Le rappel ne vaut que pour une adresse qui sert : pas pour une synthèse
   // coupée.
   const blocked = useIntelligenceDisabled().blocked && kind === "llm";
@@ -101,22 +110,33 @@ export function ServerSummaryCard({
     summary = (
       <div className="flex flex-wrap items-center justify-between gap-2">
         {line ? <p className="text-[13px]">{line}</p> : <span />}
-        {allManaged ? (
-          <p
-            data-testid={`${kind}-server-managed`}
-            className="text-muted-foreground text-[13px]"
-          >
-            <Trans>Set by your administrator.</Trans>
-          </p>
-        ) : (
-          <button
-            type="button"
-            className={BUTTON}
-            onClick={() => openServerWizard(kind)}
-          >
-            <Trans>Edit</Trans>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {keyButton ? (
+            <button
+              type="button"
+              className={PRIMARY}
+              onClick={() => openServerWizard(kind, { step: "key" })}
+            >
+              <Trans>Enter the key</Trans>
+            </button>
+          ) : null}
+          {allManaged ? (
+            <p
+              data-testid={`${kind}-server-managed`}
+              className="text-muted-foreground text-[13px]"
+            >
+              <Trans>Set by your administrator.</Trans>
+            </p>
+          ) : (
+            <button
+              type="button"
+              className={BUTTON}
+              onClick={() => openServerWizard(kind)}
+            >
+              <Trans>Edit</Trans>
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -125,7 +145,11 @@ export function ServerSummaryCard({
     <ServerCard
       title={<Trans>My server</Trans>}
       status={
-        <ServerStatusChip state={state} connectedLabel={connectedLabel} />
+        <ServerStatusChip
+          state={state}
+          connectedLabel={connectedLabel}
+          hasKey={!!apiKey}
+        />
       }
     >
       {summary}
@@ -137,6 +161,21 @@ export function ServerSummaryCard({
           kind={kind}
           failure={state.failure}
           baseUrl={baseUrl}
+          keyMissing={keyMissing}
+          managed={allManaged}
+        />
+      ) : null}
+      {baseUrl && !blocked ? (
+        <PasteKeyOffer
+          kind={kind}
+          providerId={providerId}
+          baseUrl={baseUrl}
+          // Issue 920 : serveur sans clé, ou clé refusée.
+          eligible={
+            !apiKey ||
+            (state.status === "failed" &&
+              state.failure.reason === "unauthorized")
+          }
         />
       ) : null}
       {children}

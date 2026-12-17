@@ -11,7 +11,12 @@ pub enum Provider {
 }
 
 impl Provider {
+    /// Aucun en-tête quand la clé est vide (issue 927), comme la sonde.
     pub fn build_auth_header(&self, api_key: &str) -> Option<(&'static str, String)> {
+        let api_key = api_key.trim();
+        if api_key.is_empty() {
+            return None;
+        }
         match self {
             Self::OpenAI => Some(("Authorization", format!("Bearer {api_key}"))),
         }

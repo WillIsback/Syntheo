@@ -146,8 +146,12 @@ export const SegmentKeyUtils = {
 
     if (ctx && key.channel === "RemoteParty" && assignedHumanId == null) {
       const remoteHumanId = getUniqueRemoteParticipantHumanId(ctx);
-      if (remoteHumanId) {
-        return ctx.getHumanName(remoteHumanId) || remoteHumanId;
+      // Sans nom connu, libellé générique : jamais l'identifiant (issue 819).
+      const remoteName = remoteHumanId
+        ? ctx.getHumanName(remoteHumanId)
+        : undefined;
+      if (remoteName) {
+        return remoteName;
       }
     }
 

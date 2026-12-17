@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
+import { getCurrentWebviewWindowLabel } from "@syntheo/plugin-windows";
 import { TooltipProvider } from "@syntheo/ui/components/ui/tooltip";
 
 import {
@@ -49,7 +50,10 @@ function Component() {
 
   return (
     <TooltipProvider>
-      <ListenerProvider store={listenerStore}>
+      <ListenerProvider
+        store={listenerStore}
+        handleDetectEvents={getCurrentWebviewWindowLabel() === "main"}
+      >
         <Outlet />
         <ServerWizardHost />
       </ListenerProvider>

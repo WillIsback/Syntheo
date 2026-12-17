@@ -906,9 +906,40 @@ describe("EnhancerService", () => {
     expect(ai.generate).not.toHaveBeenCalled();
 
     model = {} as LanguageModel;
-    await vi.advanceTimersByTimeAsync(5_000);
+    service.onModelAvailable();
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(ai.generate).toHaveBeenCalledOnce();
+    service.dispose();
+  });
+
+  // Issue 948 : sans modèle, la tâche en attente était reprise toutes les
+  // 5 s, sans fin, avec une ligne INFO à chaque tour (environ 5 Mo/jour).
+  it("neither polls nor logs a pending job while no model is configured", async () => {
+    vi.useFakeTimers();
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    snapshot = createSnapshot({ notes: [createNote()], wordCount: 40 });
+    mocks.loadPendingAutoEnhanceJobs.mockResolvedValue([createPendingJob()]);
+    mocks.listenerGetState.mockReturnValue({
+      live: { status: "inactive", sessionId: null },
+    });
+    const ai = createMockAITaskStore();
+    const service = new EnhancerService(
+      createDeps({ aiTaskStore: ai.store, getModel: () => null }),
+    );
+
+    service.start();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+
+    expect(mocks.loadPendingAutoEnhanceJobs).toHaveBeenCalledOnce();
+    expect(info).not.toHaveBeenCalled();
+    expect(ai.generate).not.toHaveBeenCalled();
+
+    // Un signal sans modèle ne relance rien non plus.
+    service.onModelAvailable();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(mocks.loadPendingAutoEnhanceJobs).toHaveBeenCalledOnce();
+    info.mockRestore();
     service.dispose();
   });
 

@@ -132,6 +132,9 @@ export class EnhancerService {
   >();
   private pendingRetries = new Map<string, ReturnType<typeof setTimeout>>();
   private pendingResumeTimer: ReturnType<typeof setTimeout> | null = null;
+  // Issue 948 : tâches en attente d'un modèle. Sans modèle, la reprise ne
+  // tourne plus ; onModelAvailable la relance dès qu'un modèle est prêt.
+  private waitingForModel = false;
   private unsubscribe: (() => void) | null = null;
   private eventListeners = new Set<(event: EnhancerEvent) => void>();
   private started = false;
@@ -149,6 +152,16 @@ export class EnhancerService {
         this.clearRetry(sessionId);
       }
     });
+    this.schedulePendingAutoEnhanceResume(0);
+  }
+
+  /**
+   * Un modèle de synthèse est (peut-être) devenu disponible : reprend les
+   * synthèses automatiques en attente d'un modèle (issue 948).
+   */
+  onModelAvailable() {
+    if (!this.waitingForModel || !this.deps.getModel()) return;
+    this.waitingForModel = false;
     this.schedulePendingAutoEnhanceResume(0);
   }
 
@@ -308,6 +321,13 @@ export class EnhancerService {
         return;
       }
 
+      // Sans modèle, rien à reprendre : ni relance, ni journal, ni nouveau
+      // tour avant onModelAvailable (issue 948).
+      if (jobs.length > 0 && !this.deps.getModel()) {
+        this.waitingForModel = true;
+        return;
+      }
+
       for (const job of jobs) {
         const live = listenerStore.getState().live;
         if (live.status === "active" && live.sessionId === job.sessionId) {
@@ -390,7 +410,8 @@ export class EnhancerService {
       if (pendingAutoEnhance && this.isIntelligenceManagedOff()) {
         await discardPendingAutoEnhanceJob(pendingAutoEnhance);
       } else if (pendingAutoEnhance) {
-        this.schedulePendingAutoEnhanceResume();
+        // Reprise au prochain modèle disponible, pas toutes les 5 s.
+        this.waitingForModel = true;
       }
       this.emit({ type: "auto-enhance-no-model", sessionId });
       return;

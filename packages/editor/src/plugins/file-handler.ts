@@ -1,4 +1,12 @@
-import { Plugin, PluginKey } from "prosemirror-state";
+import type { Node as ProseMirrorNode } from "prosemirror-model";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
 export type FileUploadResult = {
@@ -20,6 +28,25 @@ export type FileHandlerConfig = {
   onFileUploadError?: (error: unknown, file: File) => void;
 };
 
+/**
+ * Échec d'ajout d'un fichier dont l'interface traduit la cause (issue 871) :
+ * le message reste technique, en anglais, pour le journal.
+ */
+export type FileUploadErrorReason =
+  | "too_large"
+  | "unreadable"
+  | "unsupported_type";
+
+export class FileUploadError extends Error {
+  readonly reason: FileUploadErrorReason;
+
+  constructor(reason: FileUploadErrorReason, message: string) {
+    super(message);
+    this.name = "FileUploadError";
+    this.reason = reason;
+  }
+}
+
 const IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 function isImageFile(file: File) {
@@ -37,6 +64,45 @@ function isFileDropRemainder(
   );
 }
 
+// Curseur vide juste après `end` (issues 870 et 858) : dans le texte qui
+// suit, au début du bloc de texte suivant, ou dans un paragraphe ajouté.
+// Une sélection laissée sur le nœud inséré le ferait remplacer par la
+// touche suivante, ou par l'image collée suivante.
+export function selectAfter(tr: Transaction, end: number) {
+  const $end = tr.doc.resolve(end);
+  if ($end.parent.inlineContent) {
+    return tr.setSelection(TextSelection.create(tr.doc, end));
+  }
+  if ($end.nodeAfter?.isTextblock) {
+    return tr.setSelection(TextSelection.create(tr.doc, end + 1));
+  }
+  const paragraph = tr.doc.type.schema.nodes.paragraph;
+  const index = $end.index();
+  if (paragraph && $end.parent.canReplaceWith(index, index, paragraph)) {
+    tr.insert(end, paragraph.create());
+    return tr.setSelection(TextSelection.create(tr.doc, end + 1));
+  }
+  return tr.setSelection(Selection.near(tr.doc.resolve(end), 1));
+}
+
+// Insère `node` à `pos` (dépôt) ou à la place de la sélection (collage),
+// puis place le curseur après lui. Un dépôt passe par le curseur : une image
+// déposée dans un paragraphe est placée après lui, et `mapping.map(pos)`
+// pointait alors avant l'image (issue 950).
+function insertNode(view: EditorView, node: ProseMirrorNode, pos?: number) {
+  const tr = view.state.tr;
+  if (pos != null) {
+    tr.setSelection(Selection.near(tr.doc.resolve(pos)));
+  }
+  tr.replaceSelectionWith(node);
+  const selection = tr.selection;
+  const end =
+    selection instanceof NodeSelection && selection.node === node
+      ? selection.to
+      : selection.from;
+  view.dispatch(selectAfter(tr, end));
+}
+
 export function fileHandlerPlugin(config: FileHandlerConfig) {
   function insertImage(
     view: EditorView,
@@ -45,12 +111,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
     pos?: number,
   ) {
     const imageType = view.state.schema.nodes.image;
-    const node = imageType.create({ src: url, attachmentId });
-    const tr =
-      pos != null
-        ? view.state.tr.insert(pos, node)
-        : view.state.tr.replaceSelectionWith(node);
-    view.dispatch(tr);
+    insertNode(view, imageType.create({ src: url, attachmentId }), pos);
   }
 
   function insertFileAttachment(
@@ -67,21 +128,29 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
   ) {
     const attachmentType = view.state.schema.nodes.fileAttachment;
     if (!attachmentType) return;
-    const node = attachmentType.create(attrs);
-    const tr =
-      pos != null
-        ? view.state.tr.insert(pos, node)
-        : view.state.tr.replaceSelectionWith(node);
-    view.dispatch(tr);
+    insertNode(view, attachmentType.create(attrs), pos);
   }
 
-  async function handleFiles(view: EditorView, files: File[], pos?: number) {
+  // Issue 950 : le premier fichier va à la position du dépôt, les suivants
+  // au curseur, placé après le précédent. Insérés tous à la même position,
+  // ils arrivaient en ordre inverse, et le texte tapé ensuite se glissait
+  // entre eux.
+  async function handleFiles(
+    view: EditorView,
+    files: File[],
+    dropPos?: number,
+  ) {
+    let pos = dropPos;
+    const inserted = () => {
+      pos = undefined;
+    };
     for (const file of files) {
       if (config.onFileUpload) {
         try {
           const result = await config.onFileUpload(file);
           if (isImageFile(file)) {
             insertImage(view, result.url, result.attachmentId, pos);
+            inserted();
           } else {
             insertFileAttachment(
               view,
@@ -95,6 +164,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
               },
               pos,
             );
+            inserted();
           }
         } catch (error) {
           console.error("Failed to upload file:", error);
@@ -102,10 +172,15 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
         }
       } else if (isImageFile(file)) {
         const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => {
-          insertImage(view, reader.result as string, null, pos);
-        };
+        const url = await new Promise<string | null>((resolve) => {
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+        if (url) {
+          insertImage(view, url, null, pos);
+          inserted();
+        }
       }
     }
   }

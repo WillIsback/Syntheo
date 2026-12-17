@@ -9,20 +9,26 @@ use super::InstalledApp;
 
 const UNINSTALL_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
 
-struct ComGuard;
+// COM initialisé sur ce fil tant que le garde vit. `!Send` : il est libéré
+// sur le fil qui l'a créé.
+struct ComGuard(std::marker::PhantomData<*const ()>);
 
 impl ComGuard {
     fn initialize() -> Result<Self, crate::Error> {
         wasapi::initialize_mta().ok().map_err(|error| {
             crate::Error::AudioProcessQuery(format!("COM initialization failed: {error}"))
         })?;
-        Ok(Self)
+        Ok(Self(std::marker::PhantomData))
     }
 }
 
 impl Drop for ComGuard {
     fn drop(&mut self) {
-        wasapi::deinitialize();
+        // SAFETY (wasapi 0.28, issue 934) : le garde n'existe qu'après un
+        // `initialize_mta` réussi (S_FALSE compris) sur ce fil, qu'il ne
+        // quitte pas (`!Send`). Déclaré avant les objets wasapi de sa
+        // fonction, il est libéré après eux.
+        unsafe { wasapi::deinitialize() };
     }
 }
 

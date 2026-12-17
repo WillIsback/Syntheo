@@ -5,7 +5,6 @@ edition = "2024"
 license = "MIT"
 
 [dev-dependencies]
-deepgram = { workspace = true, default-features = false, features = ["listen"] }
 
 [dependencies]
 syntheo-language = { workspace = true }

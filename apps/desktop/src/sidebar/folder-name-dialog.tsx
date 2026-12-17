@@ -11,7 +11,11 @@ import {
 } from "@syntheo/ui/components/ui/dialog";
 import { Input } from "@syntheo/ui/components/ui/input";
 
-import { normalizeFolderPath } from "~/session/folders";
+import {
+  folderNameTooLong,
+  MAX_FOLDER_NAME_LENGTH,
+  normalizeFolderPath,
+} from "~/session/folders";
 import {
   GlassDialogCancelButton,
   GlassDialogContent,
@@ -53,7 +57,11 @@ export function FolderNameDialog({
   const submit = async () => {
     const normalized = normalizeFolderPath(value.trim());
     if (!normalized || normalized.includes("/")) {
-      setError(t`Enter a valid folder name.`);
+      setError(
+        folderNameTooLong(value)
+          ? t`A folder name can be at most ${MAX_FOLDER_NAME_LENGTH} characters long.`
+          : t`Enter a valid folder name.`,
+      );
       return;
     }
 

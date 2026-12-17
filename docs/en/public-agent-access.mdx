@@ -28,3 +28,9 @@ As a French State employee, you can connect Syntheo to the personal access that 
     Syntheo checks that the server answers and that the key is accepted, then picks a model that can write and has it write a test sentence. If the key is accepted but the test sentence could not be written (quota reached, model temporarily unavailable), click "Save anyway": Syntheo will check again at the first summary. If the server refuses the check itself because the key has reached its quota, click "Try again" later, or create another key.
   </Step>
 </Steps>
+
+## Key renewal
+
+The key expires one year after its creation at most. You no longer have to renew it yourself: one month before it expires, Syntheo creates a new key on your account, named "Syntheo – <computer name> – <date>", checks that it works, stores it in the Windows vault in place of the old one, then revokes the old one. These requests only go to the saved address.
+
+If renewal fails several days in a row (server unreachable, for example), the message "Your server key expires on …" appears with "Open settings". Then create a key as in step 1 and copy it: back in **Settings › Summary**, Syntheo offers "Paste the copied key" and checks it at once.

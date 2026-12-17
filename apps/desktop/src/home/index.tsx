@@ -12,7 +12,7 @@ import {
 } from "./queries";
 import { useHomeSetupBanner } from "./use-setup-banner";
 
-import { useLLMConnection } from "~/ai/hooks";
+import { isLLMKeyMissing, useLLMConnection } from "~/ai/hooks";
 import { useFolderSelection } from "~/folders/selection";
 import { useDeleteSession } from "~/session/hooks/useDeleteSession";
 import { MoveNoteDialog, useMoveNoteDialog } from "~/session/move-note";
@@ -47,8 +47,13 @@ export function HomePage() {
   const os = useMemo(() => getShortcutPlatform(), []);
   // Ligne du bas : où se font la transcription et la synthèse (QA 0.8.0-3).
   const transcription = useUsableTranscription();
-  const { conn: llmConn } = useLLMConnection();
-  const setupBanner = useHomeSetupBanner(transcription);
+  const { conn: llmConn, status: llmStatus } = useLLMConnection();
+  // Après l'accueil de bienvenue, le rappel de la clé de synthèse qui manque
+  // (issue 949).
+  const setupBanner = useHomeSetupBanner(
+    transcription,
+    isLLMKeyMissing(llmStatus),
+  );
   const processing = useMemo(
     () => ({
       transcription: transcription.active,

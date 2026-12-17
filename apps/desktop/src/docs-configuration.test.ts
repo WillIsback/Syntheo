@@ -430,3 +430,41 @@ describe("mentions de version", () => {
     }
   });
 });
+
+// Issue 911 : première version Mac, expérimentale et non signée par Apple.
+// La page d'installation le dit, avec l'ouverture forcée de macOS 15, la
+// mise à jour à la main et la transcription « Sur ce poste » absente.
+describe("installation sur Mac", () => {
+  it("docs_installation_macos_is_experimental_and_unsigned", () => {
+    const fr = norm(read("docs/fr/desktop-installation.mdx"));
+    for (const text of [
+      "## macOS",
+      "version expérimentale",
+      "Syntheo-macos-arm64.dmg",
+      "Apple Silicon",
+      "ni signée ni notarisée par Apple",
+      "Réglages Système › Confidentialité et sécurité",
+      "« Ouvrir quand même »",
+      "à installer à la main",
+      "« Sur ce poste » n'est pas disponible sur Mac",
+      "géré par une organisation",
+    ]) {
+      expect(fr, text).toContain(text);
+    }
+    const en = norm(read("docs/en/desktop-installation.mdx"));
+    for (const text of [
+      "## macOS",
+      "experimental version",
+      "Syntheo-macos-arm64.dmg",
+      "Apple Silicon",
+      "neither signed nor notarized by Apple",
+      "System Settings › Privacy & Security",
+      '"Open Anyway"',
+      "install by hand",
+      '"On this computer" is not available on Mac',
+      "managed by an organization",
+    ]) {
+      expect(en, text).toContain(text);
+    }
+  });
+});

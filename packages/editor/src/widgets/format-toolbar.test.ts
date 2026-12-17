@@ -1,9 +1,10 @@
-import { EditorState, TextSelection } from "prosemirror-state";
+import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { schema } from "../note/schema";
 import {
   getClipBoundary,
+  selectionHasText,
   selectionTouchesTitleHeading,
 } from "./format-toolbar";
 
@@ -46,6 +47,59 @@ describe("selectionTouchesTitleHeading", () => {
     });
 
     expect(selectionTouchesTitleHeading(state)).toBe(false);
+  });
+});
+
+// Issue 931 : un clic sur une image la sélectionne (sélection de nœud) ;
+// aucune marque ne s'y applique, la barre ne doit pas s'afficher.
+describe("selectionHasText", () => {
+  const image = () => schema.nodes.image.create({ src: "image.png" });
+
+  it("refuses an image selected by a click", () => {
+    const doc = schema.node("doc", null, [
+      schema.node("paragraph", null, [schema.text("Avant")]),
+      image(),
+      schema.node("paragraph"),
+    ]);
+    const state = EditorState.create({
+      doc,
+      selection: NodeSelection.create(doc, 7),
+    });
+
+    expect(state.selection).toBeInstanceOf(NodeSelection);
+    expect(selectionHasText(state)).toBe(false);
+  });
+
+  it("refuses a range that holds no text", () => {
+    const doc = schema.node("doc", null, [
+      schema.node("paragraph"),
+      image(),
+      schema.node("paragraph"),
+    ]);
+    const state = EditorState.create({
+      doc,
+      selection: TextSelection.create(doc, 1, doc.content.size - 1),
+    });
+
+    expect(selectionHasText(state)).toBe(false);
+  });
+
+  it("keeps selected text, even next to an image", () => {
+    expect(selectionHasText(createState(14, 20))).toBe(true);
+    const doc = schema.node("doc", null, [
+      schema.node("paragraph", null, [schema.text("Légende")]),
+      image(),
+      schema.node("paragraph"),
+    ]);
+    const state = EditorState.create({
+      doc,
+      selection: TextSelection.create(doc, 1, doc.content.size - 1),
+    });
+    expect(selectionHasText(state)).toBe(true);
+  });
+
+  it("refuses an empty selection", () => {
+    expect(selectionHasText(createState(14, 14))).toBe(false);
   });
 });
 

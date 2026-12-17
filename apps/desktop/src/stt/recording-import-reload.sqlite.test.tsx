@@ -343,7 +343,8 @@ describe("agent import after the interface reloads", () => {
       code: "agent_import",
       message: "Server error (500).",
     });
-    expect(mocks.toastError).toHaveBeenCalledTimes(1);
+    // Issue 861 : l'avis de la note est le seul signal, sans toast en plus.
+    expect(mocks.toastError).not.toHaveBeenCalled();
     expect(summaries()).toBe(0);
   });
 

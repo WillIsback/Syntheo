@@ -30,11 +30,14 @@ export async function selectUploadFile(
 ): Promise<string | null> {
   const defaultPath = await resolveUploadDefaultPath();
   const selection = await selectFile({
-    title: kind === "audio" ? t`Upload audio` : t`Upload transcript`,
+    title: kind === "audio" ? t`Upload media` : t`Upload transcript`,
     multiple: false,
     directory: false,
     defaultPath,
-    filters: [{ name: kind === "audio" ? "Audio" : "Transcript", extensions }],
+    // Issue 962 : audio et vidéo (mp4, webm) sont acceptés.
+    filters: [
+      { name: kind === "audio" ? t`Media` : t`Transcript`, extensions },
+    ],
   });
   const path = Array.isArray(selection) ? selection[0] : selection;
   return path || null;

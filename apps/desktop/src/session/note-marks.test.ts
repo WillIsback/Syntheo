@@ -29,6 +29,27 @@ describe("extractNoteMarks", () => {
     expect(result.text).toBe("# Résumé\n\n- Rien de balisé.");
   });
 
+  // Issue 974 : « activités⟦ **USA** ⟧et » ne colle pas les mots une fois
+  // les balises retirées, et le passage reste trouvable (mot entier).
+  it("keeps the spaces the model wrote inside the marks between words", () => {
+    const result = extractNoteMarks(
+      "- les activités⟦ **USA** ⟧et les activités⟦ **Europe** ⟧.",
+    );
+
+    expect(result.text).toBe(
+      "- les activités **USA** et les activités **Europe**.",
+    );
+    expect(result.passages).toEqual(["USA", "Europe"]);
+  });
+
+  it("adds no space next to punctuation, Markdown or a space", () => {
+    expect(stripNoteMarks("(⟦ USA ⟧).")).toBe("(USA).");
+    expect(stripNoteMarks("**⟦ USA ⟧**")).toBe("**USA**");
+    expect(stripNoteMarks("les ⟦ USA ⟧ et")).toBe("les USA et");
+    expect(stripNoteMarks("⟦ USA ⟧")).toBe("USA");
+    expect(stripNoteMarks("les⟦USA⟧et")).toBe("lesUSAet");
+  });
+
   it("gives the plain text of a passage that wraps Markdown", () => {
     const result = extractNoteMarks(
       "- ⟦**Budget** validé⟧ et ⟦_Jean Dupond_⟧ relance.",

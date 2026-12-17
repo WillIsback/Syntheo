@@ -1,11 +1,15 @@
 import { history, redo, undo } from "prosemirror-history";
 import type { Node as ProseMirrorNode } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
+import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { schema } from "../note/schema";
-import type { FileHandlerConfig, FileUploadResult } from "./file-handler";
+import {
+  type FileHandlerConfig,
+  FileUploadError,
+  type FileUploadResult,
+} from "./file-handler";
 import { pastedBlobImagesPlugin } from "./pasted-blob-images";
 
 // Issue 867 : sous WebKitGTK, une capture collée n'arrive pas dans
@@ -196,7 +200,11 @@ describe("pasted blob image that cannot be saved", () => {
 
     expect(onFileUpload).not.toHaveBeenCalled();
     expect(onFileUploadError).toHaveBeenCalledTimes(1);
-    expect(onFileUploadError.mock.calls[0]![0]).toBeInstanceOf(Error);
+    // Cause traduite par l'interface (issue 871).
+    expect(onFileUploadError.mock.calls[0]![0]).toBeInstanceOf(FileUploadError);
+    expect(onFileUploadError.mock.calls[0]![0]).toMatchObject({
+      reason: "unsupported_type",
+    });
     expect(images(view)).toEqual([]);
   });
 
@@ -213,6 +221,9 @@ describe("pasted blob image that cannot be saved", () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(onFileUploadError).toHaveBeenCalledTimes(1);
+    expect(onFileUploadError.mock.calls[0]![0]).toMatchObject({
+      reason: "unreadable",
+    });
     expect(images(view)).toEqual([]);
   });
 
@@ -327,5 +338,67 @@ describe("pasted blob image across history and editors", () => {
     expect(images(view)).toEqual([
       expect.objectContaining({ src, attachmentId: null }),
     ]);
+  });
+
+  // Issue 950 : WebKitGTK laisse la sélection de nœud sur l'image collée ;
+  // la touche suivante, ou le collage suivant, la remplaçait.
+  describe("sélection après le collage natif", () => {
+    /** Collage natif : l'image remplace la sélection et reste sélectionnée. */
+    function nativePaste(view: EditorView, src: string) {
+      const tr = view.state.tr.replaceSelectionWith(blobImage(src));
+      let pos = -1;
+      tr.doc.descendants((node, at) => {
+        if (node.type.name === "image" && node.attrs.src === src) pos = at;
+      });
+      view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
+    }
+
+    function placeCursorAtEnd(view: EditorView) {
+      view.dispatch(
+        view.state.tr.setSelection(
+          TextSelection.create(view.state.doc, view.state.doc.content.size - 1),
+        ),
+      );
+    }
+
+    it("garde l'image collée quand une touche suit", async () => {
+      stubFetch();
+      const view = createEditor({ onFileUpload: upload() });
+      placeCursorAtEnd(view);
+
+      nativePaste(view, newBlobSrc());
+      expect(view.state.selection).toBeInstanceOf(TextSelection);
+      await settle();
+      const { from, to } = view.state.selection;
+      view.dispatch(view.state.tr.insertText("Z", from, to));
+
+      expect(images(view)).toEqual([savedImage]);
+      expect(view.state.doc.textContent).toBe("NotesZ");
+    });
+
+    it("garde la première image quand une seconde est collée", async () => {
+      stubFetch();
+      const view = createEditor({ onFileUpload: upload() });
+      placeCursorAtEnd(view);
+
+      nativePaste(view, newBlobSrc());
+      await settle();
+      nativePaste(view, newBlobSrc());
+      await settle();
+
+      expect(images(view)).toEqual([savedImage, savedImage]);
+    });
+
+    it("laisse sélectionnée une image que l'on sélectionne soi-même", () => {
+      stubFetch();
+      const view = createEditor(
+        { onFileUpload: upload() },
+        docWith(newBlobSrc()),
+      );
+      view.dispatch(
+        view.state.tr.setSelection(NodeSelection.create(view.state.doc, 0)),
+      );
+      expect(view.state.selection).toBeInstanceOf(NodeSelection);
+    });
   });
 });

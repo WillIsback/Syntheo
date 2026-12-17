@@ -407,7 +407,14 @@ export const ChatEditor = forwardRef<ChatEditorHandle, ChatEditorProps>(
       } catch {
         doc = chatSchema.node("doc", null, [chatSchema.node("paragraph")]);
       }
-      return EditorState.create({ doc, plugins });
+      // Curseur en fin de brouillon : un champ pré-rempli (« Demander au
+      // dossier », brouillon restauré) se continue après la mention, et non
+      // devant elle (issue 953).
+      return EditorState.create({
+        doc,
+        plugins,
+        selection: Selection.atEnd(doc),
+      });
     }, []);
 
     return (
