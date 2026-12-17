@@ -1,11 +1,13 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModelV3CallOptions } from "@ai-sdk/provider";
-import type { LanguageModel } from "ai";
+import { APICallError, type LanguageModel } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
 
 import type { SketchScene } from "../sketch/scene";
 import { cleanUpSketch, SKETCH_CLEANUP_TIMEOUT_MS } from "./pass";
+
+import { resetReasoningEffortRejections } from "~/ai/reasoning-effort";
 
 const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
@@ -109,6 +111,36 @@ describe("passe « mise au propre » (§ 4.2 et § 12)", () => {
     const { model, calls } = scripted([unreadable, unreadable, valid]);
     expect((await run(model))?.nodes[0]?.sub).toBe("deux postes");
     expect(calls.length).toBeGreaterThan(1);
+  });
+
+  // QA 0.10.0-26 (W1072, K2) : un serveur qui refuse le niveau en 400
+  // (issue 866). Le raisonnement bas reste demandé (décision de William) ;
+  // la passe profite du même repli que la synthèse : une relance sans le
+  // niveau, refus retenu pour les passes suivantes.
+  it("relance une fois sans le niveau qu'un serveur refuse, et s'en souvient", async () => {
+    resetReasoningEffortRejections();
+    const refusal = new APICallError({
+      message: "Bad Request",
+      url: "http://llm.local/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 400,
+      responseBody:
+        '{"error":{"message":"unsupported reasoning_effort value: \'low\'"}}',
+    });
+    const effortOf = (call?: LanguageModelV3CallOptions) =>
+      (call?.providerOptions?.local as { reasoningEffort?: string } | undefined)
+        ?.reasoningEffort;
+    try {
+      const first = scripted([refusal, valid]);
+      expect((await run(first.model))?.nodes[0]?.sub).toBe("deux postes");
+      expect(first.calls.map(effortOf)).toEqual(["low", undefined]);
+
+      const next = scripted([valid]);
+      expect((await run(next.model))?.nodes[0]?.sub).toBe("deux postes");
+      expect(next.calls.map(effortOf)).toEqual([undefined]);
+    } finally {
+      resetReasoningEffortRejections();
+    }
   });
 
   // QA 0.10.0-6 (G1010) : sans réponse du modèle, la passe le dit (null) ;
