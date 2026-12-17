@@ -89,12 +89,23 @@ export function selectionTouchesTitleHeading(state: EditorState): boolean {
 }
 
 /**
- * Une sélection de texte, pas un objet (dessin, schéma, image, pièce
- * jointe) : la palette de mise en forme ne s'affiche que pour du texte.
+ * La sélection couvre du texte, seul porteur des marques et des commentaires
+ * (issue 931) : ni une image ou un autre nœud sélectionné d'un clic (dessin,
+ * schéma, pièce jointe), ni une plage sans texte.
  */
-export function selectionIsFormattable(state: EditorState): boolean {
+export function selectionHasText(state: EditorState): boolean {
   const { selection } = state;
-  return !(selection instanceof NodeSelection && !selection.node.isTextblock);
+  if (selection.empty) return false;
+  if (selection instanceof NodeSelection && !selection.node.isTextblock) {
+    return false;
+  }
+  let found = false;
+  state.doc.nodesBetween(selection.from, selection.to, (node) => {
+    if (found) return false;
+    if (node.isText) found = true;
+    return !found;
+  });
+  return found;
 }
 
 function isMarkActive(state: EditorState, type: MarkType): boolean {
@@ -168,13 +179,10 @@ export function FormatToolbar({
 
   const editorState = useEditorState();
   const canFormatSelection = editorState
-    ? showFormatting &&
-      selectionIsFormattable(editorState) &&
-      !selectionTouchesTitleHeading(editorState)
+    ? showFormatting && !selectionTouchesTitleHeading(editorState)
     : false;
   const shouldShowToolbar = editorState
-    ? !editorState.selection.empty &&
-      selectionIsFormattable(editorState) &&
+    ? selectionHasText(editorState) &&
       !isComposing &&
       (canFormatSelection || onComment !== undefined)
     : false;

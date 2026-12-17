@@ -1,8 +1,9 @@
-import type { Node as PMNode } from "prosemirror-model";
+import type { Node as ProseMirrorNode } from "prosemirror-model";
 import {
   NodeSelection,
   Plugin,
   PluginKey,
+  Selection,
   TextSelection,
   type Transaction,
 } from "prosemirror-state";
@@ -27,6 +28,25 @@ export type FileHandlerConfig = {
   onFileUploadError?: (error: unknown, file: File) => void;
 };
 
+/**
+ * Échec d'ajout d'un fichier dont l'interface traduit la cause (issue 871) :
+ * le message reste technique, en anglais, pour le journal.
+ */
+export type FileUploadErrorReason =
+  | "too_large"
+  | "unreadable"
+  | "unsupported_type";
+
+export class FileUploadError extends Error {
+  readonly reason: FileUploadErrorReason;
+
+  constructor(reason: FileUploadErrorReason, message: string) {
+    super(message);
+    this.name = "FileUploadError";
+    this.reason = reason;
+  }
+}
+
 const IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 function isImageFile(file: File) {
@@ -44,56 +64,45 @@ function isFileDropRemainder(
   );
 }
 
-// Issue 988 : après un collage ou un dépôt, la sélection restait sur le
-// nœud inséré (NodeSelection, sans repère visible) et la frappe le
-// remplaçait. Le curseur est placé juste après lui, dans la même
-// transaction (annuler la défait en un pas) ; un paragraphe vide est créé
-// quand rien ne peut recevoir le texte à cet endroit.
-function insertBlock(view: EditorView, node: PMNode, pos?: number) {
-  const tr =
-    pos != null
-      ? view.state.tr.insert(pos, node)
-      : view.state.tr.replaceSelectionWith(node);
-  const after = insertedEnd(tr, node, pos);
-  if (after != null) placeCaretAfter(tr, after);
-  view.dispatch(tr.scrollIntoView());
-}
-
-function insertedEnd(tr: Transaction, node: PMNode, pos?: number) {
-  if (pos == null) {
-    const { selection } = tr;
-    if (selection instanceof NodeSelection && selection.node === node) {
-      return selection.to;
-    }
+// Curseur vide juste après `end` (issues 870 et 858) : dans le texte qui
+// suit, au début du bloc de texte suivant, ou dans un paragraphe ajouté.
+// Une sélection laissée sur le nœud inséré le ferait remplacer par la
+// touche suivante, ou par l'image collée suivante.
+export function selectAfter(tr: Transaction, end: number) {
+  const $end = tr.doc.resolve(end);
+  if ($end.parent.inlineContent) {
+    return tr.setSelection(TextSelection.create(tr.doc, end));
   }
-  let end: number | null = null;
-  tr.doc.descendants((child, at) => {
-    if (end != null) return false;
-    if (child === node) end = at + child.nodeSize;
-    return true;
-  });
-  return end;
-}
-
-export function placeCaretAfter(tr: Transaction, after: number) {
-  const $after = tr.doc.resolve(after);
-  if ($after.parent.inlineContent) {
-    tr.setSelection(TextSelection.create(tr.doc, after));
-    return;
-  }
-  if ($after.nodeAfter?.isTextblock) {
-    tr.setSelection(TextSelection.create(tr.doc, after + 1));
-    return;
+  if ($end.nodeAfter?.isTextblock) {
+    return tr.setSelection(TextSelection.create(tr.doc, end + 1));
   }
   const paragraph = tr.doc.type.schema.nodes.paragraph;
-  if (
-    !paragraph ||
-    !$after.parent.canReplaceWith($after.index(), $after.index(), paragraph)
-  ) {
-    return;
+  const index = $end.index();
+  if (paragraph && $end.parent.canReplaceWith(index, index, paragraph)) {
+    tr.insert(end, paragraph.create());
+    return tr.setSelection(TextSelection.create(tr.doc, end + 1));
   }
-  tr.insert(after, paragraph.create());
-  tr.setSelection(TextSelection.create(tr.doc, after + 1));
+  return tr.setSelection(Selection.near(tr.doc.resolve(end), 1));
+}
+
+// Insère `node` à `pos` (dépôt) ou à la place de la sélection (collage),
+// puis place le curseur après lui, dans la même transaction : un Ctrl+Z la
+// défait en un pas, et la frappe ne remplace plus le nœud (issue 988). Un
+// dépôt passe par le curseur : une image déposée dans un paragraphe est
+// placée après lui, et `mapping.map(pos)` pointait alors avant l'image
+// (issue 950).
+function insertNode(view: EditorView, node: ProseMirrorNode, pos?: number) {
+  const tr = view.state.tr;
+  if (pos != null) {
+    tr.setSelection(Selection.near(tr.doc.resolve(pos)));
+  }
+  tr.replaceSelectionWith(node);
+  const selection = tr.selection;
+  const end =
+    selection instanceof NodeSelection && selection.node === node
+      ? selection.to
+      : selection.from;
+  view.dispatch(selectAfter(tr, end).scrollIntoView());
 }
 
 export function fileHandlerPlugin(config: FileHandlerConfig) {
@@ -104,7 +113,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
     pos?: number,
   ) {
     const imageType = view.state.schema.nodes.image;
-    insertBlock(view, imageType.create({ src: url, attachmentId }), pos);
+    insertNode(view, imageType.create({ src: url, attachmentId }), pos);
   }
 
   function insertFileAttachment(
@@ -121,16 +130,29 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
   ) {
     const attachmentType = view.state.schema.nodes.fileAttachment;
     if (!attachmentType) return;
-    insertBlock(view, attachmentType.create(attrs), pos);
+    insertNode(view, attachmentType.create(attrs), pos);
   }
 
-  async function handleFiles(view: EditorView, files: File[], pos?: number) {
+  // Issue 950 : le premier fichier va à la position du dépôt, les suivants
+  // au curseur, placé après le précédent. Insérés tous à la même position,
+  // ils arrivaient en ordre inverse, et le texte tapé ensuite se glissait
+  // entre eux.
+  async function handleFiles(
+    view: EditorView,
+    files: File[],
+    dropPos?: number,
+  ) {
+    let pos = dropPos;
+    const inserted = () => {
+      pos = undefined;
+    };
     for (const file of files) {
       if (config.onFileUpload) {
         try {
           const result = await config.onFileUpload(file);
           if (isImageFile(file)) {
             insertImage(view, result.url, result.attachmentId, pos);
+            inserted();
           } else {
             insertFileAttachment(
               view,
@@ -144,6 +166,7 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
               },
               pos,
             );
+            inserted();
           }
         } catch (error) {
           console.error("Failed to upload file:", error);
@@ -151,10 +174,15 @@ export function fileHandlerPlugin(config: FileHandlerConfig) {
         }
       } else if (isImageFile(file)) {
         const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => {
-          insertImage(view, reader.result as string, null, pos);
-        };
+        const url = await new Promise<string | null>((resolve) => {
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+        if (url) {
+          insertImage(view, url, null, pos);
+          inserted();
+        }
       }
     }
   }

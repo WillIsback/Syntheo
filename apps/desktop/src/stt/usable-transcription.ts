@@ -20,6 +20,10 @@ export type UsableTranscription = {
   /** Un serveur de transcription est configuré et joignable en principe
    * (fournisseur connu, modèle, adresse enregistrée) : import, dictée. */
   serverConfigured: boolean;
+  /** La source est le serveur, qui exige une clé que personne n'a
+   * enregistrée (sonde sans clé refusée, issue 943) : l'état propose
+   * « Saisir la clé », pas un fournisseur. */
+  serverKeyMissing: boolean;
   /** « Sur ce poste » est choisi (et autorisé) mais pas prêt : modèles
    * absents ou poste non mesuré. L'écoute est alors refusée, même avec un
    * serveur configuré : elle ne repasse pas par lui. */
@@ -41,16 +45,19 @@ export type UsableTranscription = {
  * - « Sur ce poste » choisi et autorisé : utilisable seulement si compagnon
  *   et modèles sont installés et qu'un profil est retenu par la mise en
  *   service ; un serveur configuré n'y change rien ;
- * - sinon : utilisable si un serveur est configuré.
+ * - sinon : utilisable si un serveur est configuré ; un serveur sans clé qui
+ *   refuse la sonde n'en est pas un, et la clé manque (issue 943).
  */
 export function resolveUsableTranscription({
   serverConfigured,
+  serverKeyMissing = false,
   onDeviceChosen,
   onDeviceStatus,
   commissionedProfile,
   isLoading = false,
 }: {
   serverConfigured: boolean;
+  serverKeyMissing?: boolean;
   onDeviceChosen: boolean;
   onDeviceStatus: OnDeviceStatus | null | undefined;
   commissionedProfile: string | null | undefined;
@@ -63,6 +70,7 @@ export function resolveUsableTranscription({
       usable: false,
       active: null,
       serverConfigured,
+      serverKeyMissing: false,
       onDeviceNotReady: false,
       onDeviceModelsUpdate: false,
       needsProvider: false,
@@ -75,6 +83,7 @@ export function resolveUsableTranscription({
       usable: ready,
       active: ready ? "on_device" : null,
       serverConfigured,
+      serverKeyMissing: false,
       onDeviceNotReady: !ready,
       onDeviceModelsUpdate:
         !ready &&
@@ -88,9 +97,10 @@ export function resolveUsableTranscription({
     usable: serverConfigured,
     active: serverConfigured ? "server" : null,
     serverConfigured,
+    serverKeyMissing: !serverConfigured && serverKeyMissing,
     onDeviceNotReady: false,
     onDeviceModelsUpdate: false,
-    needsProvider: !serverConfigured,
+    needsProvider: !serverConfigured && !serverKeyMissing,
     isLoading: false,
   };
 }
@@ -120,12 +130,17 @@ export function useUsableTranscription(): UsableTranscription {
   const { stt_on_device } = useConfigValues(["stt_on_device"] as const);
   const chosen = !!stt_on_device;
   // Même serveur que l'écoute : fournisseur connu, modèle et adresse.
-  const { serverConn, isLoading: connectionLoading } = useSTTConnection();
+  const {
+    serverConn,
+    serverKeyMissing,
+    isLoading: connectionLoading,
+  } = useSTTConnection();
   const status = useOnDeviceStatus();
   const installed = isOnDeviceUsable(status.data);
   const commissioning = useOnDeviceCommissioning(chosen && installed);
   return resolveUsableTranscription({
     serverConfigured: !!serverConn,
+    serverKeyMissing,
     onDeviceChosen: chosen,
     onDeviceStatus: status.data,
     commissionedProfile: commissioning.data?.profile,

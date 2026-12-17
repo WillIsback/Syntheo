@@ -59,15 +59,24 @@ impl AudioInput {
         }
     }
 
-    fn duration(&self) -> Option<Duration> {
+    fn probe(&self) -> Option<syntheo_audio_utils::AudioDecoder> {
         match self {
-            AudioInput::Path(path) => syntheo_audio_utils::source_from_path(path)
-                .ok()
-                .and_then(|source| source.total_duration()),
-            AudioInput::Bytes(data) => syntheo_audio_utils::source_from_bytes(Arc::clone(data))
-                .ok()
-                .and_then(|source| source.total_duration()),
+            AudioInput::Path(path) => syntheo_audio_utils::source_from_path(path).ok(),
+            AudioInput::Bytes(data) => {
+                syntheo_audio_utils::source_from_bytes(Arc::clone(data)).ok()
+            }
         }
+    }
+
+    fn duration(&self) -> Option<Duration> {
+        self.probe().and_then(|source| source.total_duration())
+    }
+
+    /// Le conteneur porte autre chose que du son, une vidéo le plus souvent
+    /// (issue 924).
+    fn has_non_audio_track(&self) -> bool {
+        self.probe()
+            .is_some_and(|source| source.has_non_audio_track())
     }
 
     /// Décode en PCM 16 bits mono à `sample_rate`, **en mémoire**, pour le
@@ -175,11 +184,20 @@ pub(super) fn audio_duration(input: &AudioInputRef<'_>) -> Option<Duration> {
 
 /// Recordings past a provider's upload cap or per-request duration cap are
 /// re-encoded as mono MP3 segments and sent one request at a time.
+///
+/// Issue 924 : un conteneur qui porte une vidéo (ou toute piste autre que du
+/// son) passe aussi par ce réencodage, quelle que soit sa taille, pour que le
+/// serveur de transcription ne reçoive que la piste audio. Sous la durée
+/// plafond, il en sort un seul MP3. Un fichier audio pur garde son envoi tel
+/// quel.
 pub(super) fn segment_plan(
     input: &AudioInputRef<'_>,
     audio_duration: Option<Duration>,
     limit: Option<BatchUploadLimit>,
 ) -> Option<Duration> {
+    if input.into_owned().has_non_audio_track() {
+        return Some(limit.map_or(MAX_IMPORT_DURATION, |limit| limit.max_duration));
+    }
     let limit = limit?;
     let size = input.byte_len()?;
     let too_long = audio_duration.is_some_and(|duration| duration > limit.max_duration);

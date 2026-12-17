@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,6 +37,20 @@ const mocks = vi.hoisted(() => ({
   onDeviceLoading: false,
   commissioningLoading: false,
   llmManagedOff: false,
+  sttKeyMissing: false,
+  llmStatus: { status: "success", providerId: "custom", isHosted: false } as {
+    status: string;
+    [key: string]: unknown;
+  },
+  openServerWizard: vi.fn(),
+  locale: "en",
+}));
+
+// Issue 960 : la langue active, lue par ToastNotifications. Les textes
+// passent par le vrai i18n global (@lingui/core/macro compilé).
+vi.mock("@lingui/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@lingui/react")>()),
+  useLingui: () => ({ i18n: { locale: mocks.locale } }),
 }));
 
 vi.mock("~/settings/managed", () => ({
@@ -101,9 +116,19 @@ vi.mock("~/stt/useSTTConnection", () => ({
       mocks.config.current_stt_provider && mocks.config.current_stt_model
         ? { provider: mocks.config.current_stt_provider }
         : null,
+    serverKeyMissing: mocks.sttKeyMissing,
     // Comme useSTTConnection : l'état du poste ne compte que s'il est choisi.
     isLoading: !!mocks.config.stt_on_device && mocks.onDeviceLoading,
   }),
+}));
+
+vi.mock("~/ai/hooks/useLLMConnection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/ai/hooks/useLLMConnection")>()),
+  useLLMConnectionStatus: () => mocks.llmStatus,
+}));
+
+vi.mock("~/settings/ai/wizard/open", () => ({
+  openServerWizard: mocks.openServerWizard,
 }));
 
 vi.mock("~/stt/on-device", async (importOriginal) => ({
@@ -136,6 +161,7 @@ vi.mock("./useDismissedToasts", () => ({
 
 import { ToastNotifications } from "./index";
 
+import { messages as frMessages } from "~/i18n/locales/fr/messages";
 import { useUpdater } from "~/services/updater/store";
 
 const storedValues = new Map<string, string>();
@@ -176,6 +202,72 @@ describe("ToastNotifications", () => {
     mocks.onDeviceLoading = false;
     mocks.commissioningLoading = false;
     mocks.llmManagedOff = false;
+    mocks.sttKeyMissing = false;
+    mocks.llmStatus = { status: "success", providerId: "custom" };
+    mocks.openServerWizard.mockClear();
+  });
+
+  // Issue 960 : passer en français depuis les Paramètres laissait le toast
+  // affiché en anglais jusqu'à la page suivante.
+  it("translates the shown toast as soon as the language changes", () => {
+    mocks.config.current_stt_provider = null;
+    const { rerender } = render(<ToastNotifications />);
+    act(() => vi.advanceTimersByTime(500));
+    expect(mocks.message).toHaveBeenLastCalledWith(
+      "Transcription provider needed",
+      expect.objectContaining({
+        action: expect.objectContaining({ label: "Add" }),
+      }),
+    );
+
+    try {
+      i18n.load("fr", frMessages);
+      act(() => {
+        i18n.activate("fr");
+        mocks.locale = "fr";
+      });
+      rerender(<ToastNotifications />);
+
+      expect(mocks.message).toHaveBeenLastCalledWith(
+        "Fournisseur de transcription requis",
+        expect.objectContaining({
+          action: expect.objectContaining({ label: "Ajouter" }),
+        }),
+      );
+    } finally {
+      i18n.activate("en");
+      mocks.locale = "en";
+    }
+  });
+
+  // Issues 943 et 949 : serveur sans clé que la sonde voit refuser. Le toast
+  // mène tout droit à la saisie de la clé.
+  it.each([
+    ["stt", "The transcription server needs a key"],
+    ["llm", "The summary server needs a key"],
+  ] as const)("asks for the missing %s key", (kind, description) => {
+    if (kind === "stt") {
+      mocks.config.current_stt_provider = null;
+      mocks.sttKeyMissing = true;
+    } else {
+      mocks.llmStatus = {
+        status: "error",
+        reason: "missing_config",
+        providerId: "custom",
+        missing: ["api_key"],
+      };
+    }
+    render(<ToastNotifications />);
+    act(() => vi.advanceTimersByTime(500));
+    const call = mocks.message.mock.calls.find((c) => c[0] === description);
+    expect(call).toBeTruthy();
+    expect(
+      mocks.message.mock.calls.some(
+        (c) => c[0] === "Transcription provider needed",
+      ),
+    ).toBe(false);
+    call![1].action.onClick();
+    expect(mocks.openServerWizard).toHaveBeenCalledWith(kind, { step: "key" });
   });
 
   // Issue 707 : synthèse coupée par l'administration, aucun modèle de

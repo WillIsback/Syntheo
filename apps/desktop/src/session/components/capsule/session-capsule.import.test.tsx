@@ -25,6 +25,13 @@ const hoisted = vi.hoisted(() => ({
   generateSummary: vi.fn(),
 }));
 
+// Clé de synthèse (issue 949) : hors sujet ici, jamais manquante.
+vi.mock("~/session/summary-key", () => ({
+  useSummaryKeyMissing: () => false,
+  getSummaryKeyMissingMessage: () => "",
+  enterSummaryKey: () => {},
+}));
+
 vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "linux" }));
 
 vi.mock("@syntheo/ui/components/ui/toast", () => ({

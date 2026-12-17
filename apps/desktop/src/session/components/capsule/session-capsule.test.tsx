@@ -46,7 +46,17 @@ const mocks = vi.hoisted(() => ({
   enhancing: false,
   exportModal: vi.fn(),
   toastInfo: vi.fn(),
+  toastError: vi.fn(),
   intelligence: { managed: false, blocked: false },
+  summaryKeyMissing: false,
+  enterSummaryKey: vi.fn(),
+}));
+
+vi.mock("~/session/summary-key", () => ({
+  useSummaryKeyMissing: () => mocks.summaryKeyMissing,
+  getSummaryKeyMissingMessage: () =>
+    "The summary server needs a key. Enter it to get a summary.",
+  enterSummaryKey: mocks.enterSummaryKey,
 }));
 
 vi.mock("~/settings/managed", () => ({
@@ -56,7 +66,7 @@ vi.mock("~/settings/managed", () => ({
 vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "linux" }));
 
 vi.mock("@syntheo/ui/components/ui/toast", () => ({
-  toast: { info: mocks.toastInfo, error: vi.fn(), success: vi.fn() },
+  toast: { info: mocks.toastInfo, error: mocks.toastError, success: vi.fn() },
 }));
 
 vi.mock("~/contexts/shell", () => ({
@@ -187,6 +197,9 @@ function renderCapsule(
 
 describe("SessionCapsule", () => {
   beforeEach(() => {
+    mocks.summaryKeyMissing = false;
+    mocks.toastError.mockClear();
+    mocks.enterSummaryKey.mockClear();
     mocks.sessionMode = "inactive";
     mocks.live = {
       sessionId: null,
@@ -381,6 +394,30 @@ describe("SessionCapsule", () => {
     expect(
       screen.getByRole("button", { name: "Generate the summary" }),
     ).not.toBeNull();
+  });
+
+  // Clé de synthèse manquante (issue 949) : la génération dit que seule la
+  // clé manque et mène à « Saisir la clé », sans rien envoyer.
+  it("leads Generate the summary to the key when only the key is missing", () => {
+    mocks.summaryKeyMissing = true;
+    renderCapsule({
+      stage: "synthesis",
+      currentView: { type: "enhanced", id: "summary-session-1" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Generate the summary" }),
+    );
+
+    expect(mocks.generateSummary).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledTimes(1);
+    const [message, options] = mocks.toastError.mock.calls[0];
+    expect(message).toBe(
+      "The summary server needs a key. Enter it to get a summary.",
+    );
+    expect(options.action.label).toBe("Enter the key");
+    options.action.onClick();
+    expect(mocks.enterSummaryKey).toHaveBeenCalledTimes(1);
   });
 
   // Synthèse coupée par l'administration (issue 707) : comme l'onglet

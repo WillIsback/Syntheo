@@ -578,4 +578,32 @@ describe("repère numéroté sans image jointe", () => {
       answer("[Image 2]\n\nAprès.", ["photo.png"], "dessin-1.png"),
     ).toEqual([paragraph("Après.")]);
   });
+  // Fusion de main (issue 974) : un repère en fin de paragraphe compte
+  // comme un repère seul pour la règle du croquis unique.
+  it("« [Image] » en fin de phrase pose le croquis", () => {
+    expect(
+      answer(
+        "Le schéma résume la décision. [Image]\n\nAprès.",
+        [],
+        "dessin-1.png",
+      ),
+    ).toEqual([
+      paragraph("Le schéma résume la décision."),
+      image("dessin-1.png"),
+      paragraph("Après."),
+    ]);
+  });
+
+  it("« [Image 1] » en fin de phrase, sans image jointe, pose le croquis", () => {
+    expect(answer("Voir le schéma. [Image 1]", [], "dessin-1.png")).toEqual([
+      paragraph("Voir le schéma."),
+      image("dessin-1.png"),
+    ]);
+  });
+
+  it("un repère en fin de phrase et un repère seul : la règle reste", () => {
+    expect(
+      answer("Voir le schéma. [Image]\n\n[Image]", [], "dessin-1.png"),
+    ).toEqual([paragraph("Voir le schéma.")]);
+  });
 });

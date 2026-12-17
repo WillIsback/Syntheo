@@ -15,8 +15,8 @@ tauri-plugin = { workspace = true, features = ["build"] }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, features = ["derive", "typescript"] }
 
-notify = "8"
-notify-debouncer-full = "0.7"
+notify = "9"
+notify-debouncer-full = "0.8"
 tauri-plugin-settings = { workspace = true }
 
 serde = { workspace = true }

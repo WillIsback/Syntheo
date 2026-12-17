@@ -13,6 +13,7 @@ import type { WizardKind } from "./open";
 import { useWizardChecks } from "./use-wizard-checks";
 import type { WizardResult } from "./writes";
 
+import { useManagedSettingIds } from "~/settings/managed";
 import { useConfigValue } from "~/shared/config";
 import { getDefaultSttModel } from "~/stt/model-selection";
 import { useOnDeviceStatus } from "~/stt/on-device";
@@ -54,11 +55,17 @@ export function CheckStep({
     kind === "llm" && typeof savedLlmModel === "string" && savedLlmModel
       ? savedLlmModel
       : undefined;
+  // Modèle imposé par l'administration (issue 916) : seul vérifié, jamais
+  // remplacé par un autre choix.
+  const imposedModel = useManagedSettingIds().has("current_llm_model")
+    ? savedModel
+    : undefined;
   const { outcome, recommended, running, retry, tryModel } = useWizardChecks({
     kind,
     baseUrl,
     apiKey,
     savedModel,
+    imposedModel,
   });
   const onDevice = !!useConfigValue("stt_on_device");
   const onDeviceAllowed = useOnDeviceStatus().data?.allowed !== false;
@@ -108,12 +115,20 @@ export function CheckStep({
       outcome.failure.reason === "not_found"
         ? { text: notRecognizedFor(kind), action: "fix_address" }
         : describeCheckFailure(outcome, host);
+    // Le modèle imposé ne se remplace pas : l'administrateur seul le change.
+    if (imposedModel && failure.action === "choose_model") {
+      failure = {
+        text: t`The model ${imposedModel} set by your administrator did not write a sentence. Tell your administrator.`,
+        action: "save_anyway",
+      };
+    }
   }
 
   // Modèles proposés : le recommandé d'abord coché ; après un échec de la
   // phrase de test, les autres modèles utilisables, sans celui qui a échoué.
-  const models =
-    !running && outcome?.status === "llm_ready" && outcome.usable.length > 1
+  const models = imposedModel
+    ? []
+    : !running && outcome?.status === "llm_ready" && outcome.usable.length > 1
       ? outcome.usable
       : !running &&
           outcome?.status === "llm_write_failed" &&

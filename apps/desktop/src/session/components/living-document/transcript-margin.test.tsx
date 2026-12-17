@@ -48,7 +48,11 @@ vi.mock(
 );
 vi.mock("~/stt/contexts", () => ({
   useListener: (selector: (state: unknown) => unknown) =>
-    selector({ stopTranscription: vi.fn(), live: { degraded: false } }),
+    selector({
+      stopTranscription: vi.fn(),
+      getSessionMode: () => "active",
+      live: { degraded: false, pause: null },
+    }),
 }));
 vi.mock("~/stt/capture-result", () => ({
   useIncompleteCapture: () => null,

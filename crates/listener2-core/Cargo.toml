@@ -41,3 +41,4 @@ aspasia = "0.2.1"
 axum = { workspace = true }
 reqwest-middleware = { workspace = true }
 tokio = { workspace = true, features = ["net", "test-util", "time"] }
+wiremock = { workspace = true }

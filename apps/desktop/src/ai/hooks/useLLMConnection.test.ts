@@ -22,9 +22,20 @@ vi.mock("~/settings/queries", () => ({
 }));
 vi.mock("~/settings/providers", () => ({
   useAiProvider: () => ({
-    type: "llm",
-    base_url: "http://127.0.0.1:8000/v1",
-    api_key: "local-key",
+    provider: {
+      type: "llm",
+      base_url: "http://127.0.0.1:8000/v1",
+      api_key: "local-key",
+    },
+    keyPending: false,
+  }),
+}));
+// Clé enregistrée : la sonde sans clé (issue 939) ne compte pas ici.
+vi.mock("~/settings/ai/shared/server-connection", () => ({
+  useServerConnection: () => ({
+    baseUrl: "http://127.0.0.1:8000/v1",
+    lastProbe: undefined,
+    probeSettled: false,
   }),
 }));
 vi.mock("~/shared/config", () => ({

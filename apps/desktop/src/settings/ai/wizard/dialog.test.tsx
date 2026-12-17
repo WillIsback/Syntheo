@@ -261,3 +261,41 @@ it("attend le serveur enregistré avant de préremplir (« Modifier »)", () => 
     "https://api.example.org/v1",
   );
 });
+
+// Issue 939 : « Saisir la clé » (accueil, carte du serveur) ouvre
+// l'assistant sur la clé, case « pas de clé » décochée, adresse gardée.
+it("opens on the key step when asked, for a saved keyless server", () => {
+  stored("https://synthese.exemple.fr/v1", "");
+  mocks.managed = new Set(["ai_provider:llm:custom"]);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ServerWizardDialog kind="llm" start="key" onClose={mocks.onClose} />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText("Do you have an access key?")).toBeTruthy();
+  const noKey = screen.getByRole("checkbox", {
+    name: "I was not given a key",
+  }) as HTMLInputElement;
+  expect(noKey.checked).toBe(false);
+  expect(screen.getByRole("button", { name: "Check" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  fireEvent.change(screen.getByLabelText("Key"), {
+    target: { value: "sk-cle-fictive" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Check" }));
+  expect(mocks.checkProps).toMatchObject({
+    baseUrl: "https://synthese.exemple.fr/v1",
+    apiKey: "sk-cle-fictive",
+  });
+});
+
+it("starts at the address when no server is saved, even if asked for the key", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ServerWizardDialog kind="llm" start="key" onClose={mocks.onClose} />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByLabelText("Address")).toBeTruthy();
+});

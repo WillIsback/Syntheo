@@ -2,6 +2,7 @@ import { setupI18n, type I18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
+import { appLogDir, join } from "@tauri-apps/api/path";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -162,22 +163,53 @@ export function fallbackI18n(): I18n {
 
 // La base n'a pas démarré : le réglage de langue n'est pas lisible. Les
 // écrans d'attente et d'erreur suivent la langue du système, comme le
-// réglage « automatique ».
+// réglage « automatique ». Langues illisibles par le greffon (issue 946) :
+// repli sur celles du navigateur intégré, qui suivent aussi le système.
 async function loadStartupI18n() {
   const languages = await loadSystemLanguages();
-  return createI18n(resolveDisplayLocale(UI_LANGUAGE_AUTO, languages));
+  return createI18n(
+    resolveDisplayLocale(
+      UI_LANGUAGE_AUTO,
+      languages.length > 0 ? languages : webviewLanguages(),
+    ),
+  );
 }
+
+function webviewLanguages(): readonly string[] {
+  if (typeof navigator === "undefined") return [];
+  if (navigator.languages?.length) return navigator.languages;
+  return navigator.language ? [navigator.language] : [];
+}
+
+// Journal de l'application (greffon tracing : `app_log_dir`/app.log), nommé
+// à l'écran pour que l'utilisateur ou son service informatique le trouve.
+async function startupLogFile() {
+  return join(await appLogDir(), "app.log");
+}
+
+// Politique d'administration refusée (crates/db-app, managed_settings.rs et
+// managed_settings/machine.rs) : fichier invalide, ou chemin remplacé par un
+// lien, une jonction ou autre chose qu'un fichier (issue 946).
+const POLICY_REFUSED_ERRORS = [
+  "invalid managed settings file",
+  "machine managed settings path is a link or not a file",
+];
 
 function StartupErrorContent({ error }: { error: Error }) {
   const { t } = useLingui();
   const needsUpdate = error.message.includes(
     "created by a newer version of Syntheo",
   );
-  // Réglages gérés invalides (crates/db-app, managed_settings.rs) : le
-  // fichier est nommé, son contenu jamais affiché.
-  const invalidManagedSettings = error.message.includes(
-    "invalid managed settings file",
+  // Le fichier de la politique est nommé, son contenu jamais affiché.
+  const policyRefused = POLICY_REFUSED_ERRORS.some((message) =>
+    error.message.includes(message),
   );
+  const { data: logFile } = useQuery({
+    queryKey: ["startup-log-file"],
+    queryFn: startupLogFile,
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
 
   const handleRestart = async () => {
     try {
@@ -201,10 +233,22 @@ function StartupErrorContent({ error }: { error: Error }) {
         <p className="text-muted-foreground text-sm leading-relaxed">
           {needsUpdate
             ? t`Your data was updated by a newer version of Syntheo, such as Syntheo Nightly, and this version cannot open it yet. Your existing data was left unchanged. Install the latest version of Syntheo, or keep using the newer app until this version catches up.`
-            : invalidManagedSettings
-              ? t`The settings file managed by your organization (managed_settings.json) is invalid, so Syntheo does not start. Your existing data was left unchanged. Contact your administrator: Syntheo will start once the file is fixed.`
+            : policyRefused
+              ? t`The administration policy on this computer prevents Syntheo from starting: its file (managed_settings.json) is invalid or was replaced by a link. Your existing data was left unchanged. Contact your IT department: Syntheo will start once the policy is fixed.`
               : t`Your existing data was left unchanged. Please restart the app. If the problem continues, contact support.`}
         </p>
+        {logFile ? (
+          // Issue 958 : `select-text-deep` atteint le chemin (le `*` de base
+          // le rendait insélectionnable) ; « false » coupe le glisser de la
+          // fenêtre sur ce texte, pas ailleurs.
+          <p
+            data-tauri-drag-region="false"
+            className="text-muted-foreground select-text-deep text-xs leading-relaxed"
+          >
+            <Trans>Log file:</Trans>{" "}
+            <span className="font-mono break-all">{logFile}</span>
+          </p>
+        ) : null}
         {needsUpdate ? null : (
           <Button size="sm" onClick={() => void handleRestart()}>
             <ArrowClockwise className="mr-1.5 h-3.5 w-3.5" />

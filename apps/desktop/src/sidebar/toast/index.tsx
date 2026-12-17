@@ -18,11 +18,18 @@ import { createUpdateToast } from "./update-toast";
 import { useDismissedToasts } from "./useDismissedToasts";
 
 import {
+  isLLMKeyMissing,
+  useLLMConnectionStatus,
+} from "~/ai/hooks/useLLMConnection";
+import {
   openUpdateSettings,
   useStartupUpdateCheck,
   useTrayUpdateCheck,
 } from "~/services/updater/startup";
 import { useUpdater } from "~/services/updater/store";
+import { createKeyExpiryToast } from "~/settings/ai/key-renewal/expiry-toast";
+import { useKeyRenewal } from "~/settings/ai/key-renewal/store";
+import { openServerWizard } from "~/settings/ai/wizard/open";
 import { useIntelligenceDisabled } from "~/settings/managed";
 import { requestSettingFocus } from "~/settings/setting-focus";
 import { useConfigValues } from "~/shared/config";
@@ -30,6 +37,9 @@ import { useLatestRef } from "~/shared/hooks/useLatestRef";
 import { useDevtoolsToastPreview } from "~/store/zustand/devtools-toast-preview";
 import { useTabs } from "~/store/zustand/tabs";
 import { useUsableTranscription } from "~/stt/usable-transcription";
+
+const enterSttKey = () => openServerWizard("stt", { step: "key" });
+const enterLlmKey = () => openServerWizard("llm", { step: "key" });
 
 export function ToastNotifications() {
   const { dismissToast, isDismissed } = useDismissedToasts();
@@ -80,6 +90,9 @@ export function ToastNotifications() {
   const hasSttConfigured = !transcription.needsProvider;
   const onDeviceNotReady = transcription.onDeviceNotReady;
   const onDeviceModelsUpdate = transcription.onDeviceModelsUpdate;
+  // Serveur sans clé que la sonde voit refuser (issues 943 et 949).
+  const sttKeyMissing = transcription.serverKeyMissing;
+  const llmKeyMissing = isLLMKeyMissing(useLLMConnectionStatus());
 
   const currentTab = useTabs((state) => state.currentTab);
   // L'accueil principal (onglet vide) a son propre bandeau (story 7).
@@ -123,16 +136,35 @@ export function ToastNotifications() {
     openAiTab("transcription");
   }, [openAiTab]);
 
+  // Issue 920 : renouvellement de la clé d'un serveur en échec répété.
+  const expiringKey = useKeyRenewal((state) => state.expiring);
+  const keyExpiryToast = useMemo(
+    () =>
+      createKeyExpiryToast(expiringKey, i18n.locale, {
+        onOpen: (type) =>
+          type === "llm" ? handleOpenLLMSettings() : handleOpenSTTSettings(),
+      }),
+    [expiringKey, i18n.locale, handleOpenLLMSettings, handleOpenSTTSettings],
+  );
+
+  // Les textes du registre sont traduits à sa création : la langue active
+  // fait partie des dépendances, sinon un toast affiché garde l'ancienne
+  // langue jusqu'au changement de page (issue 960).
   const registry = useMemo(
     () =>
       createToastRegistry({
         updateToast,
+        keyExpiryToast,
         hasLLMConfigured,
         llmManagedOff,
         hasSttConfigured,
         onDeviceNotReady,
         onDeviceModelsUpdate,
         onUpdateOnDeviceModels: handleUpdateOnDeviceModels,
+        sttKeyMissing,
+        llmKeyMissing,
+        onEnterSttKey: enterSttKey,
+        onEnterLlmKey: enterLlmKey,
         isAiTranscriptionTabActive,
         isAiIntelligenceTabActive,
         isHomeTabActive,
@@ -141,17 +173,21 @@ export function ToastNotifications() {
       }),
     [
       updateToast,
+      keyExpiryToast,
       hasLLMConfigured,
       llmManagedOff,
       hasSttConfigured,
       onDeviceNotReady,
       onDeviceModelsUpdate,
       handleUpdateOnDeviceModels,
+      sttKeyMissing,
+      llmKeyMissing,
       isAiTranscriptionTabActive,
       isAiIntelligenceTabActive,
       isHomeTabActive,
       handleOpenLLMSettings,
       handleOpenSTTSettings,
+      i18n.locale,
     ],
   );
 
@@ -189,7 +225,12 @@ export function ToastNotifications() {
             onOpenSTTSettings: handleOpenSTTSettings,
           })
         : null,
-    [devtoolsPreview, handleOpenLLMSettings, handleOpenSTTSettings],
+    [
+      devtoolsPreview,
+      handleOpenLLMSettings,
+      handleOpenSTTSettings,
+      i18n.locale,
+    ],
   );
 
   const displayToast = devtoolsToast ?? currentToast;

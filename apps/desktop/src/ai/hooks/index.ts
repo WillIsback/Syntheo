@@ -1,5 +1,6 @@
 export { useAITaskTask } from "./useAITaskTask";
 export {
+  isLLMKeyMissing,
   type LLMConnectionStatus,
   useLanguageModel,
   useLLMConnection,

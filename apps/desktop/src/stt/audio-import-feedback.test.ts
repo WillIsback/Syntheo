@@ -4,16 +4,23 @@ import {
   AUDIO_IMPORT_FAILED_TOAST_DURATION_MS,
   describeAudioImportError,
   describeAudioImportUnavailable,
+  ensureAudioImportAvailable,
   getAudioImportAvailability,
   getBatchAvailability,
   notifyAudioImportFailed,
 } from "./audio-import-feedback";
 import { AudioUploadTooLargeError } from "./audio-upload-stream";
+import { TranscriptionKeyMissingError } from "./transcription-key";
 
-const { toastErrorMock } = vi.hoisted(() => ({ toastErrorMock: vi.fn() }));
+import { useServerWizard } from "~/settings/ai/wizard/open";
+
+const { toastErrorMock, toastWarningMock } = vi.hoisted(() => ({
+  toastErrorMock: vi.fn(),
+  toastWarningMock: vi.fn(),
+}));
 
 vi.mock("@syntheo/ui/components/ui/toast", () => ({
-  toast: { error: toastErrorMock, warning: vi.fn() },
+  toast: { error: toastErrorMock, warning: toastWarningMock },
 }));
 
 vi.mock("./useSTTConnection", () => ({
@@ -73,6 +80,29 @@ describe("getAudioImportAvailability", () => {
       status: "no_provider",
     });
   });
+
+  // Issue 943 : serveur sans clé que la sonde voit refuser. Rien ne part ;
+  // le toast dit que la clé manque et mène à sa saisie.
+  it("refuses an import while the server key is missing", () => {
+    const availability = getAudioImportAvailability(null, {
+      active: false,
+      usable: false,
+      serverKeyMissing: true,
+    });
+    expect(availability).toEqual({ status: "key_missing" });
+    expect(ensureAudioImportAvailable(availability)).toBe(false);
+    const [, options] = toastWarningMock.mock.lastCall ?? [];
+    expect(options.description).toBe(
+      "The transcription server needs a key. Enter it to transcribe.",
+    );
+    expect(options.action.label).toBe("Enter the key");
+    options.action.onClick();
+    expect(useServerWizard.getState()).toMatchObject({
+      kind: "stt",
+      start: "key",
+    });
+    useServerWizard.getState().close();
+  });
 });
 
 // Story 13 (issue 824) : « Sur ce poste » transcrit aussi un fichier importé.
@@ -130,6 +160,13 @@ describe("getBatchAvailability", () => {
 });
 
 describe("describeAudioImportError", () => {
+  // Issue 956 : refus d'un import faute de clé, dit tel quel.
+  it("asks for the transcription key", () => {
+    expect(describeAudioImportError(new TranscriptionKeyMissingError())).toBe(
+      "The transcription server needs a key. Enter it to transcribe.",
+    );
+  });
+
   it("explains a file over the in-memory limit", () => {
     expect(describeAudioImportError(new AudioUploadTooLargeError())).toBe(
       "This file is too large to import (2 GB maximum).",

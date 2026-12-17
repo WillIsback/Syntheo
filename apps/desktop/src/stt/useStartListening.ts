@@ -26,6 +26,11 @@ import {
   showStartFailureToast,
   type StartFailureStage,
 } from "./start-failure";
+import {
+  enterTranscriptionKey,
+  getEnterKeyLabel,
+  getTranscriptionKeyMissingMessage,
+} from "./transcription-key";
 
 import { requestSettingFocus } from "~/settings/setting-focus";
 import { useConfigValue } from "~/shared/config";
@@ -111,6 +116,7 @@ export function useStartListeningState(
     connectionReady,
     createCaptureLifecycle,
     onDeviceUnavailable,
+    serverKeyMissing,
     session,
     setStopMeetingChatCapture,
     stopMeetingChatTasks,
@@ -179,6 +185,16 @@ export function useStartListeningState(
             openNew({ type: "settings", state: { tab: "transcription" } });
           },
         },
+      });
+      return;
+    }
+    // Serveur sans clé que la sonde voit refuser (issue 943) : rien ne part,
+    // le toast mène à la clé.
+    if (!conn && serverKeyMissing) {
+      toast.error(getTranscriptionKeyMissingMessage(), {
+        id: "recording-without-transcription",
+        duration: Infinity,
+        action: { label: getEnterKeyLabel(), onClick: enterTranscriptionKey },
       });
       return;
     }
@@ -413,6 +429,7 @@ export function useStartListeningState(
     microphoneDevice,
     notifyBlockedStart,
     onDeviceUnavailable,
+    serverKeyMissing,
     speakerDevice,
     reportStartFailure,
     retainAudio,

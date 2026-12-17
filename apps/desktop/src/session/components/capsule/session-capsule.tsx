@@ -28,6 +28,11 @@ import {
   useEnhancedNoteRecords,
   useSession,
 } from "~/session/queries";
+import {
+  enterSummaryKey,
+  getSummaryKeyMissingMessage,
+  useSummaryKeyMissing,
+} from "~/session/summary-key";
 import { useIntelligenceDisabled } from "~/settings/managed";
 import { showFinishListeningToExport } from "~/shared/export-shortcut";
 import { leaveOverlayTab } from "~/shared/leave-overlay-tab";
@@ -284,11 +289,20 @@ export function SessionCapsule({
   // qui finirait sur « Set up AI summaries first. » (issue 707). La capsule
   // garde « Demander à la note » à la place.
   const summaryBlocked = useIntelligenceDisabled().blocked;
+  const summaryKeyMissing = useSummaryKeyMissing();
   const generateSummary = useCallback(() => {
+    // Seule la clé manque (issue 949) : rien ne part, le toast mène à la clé.
+    if (summaryKeyMissing) {
+      toast.error(getSummaryKeyMissingMessage(), {
+        id: "summary-key-missing",
+        action: { label: t`Enter the key`, onClick: enterSummaryKey },
+      });
+      return;
+    }
     summary.generate(undefined, {
       onError: (error) => toast.error(describeServiceError(error)),
     });
-  }, [summary]);
+  }, [summary, summaryKeyMissing, t]);
 
   // « Demander à la note » réutilise le chat existant (Ctrl+J).
   const ask = useCallback(() => {

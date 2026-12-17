@@ -1,6 +1,6 @@
 import { NodeSelection, Plugin, PluginKey } from "prosemirror-state";
 
-import { placeCaretAfter } from "./file-handler";
+import { selectAfter } from "./file-handler";
 
 // Issue 988 (suite) : sous WebKitGTK, une capture collée arrive en HTML
 // (<img src="blob:…">), insérée par le collage par défaut de ProseMirror,
@@ -25,9 +25,7 @@ export function pasteCaretPlugin() {
       ) {
         return null;
       }
-      const tr = newState.tr;
-      placeCaretAfter(tr, selection.to);
-      return tr.selectionSet ? tr : null;
+      return selectAfter(newState.tr, selection.to);
     },
   });
 }

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Command as CommandPrimitive } from "cmdk";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 
 import {
@@ -43,6 +43,7 @@ import {
 import { requestSettingFocus } from "~/settings/setting-focus";
 import { openHelpDialog } from "~/shared/help-dialog";
 import { useMainContentCenterOffset } from "~/shared/main/content-offset";
+import { useFirstItemOnListChange } from "~/shared/palette-highlight";
 import {
   PaletteContactGroup,
   PaletteFolderActions,
@@ -201,6 +202,10 @@ function PaletteDialog({
   const setFolderFilter = usePaletteStore((state) => state.setFolder);
   // Élément surligné (cmdk) : Tab n'agit que sur un dossier.
   const [selectedValue, setSelectedValue] = useState("");
+  // Issue 818 : la surbrillance revient sur le premier résultat quand la
+  // liste change.
+  const listRef = useRef<HTMLDivElement>(null);
+  useFirstItemOnListChange(listRef, setSelectedValue);
   const settingsIndex = useSettingsSearchIndex();
   const settingResults = useMemo(
     () =>
@@ -704,7 +709,10 @@ function PaletteDialog({
               </button>
             </div>
 
-            <CommandPrimitive.List className="max-h-96 overflow-y-auto p-2">
+            <CommandPrimitive.List
+              ref={listRef}
+              className="max-h-96 overflow-y-auto p-2"
+            >
               {settingsOnly ? (
                 settingResults.length > 0 ? (
                   settingsGroup

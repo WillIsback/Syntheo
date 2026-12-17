@@ -129,3 +129,26 @@ fn maps_missing_default_store_to_secret_service_unavailable() {
         LINUX_SECRET_SERVICE_UNAVAILABLE_ERROR
     );
 }
+
+// Issue 919 : la commande de dépôt de clé écrit sans AppHandle, par
+// l'identifiant de l'application, et refuse une coordonnée vide avant
+// d'ouvrir le trousseau.
+#[test]
+fn writing_by_identifier_rejects_empty_coordinates_before_keychain_access() {
+    let expected = "secure-store scope and key must not be empty";
+    assert_eq!(
+        write_secret_for_identifier("com.example.app", " ", "llm:custom", "cle-factice-0001")
+            .unwrap_err(),
+        expected
+    );
+    assert_eq!(
+        write_secret_for_identifier(
+            "com.example.app",
+            "ai-provider-api-keys",
+            "",
+            "cle-factice-0001"
+        )
+        .unwrap_err(),
+        expected
+    );
+}

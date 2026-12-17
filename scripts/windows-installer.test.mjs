@@ -112,3 +112,65 @@ test("French installer messages come from our own language file", () => {
   // Espace insécable avant « ! » et « : ».
   assert.doesNotMatch(all, / [!:]/);
 });
+
+// 0.9.2 (issue 915) : le .msi dépose la politique d'administration machine
+// (propriété POLICY_FILE) ; l'installeur .exe (NSIS) n'est pas modifié.
+test("the msi installs the machine policy as SYSTEM and only removes it on a real uninstall", () => {
+  const rel = JSON.parse(
+    readFileSync("apps/desktop/src-tauri/tauri.conf.syntheo.json", "utf8"),
+  );
+  const wix = rel.bundle.windows.wix;
+  assert.deepEqual(wix.fragmentPaths, ["./windows/wix/machine-policy.wxs"]);
+  assert.deepEqual(wix.componentGroupRefs, ["SyntheoMachinePolicy"]);
+
+  const wxs = readFileSync(
+    "apps/desktop/src-tauri/windows/wix/machine-policy.wxs",
+    "utf8",
+  );
+  assert.match(wxs, /<Property Id="POLICY_FILE" Secure="yes" \/>/);
+  assert.match(wxs, /<ComponentGroup Id="SyntheoMachinePolicy">/);
+  const action = (id) => {
+    const found = wxs.match(
+      new RegExp(`<CustomAction\\s+Id="${id}"([\\s\\S]*?)/>`),
+    );
+    assert.ok(found, id);
+    return found[1];
+  };
+  const custom = (id) => {
+    const found = wxs.match(
+      new RegExp(`<Custom\\s+Action="${id}"\\s+([^>]*?)\\s*>([^<]*)</Custom>`),
+    );
+    assert.ok(found, id);
+    return { at: found[1].trim(), when: found[2].trim() };
+  };
+
+  assert.match(
+    action("SetSyntheoInstallMachinePolicy"),
+    /Value="&quot;\[#Path\]&quot; --install-machine-policy &quot;\[POLICY_FILE\]&quot;"/,
+  );
+  assert.match(
+    action("SetSyntheoRemoveMachinePolicy"),
+    /Value="&quot;\[#Path\]&quot; --remove-machine-policy"/,
+  );
+  for (const id of [
+    "SyntheoInstallMachinePolicy",
+    "SyntheoRemoveMachinePolicy",
+  ]) {
+    const body = action(id);
+    assert.match(body, /Execute="deferred"/, id);
+    assert.match(body, /Impersonate="no"/, id);
+    assert.match(body, /DllEntry="WixQuietExec64"/, id);
+  }
+  assert.match(action("SyntheoInstallMachinePolicy"), /Return="check"/);
+  assert.match(action("SyntheoRemoveMachinePolicy"), /Return="ignore"/);
+
+  const install = custom("SyntheoInstallMachinePolicy");
+  assert.equal(install.at, 'After="InstallFiles"');
+  assert.equal(install.when, 'NOT REMOVE~="ALL"');
+  const remove = custom("SyntheoRemoveMachinePolicy");
+  assert.equal(remove.at, 'Before="RemoveFiles"');
+  assert.equal(remove.when, 'REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE');
+
+  const nsh = readFileSync("apps/desktop/src-tauri/windows/hooks.nsh", "utf8");
+  assert.ok(!nsh.includes("machine-policy"), "NSIS inchangé");
+});

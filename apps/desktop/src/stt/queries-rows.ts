@@ -112,13 +112,27 @@ export const TRANSCRIPT_BASE_COLUMNS = `
   '[]' AS pending_deltas_json
 `;
 
+// Au moins un mot avec du texte (issue 975) : supprimer le seul segment vide
+// le texte de ses mots sans les retirer, et la transcription doit alors être
+// vue comme vide. Le parcours s'arrête au premier mot écrit ; un JSON
+// illisible compte comme vide.
+const WORDS_WITH_TEXT = `EXISTS (
+      SELECT 1
+      FROM json_each(
+        CASE WHEN json_valid(transcript.words_json)
+          THEN transcript.words_json ELSE '[]' END
+      ) AS word
+      WHERE word.type = 'object'
+        AND trim(COALESCE(json_extract(word.value, '$.text'), '')) <> ''
+    )`;
+
 export const TRANSCRIPT_METADATA_COLUMNS = `
   transcript.id,
   transcript.session_id,
   transcript.started_at_ms,
   transcript.ended_at_ms,
   CASE
-    WHEN trim(transcript.words_json) NOT IN ('', '[]', '{}', 'null')
+    WHEN ${WORDS_WITH_TEXT}
     THEN 1
     ELSE 0
   END AS has_words
@@ -130,7 +144,7 @@ export const TRANSCRIPT_METADATA_WITH_PENDING_COLUMNS = `
   transcript.started_at_ms,
   transcript.ended_at_ms,
   CASE
-    WHEN trim(transcript.words_json) NOT IN ('', '[]', '{}', 'null')
+    WHEN ${WORDS_WITH_TEXT}
     OR EXISTS (
       SELECT 1
       FROM transcript_live_deltas AS delta

@@ -72,7 +72,7 @@ The modules in `crates/db-app/src` and the pages they feed:
 | `webhook_ops`, `webhook_types` | Webhook endpoints, secrets and delivery log | [Webhooks reference](/en/reference/webhooks) |
 | `contact_ops` | People and organizations | [Contacts](/en/contacts) |
 | `folder_catalog_ops`, `attachment_ops` | Folders and attachments of notes and folders | [Notes](/en/notes) |
-| `managed_settings` | Enforced settings, including audio retention limited to "None" | [Data and privacy](/en/data-and-privacy), [Security](/en/security) |
+| `managed_settings` | Enforced settings, including audio retention limited to "None"; the computer-wide policy (`managed_settings/machine.rs`, symbolic link refused) takes precedence over the profile one; the `.msi` drops it through `syntheo.exe --install-machine-policy` (`managed_settings/install.rs`, folder created with its rights) | [Data and privacy](/en/data-and-privacy), [Security](/en/security) |
 | `session_audio_ops`, `capture_lifecycle_ops`, `session_hold` | Capture markers and tracking of session audio | [Data and privacy](/en/data-and-privacy) |
 | `session_purge` | Local deletion of a session | [Data and privacy](/en/data-and-privacy) |
 | `legacy_voiceprints` | Purge of voiceprints inherited from older versions | none |

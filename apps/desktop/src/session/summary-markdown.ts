@@ -148,6 +148,26 @@ function withoutEmptyImages(value: unknown): unknown {
  * Hors périmètre : le nœud `fileAttachment` (même pour une image) reste un lien
  * vers sa pièce jointe, avec sa propre règle d'identifiant.
  */
+// Mention @ du Markdown portable (issue 938) : « @Nom », comme à l'écran,
+// avec ses marques. json2md l'écrirait sinon en balise <mention data-id=…>,
+// que seul l'éditeur sait relire. Une mention sans nom est retirée.
+function withMentionsAsText(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+  const node = value as JsonNode;
+  if (!Array.isArray(node.content)) return node;
+  const content = node.content.flatMap((child: unknown) => {
+    const inner = child as JsonNode | null;
+    if (inner?.type !== "mention-@") return [withMentionsAsText(child)];
+    const label = inner.attrs?.label;
+    if (typeof label !== "string" || !label.trim()) return [];
+    const marks = inner.marks;
+    return [
+      { type: "text", text: `@${label.trim()}`, ...(marks ? { marks } : {}) },
+    ];
+  });
+  return { ...node, content };
+}
+
 export function noteContentToPortableMarkdown(
   content: string | null | undefined,
 ): string {
@@ -155,7 +175,9 @@ export function noteContentToPortableMarkdown(
   try {
     const parsed: unknown = JSON.parse(content);
     if (!parsed || typeof parsed !== "object") return "";
-    const doc = withoutEmptyImages(withAttachmentImageSources(parsed));
+    const doc = withMentionsAsText(
+      withoutEmptyImages(withAttachmentImageSources(parsed)),
+    );
     return json2md(doc as Parameters<typeof json2md>[0]);
   } catch (error) {
     // Nom de l'erreur seulement, comme `summaryBodyToMarkdown` : le message

@@ -127,3 +127,43 @@ it("runs nothing heavy when it appears", () => {
   expect(mocks.start).not.toHaveBeenCalled();
   expect(mocks.probe).not.toHaveBeenCalled();
 });
+
+// Issue 939 : serveur imposé sans clé, que la sonde voit refuser. La ligne
+// mène tout droit à la saisie de la clé, pas à l'adresse.
+it("leads straight to the key when the server asks for one", () => {
+  readiness({
+    transcription: "ready",
+    synthesis: "to_set_up",
+    synthesisNeedsKey: true,
+    canInstallOnDevice: false,
+  });
+  render(<SetupStatus />);
+  const synthesis = screen.getAllByRole("listitem")[1]!;
+  expect(within(synthesis).getByText("To set up")).toBeTruthy();
+  expect(
+    within(synthesis).queryByRole("button", { name: "Set up" }),
+  ).toBeNull();
+  fireEvent.click(
+    within(synthesis).getByRole("button", { name: "Enter the key" }),
+  );
+  expect(mocks.openServerWizard.mock.calls).toEqual([["llm", { step: "key" }]]);
+});
+
+// Issue 943 : même règle pour la transcription imposée sans clé, même quand
+// « Sur ce poste » pourrait s'installer.
+it("leads straight to the transcription key when the server asks for one", () => {
+  readiness({
+    transcription: "to_set_up",
+    transcriptionNeedsKey: true,
+    synthesis: "ready",
+    canInstallOnDevice: true,
+  });
+  render(<SetupStatus />);
+  const transcription = screen.getAllByRole("listitem")[0]!;
+  expect(within(transcription).getByText("To set up")).toBeTruthy();
+  fireEvent.click(
+    within(transcription).getByRole("button", { name: "Enter the key" }),
+  );
+  expect(mocks.openServerWizard.mock.calls).toEqual([["stt", { step: "key" }]]);
+  expect(mocks.start).not.toHaveBeenCalled();
+});

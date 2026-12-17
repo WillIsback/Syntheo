@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { generateText } from "ai";
+import { APICallError, generateText } from "ai";
 import { useEffect } from "react";
 
 import { useLanguageModel } from "~/ai/hooks";
@@ -12,6 +12,30 @@ type LlmHealthStatus = {
   failedAt?: number;
 };
 
+// La sonde repart à chaque changement du modèle, niveau de réflexion compris.
+// Un refus du serveur (4xx) se répète à l'identique : relancé 5 fois, il
+// faisait 6 requêtes pour un seul réglage (issue 957). Seules les pannes
+// passagères (réseau, 5xx, 408, 429) sont relancées.
+export function shouldRetryHealthCheck(
+  failureCount: number,
+  error: unknown,
+): boolean {
+  if (failureCount >= 5) return false;
+  if (APICallError.isInstance(error)) {
+    const status = error.statusCode;
+    if (
+      status !== undefined &&
+      status >= 400 &&
+      status < 500 &&
+      status !== 408 &&
+      status !== 429
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function useConnectionHealth(): LlmHealthStatus {
   const model = useLanguageModel();
 
@@ -19,7 +43,7 @@ export function useConnectionHealth(): LlmHealthStatus {
     enabled: !!model,
     queryKey: ["llm-health-check", model],
     staleTime: 0,
-    retry: 5,
+    retry: shouldRetryHealthCheck,
     retryDelay: 200,
     queryFn: async () => {
       const result = await generateText({

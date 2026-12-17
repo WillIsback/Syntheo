@@ -115,7 +115,7 @@ const SYN_IMP_HINT = "Note vide : le menu ••• propose les deux imports.";
 const synImpInitial = () => ({ stage: "prepare", phase: "importing", fraction: 0, elapsed: 0, hint: SYN_IMP_HINT });
 
 /**
- * Note vide, menu ••• (« Téléverser un audio », « Téléverser une transcription »)
+ * Note sans transcription, menu ••• (« Téléverser un média », « Téléverser une transcription »)
  * puis import audio : avancement dans la marge et capsule en état « Import ».
  */
 export const ImportScreen = ({ markers = true }) => {
@@ -154,7 +154,7 @@ export const ImportScreen = ({ markers = true }) => {
     { separator: true },
     ...(stage === "prepare"
       ? [
-          { label: L("Upload audio"), icon: I("Waveform"), onSelect: () => patch({ stage: "batch", phase: "importing", fraction: 0, elapsed: 0, hint: `Fichier choisi : ${SYN_IMP_FILE} (52 min).` }) },
+          { label: L("Upload media"), icon: I("Waveform"), onSelect: () => patch({ stage: "batch", phase: "importing", fraction: 0, elapsed: 0, hint: `Fichier choisi : ${SYN_IMP_FILE} (52 min).` }) },
           { label: L("Upload transcript"), icon: I("FileText"), onSelect: () => patch({ hint: "« Téléverser une transcription » : choisissez un fichier .vtt ou .srt ; le texte horodaté est ajouté à la note." }) },
           { separator: true },
         ]

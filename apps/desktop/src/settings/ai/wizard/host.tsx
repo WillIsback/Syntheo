@@ -9,6 +9,7 @@ import { useIntelligenceDisabled } from "~/settings/managed";
 // l'administration ne s'ouvre pas : l'assistant se referme aussitôt.
 export function ServerWizardHost() {
   const kind = useServerWizard((state) => state.kind);
+  const start = useServerWizard((state) => state.start);
   const close = useServerWizard((state) => state.close);
   const { managed } = useIntelligenceDisabled();
   const refused = kind === "llm" && managed;
@@ -18,5 +19,12 @@ export function ServerWizardHost() {
   }, [refused, close]);
 
   if (!kind || refused) return null;
-  return <ServerWizardDialog key={kind} kind={kind} onClose={close} />;
+  return (
+    <ServerWizardDialog
+      key={`${kind}:${start}`}
+      kind={kind}
+      start={start}
+      onClose={close}
+    />
+  );
 }

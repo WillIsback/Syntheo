@@ -101,6 +101,7 @@
                   "en/offline",
                   "en/security",
                   "en/organization-server",
+                  "en/deploy-organization",
                   "en/conformite/rgpd"
                 ]
               },
@@ -250,6 +251,7 @@
                   "fr/offline",
                   "fr/security",
                   "fr/organization-server",
+                  "fr/deploy-organization",
                   "fr/conformite/rgpd"
                 ]
               },

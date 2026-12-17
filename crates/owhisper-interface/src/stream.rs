@@ -195,33 +195,32 @@ impl StreamResponse {
 #[cfg(test)]
 mod test {
     use super::*;
-    use deepgram::common::stream_response as DG;
+
+    /// Message « Results » du flux temps réel au format de référence
+    /// (stream_response de deepgram-rust-sdk 0.7.0, lien en tête du fichier),
+    /// écrit en dur pour ne plus dépendre du SDK.
+    const REFERENCE_RESULTS: &str = r#"{
+        "type": "Results",
+        "start": 0.0,
+        "duration": 0.0,
+        "is_final": false,
+        "speech_final": false,
+        "from_finalize": false,
+        "channel": { "alternatives": [] },
+        "metadata": {
+            "request_id": "",
+            "model_info": { "name": "", "version": "", "arch": "" },
+            "model_uuid": ""
+        },
+        "channel_index": []
+    }"#;
 
     #[test]
     fn ensure_types() {
-        let dg = DG::StreamResponse::TranscriptResponse {
-            type_field: "Results".to_string(),
-            start: 0.0,
-            duration: 0.0,
-            is_final: false,
-            speech_final: false,
-            from_finalize: false,
-            channel: DG::Channel {
-                alternatives: vec![],
-            },
-            metadata: DG::Metadata {
-                request_id: "".to_string(),
-                model_info: DG::ModelInfo {
-                    name: "".to_string(),
-                    version: "".to_string(),
-                    arch: "".to_string(),
-                },
-                model_uuid: "".to_string(),
-            },
-            channel_index: vec![],
-        };
-
-        let serialized = serde_json::to_string(&dg).unwrap();
-        let _: StreamResponse = serde_json::from_str(&serialized).unwrap();
+        let response: StreamResponse = serde_json::from_str(REFERENCE_RESULTS).unwrap();
+        assert!(matches!(
+            response,
+            StreamResponse::TranscriptResponse { .. }
+        ));
     }
 }

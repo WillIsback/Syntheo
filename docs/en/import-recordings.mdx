@@ -14,8 +14,8 @@ Everything happens locally: Syntheo reads the files on your computer and uses no
 
 ## Import an audio file
 
-1. On the home screen, click "Start a meeting", or open an empty note.
-2. Open the **•••** menu at the top right of the note and choose "Upload audio".
+1. On the home screen, click "Start a meeting", or open a note without a transcript.
+2. Open the **•••** menu at the top right of the note and choose "Upload media".
 3. Select the file.
 4. Keep Syntheo open during transcription.
 
@@ -27,7 +27,7 @@ You follow the progress in the note: "Generating transcript...", the percentage 
 
 The capsule at the bottom of the note also switches to the "Import" state until the end: a progress bar, the percentage, then the time left and the speed-up once they are reliable, for example "~9 min left · ×2.1". While the file is being read, then for the first 30 seconds of transcription and until 5% of the audio is processed, it shows "Estimating…". The estimate then follows the average speed since the transcription started moving, reconnections included: as long as no reconnection has been measured, it stays cautious. While the progress pauses (during a reconnection), the time left doesn't climb back up, and the change once it resumes is smoothed. "Stop" interrupts the import, like "Stop transcription".
 
-Try it: open the ••• menu (1) and choose "Upload audio". The progress appears in the "Transcription" margin (2) and in the capsule (3). In the replica, one second equals one minute of audio.
+Try it: open the ••• menu (1) and choose "Upload media". The progress appears in the "Transcription" margin (2) and in the capsule (3). In the replica, one second equals one minute of audio.
 
 <ImportScreen />
 
@@ -41,14 +41,14 @@ If Syntheo was closed after the server had finished the transcription, the note 
 When transcription is done, Syntheo writes a summary if a server is set up in **Settings → Synthesis**.
 
 <Note>
-  If your model can transcribe a file neither in batch nor live, the "Upload audio" menu item is grayed out. Click it to show "Can't import this audio" with the cause and the "Transcription settings" button.
+  If your model can transcribe a file neither in batch nor live, the "Upload media" menu item is grayed out. Click it to show "Can't import this audio" with the cause and the "Transcription settings" button.
 </Note>
 
-The "Upload audio" and "Upload transcript" menu items appear only in an empty note, with no transcript and no capture in progress.
+The "Upload media" and "Upload transcript" menu items appear only in a note with no transcript and no capture in progress. A note prepared in advance (agenda, questions) offers them too: its preparation is kept and feeds the summary, as after a recording. "Upload media" also accepts videos (MP4, WebM), of which only the sound is transcribed.
 
 ## Import a transcript
 
-1. On the home screen, click "Start a meeting", or open an empty note.
+1. On the home screen, click "Start a meeting", or open a note without a transcript.
 2. Open the **•••** menu and choose "Upload transcript".
 3. Select a WebVTT (`.vtt`) or SubRip (`.srt`) file.
 
@@ -62,6 +62,6 @@ In an SRT file, only formatting tags (`<i>`, `<b>`, `<u>`, `<font …>`) are rem
 
 - Check that the file is in a supported format.
 - For an audio file, check in **Settings → Transcription** that a model is selected and that "Test connection" succeeds.
-- If you are coming from another meeting assistant, export your meetings as SRT or VTT and import each transcript into an empty note (see above).
+- If you are coming from another meeting assistant, export your meetings as SRT or VTT and import each transcript into a note without a transcript (see above).
 
 See [Set up transcription and AI](/en/ai-setup) to set up servers, or [Troubleshooting](/en/troubleshooting) for common errors.

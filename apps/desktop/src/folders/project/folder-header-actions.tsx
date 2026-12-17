@@ -9,6 +9,7 @@ import { useFolderSelection } from "../selection";
 import { formatMeetingDate, formatShortDate } from "./format";
 import type { FolderMeetingStats } from "./meetings";
 
+import { askFolder } from "~/chat/ask-folder";
 import { createSession } from "~/session/queries";
 import { useTabs } from "~/store/zustand/tabs";
 
@@ -22,11 +23,11 @@ export async function createNoteInFolder(folderPath: string): Promise<string> {
   return sessionId;
 }
 
-// « Demander au dossier » : ouvre le chat avec ce dossier pour contexte,
-// comme Ctrl+J sur cette page.
-function askFolder(folderPath: string) {
+// « Demander au dossier » : une nouvelle conversation dont le champ porte
+// déjà la mention @dossier, comme depuis la palette (issue 859).
+function askThisFolder(folderPath: string) {
   useFolderSelection.getState().setSelectedPath(folderPath);
-  useTabs.getState().transitionChatMode({ type: "OPEN" });
+  askFolder(folderPath, "");
 }
 
 export function FolderMeetingSummaryLine({
@@ -76,7 +77,7 @@ export function FolderHeaderActions({ folderPath }: { folderPath: string }) {
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => askFolder(folderPath)}
+          onClick={() => askThisFolder(folderPath)}
         >
           <ChatCircle className="size-3.5" />
           <Trans>Ask the folder</Trans>

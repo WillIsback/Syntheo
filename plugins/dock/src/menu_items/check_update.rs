@@ -5,8 +5,10 @@ pub struct DockCheckUpdate;
 impl DockMenuItem for DockCheckUpdate {
     const SEPARATOR_BEFORE: bool = true;
 
+    // Comme « Rechercher des mises à jour… » de la zone de notification :
+    // l'application ouvre Paramètres › Profil et lance la vérification.
     fn enabled(_app: &tauri::AppHandle<tauri::Wry>) -> bool {
-        tauri_plugin_tray::updates_enabled()
+        true
     }
 
     fn title(_app: &tauri::AppHandle<tauri::Wry>) -> String {
@@ -14,10 +16,6 @@ impl DockMenuItem for DockCheckUpdate {
     }
 
     fn handle(app: &tauri::AppHandle<tauri::Wry>) {
-        if !tauri_plugin_tray::updates_enabled() {
-            return;
-        }
-
-        tauri_plugin_tray::SyntheoMenuItem::TrayCheckUpdate.handle(app);
+        tauri_plugin_tray::SyntheoMenuItem::TrayCheckUpdates.handle(app);
     }
 }

@@ -6,6 +6,7 @@ import { streamdownIcons } from "@syntheo/ui/components/streamdown-icons";
 import { cn } from "@syntheo/utils";
 
 import { extractMcpOutputText } from "~/chat/mcp/mcp-output-parser";
+import { htmlAsText } from "~/session/proposal-review-html-text";
 import { safeRehypePlugins, SafeMarkdownImage } from "~/shared/safe-markdown";
 
 export function ToolCard({
@@ -136,6 +137,9 @@ export function ToolCardFooters({
 // Image distante : jamais chargée d'office (issue 642).
 const markdownPreviewComponents = { img: SafeMarkdownImage };
 
+// Aperçu d'une proposition (synthèse ou mémo) : le HTML y est montré en
+// texte, comme à la relecture et dans la note enregistrée (issues 864, 979).
+
 export function MarkdownPreview({ children }: { children: string }) {
   return (
     <div className="border-border/80 bg-card rounded-lg border">
@@ -147,7 +151,7 @@ export function MarkdownPreview({ children }: { children: string }) {
           className="text-muted-foreground text-[13px] leading-relaxed"
           linkSafety={{ enabled: false }}
         >
-          {children}
+          {htmlAsText(children)}
         </Streamdown>
       </div>
     </div>

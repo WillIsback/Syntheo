@@ -85,6 +85,28 @@ describe("SegmentKeyUtils", () => {
     expect(SegmentKeyUtils.renderLabel(key, context)).toBe(label);
   });
 
+  // Issue 819 : réunion importée par un agent, participant distant sans nom.
+  // Son identifiant (UUID) s'affichait comme intervenant.
+  it("never shows the unnamed remote participant's id as the speaker", () => {
+    const remoteId = "0b5c6a52-8f7e-4d1c-9a3e-2f1d4c5b6a70";
+    const ctx: RenderLabelContext = {
+      getSelfHumanId: () => "self",
+      getHumanName: (id) => (id === "self" ? "Me" : undefined),
+      getParticipantHumanIds: () => ["self", remoteId],
+    };
+    const key = {
+      channel: "RemoteParty",
+      speaker_index: 0,
+      speaker_human_id: null,
+    } as Parameters<typeof SegmentKeyUtils.renderLabel>[0];
+
+    expect(SegmentKeyUtils.renderLabel(key, ctx)).toBe("Speaker 1");
+    const manager = SpeakerLabelManager.fromSegments([
+      { id: "s", key, words: [], start_ms: 0, end_ms: 0, text: "" } as Segment,
+    ]);
+    expect(SegmentKeyUtils.renderLabel(key, ctx, manager)).toBe("Speaker 1");
+  });
+
   it("caps unknown speaker labels when a participant max is provided", () => {
     const segments: Segment[] = [0, 1, 2].map(
       (speakerIndex) =>
