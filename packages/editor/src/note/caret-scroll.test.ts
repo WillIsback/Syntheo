@@ -84,6 +84,43 @@ describe("le curseur reste visible", () => {
     expect(scrolls(view.state)).toBeGreaterThan(before);
   });
 
+  // QA 0.10.0-27 (W1076, K4c, WebView2) : pour un événement de
+  // l'utilisateur, le navigateur vide les microtâches après CHAQUE écouteur.
+  // Une marque qui expirait en microtâche était effacée avant l'écouteur de
+  // react-prosemirror, qui insère : la frappe ne défilait jamais.
+  it("défile quand l'insertion arrive après les microtâches de l'événement", async () => {
+    const view = mount();
+    const before = scrolls(view.state);
+    view.dom.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data: "Z",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    view.dispatch(view.state.tr.insertText("Z"));
+    expect(scrolls(view.state)).toBeGreaterThan(before);
+  });
+
+  it("la marque de frappe expire au tour suivant de la boucle", async () => {
+    const view = mount();
+    view.dom.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data: "Z",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const before = scrolls(view.state);
+    view.dispatch(view.state.tr.insertText("Synchro", 1));
+    expect(scrolls(view.state)).toBe(before);
+  });
+
   it("témoin : sans le greffon, la frappe ne défile pas", () => {
     const view = mount(false);
     const before = scrolls(view.state);

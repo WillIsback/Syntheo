@@ -82,10 +82,14 @@ export function caretScrollPlugin() {
         const type = (event as InputEvent).inputType ?? "";
         if (!type.startsWith("insert") && !type.startsWith("delete")) return;
         typing = true;
-        // Sans transaction dans le même événement, la marque ne survit pas.
-        queueMicrotask(() => {
+        // Expire au tour suivant de la boucle, pas en microtâche : pour un
+        // événement de l'utilisateur, les microtâches passent après CHAQUE
+        // écouteur, donc avant celui de react-prosemirror qui insère (QA
+        // 0.10.0-27, K4c). L'insertion, synchrone ou lue par l'observateur
+        // du DOM, arrive dans la même tâche.
+        setTimeout(() => {
           typing = false;
-        });
+        }, 0);
       };
       // `load` ne remonte pas : écouté en capture.
       const onLoad = (event: Event) => {
