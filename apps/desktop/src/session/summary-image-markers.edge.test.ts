@@ -130,6 +130,10 @@ describe("replaceImageMarkers, pires cas", () => {
         (n) => `[image${" ".repeat(n)}1${" ".repeat(n)}y]`,
       ],
       ["vrai repère après des blancs", (n) => `Texte${" ".repeat(n)}[Image 1]`],
+      // Repère en tête suivi d'un séparateur (QA 0.10.0-26, D-26b).
+      ["blancs avant le séparateur", (n) => `[Image 1]${" ".repeat(n)}: texte`],
+      ["blancs sans séparateur", (n) => `[Image 1]${" ".repeat(n)}x`],
+      ["séparateurs répétés", (n) => `[Image 1] ${":".repeat(n)} texte`],
     ];
     for (const [, input] of inputs) {
       const docOf = (n: number): JSONContent => ({
