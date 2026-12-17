@@ -53,6 +53,8 @@ pub(crate) struct WrittenImages {
 }
 
 impl WrittenImages {
+    // Lu par les tests seuls : `discard` lit le champ directement.
+    #[cfg(test)]
     pub(crate) fn folder(&self) -> Option<&Path> {
         self.folder.as_deref()
     }
