@@ -280,7 +280,7 @@ gtk = "0.18"
 gtk-layer-shell = { version = "0.8.2", features = ["v0_6"] }
 
 wasapi = "0.28.0"
-windows = "0.62.2"
+windows = "0.101.0"
 # Keep in step with `windows`: the `#[windows::core::interface]` macro expands to
 # `::windows_core::…` paths, so a mismatched major makes the generated impl target
 # the wrong `windows_core` (`audio-device/src/windows.rs`).
