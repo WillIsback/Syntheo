@@ -4,20 +4,24 @@
 // reçoit une relance sans lui, et le refus est retenu (QA 0.10.0-26, K2).
 import { type LanguageModel, wrapLanguageModel } from "ai";
 
+import { modelBaseOf } from "~/ai/model-base";
 import { reasoningEffortMiddleware } from "~/ai/reasoning-effort";
 
 export function withLowReasoning(
   model: LanguageModel,
   providerId: string,
 ): LanguageModel {
-  if (typeof model === "string" || model.specificationVersion !== "v3") {
-    return model;
-  }
-  // Sans l'adresse du serveur ici : le refus est retenu par fournisseur
-  // et modèle, pour le seul niveau bas.
-  const connection = `${model.provider}|${model.modelId}`;
+  if (typeof model === "string") return model;
+  // Le modèle de la connexion sans le niveau du réglage : sur le modèle
+  // enveloppé, ce niveau s'appliquait en dernier et écrasait « low » (QA
+  // 0.10.0-27, K4a). Le refus est retenu pour la vraie connexion.
+  const base = modelBaseOf(model);
   return wrapLanguageModel({
-    model,
-    middleware: reasoningEffortMiddleware(providerId, connection, "low"),
+    model: base?.model ?? model,
+    middleware: reasoningEffortMiddleware(
+      providerId,
+      base?.connection ?? `${model.provider}|${model.modelId}`,
+      "low",
+    ),
   });
 }
