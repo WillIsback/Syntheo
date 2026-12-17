@@ -1,7 +1,13 @@
-import { EditorState, TextSelection } from "prosemirror-state";
+import {
+  EditorState,
+  NodeSelection,
+  type Plugin,
+  TextSelection,
+} from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { pasteCaretPlugin } from "../plugins/paste-caret";
 import { caretScrollPlugin } from "./caret-scroll";
 import { schema } from "./schema";
 
@@ -21,7 +27,7 @@ afterEach(() => {
 const scrolls = (state: EditorState) =>
   (state as unknown as { scrollToSelection: number }).scrollToSelection;
 
-function mount(withPlugin = true) {
+function mount(withPlugin = true, before: Plugin[] = [], after: Plugin[] = []) {
   const doc = schema.node("doc", null, [
     schema.node("paragraph", null, [schema.text("Alpha un")]),
     schema.node("paragraph", null, [schema.text("Charlie trois")]),
@@ -30,7 +36,11 @@ function mount(withPlugin = true) {
     state: EditorState.create({
       doc,
       selection: TextSelection.atEnd(doc),
-      plugins: withPlugin ? [caretScrollPlugin()] : [],
+      plugins: [
+        ...before,
+        ...(withPlugin ? [caretScrollPlugin()] : []),
+        ...after,
+      ],
     }),
   });
   views.push(view);
@@ -97,6 +107,106 @@ describe("le curseur reste visible", () => {
     expect(scrolls(view.state)).toBeGreaterThan(before);
     expect(view.state.selection.eq(selection)).toBe(true);
     expect(view.state.doc.childCount).toBe(4);
+  });
+
+  // QA 0.10.0-27 (G1075, K4b, WebKitGTK) : une capture collée arrive en
+  // blob:, puis pasted-blob-images la pointe vers sa pièce jointe, hors
+  // historique. Cette transaction effaçait la sélection retenue : rien ne
+  // défilait au chargement de l'image enregistrée.
+  it("collage blob, image pointée vers sa pièce jointe, puis chargement : défile", () => {
+    const view = mount();
+    const end = view.state.doc.content.size;
+    const paste = view.state.tr.insert(end, [
+      schema.nodes.image.create({ src: "blob:http://localhost/capture" }),
+      schema.nodes.paragraph.create(),
+    ]);
+    paste.setSelection(
+      TextSelection.create(paste.doc, paste.doc.content.size - 1),
+    );
+    view.dispatch(paste.scrollIntoView());
+    const selection = view.state.selection;
+
+    view.dispatch(
+      view.state.tr
+        .setNodeMarkup(end, undefined, {
+          ...view.state.doc.nodeAt(end)!.attrs,
+          src: "asset://localhost/attachments/image.png",
+          attachmentId: "image.png",
+        })
+        .setMeta("addToHistory", false),
+    );
+    const before = scrolls(view.state);
+    loadImage(view);
+    expect(scrolls(view.state)).toBeGreaterThan(before);
+    expect(view.state.selection.eq(selection)).toBe(true);
+  });
+
+  // Chemin réel sous WebKitGTK : le collage par défaut laisse l'image
+  // sélectionnée (scrollIntoView), puis pasteCaret pose le curseur après
+  // elle dans une transaction ajoutée, sans défilement.
+  it("collage HTML, curseur posé par pasteCaret, image pointée puis chargée : défile", () => {
+    const view = mount(true, [pasteCaretPlugin()]);
+    const end = view.state.doc.content.size;
+    const paste = view.state.tr.insert(
+      end,
+      schema.nodes.image.create({ src: "blob:http://localhost/capture" }),
+    );
+    paste.setSelection(NodeSelection.create(paste.doc, end));
+    view.dispatch(paste.setMeta("uiEvent", "paste").scrollIntoView());
+    expect(view.state.selection.empty).toBe(true);
+    const selection = view.state.selection;
+
+    view.dispatch(
+      view.state.tr
+        .setNodeMarkup(end, undefined, {
+          ...view.state.doc.nodeAt(end)!.attrs,
+          src: "asset://localhost/attachments/image.png",
+          attachmentId: "image.png",
+        })
+        .setMeta("addToHistory", false),
+    );
+    const before = scrolls(view.state);
+    loadImage(view);
+    expect(scrolls(view.state)).toBeGreaterThan(before);
+    expect(view.state.selection.eq(selection)).toBe(true);
+  });
+
+  // Un greffon placé après caretScroll (pastedBlobImages) pose le curseur
+  // au tour suivant : seule sa transaction racine porte le défilement.
+  it("curseur posé par un greffon placé après, puis chargement : défile", () => {
+    const view = mount(true, [], [pasteCaretPlugin()]);
+    const end = view.state.doc.content.size;
+    const paste = view.state.tr.insert(
+      end,
+      schema.nodes.image.create({ src: "blob:http://localhost/capture" }),
+    );
+    paste.setSelection(NodeSelection.create(paste.doc, end));
+    view.dispatch(paste.setMeta("uiEvent", "paste").scrollIntoView());
+    expect(view.state.selection.empty).toBe(true);
+    const selection = view.state.selection;
+
+    view.dispatch(
+      view.state.tr
+        .setNodeMarkup(end, undefined, {
+          ...view.state.doc.nodeAt(end)!.attrs,
+          src: "asset://localhost/attachments/image.png",
+          attachmentId: "image.png",
+        })
+        .setMeta("addToHistory", false),
+    );
+    const before = scrolls(view.state);
+    loadImage(view);
+    expect(scrolls(view.state)).toBeGreaterThan(before);
+    expect(view.state.selection.eq(selection)).toBe(true);
+  });
+
+  it("une modification de l'utilisateur oublie le curseur retenu", () => {
+    const view = mount();
+    pasteImageAtEnd(view);
+    view.dispatch(view.state.tr.insertText("Synchro", 1));
+    const before = scrolls(view.state);
+    loadImage(view);
+    expect(scrolls(view.state)).toBe(before);
   });
 
   it("le curseur déplacé ailleurs entre-temps, le chargement ne défile pas", () => {
