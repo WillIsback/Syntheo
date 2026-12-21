@@ -10,10 +10,10 @@
   },
   "dependencies": {
     "@syntheo/utils": "workspace:^",
-    "streamdown": "^2.8.1"
+    "streamdown": "^2.8.3"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3"
+    "@types/react": "^19.3.4"
   },
   "peerDependencies": {
     "react": "^19.2.3"
